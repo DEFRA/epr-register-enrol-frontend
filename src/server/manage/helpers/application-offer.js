@@ -28,12 +28,12 @@ function offerFor(applications, year) {
   }
   const live = liveApplicationsFor(applications, year)
   if (live.length === 0) {
-    return { year, continues: false }
+    return { year, hasDraft: false }
   }
   return live.every((application) =>
     UNSUBMITTED_STATUSES.has(application.applicationStatus)
   )
-    ? { year, continues: true }
+    ? { year, hasDraft: true }
     : null
 }
 
@@ -48,9 +48,9 @@ function offerFor(applications, year) {
  * @param {object[]} registrationApplications - every year's application for
  *   one registration and material
  * @param {number} thisYear
- * @returns {{ year: number, continues: boolean }|null}
+ * @returns {{ year: number, hasDraft: boolean }|null}
  */
-export function offeredApplicationYear(registrationApplications, thisYear) {
+export function applicationOffer(registrationApplications, thisYear) {
   for (const year of [thisYear, thisYear + 1]) {
     const offer = offerFor(registrationApplications, year)
     if (offer) {

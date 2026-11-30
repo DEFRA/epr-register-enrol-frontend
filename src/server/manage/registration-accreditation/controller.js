@@ -7,7 +7,7 @@ import { currentYear, endOfYear } from '../../common/helpers/currentYear.js'
 import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
 import { loadManagePage, manageCaption } from '../helpers/manage-page.js'
 import { changeRequestsUrl, overseasSitesUrl } from '../helpers/manage-urls.js'
-import { offeredApplicationYear } from '../helpers/offered-application-year.js'
+import { applicationOffer } from '../helpers/application-offer.js'
 import {
   changeTypeLabel,
   flattenItems,
@@ -58,15 +58,15 @@ function statusSummary(context, t) {
 // process, and its numbers are the ones the apply page's natural-number URL
 // takes.
 function applyBanner(request, registrationApplications, currentLocale) {
-  const offer = offeredApplicationYear(registrationApplications, currentYear())
+  const offer = applicationOffer(registrationApplications, currentYear())
   if (offer === null) {
     return null
   }
-  const { year, continues } = offer
+  const { year, hasDraft } = offer
   const { organisationId, registrationNumber, materialType } = request.params
   return {
     year,
-    continues,
+    hasDraft,
     deadlineYear: year - 1,
     url: naturalNumberLandingUrl(
       {
