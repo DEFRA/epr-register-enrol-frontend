@@ -993,6 +993,15 @@
       "summary": {
         "headingPrefix": "[Welsh] Add to accreditation:"
       },
+      "withdraw": {
+        "link": "[Welsh] Withdraw",
+        "title": "[Welsh] Are you sure you want to withdraw {{siteName}} ({{orsId}}) from your accreditation?",
+        "warningLabel": "[Welsh] Warning",
+        "warning": "[Welsh] Loads sent to this site after the withdrawal is approved will not be eligible for PERNs.",
+        "interimIntro": "[Welsh] These interim sites will also be withdrawn:",
+        "staysOnRegistration": "[Welsh] The site will stay on your registration. Your regulator must approve the withdrawal.",
+        "button": "[Welsh] Withdraw site"
+      },
       "rows": {
         "siteName": "[Welsh] Site name",
         "location": "[Welsh] Location",
@@ -1110,6 +1119,7 @@
       "types": {
         "addOverseasSite": "[Welsh] Accreditation: new ORS",
         "updateOverseasSite": "[Welsh] ORS update",
+        "deaccreditOverseasSite": "[Welsh] Accreditation: ORS withdrawal",
         "upgradeTonnageBand": "[Welsh] Tonnage band upgrade",
         "other": "[Welsh] Change request"
       },
@@ -1283,6 +1293,7 @@
         "title": "[Welsh] In year change application submitted",
         "references": "[Welsh] Your references",
         "next": "[Welsh] Your regulator must approve your application for the changes to take effect. There is no charge for changing an overseas reprocessing site's details.",
+        "nextWithdrawal": "[Welsh] Your regulator must approve your application to withdraw the overseas reprocessing site. There is no charge for withdrawing a site. It stays approved until your regulator decides.",
         "backLink": "[Welsh] Back to manage overseas reprocessing sites"
       }
     }

@@ -992,6 +992,51 @@ describe('#updateOverseasSite (RA-682)', () => {
       expect(result).not.toContain('IYC-ORS-2026-00011')
     })
 
+    // RA-676: a request of withdrawals only says the regulator decides, with no
+    // charge, and that the ORS stays approved until then.
+    test('the submitted page for a withdrawal-only request says it must be approved', async () => {
+      mockGet(
+        makeView({
+          requests: [
+            {
+              requestId: '7a1c2d0e-0000-4000-8000-000000000012',
+              status: 'Submitted',
+              sites: [
+                {
+                  changeType: 'deaccredit-overseas-site',
+                  caseManagementReference: 'IYC-ORS-2026-00020'
+                }
+              ],
+              charge: { chargeableSites: 0 }
+            }
+          ]
+        })
+      )
+      const { result } = await server.inject(`${BASE}/submitted`)
+      expect(result).toContain('IYC-ORS-2026-00020')
+      expect(result).toContain('to withdraw the overseas reprocessing site')
+      expect(result).not.toContain('There is no charge for changing')
+    })
+
+    test('the submitted page for a withdrawal with an update keeps the update text', async () => {
+      mockGet(
+        makeView({
+          requests: [
+            {
+              status: 'Submitted',
+              sites: [
+                { changeType: 'deaccredit-overseas-site' },
+                { changeType: 'update-overseas-site' }
+              ],
+              charge: { chargeableSites: 0 }
+            }
+          ]
+        })
+      )
+      const { result } = await server.inject(`${BASE}/submitted`)
+      expect(result).toContain('There is no charge for changing')
+    })
+
     test('the submitted page refuses a request that is not an id', async () => {
       const { statusCode } = await server.inject(
         `${BASE}/submitted?request=nonsense`

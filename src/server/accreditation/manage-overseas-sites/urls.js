@@ -98,6 +98,12 @@ export function interimSiteAdditionUrl(applicationId, siteId, changeId) {
   return `${updateUrl(applicationId, siteId)}/interim-site-changes/${encodeURIComponent(changeId)}`
 }
 
+// RA-676: withdrawing an accredited ORS from the accreditation. One page, which
+// confirms the withdrawal and, posted, adds it to the draft request.
+export function withdrawUrl(applicationId, siteId) {
+  return `${journeyUrl(applicationId)}/withdraw/${siteId}`
+}
+
 export function submittedUrl(applicationId, requestId) {
   return forRequest(`${journeyUrl(applicationId)}/submitted`, requestId)
 }

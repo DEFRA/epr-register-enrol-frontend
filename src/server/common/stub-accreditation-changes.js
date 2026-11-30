@@ -29,6 +29,7 @@ import {
   ORS_UPDATE_DETAIL_FIELDS,
   SITE_ACCREDITATION_STATUSES,
   isOrsUpdate,
+  isOrsWithdrawal,
   orsUpdateDetailsOf
 } from './constants/changeRequests.js'
 import { APPROVED_STATUS } from './constants/applicationStatuses.js'
@@ -174,6 +175,7 @@ function addSite(ctx) {
     throw stubError(statusCodes.notFound, 'Site not found')
   }
   const updating = isOrsUpdate(ctx.body)
+  const withdrawing = isOrsWithdrawal(ctx.body)
   const listed = ctx.view().sites.find((s) => s.siteId === target.siteId)
   const accredited =
     listed.accreditationStatus === SITE_ACCREDITATION_STATUSES.accredited
@@ -192,8 +194,18 @@ function addSite(ctx) {
         (item) => isActive(item) && isItemForSite(item, target)
       )
     )
-  if (accredited !== updating || awaitingDecision) {
+  // An update or a withdrawal is of an accredited ORS; an add is of a registered one.
+  if (accredited !== (updating || withdrawing) || awaitingDecision) {
     throw stubError(statusCodes.conflict, 'Site cannot be added')
+  }
+  const inDraft = ctx.store.draft?.sites.find((s) => s.siteId === target.siteId)
+  // RA-676 Q8: an ORS with another change in the draft can't be withdrawn, nor
+  // changed while it is to be withdrawn.
+  if (inDraft && inDraft.changeType !== changeTypeOf(ctx.body)) {
+    throw stubError(
+      statusCodes.conflict,
+      'Site has another change in the draft'
+    )
   }
   if (!ctx.store.draft) {
     storeRequest(ctx.store, {
@@ -201,12 +213,23 @@ function addSite(ctx) {
       status: ITEM_STATUSES.inProgress
     })
   }
-  if (!ctx.store.draft.sites.some((s) => s.siteId === target.siteId)) {
-    ctx.store.draft.sites.push(
-      updating ? newUpdateItem(target) : newSiteItem({ siteId: target.siteId })
-    )
+  if (!inDraft) {
+    ctx.store.draft.sites.push(newDraftItem(target, { updating, withdrawing }))
   }
   return currentRequest(ctx)
+}
+
+const changeTypeOf = (body) => body?.changeType ?? CHANGE_TYPES.addOverseasSite
+
+// A withdrawal has no answers, details or evidence to hold.
+function newDraftItem(site, { updating, withdrawing }) {
+  if (withdrawing) {
+    return newSiteItem({
+      changeType: CHANGE_TYPES.deaccreditOverseasSite,
+      siteId: site.siteId
+    })
+  }
+  return updating ? newUpdateItem(site) : newSiteItem({ siteId: site.siteId })
 }
 
 function removeSite(ctx, siteId) {
@@ -222,6 +245,10 @@ function removeSite(ctx, siteId) {
 
 function patchSite(ctx, siteId) {
   const entry = draftSite(ctx, siteId)
+  // As the backend: a withdrawal holds nothing to change.
+  if (isOrsWithdrawal(entry)) {
+    throw stubError(statusCodes.conflict, 'A withdrawal has nothing to change')
+  }
   if (isUpdate(entry)) {
     for (const field of ORS_UPDATE_DETAIL_FIELDS) {
       if (ctx.body?.[field] !== undefined) {

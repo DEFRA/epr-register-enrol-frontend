@@ -1063,6 +1063,29 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(result).toContain('data-testid="charge-inset"')
     })
 
+    // RA-676: a withdrawal is listed as one, opens its confirmation page, can be
+    // removed, and adds no charge.
+    test('a withdrawal is listed as an ORS withdrawal, opens its page and can be removed', async () => {
+      const withdrawal = {
+        ...update,
+        changeType: 'deaccredit-overseas-site'
+      }
+      // As the backend sends it: only an add is charged.
+      const view = viewWith([withdrawal])
+      view.activeRequest.charge = chargeOf(0)
+      mockGet(view)
+      const { result } = await server.inject(`${BASE}/requests`)
+
+      expect(result).toMatch(
+        /data-testid="request-type-001">Accreditation: ORS withdrawal</
+      )
+      expect(result).toContain(
+        `href="${BASE}/withdraw/900181" data-testid="request-view-001"`
+      )
+      expect(result).toContain(`action="${BASE}/update/900181/cancel"`)
+      expect(result).not.toContain('data-testid="charge-inset"')
+    })
+
     test('AC05: a request of updates only shows no charge', async () => {
       mockGet(viewWith([update]))
       const { result } = await server.inject(`${BASE}/requests`)

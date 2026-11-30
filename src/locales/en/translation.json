@@ -994,6 +994,15 @@
       "summary": {
         "headingPrefix": "Add to accreditation:"
       },
+      "withdraw": {
+        "link": "Withdraw",
+        "title": "Are you sure you want to withdraw {{siteName}} ({{orsId}}) from your accreditation?",
+        "warningLabel": "Warning",
+        "warning": "Loads sent to this site after the withdrawal is approved will not be eligible for PERNs.",
+        "interimIntro": "These interim sites will also be withdrawn:",
+        "staysOnRegistration": "The site will stay on your registration. Your regulator must approve the withdrawal.",
+        "button": "Withdraw site"
+      },
       "rows": {
         "siteName": "Site name",
         "location": "Location",
@@ -1111,6 +1120,7 @@
       "types": {
         "addOverseasSite": "Accreditation: new ORS",
         "updateOverseasSite": "ORS update",
+        "deaccreditOverseasSite": "Accreditation: ORS withdrawal",
         "upgradeTonnageBand": "Tonnage band upgrade",
         "other": "Change request"
       },
@@ -1284,6 +1294,7 @@
         "title": "In year change application submitted",
         "references": "Your references",
         "next": "Your regulator must approve your application for the changes to take effect. There is no charge for changing an overseas reprocessing site's details.",
+        "nextWithdrawal": "Your regulator must approve your application to withdraw the overseas reprocessing site. There is no charge for withdrawing a site. It stays approved until your regulator decides.",
         "backLink": "Back to manage overseas reprocessing sites"
       }
     }

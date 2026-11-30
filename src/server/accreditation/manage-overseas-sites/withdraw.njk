@@ -1,0 +1,41 @@
+{% extends 'layouts/page.njk' %}
+
+{#
+  RA-676: confirm withdrawing an approved ORS from the accreditation (AC01, AC02).
+  The ORS stays on the registration; the regulator must approve the withdrawal.
+#}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <span class="govuk-caption-l" data-testid="page-caption">{{ applicationHeader.captionText }}</span>
+      <h1 class="govuk-heading-l" data-testid="page-heading">{{ heading }}</h1>
+
+      <div class="govuk-warning-text" data-testid="withdraw-warning">
+        <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+        <strong class="govuk-warning-text__text">
+          <span class="govuk-visually-hidden">{{ t('pages.manageOverseasSites.withdraw.warningLabel') }}</span>
+          {{ t('pages.manageOverseasSites.withdraw.warning') }}
+        </strong>
+      </div>
+
+      {% if interimSites.length %}
+        <p class="govuk-body" data-testid="withdraw-interim-intro">{{ t('pages.manageOverseasSites.withdraw.interimIntro') }}</p>
+        <ul class="govuk-list govuk-list--bullet" data-testid="withdraw-interim-sites">
+          {% for interim in interimSites %}
+            <li data-testid="withdraw-interim-site-{{ interim.siteId }}"><em>{{ interim.siteName }}</em></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <p class="govuk-body" data-testid="withdraw-stays">{{ t('pages.manageOverseasSites.withdraw.staysOnRegistration') }}</p>
+
+      <form method="post" action="{{ formAction }}" novalidate>
+        <input type="hidden" name="crumb" value="{{ crumb }}">
+        <div class="govuk-button-group">
+          <button type="submit" class="govuk-button govuk-button--warning" data-module="govuk-button" data-testid="withdraw-button">{{ t('pages.manageOverseasSites.withdraw.button') }}</button>
+          <a class="govuk-link" href="{{ cancelUrl }}" data-testid="cancel-link">{{ t('pages.manageOverseasSites.cancel') }}</a>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

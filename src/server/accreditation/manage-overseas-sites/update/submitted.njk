@@ -12,7 +12,7 @@
           </div>
         {% endif %}
       </div>
-      <p class="govuk-body" data-testid="submitted-next">{{ t('pages.updateOverseasSite.submitted.next') }}</p>
+      <p class="govuk-body" data-testid="submitted-next">{{ t('pages.updateOverseasSite.submitted.' + ('nextWithdrawal' if withdrawalOnly else 'next')) }}</p>
       <p class="govuk-body"><a class="govuk-link" href="{{ manageSitesUrl }}" data-testid="manage-sites-link">{{ t('pages.updateOverseasSite.submitted.backLink') }}</a></p>
     </div>
   </div>

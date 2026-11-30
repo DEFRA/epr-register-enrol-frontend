@@ -1,4 +1,7 @@
-import { ITEM_STATUSES } from '../../common/constants/changeRequests.js'
+import {
+  ITEM_STATUSES,
+  isOrsWithdrawal
+} from '../../common/constants/changeRequests.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
@@ -7,7 +10,8 @@ import {
   addToAccreditationUrl,
   besEvidenceFileDeleteUrl,
   stepUrl,
-  updateUrl
+  updateUrl,
+  withdrawUrl
 } from './urls.js'
 
 // RA-492: view models for the in-year add-ORS pages, built from the
@@ -57,6 +61,9 @@ export function changeRequestsSummary(view) {
     pendingRequestStatus: (siteId) =>
       statusBySiteId.get(String(siteId)) ?? null,
     isInDraftRequest: (siteId) => Boolean(findRequestSite(view, siteId)),
+    // RA-676: the draft's item for the ORS withdraws it.
+    isWithdrawalInDraft: (siteId) =>
+      isOrsWithdrawal(findRequestSite(view, siteId)),
     // RA-698: no ORS can be added while the regulator has a query open.
     hasOpenQuery: Boolean(view.hasOpenQuery),
     readyForSubmissionCount: view.activeRequest?.sites?.length ?? 0
@@ -78,20 +85,29 @@ function changeTags(status) {
  *
  * RA-814: each link is its own value, set only when it shows, as for a
  * registered ORS, so the combined table renders them without an either/or.
+ * RA-676: an approved ORS with no active item can also be withdrawn, so
+ * withdrawUrl shows with Change, and goes with it while the ORS is held. The
+ * View link of an ORS whose draft item is its withdrawal opens the withdrawal's
+ * own page (`withdrawing`), not the update's details.
  */
 export function approvedSiteActions(
   applicationId,
   siteId,
   status,
-  isInDraftRequest
+  isInDraftRequest,
+  withdrawing = false
 ) {
-  const detailsUrl = updateUrl(applicationId, siteId)
+  const detailsUrl = withdrawing
+    ? withdrawUrl(applicationId, siteId)
+    : updateUrl(applicationId, siteId)
   const { pending, inProgress } = changeTags(status)
+  const free = !pending && !inProgress
   return {
     pending,
     inProgress,
     viewUrl: inProgress && isInDraftRequest ? detailsUrl : null,
-    changeUrl: pending || inProgress ? null : detailsUrl
+    changeUrl: free ? detailsUrl : null,
+    withdrawUrl: free ? withdrawUrl(applicationId, siteId) : null
   }
 }
 

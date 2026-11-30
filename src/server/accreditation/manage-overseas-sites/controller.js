@@ -7,7 +7,8 @@ import { logStructuredError } from '../../common/helpers/logging/log-structured-
 import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import {
   ITEM_STATUSES,
-  isOrsUpdate
+  isOrsUpdate,
+  isOrsWithdrawal
 } from '../../common/constants/changeRequests.js'
 import { accreditationApiService } from '../../common/helpers/accreditationApiService.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
@@ -43,7 +44,8 @@ import {
   paymentUrl,
   requestsUrl,
   submittedUrl,
-  updateUrl
+  updateUrl,
+  withdrawUrl
 } from './urls.js'
 
 const VIEWS = {
@@ -290,9 +292,22 @@ export const cancelAddToAccreditationController = {
 }
 
 function itemUrl(applicationId, site) {
+  if (isOrsWithdrawal(site)) {
+    return withdrawUrl(applicationId, site.siteId)
+  }
   return isOrsUpdate(site)
     ? updateUrl(applicationId, site.siteId)
     : addToAccreditationUrl(applicationId, site.siteId)
+}
+
+// RA-676: what the requests page calls each type of item.
+function typeKeyFor(site) {
+  if (isOrsWithdrawal(site)) {
+    return 'pages.manageChangeRequests.types.deaccreditOverseasSite'
+  }
+  return isOrsUpdate(site)
+    ? 'pages.manageChangeRequests.types.updateOverseasSite'
+    : 'pages.manageOverseasSites.requests.newOrs'
 }
 
 function renderRequests(
@@ -311,17 +326,19 @@ function renderRequests(
     addAnotherUrl: manageUrl,
     requests: sites.map((site) => {
       const entry = findSite(view, site.siteId)
-      const isUpdate = isOrsUpdate(site)
+      // An update or a withdrawal is taken back out of the draft by its own
+      // remove; an add leaves through its summary page's Cancel.
+      const removable = isOrsUpdate(site) || isOrsWithdrawal(site)
       return {
         siteId: site.siteId,
         orsId: site.orsId,
         siteName: site.siteName,
         address: orsAddressLine(entry.site),
-        typeKey: isUpdate
-          ? 'pages.manageChangeRequests.types.updateOverseasSite'
-          : 'pages.manageOverseasSites.requests.newOrs',
+        typeKey: typeKeyFor(site),
         viewUrl: itemUrl(applicationId, site),
-        removeUrl: isUpdate ? cancelUpdateUrl(applicationId, site.siteId) : null
+        removeUrl: removable
+          ? cancelUpdateUrl(applicationId, site.siteId)
+          : null
       }
     }),
     // RA-682 AC05: only adding an ORS is charged.

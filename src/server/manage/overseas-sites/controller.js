@@ -60,7 +60,8 @@ function approvedSiteView(site, applicationId, changeRequests) {
       applicationId,
       site.siteId,
       changeRequests.pendingRequestStatus(site.siteId),
-      changeRequests.isInDraftRequest(site.siteId)
+      changeRequests.isInDraftRequest(site.siteId),
+      changeRequests.isWithdrawalInDraft(site.siteId)
     )
   )
 }
