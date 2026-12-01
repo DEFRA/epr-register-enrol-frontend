@@ -12,8 +12,6 @@ import {
   addToAccreditationGetController,
   addToAccreditationPostController,
   cancelAddToAccreditationController,
-  organisationIdFrom,
-  organisationNumberFrom,
   removeBesEvidenceFileController,
   declarationGetController,
   declarationPostController,
@@ -21,6 +19,7 @@ import {
   requestsGetController,
   requestsPostController
 } from './controller.js'
+import { organisationIdFrom, organisationNumberFrom } from './session.js'
 import {
   besEvidenceStatusPre,
   besEvidenceGetController,
