@@ -834,6 +834,47 @@ describe('#manageRegistrationAccreditationController', () => {
       )
     })
 
+    // The deadline is the end of 30 September in the UK, which is on BST.
+    describe('shows the deadline for next year', () => {
+      test.each([
+        ['on 1 January', `${CURRENT_YEAR}-01-01T00:00:00Z`],
+        [
+          'at the end of 30 September UK time',
+          `${CURRENT_YEAR}-09-30T22:59:59Z`
+        ]
+      ])('%s', async (_label, now) => {
+        vi.setSystemTime(new Date(now))
+
+        const result = await bannerFor([makeApp()])
+
+        expect(result).toMatch(
+          /data-testid="apply-banner-body"[^>]*>\s*Apply by 30 September 2027 to be accredited from 1 January 2028\.\s*</
+        )
+      })
+
+      test.each([
+        [
+          'once it is 1 October UK time',
+          `${CURRENT_YEAR}-09-30T23:00:00Z`,
+          PAGE_URL
+        ],
+        ['on 31 December', `${CURRENT_YEAR}-12-31T12:00:00Z`, PAGE_URL],
+        [
+          'on 31 December, in Welsh',
+          `${CURRENT_YEAR}-12-31T12:00:00Z`,
+          WELSH_PAGE_URL
+        ]
+      ])('but not %s, though still offering it', async (_label, now, url) => {
+        vi.setSystemTime(new Date(now))
+        mockManageGets([makeApp()])
+
+        const { result } = await get(url)
+
+        expect(result).toContain('data-testid="apply-banner-link"')
+        expect(result).not.toContain('data-testid="apply-banner-body"')
+      })
+    })
+
     test('sits under the summary row and above the change requests section', async () => {
       const result = await bannerFor([makeApp()])
 
@@ -850,7 +891,7 @@ describe('#manageRegistrationAccreditationController', () => {
         ['last year', CURRENT_YEAR - 1],
         ['two or more years ago (lapsed)', CURRENT_YEAR - 2]
       ])(
-        'when Approved only %s, showing the deadline before it',
+        'when Approved only %s, without a deadline that has passed',
         async (_label, grantedYear) => {
           const result = await bannerFor(
             [makeApp({ year: grantedYear })],
@@ -858,9 +899,7 @@ describe('#manageRegistrationAccreditationController', () => {
           )
 
           expect(offeredYears(result)).toEqual([CURRENT_YEAR])
-          expect(result).toMatch(
-            /data-testid="apply-banner-body"[^>]*>\s*Apply by 30 September 2026 to be accredited from 1 January 2027\.\s*</
-          )
+          expect(result).not.toContain('data-testid="apply-banner-body"')
           expect(result).toMatch(
             new RegExp(
               `href="${applyUrl(2027)}"[^>]*data-testid="apply-banner-link"`

@@ -59,3 +59,27 @@ export function applicationOffer(registrationApplications, thisYear) {
   }
   return null
 }
+
+const SEPTEMBER = 8 // Date months count from 0
+const LAST_DAY_OF_SEPTEMBER = 30
+const DEADLINE_END_UTC_HOUR = 23 // midnight in the UK, which is on BST
+
+/**
+ * RA-765: the year of the 30 September to apply by for the accreditation to
+ * start on 1 January, or null once that day has ended in the UK. An operator
+ * can still apply then, but the accreditation may start after 1 January.
+ *
+ * @param {number} year - the accreditation year offered
+ * @param {Date} now
+ * @returns {number|null}
+ */
+export function applicationDeadlineYear(year, now) {
+  const deadlineYear = year - 1
+  const deadlineEnd = Date.UTC(
+    deadlineYear,
+    SEPTEMBER,
+    LAST_DAY_OF_SEPTEMBER,
+    DEADLINE_END_UTC_HOUR
+  )
+  return now.getTime() < deadlineEnd ? deadlineYear : null
+}

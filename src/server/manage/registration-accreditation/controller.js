@@ -7,7 +7,10 @@ import { currentYear, endOfYear } from '../../common/helpers/currentYear.js'
 import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
 import { loadManagePage, manageCaption } from '../helpers/manage-page.js'
 import { changeRequestsUrl, overseasSitesUrl } from '../helpers/manage-urls.js'
-import { applicationOffer } from '../helpers/application-offer.js'
+import {
+  applicationDeadlineYear,
+  applicationOffer
+} from '../helpers/application-offer.js'
 import {
   changeTypeLabel,
   flattenItems,
@@ -67,7 +70,7 @@ function applyBanner(request, registrationApplications, currentLocale) {
   return {
     year,
     hasDraft,
-    deadlineYear: year - 1,
+    deadlineYear: applicationDeadlineYear(year, new Date()),
     url: naturalNumberLandingUrl(
       {
         organisationNumber: organisationId,
