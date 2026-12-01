@@ -1031,6 +1031,55 @@
       },
       "payment": {
         "backLink": "[Welsh] Back to manage overseas reprocessing sites"
+      },
+      "pay": {
+        "title": "[Welsh] In year change application submitted",
+        "panelTitle": "[Welsh] In year change application submitted",
+        "panelReference": "[Welsh] Your reference number:",
+        "furtherActionHeading": "[Welsh] Further action needed",
+        "furtherActionBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
+        "chargesHeading": "[Welsh] Charges",
+        "applicationType": "[Welsh] Application type",
+        "charge": "[Welsh] Charge",
+        "details": "[Welsh] Details",
+        "newOrs": "[Welsh] Accreditation: new ORS",
+        "chargeDetails": "[Welsh] Add {{count}} new overseas reprocessing sites to your accreditation, charged at {{perSite}} each.",
+        "total": "[Welsh] Total",
+        "howToPay": "[Welsh] How would you like to pay?",
+        "howToPayHint": "[Welsh] If you choose to pay by card, we accept Visa debit, Mastercard debit, Visa credit, Mastercard credit and American Express payments.",
+        "payByCard": "[Welsh] Pay by card",
+        "payByBankTransfer": "[Welsh] Pay by bank transfer",
+        "overLimit": "[Welsh] Your total charge amount exceeds the card payment limit of {{limit}}, so you will need to pay by bank transfer.",
+        "cardNotAvailable": "[Welsh] Card payment is not available for your regulator, so you will need to pay by bank transfer.",
+        "continue": "[Welsh] Continue",
+        "payLater": "[Welsh] Pay charges later",
+        "returnToHome": "[Welsh] Return to home",
+        "chooseMethod": "[Welsh] Select how you would like to pay",
+        "couldNotStart": "[Welsh] Your payment could not be started. Try again, or pay by bank transfer.",
+        "alreadyPaid": "[Welsh] This application has already been paid.",
+        "inProgress": "[Welsh] A payment for this application is already in progress. Wait a few minutes, then try again."
+      },
+      "paymentReturn": {
+        "successTitle": "[Welsh] Your payment was successful",
+        "successReference": "[Welsh] Your payment reference number is",
+        "successEmail": "[Welsh] You will receive a confirmation email in the next hour.",
+        "summaryHeading": "[Welsh] Payment summary",
+        "description": "[Welsh] Description",
+        "paymentReference": "[Welsh] Payment reference",
+        "paidTo": "[Welsh] Paid to",
+        "dateAndTime": "[Welsh] Date and time",
+        "totalPayment": "[Welsh] Total payment",
+        "whatNextHeading": "[Welsh] What happens next?",
+        "whatNextBody": "[Welsh] Your in year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
+        "returnToHome": "[Welsh] Return to home page",
+        "notCompletedTitle": "[Welsh] Your payment has not been completed",
+        "notCompletedBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
+        "notCompletedStatus": "[Welsh] Payment status: {{status}}",
+        "tryAgain": "[Welsh] Try paying again",
+        "regulators": {
+          "EA": "[Welsh] Environment Agency",
+          "NRW": "[Welsh] Natural Resources Wales"
+        }
       }
     },
     "manageChangeRequests": {

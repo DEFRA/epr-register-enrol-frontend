@@ -1,0 +1,13 @@
+{% extends 'layouts/page.njk' %}
+{# RA-834 spike: anything but a confirmed payment. The declined, cancelled and failed designs come later (RA-721). #}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h1 class="govuk-heading-l" data-testid="page-heading">{{ t('pages.manageOverseasSites.paymentReturn.notCompletedTitle') }}</h1>
+      <p class="govuk-body">{{ t('pages.manageOverseasSites.paymentReturn.notCompletedBody') }}</p>
+      <p class="govuk-body" data-testid="payment-status">{{ t('pages.manageOverseasSites.paymentReturn.notCompletedStatus', { status: payment.status }) }}</p>
+      <a href="{{ tryAgainUrl }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button" data-testid="try-again">{{ t('pages.manageOverseasSites.paymentReturn.tryAgain') }}</a>
+      <p class="govuk-body"><a class="govuk-link" href="{{ homeUrl }}" data-testid="return-home">{{ t('pages.manageOverseasSites.paymentReturn.returnToHome') }}</a></p>
+    </div>
+  </div>
+{% endblock %}

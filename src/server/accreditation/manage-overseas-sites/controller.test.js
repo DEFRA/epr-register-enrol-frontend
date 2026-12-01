@@ -898,7 +898,7 @@ describe('#manageOverseasSites (RA-492)', () => {
         }),
         { timeout: 20000 }
       )
-      expect(headers.location).toBe(`${BASE}/payment`)
+      expect(headers.location).toBe(`${BASE}/pay`)
     })
 
     test('a submit that lost to a concurrent submit (409) returns to the list', async () => {
@@ -1106,7 +1106,7 @@ describe('#manageOverseasSites (RA-492)', () => {
         url: `${BASE}/declaration`,
         payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
       })
-      expect(headers.location).toBe(`${BASE}/payment`)
+      expect(headers.location).toBe(`${BASE}/pay`)
     })
 
     test('a submit with no request in its reply goes to the payment page', async () => {
@@ -1116,7 +1116,7 @@ describe('#manageOverseasSites (RA-492)', () => {
         url: `${BASE}/declaration`,
         payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
       })
-      expect(headers.location).toBe(`${BASE}/payment`)
+      expect(headers.location).toBe(`${BASE}/pay`)
     })
 
     test('the declaration names the submitted request for the page after it', async () => {
@@ -1130,7 +1130,7 @@ describe('#manageOverseasSites (RA-492)', () => {
         url: `${BASE}/declaration`,
         payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
       })
-      expect(headers.location).toBe(`${BASE}/payment?request=${requestId}`)
+      expect(headers.location).toBe(`${BASE}/pay?request=${requestId}`)
     })
 
     test('the payment page shows the request the declaration names, not the newest', async () => {

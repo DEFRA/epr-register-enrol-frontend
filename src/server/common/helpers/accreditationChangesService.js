@@ -168,6 +168,31 @@ export const accreditationChangesService = {
     )
   },
 
+  /**
+   * RA-834: starts a GOV.UK Pay card payment for a submitted, charged request.
+   * Answers { paymentId, nextUrl }: send the operator's browser to nextUrl.
+   * 409 when already paid, nothing to pay or a payment is in progress; 422
+   * when card payment isn't allowed (regulator, or over the card limit).
+   */
+  createPayment(organisationId, applicationId, requestId) {
+    return apiClient.post(
+      `${base(organisationId, applicationId)}/requests/${encodeURIComponent(requestId)}/payments`,
+      {},
+      { timeout: 20000 }
+    )
+  },
+
+  /**
+   * RA-834: the payment the return URL's token names, after the backend has
+   * asked GOV.UK Pay for its outcome. 404 for an unknown token.
+   */
+  getPayment(organisationId, applicationId, token) {
+    return apiClient.get(
+      `${base(organisationId, applicationId)}/payments/${encodeURIComponent(token)}`,
+      { timeout: 20000 }
+    )
+  },
+
   itemBesEvidenceInitiateUrl(organisationId, applicationId, itemId) {
     return `${item(organisationId, applicationId, itemId)}/bes-evidence/initiate`
   },

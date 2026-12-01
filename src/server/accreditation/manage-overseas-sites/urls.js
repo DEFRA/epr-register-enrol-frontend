@@ -60,6 +60,11 @@ export function paymentUrl(applicationId, requestId) {
   return forRequest(`${journeyUrl(applicationId)}/payment`, requestId)
 }
 
+// RA-834: submitted, now choose how to pay (Figma: "Further action needed").
+export function payUrl(applicationId, requestId) {
+  return forRequest(`${journeyUrl(applicationId)}/pay`, requestId)
+}
+
 // RA-682: changing an accredited ORS's details (and its interim sites), keyed
 // by the approved application's id and the ORS's site id, as RA-492's pages.
 export function updateUrl(applicationId, siteId) {

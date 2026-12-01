@@ -56,6 +56,11 @@ import {
   besEvidenceStatusPre as updateBesStatusPre
 } from './update/bes-controller.js'
 import { STEP_NAMES, UPDATED_KEYS } from './update/steps.js'
+import {
+  payGetController,
+  payPostController,
+  paymentReturnController
+} from './pay-controller.js'
 
 const BASE = '/accreditation/manage-overseas-sites/{applicationId}'
 const SITE = `${BASE}/add/{siteId}`
@@ -169,6 +174,19 @@ const submittedOptions = {
   }
 }
 
+// RA-834: GOV.UK Pay's return to us carries only our own opaque token.
+const paymentReturnOptions = {
+  ...routeOptions,
+  validate: {
+    ...routeOptions.validate,
+    params: routeOptions.validate.params.keys({
+      token: Joi.string()
+        .pattern(/^[A-Za-z0-9_-]{20,100}$/)
+        .required()
+    })
+  }
+}
+
 // RA-492: in-year request to add registered ORSs to a granted accreditation.
 function route(method, path, controller, options = routeOptions) {
   return { method, path, options, ...controller }
@@ -216,6 +234,14 @@ const ROUTES = [
   route('GET', `${BASE}/declaration`, declarationGetController),
   route('POST', `${BASE}/declaration`, declarationPostController),
   route('GET', `${BASE}/payment`, paymentGetController, submittedOptions),
+  route('GET', `${BASE}/pay`, payGetController, submittedOptions),
+  route('POST', `${BASE}/pay`, payPostController, submittedOptions),
+  route(
+    'GET',
+    `${BASE}/payment/return/{token}`,
+    paymentReturnController,
+    paymentReturnOptions
+  ),
   route('GET', `${BASE}/submitted`, submittedGetController, submittedOptions),
   route('GET', UPDATE, detailsGetController, updateOptions),
   route('POST', `${UPDATE}/cancel`, cancelUpdateController, updateOptions),

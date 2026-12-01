@@ -1032,6 +1032,55 @@
       },
       "payment": {
         "backLink": "Back to manage overseas reprocessing sites"
+      },
+      "pay": {
+        "title": "In year change application submitted",
+        "panelTitle": "In year change application submitted",
+        "panelReference": "Your reference number:",
+        "furtherActionHeading": "Further action needed",
+        "furtherActionBody": "Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
+        "chargesHeading": "Charges",
+        "applicationType": "Application type",
+        "charge": "Charge",
+        "details": "Details",
+        "newOrs": "Accreditation: new ORS",
+        "chargeDetails": "Add {{count}} new overseas reprocessing sites to your accreditation, charged at {{perSite}} each.",
+        "total": "Total",
+        "howToPay": "How would you like to pay?",
+        "howToPayHint": "If you choose to pay by card, we accept Visa debit, Mastercard debit, Visa credit, Mastercard credit and American Express payments.",
+        "payByCard": "Pay by card",
+        "payByBankTransfer": "Pay by bank transfer",
+        "overLimit": "Your total charge amount exceeds the card payment limit of {{limit}}, so you will need to pay by bank transfer.",
+        "cardNotAvailable": "Card payment is not available for your regulator, so you will need to pay by bank transfer.",
+        "continue": "Continue",
+        "payLater": "Pay charges later",
+        "returnToHome": "Return to home",
+        "chooseMethod": "Select how you would like to pay",
+        "couldNotStart": "Your payment could not be started. Try again, or pay by bank transfer.",
+        "alreadyPaid": "This application has already been paid.",
+        "inProgress": "A payment for this application is already in progress. Wait a few minutes, then try again."
+      },
+      "paymentReturn": {
+        "successTitle": "Your payment was successful",
+        "successReference": "Your payment reference number is",
+        "successEmail": "You will receive a confirmation email in the next hour.",
+        "summaryHeading": "Payment summary",
+        "description": "Description",
+        "paymentReference": "Payment reference",
+        "paidTo": "Paid to",
+        "dateAndTime": "Date and time",
+        "totalPayment": "Total payment",
+        "whatNextHeading": "What happens next?",
+        "whatNextBody": "Your in year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
+        "returnToHome": "Return to home page",
+        "notCompletedTitle": "Your payment has not been completed",
+        "notCompletedBody": "Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
+        "notCompletedStatus": "Payment status: {{status}}",
+        "tryAgain": "Try paying again",
+        "regulators": {
+          "EA": "Environment Agency",
+          "NRW": "Natural Resources Wales"
+        }
       }
     },
     "manageChangeRequests": {
