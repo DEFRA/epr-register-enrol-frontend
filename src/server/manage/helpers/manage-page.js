@@ -4,9 +4,8 @@ import { config } from '../../../config/config.js'
 import { composeApplicationCaption } from '../../common/helpers/applicationHeader.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import { requireOperator } from '../../common/helpers/auth/auth-scopes.js'
-import { getUser } from '../../common/helpers/auth/get-user.js'
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
-import { operatorCanAccessOrganisation } from '../../common/helpers/reex-organisation-service.js'
+import { assertCanAccessOrganisation } from '../../common/helpers/assert-can-access-organisation.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { currentYear } from '../../common/helpers/currentYear.js'
 import { fetchCurrentAccreditation } from './current-accreditation.js'
@@ -101,17 +100,6 @@ function registrationOnlyContext(registration) {
 const registrationMatchesUrl = (registration, urlMaterial) =>
   Boolean(registration.organisationName) &&
   matchesUrlMaterial(registration, urlMaterial)
-
-async function assertCanAccessOrganisation(request, organisationId) {
-  const canAccess = await operatorCanAccessOrganisation(
-    getUser(request),
-    organisationId,
-    { logger: request.logger }
-  )
-  if (!canAccess) {
-    throw Boom.forbidden('You do not have access to this organisation')
-  }
-}
 
 // Throws a 404 for a reprocessor when the page is for exporters only.
 function assertExporterIfRequired(exportersOnly, operator) {

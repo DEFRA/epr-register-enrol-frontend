@@ -2,7 +2,7 @@ import Boom from '@hapi/boom'
 
 import { getLocaleAndTranslator } from '../common/helpers/get-locale-translator.js'
 import { getUser } from '../common/helpers/auth/get-user.js'
-import { operatorCanAccessOrganisation } from '../common/helpers/reex-organisation-service.js'
+import { assertCanAccessOrganisation } from '../common/helpers/assert-can-access-organisation.js'
 import { ACCREDITATION_SESSION_KEYS } from '../common/constants/accreditationSessionKeys.js'
 import {
   queryTaskListUrl,
@@ -132,17 +132,6 @@ export function buildLandingViewModel(
     displayReapplyAccreditationText: !REAPPLY_TEXT_HIDDEN_STATUSES.has(
       application.applicationStatus
     )
-  }
-}
-
-async function assertCanAccessOrganisation(request, organisationId) {
-  const canAccess = await operatorCanAccessOrganisation(
-    getUser(request),
-    organisationId,
-    { logger: request.logger }
-  )
-  if (!canAccess) {
-    throw Boom.forbidden('You do not have access to this organisation')
   }
 }
 
@@ -284,12 +273,7 @@ async function handleStartNew(request, h, { isExporter, kind }) {
   const { organisationId, registrationId, materialType, year } = request.params
   const yearInt = Number.parseInt(year, 10)
 
-  const canAccess = await operatorCanAccessOrganisation(user, organisationId, {
-    logger: request.logger
-  })
-  if (!canAccess) {
-    throw Boom.forbidden('You do not have access to this organisation')
-  }
+  await assertCanAccessOrganisation(request, organisationId)
 
   const { application, failed } = await resolveLandingApplication({
     organisationId,
