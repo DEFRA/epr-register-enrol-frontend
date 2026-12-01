@@ -1095,7 +1095,6 @@
         },
         "successBody": "Your card payment was successful and your in year change application has been submitted.",
         "viewDetailedSummary": "View detailed payment summary",
-        "successEmailTo": "We’ve sent a confirmation email to {{email}}",
         "declinedTitle": "Your payment has been declined",
         "declinedBody": "Contact your bank for more details. No money has been taken from your account.",
         "cancelledTitle": "Your payment has been cancelled",

@@ -168,8 +168,11 @@ const updateStatusOptions = {
 
 // The request the declaration just submitted. A value that is not an id is
 // refused; an id that matches no submitted request falls back to the newest.
+// RA-698's open-query redirect stops ORSs being added, not paying for ones
+// already submitted, so these pages and GOV.UK Pay's return skip it.
 const submittedOptions = {
   ...routeOptions,
+  pre: [],
   validate: {
     ...routeOptions.validate,
     query: Joi.object({ request: Joi.string().guid() }).unknown()
@@ -178,7 +181,7 @@ const submittedOptions = {
 
 // RA-834: GOV.UK Pay's return to us carries only our own opaque token.
 const paymentReturnOptions = {
-  ...routeOptions,
+  ...submittedOptions,
   validate: {
     ...routeOptions.validate,
     params: routeOptions.validate.params.keys({

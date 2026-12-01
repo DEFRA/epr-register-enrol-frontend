@@ -1224,6 +1224,22 @@ describe('#manageRegistrationAccreditationController', () => {
       expect(result).not.toContain('SUB-2026-0135')
     })
 
+    test('also links to an application with an open or unconfirmed card attempt, which may have been abandoned', async () => {
+      mockStatuses([
+        { requestId: 'r1', state: 'InProgress', submissionReference: 'SUB-1' },
+        { requestId: 'r2', state: 'Unknown', submissionReference: 'SUB-2' },
+        {
+          requestId: 'r3',
+          state: 'PayingByBankTransfer',
+          submissionReference: 'SUB-3'
+        }
+      ])
+      const { result } = await get(PAGE_URL)
+      expect(result).toContain('application?request=r1')
+      expect(result).toContain('application?request=r2')
+      expect(result).not.toContain('SUB-3')
+    })
+
     test('shows no banner when nothing is owed', async () => {
       mockStatuses([{ requestId: 'r2', state: 'Paid' }])
       const { result } = await get(PAGE_URL)

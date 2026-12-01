@@ -68,7 +68,8 @@ function mockGet({
   requests,
   nation = 'England',
   payment,
-  status = OUTSTANDING
+  status = OUTSTANDING,
+  hasOpenQuery = false
 } = {}) {
   return vi.spyOn(apiClient, 'get').mockImplementation(async (endpoint) => {
     if (endpoint.includes('/payment-status')) {
@@ -84,7 +85,7 @@ function mockGet({
       return payment
     }
     if (endpoint.startsWith('/api/v1/accreditation-changes/')) {
-      return view(requests)
+      return { ...view(requests), hasOpenQuery }
     }
     return {
       applicationId: APP,
@@ -107,6 +108,7 @@ function apiError(status, title) {
 const CARD_PAYMENT = {
   paymentId: 'p1',
   paid: true,
+  finished: true,
   status: 'Succeeded',
   amountPence: 65600,
   paymentReference: 'PR/PK/EXP/50018',
@@ -305,12 +307,13 @@ describe('#pay (RA-834)', () => {
       'was not processed'
     ],
     ['Expired', 'Your payment has been cancelled', 'was not processed'],
-    ['Error', 'Your payment has failed', 'technical problems'],
-    ['Unknown', 'Your payment has failed', 'technical problems']
+    ['Error', 'Your payment has failed', 'technical problems']
   ])(
     'return: %s shows the Figma page for it (RA-721)',
     async (status, heading, body) => {
-      mockGet({ payment: { paid: false, status, requestId: 'req-1' } })
+      mockGet({
+        payment: { paid: false, finished: true, status, requestId: 'req-1' }
+      })
       const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
       expect(result).toContain(heading)
       expect(result).toContain(body)
@@ -320,17 +323,36 @@ describe('#pay (RA-834)', () => {
   )
 
   test('return: a payment with no request still offers to try again', async () => {
-    mockGet({ payment: { paid: false, status: 'Declined' } })
+    mockGet({ payment: { paid: false, finished: true, status: 'Declined' } })
     const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
     expect(result).toContain(`${BASE}/pay?resume=1`)
   })
 
-  test("return: a confirmed payment says the confirmation went to the submitter's email", async () => {
+  test.each([
+    ['an unfinished payment', { finished: false, status: 'InProgress' }],
+    [
+      'a payment GOV.UK Pay cannot say the state of',
+      { finished: true, status: 'Unknown' }
+    ]
+  ])(
+    'return: %s is shown as not yet confirmed, never as failed (RA-720 AC09, RA-777 AC08)',
+    async (_, state) => {
+      mockGet({ payment: { paid: false, requestId: 'req-1', ...state } })
+      const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
+      expect(result).toContain('We cannot confirm your payment right now')
+      expect(result).toContain(`${BASE}/application?request=req-1`)
+      expect(result).not.toContain('Your payment has failed')
+      expect(result).not.toContain(`${BASE}/payment?request=req-1`)
+    }
+  )
+
+  test('return: a confirmed payment says GOV.UK Pay will email, and shows no email address (RA-776 AC05)', async () => {
     mockGet({ payment: CARD_PAYMENT })
     const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
     expect(result).toContain(
-      'We’ve sent a confirmation email to jane@example.com'
+      'You will receive a confirmation email in the next hour.'
     )
+    expect(result).not.toContain('jane@example.com')
   })
 
   test('return: a confirmed payment with no application references still shows', async () => {
@@ -372,6 +394,19 @@ describe('#pay (RA-834)', () => {
     expect(statusCode).toBe(statusCodes.internalServerError)
   })
 
+  test.each([
+    ['the payment return', `${BASE}/payment/return/${TOKEN}`],
+    ['the pay page', `${BASE}/pay`],
+    ['the application page', `${BASE}/application`]
+  ])(
+    '%s is reached while a regulator query is open on another site (RA-698 stops adding sites, not paying)',
+    async (_, url) => {
+      mockGet({ payment: CARD_PAYMENT, hasOpenQuery: true })
+      const { statusCode } = await server.inject(url)
+      expect(statusCode).toBe(statusCodes.ok)
+    }
+  )
+
   test('return: a malformed token is refused', async () => {
     const { statusCode } = await server.inject(`${BASE}/payment/return/x`)
     expect(statusCode).toBe(statusCodes.badRequest)
@@ -382,6 +417,17 @@ describe('#pay (RA-834)', () => {
       mockGet({ status: { state: 'Paid', items: [] } })
       const { headers } = await server.inject(`${BASE}/pay`)
       expect(headers.location).toBe(`${BASE}/application?request=req-1`)
+    })
+
+    test('the application page asks the backend to check GOV.UK Pay, so an abandoned attempt can be paid again', async () => {
+      const get = mockGet()
+      await server.inject(`${BASE}/application`)
+      expect(get).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /\/requests\/req-1\/payment-status\?verify=true$/
+        ),
+        { timeout: 20000 }
+      )
     })
 
     test('asks the backend to check GOV.UK Pay before offering payment', async () => {

@@ -1094,7 +1094,6 @@
         },
         "successBody": "[Welsh] Your card payment was successful and your in year change application has been submitted.",
         "viewDetailedSummary": "[Welsh] View detailed payment summary",
-        "successEmailTo": "[Welsh] We’ve sent a confirmation email to {{email}}",
         "declinedTitle": "[Welsh] Your payment has been declined",
         "declinedBody": "[Welsh] Contact your bank for more details. No money has been taken from your account.",
         "cancelledTitle": "[Welsh] Your payment has been cancelled",

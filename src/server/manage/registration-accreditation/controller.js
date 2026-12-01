@@ -41,8 +41,12 @@ async function changeRequestsSection(request, context, t, currentLocale) {
 }
 
 // RA-777 AC01: the in year change applications that still owe a charge, each
-// with the way back to paying it. Empty (no banner) when the statuses can't
-// be read: a payment status outage never takes the dashboard down.
+// with the way back to paying it. That includes an open card attempt, which
+// may have been abandoned: the operator must always find the way back. Empty
+// (no banner) when the statuses can't be read: a payment status outage never
+// takes the dashboard down.
+const OWED_STATES = new Set(['Outstanding', 'InProgress', 'Unknown'])
+
 async function outstandingPayments(request, context) {
   if (!context.isExporter || context.isRegistrationOnly) {
     return []
@@ -54,7 +58,7 @@ async function outstandingPayments(request, context) {
       applicationId
     )
     const outstanding = statuses
-      .filter((status) => status.state === 'Outstanding')
+      .filter((status) => OWED_STATES.has(status.state))
       .map((status) => ({
         submissionReference: status.submissionReference,
         url: applicationUrl(applicationId, status.requestId)

@@ -171,8 +171,10 @@ export const accreditationChangesService = {
   /**
    * RA-834: starts a GOV.UK Pay card payment for a submitted, charged request.
    * Answers { paymentId, nextUrl }: send the operator's browser to nextUrl.
-   * 409 when already paid, nothing to pay or a payment is in progress; 422
-   * when card payment isn't allowed (regulator, or over the card limit).
+   * 409 when already paid, paying by bank transfer, nothing to pay or a
+   * payment is in progress; 422 when card payment isn't allowed (regulator,
+   * or over the card limit); 503 when GOV.UK Pay can't say how an earlier
+   * attempt ended or the payment couldn't be started; 404 for no such request.
    */
   createPayment(organisationId, applicationId, requestId) {
     return apiClient.post(
@@ -184,7 +186,8 @@ export const accreditationChangesService = {
 
   /**
    * RA-834: the payment the return URL's token names, after the backend has
-   * asked GOV.UK Pay for its outcome. 404 for an unknown token.
+   * asked GOV.UK Pay for its outcome. When GOV.UK Pay can't be asked, it is
+   * the payment as last recorded, still unfinished. 404 for an unknown token.
    */
   getPayment(organisationId, applicationId, token) {
     return apiClient.get(
@@ -195,7 +198,8 @@ export const accreditationChangesService = {
 
   /**
    * RA-777: where each submitted request's charge stands (NotCharged,
-   * Outstanding, InProgress, Paid or Unknown), without asking GOV.UK Pay.
+   * Outstanding, InProgress, PayingByBankTransfer or Paid), without asking
+   * GOV.UK Pay.
    */
   getPaymentStatuses(organisationId, applicationId) {
     return apiClient.get(

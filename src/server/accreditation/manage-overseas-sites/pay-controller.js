@@ -376,9 +376,6 @@ export const paymentReturnController = {
     }
     const view = await loadView(request)
     const homeUrl = manageSitesUrl(view, currentLocale)
-    const paidRequest = (view.requests ?? []).find(
-      (changeRequest) => changeRequest.requestId === payment.requestId
-    )
     if (payment.paid) {
       return h.view(VIEWS.success, {
         pageTitle: t('pages.manageOverseasSites.paymentReturn.successTitle'),
@@ -388,9 +385,20 @@ export const paymentReturnController = {
           .filter(Boolean),
         total: payment.amountPence / PENCE_PER_POUND,
         paidTo: paidTo(t, payment),
-        email: paidRequest?.submittedBy?.email ?? null,
         summaryUrl: paymentSummaryUrl(applicationId, payment.requestId),
         homeUrl
+      })
+    }
+    // RA-720 AC09, RA-777 AC08: an attempt GOV.UK Pay couldn't be asked about,
+    // or whose state it can't say, may have taken the money, so it is never
+    // shown as failed.
+    if (!payment.finished || payment.status === PAYMENT_STATES.unknown) {
+      return h.view(VIEWS.notice, {
+        pageTitle: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
+        heading: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
+        body: t('pages.manageOverseasSites.pay.statusUnknown'),
+        caption: view.organisationName,
+        applicationUrl: applicationUrl(applicationId, payment.requestId)
       })
     }
     const outcome = FAILED_OUTCOMES[payment.status] ?? 'failed'
@@ -426,11 +434,13 @@ export const applicationGetController = {
     if (!submitted) {
       return redirectToManageSites(request, h, view)
     }
+    // Verified, so an attempt the operator abandoned shows as outstanding
+    // again once GOV.UK Pay has expired it.
     const status = await paymentStatus(
       request,
       organisationIdFrom(request),
       submitted.requestId,
-      false
+      true
     )
     const paidItems = new Map(
       (status.items ?? []).map((item) => [item.itemId, item])
