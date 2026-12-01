@@ -1,5 +1,8 @@
 export const ACCREDITATION_SESSION_KEYS = {
   organisationId: 'accreditation.organisationId',
+  // The organisation's number, which the /manage URLs carry (RA-739), where
+  // organisationId holds ReEx's id for it.
+  organisationNumber: 'accreditation.organisationNumber',
   accreditationId: 'accreditation.accreditationId',
   materialType: 'accreditation.materialType',
   registrationId: 'accreditation.registrationId',

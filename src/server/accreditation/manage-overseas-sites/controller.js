@@ -66,6 +66,10 @@ export function organisationIdFrom(request) {
   return request.yar.get(ACCREDITATION_SESSION_KEYS.organisationId)
 }
 
+export function organisationNumberFrom(request) {
+  return request.yar.get(ACCREDITATION_SESSION_KEYS.organisationNumber)
+}
+
 /**
  * The backend's view of the granted accreditation. 404 (no such
  * application) and 409 (not Approved) both mean this journey does not exist
@@ -88,7 +92,7 @@ export async function loadView(request) {
   if (!view.sites?.length) {
     throw Boom.notFound()
   }
-  return view
+  return { ...view, organisationNumber: organisationNumberFrom(request) }
 }
 
 /**

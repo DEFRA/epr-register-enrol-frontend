@@ -7,6 +7,7 @@ import { accreditationChangesService } from '../../common/helpers/accreditationC
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
 import { MAX_FILE_BYTES } from '../upload-bes-evidence/controller.js'
+import { manageParams } from './urls.js'
 import {
   addSiteToRequestController,
   addToAccreditationGetController,
@@ -93,11 +94,10 @@ async function redirectWhenQueryOpen(request, h) {
   return h
     .redirect(
       manageUrl(
-        {
-          organisationId: view.organisationId,
-          registrationNumber: view.registrationReference,
-          materialType: view.materialType
-        },
+        manageParams(
+          view,
+          request.yar.get(ACCREDITATION_SESSION_KEYS.organisationNumber)
+        ),
         currentLocale
       )
     )

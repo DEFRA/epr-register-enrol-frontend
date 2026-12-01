@@ -1078,6 +1078,33 @@ describe('#manageOverseasSitesController', () => {
         /add-to-accreditation-|site-status-tag-|view-request-|pending-change-banner|requests-banner|<form /
       )
     })
+
+    // The backend's change view names the organisation by ReEx's id, which
+    // /manage 404s: the in-year pages link back with the number the manage
+    // page's URL carried.
+    test('the in-year pages link back to this page by the organisation number, not ReEx id', async () => {
+      const view = {
+        ...changes({ 4: null }),
+        organisationId: 'reex-org-123',
+        registrationReference: REGISTRATION_NUMBER,
+        materialType: MATERIAL
+      }
+      mockManageGets([makeApp()], approvedRegistration, view)
+      const { headers } = await get(PAGE_URL)
+      const cookie = [headers['set-cookie']]
+        .flat()
+        .map((value) => value.split(';')[0])
+        .join('; ')
+
+      const { statusCode, result } = await page.server.inject({
+        url: REQUESTS_URL,
+        headers: { cookie }
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain(`href="${PAGE_URL}"`)
+      expect(result).not.toContain('/manage/reex-org-123/')
+    })
   })
 
   // RA-697 task 012: an exporter with an Approved registration and no
