@@ -108,7 +108,7 @@ function requestChangeType(request) {
     return request.changeType
   }
   if (request.sites.every(isOrsWithdrawal)) {
-    return CHANGE_TYPES.deaccreditOverseasSite
+    return CHANGE_TYPES.withdrawOverseasSite
   }
   return request.sites.every((site) => isUpdate(site) || isOrsWithdrawal(site))
     ? CHANGE_TYPES.updateOverseasSite

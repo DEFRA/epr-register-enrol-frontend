@@ -301,7 +301,7 @@ function itemUrl(applicationId, site) {
 // RA-676: what the requests page calls each type of item.
 function typeKeyFor(site) {
   if (isOrsWithdrawal(site)) {
-    return 'pages.manageChangeRequests.types.deaccreditOverseasSite'
+    return 'pages.manageChangeRequests.types.withdrawOverseasSite'
   }
   return isOrsUpdate(site)
     ? 'pages.manageChangeRequests.types.updateOverseasSite'

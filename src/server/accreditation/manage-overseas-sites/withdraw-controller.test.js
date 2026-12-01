@@ -78,7 +78,7 @@ const withdrawalItem = {
   siteId: 902501,
   orsId: '001',
   siteName: 'Gdansk Recykling',
-  changeType: 'deaccredit-overseas-site',
+  changeType: 'withdraw-overseas-site',
   status: 'InProgress',
   isComplete: true,
   missingFields: []
@@ -278,7 +278,7 @@ describe('#withdrawOverseasSite (RA-676)', () => {
             `/accreditation-changes/[^/]+/${APP}/requests/current/sites$`
           )
         ),
-        { siteId: 902501, changeType: 'deaccredit-overseas-site' }
+        { siteId: 902501, changeType: 'withdraw-overseas-site' }
       )
       expect(statusCode).toBe(statusCodes.redirect)
       expect(headers.location).toBe(`${BASE}/requests`)

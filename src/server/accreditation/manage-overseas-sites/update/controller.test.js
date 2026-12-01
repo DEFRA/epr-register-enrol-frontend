@@ -1003,7 +1003,7 @@ describe('#updateOverseasSite (RA-682)', () => {
               status: 'Submitted',
               sites: [
                 {
-                  changeType: 'deaccredit-overseas-site',
+                  changeType: 'withdraw-overseas-site',
                   caseManagementReference: 'IYC-ORS-2026-00020'
                 }
               ],
@@ -1027,7 +1027,7 @@ describe('#updateOverseasSite (RA-682)', () => {
             {
               status: 'Submitted',
               sites: [
-                { changeType: 'deaccredit-overseas-site' },
+                { changeType: 'withdraw-overseas-site' },
                 { changeType: 'update-overseas-site' }
               ],
               charge: { chargeableSites: 0 }

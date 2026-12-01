@@ -1068,7 +1068,7 @@ describe('#manageOverseasSites (RA-492)', () => {
     test('a withdrawal is listed as an ORS withdrawal, opens its page and can be removed', async () => {
       const withdrawal = {
         ...update,
-        changeType: 'deaccredit-overseas-site'
+        changeType: 'withdraw-overseas-site'
       }
       // As the backend sends it: only an add is charged.
       const view = viewWith([withdrawal])

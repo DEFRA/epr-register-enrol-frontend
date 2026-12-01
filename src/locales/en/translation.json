@@ -1130,7 +1130,7 @@
       "types": {
         "addOverseasSite": "Accreditation: new ORS",
         "updateOverseasSite": "ORS update",
-        "deaccreditOverseasSite": "Accreditation: ORS withdraw",
+        "withdrawOverseasSite": "Accreditation: ORS withdraw",
         "upgradeTonnageBand": "Tonnage band upgrade",
         "other": "Change request"
       },

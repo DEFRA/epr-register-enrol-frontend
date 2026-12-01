@@ -3,9 +3,9 @@
 export const CHANGE_TYPES = {
   addOverseasSite: 'add-overseas-site',
   updateOverseasSite: 'update-overseas-site',
-  // RA-676: operators see "Withdraw"; the code says deaccredit because
-  // "Withdrawn" already means a cancelled item.
-  deaccreditOverseasSite: 'deaccredit-overseas-site',
+  // RA-676: withdrawing an ORS from the accreditation. Not the "Withdrawn"
+  // item status, which means a cancelled item.
+  withdrawOverseasSite: 'withdraw-overseas-site',
   upgradeTonnageBand: 'upgrade-tonnage-band'
 }
 
@@ -78,7 +78,7 @@ export function isOrsUpdate(item) {
 
 // RA-676: an item withdrawing an accredited ORS, with its interim sites.
 export function isOrsWithdrawal(item) {
-  return item?.changeType === CHANGE_TYPES.deaccreditOverseasSite
+  return item?.changeType === CHANGE_TYPES.withdrawOverseasSite
 }
 
 // RA-492: the answers an operator can supply for a registered ORS, each

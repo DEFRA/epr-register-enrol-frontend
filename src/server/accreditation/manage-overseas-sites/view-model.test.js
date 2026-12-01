@@ -51,7 +51,7 @@ describe('changeRequestsSummary', () => {
       sites: [],
       activeRequest: {
         sites: [
-          { siteId: 1, changeType: 'deaccredit-overseas-site' },
+          { siteId: 1, changeType: 'withdraw-overseas-site' },
           { siteId: 2, changeType: 'update-overseas-site' }
         ]
       }

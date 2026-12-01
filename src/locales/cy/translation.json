@@ -1129,7 +1129,7 @@
       "types": {
         "addOverseasSite": "[Welsh] Accreditation: new ORS",
         "updateOverseasSite": "[Welsh] ORS update",
-        "deaccreditOverseasSite": "Achrediad: tynnu safle ailbrosesu tramor yn ôl",
+        "withdrawOverseasSite": "Achrediad: tynnu safle ailbrosesu tramor yn ôl",
         "upgradeTonnageBand": "[Welsh] Tonnage band upgrade",
         "other": "[Welsh] Change request"
       },

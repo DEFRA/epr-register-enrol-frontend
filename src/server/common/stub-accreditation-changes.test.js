@@ -298,7 +298,7 @@ describe('stubAccreditationChanges ORS updates (RA-682)', () => {
 describe('stubAccreditationChanges ORS withdrawals (RA-676)', () => {
   let base
   let d
-  const WITHDRAW = 'deaccredit-overseas-site'
+  const WITHDRAW = 'withdraw-overseas-site'
   const UPDATE = 'update-overseas-site'
   const SITE = '/requests/current/sites/1'
 
@@ -897,7 +897,7 @@ describe('seeded stub change requests (RA-697)', () => {
       new Set([
         'add-overseas-site',
         'update-overseas-site',
-        'deaccredit-overseas-site',
+        'withdraw-overseas-site',
         'upgrade-tonnage-band'
       ])
     )

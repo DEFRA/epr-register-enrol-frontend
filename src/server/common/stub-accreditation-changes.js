@@ -225,7 +225,7 @@ const changeTypeOf = (body) => body?.changeType ?? CHANGE_TYPES.addOverseasSite
 function newDraftItem(site, { updating, withdrawing }) {
   if (withdrawing) {
     return newSiteItem({
-      changeType: CHANGE_TYPES.deaccreditOverseasSite,
+      changeType: CHANGE_TYPES.withdrawOverseasSite,
       siteId: site.siteId
     })
   }

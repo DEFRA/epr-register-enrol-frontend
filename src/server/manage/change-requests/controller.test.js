@@ -706,7 +706,7 @@ describe('#manageChangeRequestsController', () => {
         },
         { value: 'update-overseas-site', text: 'ORS update', selected: false },
         {
-          value: 'deaccredit-overseas-site',
+          value: 'withdraw-overseas-site',
           text: 'Accreditation: ORS withdraw',
           selected: false
         },

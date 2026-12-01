@@ -107,7 +107,7 @@ export const withdrawPostController = {
         organisationIdFrom(request),
         applicationId,
         withdrawal.entry.siteId,
-        CHANGE_TYPES.deaccreditOverseasSite
+        CHANGE_TYPES.withdrawOverseasSite
       )
     } catch (err) {
       // 404 unknown site, 409 not approved or held by another change, or the

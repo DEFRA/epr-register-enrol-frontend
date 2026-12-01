@@ -20,7 +20,7 @@ import {
 const {
   addOverseasSite: ADD,
   updateOverseasSite: UPDATE,
-  deaccreditOverseasSite: DEACCREDIT,
+  withdrawOverseasSite: WITHDRAW,
   upgradeTonnageBand: TONNAGE
 } = CHANGE_TYPES
 const {
@@ -112,7 +112,7 @@ const ACCREDITED_EXPORTER_REGISTRATION_ONLY_REQUESTS = [
 // refusal leaves the ORS approved. Numbered after the registration-only
 // request above, so the ids of the requests before it don't move.
 const ACCREDITED_EXPORTER_WITHDRAWAL_REQUESTS = [
-  [DEACCREDIT, '04-20', [ors('003', REJECTED)]]
+  [WITHDRAW, '04-20', [ors('003', REJECTED)]]
 ]
 
 const pad = (value, digits) => String(value).padStart(digits, '0')
