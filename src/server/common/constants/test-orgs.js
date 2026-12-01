@@ -78,6 +78,24 @@ export const IN_YEAR_UPDATE_ORG = {
   material: 'plastic'
 }
 
+// RA-834 spike: a mixed in-year change, paid adds and free updates in one
+// request. The backend's DevExporterOrg.InYearMixed defines the same org.
+export const IN_YEAR_MIXED_ORG = {
+  orgId: 50026,
+  orgName: 'In-Year Mixed Exports Ltd',
+  registrationId: 'aaa000000000000000050026',
+  material: 'plastic'
+}
+
+// RA-834 spike: sixteen registered ORSs, more than a card payment can cover.
+// The backend's DevExporterOrg.OverCardLimit defines the same org.
+export const OVER_CARD_LIMIT_ORG = {
+  orgId: 50027,
+  orgName: 'Over Limit Exports Ltd',
+  registrationId: 'aaa000000000000000050027',
+  material: 'plastic'
+}
+
 // The backend dev seed's accreditation application id for the year: "a" for
 // an exporter or "b" for org 50018's reprocessor, the year, then the org id
 // padded to 19 digits (DevExporterAccreditationSeedService.ApplicationIdFor).
