@@ -7,10 +7,9 @@
         <h1 class="govuk-panel__title">{{ t('pages.manageOverseasSites.paymentReturn.successTitle') }}</h1>
         <div class="govuk-panel__body">
           {{ t('pages.manageOverseasSites.paymentReturn.successReference') }}<br>
-          {% for reference in references %}<strong data-testid="application-reference">{{ reference }}</strong>{% if not loop.last %}<br>{% endif %}{% endfor %}
+          <strong data-testid="panel-payment-reference">{{ payment.paymentReference }}</strong>
         </div>
       </div>
-      <p class="govuk-body">{{ t('pages.manageOverseasSites.paymentReturn.successBody') }}</p>
       <p class="govuk-body" data-testid="confirmation-email">{{ t('pages.manageOverseasSites.paymentReturn.successEmail') }}</p>
 
       <h2 class="govuk-heading-m">{{ t('pages.manageOverseasSites.paymentReturn.summaryHeading') }}</h2>

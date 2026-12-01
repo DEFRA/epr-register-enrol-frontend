@@ -1,3 +1,4 @@
+import * as cheerio from 'cheerio'
 import {
   describe,
   test,
@@ -307,15 +308,22 @@ describe('#pay (RA-600)', () => {
     expect(result).toContain(text)
   })
 
-  test('return: a confirmed payment shows its application references and summary (RA-776 AC02)', async () => {
+  test('return: a confirmed payment shows the Figma success panel with its payment reference, and its summary (RA-776)', async () => {
     mockGet({ payment: CARD_PAYMENT })
     const { statusCode, result } = await server.inject(
       `${BASE}/payment/return/${TOKEN}`
     )
     expect(statusCode).toBe(statusCodes.ok)
-    expect(result).toContain('Application submitted')
-    expect(result).toContain('IYC-ORS-2026-00001')
-    expect(result).toContain('IYC-ORS-2026-00002')
+    const $ = cheerio.load(result)
+    expect($('.govuk-panel__title').text().trim()).toBe(
+      'Your payment was successful'
+    )
+    expect($('.govuk-panel__body').text()).toContain(
+      'Your payment reference number is'
+    )
+    expect($('[data-testid="panel-payment-reference"]').text()).toBe(
+      'PR/PK/EXP/50018'
+    )
     expect(result).toContain('Environment Agency')
     expect(result).toContain('£656.00')
     expect(result).toContain(`${BASE}/payment-summary?request=req-1`)
@@ -492,10 +500,10 @@ describe('#pay (RA-600)', () => {
       expect(headers.location).toBe(`${BASE}/application?request=req-1`)
     })
 
-    test('a request the regulator is recording a bank transfer for goes to bank transfer (never part card)', async () => {
+    test('a request the regulator is recording a bank transfer for goes to its application: nothing more to pay', async () => {
       mockGet({ status: { state: 'PayingByBankTransfer', items: [] } })
       const { headers } = await server.inject(`${BASE}/pay`)
-      expect(headers.location).toBe(`${BASE}/payment?request=req-1`)
+      expect(headers.location).toBe(`${BASE}/application?request=req-1`)
     })
 
     test('charges the whole request', async () => {
@@ -506,7 +514,7 @@ describe('#pay (RA-600)', () => {
 
     test.each([
       ['already-paid', 'already been paid'],
-      ['paying-by-bank-transfer', 'paid by bank transfer too'],
+      ['paying-by-bank-transfer', 'so it cannot be paid by card'],
       ['payment-status-unknown', 'cannot confirm the status of your payment'],
       ['card-not-available', 'not available for your regulator'],
       ['over-card-limit', 'exceeds the card payment limit of £5,000.00']

@@ -1072,11 +1072,11 @@
         "inProgressTitle": "[Welsh] Your payment is in progress",
         "statusUnknown": "[Welsh] We cannot confirm the status of your payment right now. Try again later.",
         "statusUnknownTitle": "[Welsh] We cannot confirm your payment right now",
-        "payingByBankTransfer": "[Welsh] Your regulator has started recording a bank transfer for this application, so the rest must be paid by bank transfer too."
+        "payingByBankTransfer": "[Welsh] Your regulator is recording your bank transfer for this application, so it cannot be paid by card."
       },
       "paymentReturn": {
-        "successTitle": "[Welsh] Application submitted",
-        "successReference": "[Welsh] Application reference number",
+        "successTitle": "[Welsh] Your payment was successful",
+        "successReference": "[Welsh] Your payment reference number is",
         "successEmail": "[Welsh] You will receive a confirmation email in the next hour.",
         "summaryHeading": "[Welsh] Payment summary",
         "description": "[Welsh] Description",
@@ -1092,7 +1092,6 @@
           "EA": "[Welsh] Environment Agency",
           "NRW": "[Welsh] Natural Resources Wales"
         },
-        "successBody": "[Welsh] Your card payment was successful and your in year change application has been submitted.",
         "viewDetailedSummary": "[Welsh] View detailed payment summary",
         "declinedTitle": "[Welsh] Your payment has been declined",
         "declinedBody": "[Welsh] Contact your bank for more details. No money has been taken from your account.",
@@ -1119,7 +1118,7 @@
         "viewPaymentSummary": "[Welsh] View payment summary",
         "backToApplication": "[Welsh] Back to your in year change application",
         "cancel": "[Welsh] Cancel",
-        "payingByBankTransfer": "[Welsh] Your regulator has started recording your bank transfer. Pay any remaining charge by bank transfer too."
+        "payingByBankTransfer": "[Welsh] Your regulator is recording your bank transfer for this application."
       },
       "paymentSummary": {
         "heading": "[Welsh] Payment summary",

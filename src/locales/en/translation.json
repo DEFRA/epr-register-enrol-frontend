@@ -1073,11 +1073,11 @@
         "inProgressTitle": "Your payment is in progress",
         "statusUnknown": "We cannot confirm the status of your payment right now. Try again later.",
         "statusUnknownTitle": "We cannot confirm your payment right now",
-        "payingByBankTransfer": "Your regulator has started recording a bank transfer for this application, so the rest must be paid by bank transfer too."
+        "payingByBankTransfer": "Your regulator is recording your bank transfer for this application, so it cannot be paid by card."
       },
       "paymentReturn": {
-        "successTitle": "Application submitted",
-        "successReference": "Application reference number",
+        "successTitle": "Your payment was successful",
+        "successReference": "Your payment reference number is",
         "successEmail": "You will receive a confirmation email in the next hour.",
         "summaryHeading": "Payment summary",
         "description": "Description",
@@ -1093,7 +1093,6 @@
           "EA": "Environment Agency",
           "NRW": "Natural Resources Wales"
         },
-        "successBody": "Your card payment was successful and your in year change application has been submitted.",
         "viewDetailedSummary": "View detailed payment summary",
         "declinedTitle": "Your payment has been declined",
         "declinedBody": "Contact your bank for more details. No money has been taken from your account.",
@@ -1120,7 +1119,7 @@
         "viewPaymentSummary": "View payment summary",
         "backToApplication": "Back to your in year change application",
         "cancel": "Cancel",
-        "payingByBankTransfer": "Your regulator has started recording your bank transfer. Pay any remaining charge by bank transfer too."
+        "payingByBankTransfer": "Your regulator is recording your bank transfer for this application."
       },
       "paymentSummary": {
         "heading": "Payment summary",

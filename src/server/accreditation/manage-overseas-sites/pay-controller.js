@@ -190,13 +190,13 @@ function payViewData(t, currentLocale, ctx, extra = {}) {
 function statusResponse(h, t, ctx) {
   const { state } = ctx.status
   const { applicationId, submitted } = ctx
-  if (state === PAYMENT_STATES.paid) {
+  // Paid, or the regulator is recording the operator's bank transfer: nothing
+  // more to pay, so the application says where it stands.
+  if (
+    state === PAYMENT_STATES.paid ||
+    state === PAYMENT_STATES.payingByBankTransfer
+  ) {
     return h.redirect(applicationUrl(applicationId, submitted.requestId))
-  }
-  // The regulator has started recording a bank transfer: the rest goes that
-  // way too, never part card, part bank transfer.
-  if (state === PAYMENT_STATES.payingByBankTransfer) {
-    return h.redirect(paymentUrl(applicationId, submitted.requestId))
   }
   if (state === PAYMENT_STATES.inProgress || state === PAYMENT_STATES.unknown) {
     const key =
@@ -386,9 +386,6 @@ export const paymentReturnController = {
       return h.view(VIEWS.success, {
         pageTitle: t('pages.manageOverseasSites.paymentReturn.successTitle'),
         payment,
-        references: payment.applications
-          .map((application) => application.applicationReference)
-          .filter(Boolean),
         total: payment.amountPence / PENCE_PER_POUND,
         paidTo: paidTo(t, payment),
         summaryUrl: paymentSummaryUrl(applicationId, payment.requestId),
