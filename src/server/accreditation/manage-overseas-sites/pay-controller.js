@@ -71,6 +71,8 @@ const CREATE_ERRORS_BY_STATUS = {
     'pages.manageOverseasSites.pay.cardNotAvailable'
 }
 
+const COULD_NOT_START = 'pages.manageOverseasSites.pay.couldNotStart'
+
 function problemTitle(err) {
   try {
     return JSON.parse(err.response ?? '{}').title ?? null
@@ -138,19 +140,25 @@ async function loadPayContext(request) {
   }
 }
 
+// Why card is not offered, when it isn't.
+function cardMessageFor(t, ctx) {
+  if (!ctx.regulatorAllowsCard) {
+    return t('pages.manageOverseasSites.pay.cardNotAvailable')
+  } else if (!ctx.withinLimit) {
+    return t('pages.manageOverseasSites.pay.overLimit', {
+      limit: poundsFormat.format(ctx.cardLimitPence / PENCE_PER_POUND)
+    })
+  } else {
+    return null
+  }
+}
+
 function payViewData(t, currentLocale, ctx, extra = {}) {
   const { applicationId, submitted } = ctx
   const references = (submitted.sites ?? [])
     .map((site) => site.caseManagementReference)
     .filter(Boolean)
-  let cardMessage = null
-  if (!ctx.regulatorAllowsCard) {
-    cardMessage = t('pages.manageOverseasSites.pay.cardNotAvailable')
-  } else if (!ctx.withinLimit) {
-    cardMessage = t('pages.manageOverseasSites.pay.overLimit', {
-      limit: poundsFormat.format(ctx.cardLimitPence / PENCE_PER_POUND)
-    })
-  }
+  const cardMessage = cardMessageFor(t, ctx)
   return {
     pageTitle: t(
       ctx.resume
@@ -263,30 +271,37 @@ export const payPostController = {
         .code(statusCodes.badRequest)
     }
 
-    try {
-      const { nextUrl } = await accreditationChangesService.createPayment(
-        ctx.organisationId,
-        applicationId,
-        ctx.submitted.requestId
+    return startCardPayment(request, h, t, ctx, data)
+  }
+}
+
+// Card: the backend creates the GOV.UK Pay payment and answers with where to
+// send the operator; a refusal says why on the page.
+async function startCardPayment(request, h, t, ctx, data) {
+  const { applicationId } = request.params
+  try {
+    const { nextUrl } = await accreditationChangesService.createPayment(
+      ctx.organisationId,
+      applicationId,
+      ctx.submitted.requestId
+    )
+    return h.redirect(nextUrl)
+  } catch (err) {
+    const key =
+      CREATE_ERRORS[problemTitle(err)] ??
+      CREATE_ERRORS_BY_STATUS[err.status] ??
+      COULD_NOT_START
+    if (key === COULD_NOT_START) {
+      logStructuredError(
+        request.logger,
+        err,
+        { applicationId },
+        'Error starting a GOV.UK Pay payment'
       )
-      return h.redirect(nextUrl)
-    } catch (err) {
-      const key =
-        CREATE_ERRORS[problemTitle(err)] ??
-        CREATE_ERRORS_BY_STATUS[err.status] ??
-        'pages.manageOverseasSites.pay.couldNotStart'
-      if (key === 'pages.manageOverseasSites.pay.couldNotStart') {
-        logStructuredError(
-          request.logger,
-          err,
-          { applicationId },
-          'Error starting a GOV.UK Pay payment'
-        )
-      }
-      return h
-        .view(VIEWS.pay, data({ error: t(key) }))
-        .code(err.status ?? statusCodes.internalServerError)
     }
+    return h
+      .view(VIEWS.pay, data({ error: t(key) }))
+      .code(err.status ?? statusCodes.internalServerError)
   }
 }
 

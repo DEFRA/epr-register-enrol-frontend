@@ -330,6 +330,24 @@ describe('#pay (RA-834)', () => {
     expect(headers.location).toBe(MANAGE)
   })
 
+  test('posting when nothing charged has been submitted goes back to Manage ORS', async () => {
+    mockGet({ requests: [] })
+    const { headers } = await server.inject({
+      method: 'POST',
+      url: `${BASE}/pay`,
+      payload: { payMethod: 'card', submitAction: 'continue' }
+    })
+    expect(headers.location).toBe(MANAGE)
+  })
+
+  test('return: a backend failure is not hidden', async () => {
+    mockGet({ payment: apiError(500) })
+    const { statusCode } = await server.inject(
+      `${BASE}/payment/return/${TOKEN}`
+    )
+    expect(statusCode).toBe(statusCodes.internalServerError)
+  })
+
   test('return: a malformed token is refused', async () => {
     const { statusCode } = await server.inject(`${BASE}/payment/return/x`)
     expect(statusCode).toBe(statusCodes.badRequest)
