@@ -992,9 +992,9 @@ describe('#updateOverseasSite (RA-682)', () => {
       expect(result).not.toContain('IYC-ORS-2026-00011')
     })
 
-    // RA-676: a request of withdrawals only says the regulator decides, with no
-    // charge, and that the ORS stays approved until then.
-    test('the submitted page for a withdrawal-only request says it must be approved', async () => {
+    // RA-676: a request of withdrawals only says a regulator will assess it, as
+    // the submit-confirmation design.
+    test('the submitted page for a withdrawal-only request says a regulator will assess it', async () => {
       mockGet(
         makeView({
           requests: [
@@ -1014,7 +1014,9 @@ describe('#updateOverseasSite (RA-682)', () => {
       )
       const { result } = await server.inject(`${BASE}/submitted`)
       expect(result).toContain('IYC-ORS-2026-00020')
-      expect(result).toContain('to withdraw the overseas reprocessing site')
+      expect(result).toContain(
+        'A regulator will assess your application and email you when they&#39;ve made their determination.'
+      )
       expect(result).not.toContain('There is no charge for changing')
     })
 

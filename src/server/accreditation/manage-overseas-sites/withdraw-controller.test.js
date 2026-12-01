@@ -22,9 +22,15 @@ const SITE = {
   siteId: 902501,
   orsId: '001',
   siteName: 'Gdansk Recykling',
+  addressLine1: 'ul. Portowa 1',
   country: 'Poland',
   interimSites: [
-    { siteId: 902511, siteName: 'Gdynia Transfer Hub' },
+    {
+      siteId: 902511,
+      siteName: 'Gdynia Transfer Hub',
+      country: 'Poland',
+      operationCodes: ['R3', 'R13']
+    },
     { siteId: 902512, siteName: 'Szczecin Sorting Centre' },
     {
       siteId: 902513,
@@ -124,24 +130,40 @@ describe('#withdrawOverseasSite (RA-676)', () => {
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(result).toContain(
-        'Are you sure you want to withdraw Gdansk Recykling (001) from your accreditation?'
+        'Are you sure you want to withdraw Gdansk Recykling from your accreditation?'
+      )
+      expect(result).toMatch(
+        /data-testid="row-site-value">001 Gdansk Recykling</
+      )
+      expect(result).toMatch(
+        /data-testid="row-address-value">ul. Portowa 1, Poland</
       )
       expect(result).toContain(
-        'Loads sent to this site after the withdrawal is approved will not be eligible for PERNs.'
+        'If you withdraw this overseas reprocessing site (ORS), you will not be able to issue PERNs for any packaging waste that you export to it.'
       )
-      expect(result).toContain('These interim sites will also be withdrawn:')
-      expect(result).toContain('Gdynia Transfer Hub')
-      expect(result).toContain('Szczecin Sorting Centre')
+      expect(result).toMatch(
+        /data-testid="withdraw-interim-site-902511">Gdynia Transfer Hub, Poland, R3, R13</
+      )
+      expect(result).toMatch(
+        /data-testid="withdraw-interim-site-902512">Szczecin Sorting Centre</
+      )
       // Not an interim site the ORS has already withdrawn.
       expect(result).not.toContain('Withdrawn Earlier Depot')
+      expect(result).toContain('What else will happen if you withdraw this ORS')
       expect(result).toContain(
-        'The site will stay on your registration. Your regulator must approve the withdrawal.'
+        'will be withdrawn from your 2026 accreditation for plastic, along with the 2 interim sites'
+      )
+      expect(result).toContain(
+        'will stay on your registration so that you can still export to it'
+      )
+      expect(result).toContain(
+        'You can apply to add it back to your accreditation at a later date if you need to.'
       )
       expect(result).toMatch(
         new RegExp(`<form method="post" action="${WITHDRAW}"`)
       )
       expect(result).toMatch(
-        /data-testid="withdraw-button"[^>]*>\s*Withdraw site\s*</
+        /data-testid="withdraw-button"[^>]*>\s*Withdraw site from accreditation\s*</
       )
       expect(result).toMatch(
         new RegExp(`href="${MANAGE}"[^>]*data-testid="cancel-link"`)
@@ -159,8 +181,28 @@ describe('#withdrawOverseasSite (RA-676)', () => {
       )
       const { result } = await server.inject(WITHDRAW)
 
-      expect(result).not.toContain('These interim sites will also be withdrawn')
+      expect(result).not.toContain('data-testid="row-interim-sites"')
+      expect(result).toContain(
+        'will be withdrawn from your 2026 accreditation for plastic</li>'
+      )
       expect(result).toContain('data-testid="withdraw-button"')
+    })
+
+    test('says "the 1 interim site" when the ORS has one', async () => {
+      mockGet(
+        makeView({
+          sites: [
+            entry({
+              site: { ...SITE, interimSites: [SITE.interimSites[0]] }
+            })
+          ]
+        })
+      )
+      const { result } = await server.inject(WITHDRAW)
+
+      expect(result).toContain(
+        'for plastic, along with the 1 interim site</li>'
+      )
     })
 
     test('is in Welsh under /cy', async () => {
@@ -168,7 +210,7 @@ describe('#withdrawOverseasSite (RA-676)', () => {
       const { statusCode, result } = await server.inject(`/cy${WITHDRAW}`)
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('[Welsh] Withdraw site')
+      expect(result).toContain('Tynnu&#39;r safle&#39;n ôl o&#39;r achrediad')
     })
 
     test('shows an ORS whose withdrawal is already in the draft', async () => {

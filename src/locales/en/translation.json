@@ -996,12 +996,22 @@
       },
       "withdraw": {
         "link": "Withdraw",
-        "title": "Are you sure you want to withdraw {{siteName}} ({{orsId}}) from your accreditation?",
+        "title": "Are you sure you want to withdraw {{siteName}} from your accreditation?",
+        "summary": {
+          "site": "Overseas reprocessing site",
+          "address": "Address",
+          "interimSites": "Interim sites"
+        },
         "warningLabel": "Warning",
-        "warning": "Loads sent to this site after the withdrawal is approved will not be eligible for PERNs.",
-        "interimIntro": "These interim sites will also be withdrawn:",
-        "staysOnRegistration": "The site will stay on your registration. Your regulator must approve the withdrawal.",
-        "button": "Withdraw site"
+        "warning": "If you withdraw this overseas reprocessing site (ORS), you will not be able to issue PERNs for any packaging waste that you export to it.",
+        "whatElseHeading": "What else will happen if you withdraw this ORS",
+        "orsLead": "The ORS:",
+        "withdrawnFromAccreditation": "will be withdrawn from your {{year}} accreditation for {{material}}",
+        "withdrawnWithInterimSite": "will be withdrawn from your {{year}} accreditation for {{material}}, along with the {{count}} interim site",
+        "withdrawnWithInterimSites": "will be withdrawn from your {{year}} accreditation for {{material}}, along with the {{count}} interim sites",
+        "staysOnRegistration": "will stay on your registration so that you can still export to it",
+        "addBackLater": "You can apply to add it back to your accreditation at a later date if you need to.",
+        "button": "Withdraw site from accreditation"
       },
       "rows": {
         "siteName": "Site name",
@@ -1120,7 +1130,7 @@
       "types": {
         "addOverseasSite": "Accreditation: new ORS",
         "updateOverseasSite": "ORS update",
-        "deaccreditOverseasSite": "Accreditation: ORS withdrawal",
+        "deaccreditOverseasSite": "Accreditation: ORS withdraw",
         "upgradeTonnageBand": "Tonnage band upgrade",
         "other": "Change request"
       },
@@ -1294,7 +1304,7 @@
         "title": "In year change application submitted",
         "references": "Your references",
         "next": "Your regulator must approve your application for the changes to take effect. There is no charge for changing an overseas reprocessing site's details.",
-        "nextWithdrawal": "Your regulator must approve your application to withdraw the overseas reprocessing site. There is no charge for withdrawing a site. It stays approved until your regulator decides.",
+        "nextWithdrawal": "A regulator will assess your application and email you when they've made their determination.",
         "backLink": "Back to manage overseas reprocessing sites"
       }
     }

@@ -7,6 +7,8 @@ import {
 } from '../../common/constants/changeRequests.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { activeInterimSites } from '../../common/helpers/interimSites.js'
+import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
+import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import {
   NOTHING_TO_DO,
   loadView,
@@ -15,6 +17,7 @@ import {
 } from './controller.js'
 import { manageSitesUrl, requestsUrl, withdrawUrl } from './urls.js'
 import { findRequestSite, findSite, manageSitesText } from './view-model.js'
+import { interimLine } from './update/view-model.js'
 
 // RA-676: withdrawing an approved ORS from the accreditation. One page confirms
 // it (AC01, AC02); confirming adds the withdrawal to the draft request, and the
@@ -51,9 +54,12 @@ export const withdrawGetController = {
     }
     const { entry } = withdrawal
     const heading = manageSitesText(t, 'withdraw.title', {
-      siteName: entry.site.siteName,
-      orsId: entry.orsId
+      siteName: entry.site.siteName
     })
+    const interimSites = activeInterimSites(entry.site).map((interim) => ({
+      siteId: interim.siteId,
+      line: interimLine(interim)
+    }))
     const manageUrl = manageSitesUrl(view, currentLocale)
     return h.view(VIEW, {
       pageTitle: heading,
@@ -61,12 +67,28 @@ export const withdrawGetController = {
       backLink: manageUrl,
       cancelUrl: manageUrl,
       formAction: withdrawUrl(applicationId, entry.siteId),
-      interimSites: activeInterimSites(entry.site).map((interim) => ({
-        siteId: interim.siteId,
-        siteName: interim.siteName
-      }))
+      site: `${entry.orsId} ${entry.site.siteName}`,
+      address: orsAddressLine(entry.site),
+      interimSites,
+      withdrawnText: withdrawnText(t, view, interimSites.length)
     })
   }
+}
+
+// "will be withdrawn from your 2026 accreditation for plastic", with the number
+// of interim sites that go too when it has any.
+function withdrawnText(t, view, interimCount) {
+  let key = 'withdraw.withdrawnFromAccreditation'
+  if (interimCount === 1) {
+    key = 'withdraw.withdrawnWithInterimSite'
+  } else if (interimCount > 1) {
+    key = 'withdraw.withdrawnWithInterimSites'
+  }
+  return manageSitesText(t, key, {
+    year: view.year,
+    material: materialDisplayName(view, t).toLowerCase(),
+    count: interimCount
+  })
 }
 
 // "Withdraw site": a crumb-protected POST, because it creates or changes the

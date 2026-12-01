@@ -1077,7 +1077,7 @@ describe('#manageOverseasSites (RA-492)', () => {
       const { result } = await server.inject(`${BASE}/requests`)
 
       expect(result).toMatch(
-        /data-testid="request-type-001">Accreditation: ORS withdrawal</
+        /data-testid="request-type-001">Accreditation: ORS withdraw</
       )
       expect(result).toContain(
         `href="${BASE}/withdraw/900181" data-testid="request-view-001"`

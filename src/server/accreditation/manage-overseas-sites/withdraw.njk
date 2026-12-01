@@ -1,14 +1,36 @@
 {% extends 'layouts/page.njk' %}
 
 {#
-  RA-676: confirm withdrawing an approved ORS from the accreditation (AC01, AC02).
-  The ORS stays on the registration; the regulator must approve the withdrawal.
+  RA-676: confirm withdrawing an approved ORS from the accreditation (AC01, AC02),
+  as the "Remove accredited" design. The ORS stays on the registration; the
+  regulator must approve the withdrawal.
 #}
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
       <span class="govuk-caption-l" data-testid="page-caption">{{ applicationHeader.captionText }}</span>
       <h1 class="govuk-heading-l" data-testid="page-heading">{{ heading }}</h1>
+
+      <dl class="govuk-summary-list" data-testid="withdraw-summary">
+        <div class="govuk-summary-list__row" data-testid="row-site">
+          <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.withdraw.summary.site') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="row-site-value">{{ site }}</dd>
+        </div>
+        <div class="govuk-summary-list__row" data-testid="row-address">
+          <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.withdraw.summary.address') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="row-address-value">{{ address }}</dd>
+        </div>
+        {% if interimSites.length %}
+          <div class="govuk-summary-list__row" data-testid="row-interim-sites">
+            <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.withdraw.summary.interimSites') }}</dt>
+            <dd class="govuk-summary-list__value">
+              {% for interim in interimSites %}
+                <p class="govuk-body govuk-!-margin-bottom-1" data-testid="withdraw-interim-site-{{ interim.siteId }}">{{ interim.line }}</p>
+              {% endfor %}
+            </dd>
+          </div>
+        {% endif %}
+      </dl>
 
       <div class="govuk-warning-text" data-testid="withdraw-warning">
         <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
@@ -18,16 +40,13 @@
         </strong>
       </div>
 
-      {% if interimSites.length %}
-        <p class="govuk-body" data-testid="withdraw-interim-intro">{{ t('pages.manageOverseasSites.withdraw.interimIntro') }}</p>
-        <ul class="govuk-list govuk-list--bullet" data-testid="withdraw-interim-sites">
-          {% for interim in interimSites %}
-            <li data-testid="withdraw-interim-site-{{ interim.siteId }}"><em>{{ interim.siteName }}</em></li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-
-      <p class="govuk-body" data-testid="withdraw-stays">{{ t('pages.manageOverseasSites.withdraw.staysOnRegistration') }}</p>
+      <h2 class="govuk-heading-m" data-testid="withdraw-what-else">{{ t('pages.manageOverseasSites.withdraw.whatElseHeading') }}</h2>
+      <p class="govuk-body">{{ t('pages.manageOverseasSites.withdraw.orsLead') }}</p>
+      <ul class="govuk-list govuk-list--bullet">
+        <li data-testid="withdraw-withdrawn">{{ withdrawnText }}</li>
+        <li data-testid="withdraw-stays">{{ t('pages.manageOverseasSites.withdraw.staysOnRegistration') }}</li>
+      </ul>
+      <p class="govuk-body" data-testid="withdraw-add-back">{{ t('pages.manageOverseasSites.withdraw.addBackLater') }}</p>
 
       <form method="post" action="{{ formAction }}" novalidate>
         <input type="hidden" name="crumb" value="{{ crumb }}">

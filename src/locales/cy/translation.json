@@ -995,12 +995,22 @@
       },
       "withdraw": {
         "link": "Tynnu'n ôl",
-        "title": "Ydych chi'n siŵr eich bod am dynnu {{siteName}} ({{orsId}}) yn ôl o'ch achrediad?",
+        "title": "Ydych chi'n siŵr eich bod am dynnu {{siteName}} yn ôl o'ch achrediad?",
+        "summary": {
+          "site": "Safle ailbrosesu tramor",
+          "address": "Cyfeiriad",
+          "interimSites": "Safleoedd interim"
+        },
         "warningLabel": "Rhybudd",
-        "warning": "Ni fydd llwythi a anfonir i'r safle hwn ar ôl i'r cais i dynnu'n ôl gael ei gymeradwyo yn gymwys ar gyfer PERNau.",
-        "interimIntro": "Bydd y safleoedd interim hyn hefyd yn cael eu tynnu'n ôl:",
-        "staysOnRegistration": "Bydd y safle yn aros ar eich cofrestriad. Rhaid i'ch rheoleiddiwr gymeradwyo'r cais i dynnu'n ôl.",
-        "button": "Tynnu'r safle'n ôl"
+        "warning": "Os byddwch yn tynnu'r safle ailbrosesu tramor (ORS) hwn yn ôl, ni fyddwch yn gallu cyhoeddi PERNau ar gyfer unrhyw wastraff pecynwaith y byddwch yn ei allforio iddo.",
+        "whatElseHeading": "Beth arall fydd yn digwydd os byddwch yn tynnu'r ORS hwn yn ôl",
+        "orsLead": "Bydd yr ORS:",
+        "withdrawnFromAccreditation": "yn cael ei dynnu'n ôl o'ch achrediad {{year}} ar gyfer {{material}}",
+        "withdrawnWithInterimSite": "yn cael ei dynnu'n ôl o'ch achrediad {{year}} ar gyfer {{material}}, ynghyd â'r {{count}} safle interim",
+        "withdrawnWithInterimSites": "yn cael ei dynnu'n ôl o'ch achrediad {{year}} ar gyfer {{material}}, ynghyd â'r {{count}} safle interim",
+        "staysOnRegistration": "yn aros ar eich cofrestriad fel y gallwch barhau i allforio iddo",
+        "addBackLater": "Gallwch wneud cais i'w ychwanegu yn ôl at eich achrediad yn nes ymlaen os oes angen.",
+        "button": "Tynnu'r safle'n ôl o'r achrediad"
       },
       "rows": {
         "siteName": "[Welsh] Site name",
@@ -1293,7 +1303,7 @@
         "title": "[Welsh] In year change application submitted",
         "references": "[Welsh] Your references",
         "next": "[Welsh] Your regulator must approve your application for the changes to take effect. There is no charge for changing an overseas reprocessing site's details.",
-        "nextWithdrawal": "Rhaid i'ch rheoleiddiwr gymeradwyo eich cais i dynnu'r safle ailbrosesu tramor yn ôl. Nid oes tâl am dynnu safle yn ôl. Bydd yn parhau wedi'i gymeradwyo nes bod eich rheoleiddiwr yn penderfynu.",
+        "nextWithdrawal": "Bydd rheoleiddiwr yn asesu eich cais ac yn anfon e-bost atoch pan fydd wedi gwneud penderfyniad.",
         "backLink": "[Welsh] Back to manage overseas reprocessing sites"
       }
     }
