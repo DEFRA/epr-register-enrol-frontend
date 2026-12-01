@@ -8,6 +8,7 @@ import {
   beforeEach
 } from 'vitest'
 import { createServer } from '../../server.js'
+import { seedOrganisationNumber } from '../../common/test-helpers/in-year-session.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/api-client.js'
 import { setFeatureFlag } from '../../common/test-helpers/feature-flags.js'
@@ -25,7 +26,8 @@ const APP = 'a26000000000000000050018'
 const SITE = `/accreditation/manage-overseas-sites/${APP}/add/900183`
 
 const view = {
-  organisationId: '50018',
+  // ReEx's id, as the backend sends it; /manage takes the number.
+  organisationId: 'reex-org-50018',
   registrationId: 'aaa000000000000000050018',
   registrationReference: 'R26EX0500180001PL',
   materialType: 'Plastic',
@@ -83,6 +85,7 @@ describe('#manageOverseasSites BES evidence (RA-492)', () => {
 
   beforeAll(async () => {
     server = await createServer()
+    seedOrganisationNumber(server, '50018')
     await server.initialize()
   })
 

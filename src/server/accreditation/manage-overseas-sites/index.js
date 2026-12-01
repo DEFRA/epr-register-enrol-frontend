@@ -2,7 +2,6 @@ import Joi from 'joi'
 
 import { manageRouteOptions } from '../../manage/helpers/manage-page.js'
 import { manageUrl } from '../../manage/helpers/manage-urls.js'
-import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
@@ -13,6 +12,8 @@ import {
   addToAccreditationGetController,
   addToAccreditationPostController,
   cancelAddToAccreditationController,
+  organisationIdFrom,
+  organisationNumberFrom,
   removeBesEvidenceFileController,
   declarationGetController,
   declarationPostController,
@@ -69,9 +70,7 @@ const MULTIPART_OVERHEAD_BYTES = 1024 * 1024
 // page. A view that cannot be read leaves the page to handle that itself, but
 // the failure is logged.
 async function redirectWhenQueryOpen(request, h) {
-  const organisationId = request.yar.get(
-    ACCREDITATION_SESSION_KEYS.organisationId
-  )
+  const organisationId = organisationIdFrom(request)
   let view
   try {
     view = await accreditationChangesService.getView(
@@ -94,10 +93,7 @@ async function redirectWhenQueryOpen(request, h) {
   return h
     .redirect(
       manageUrl(
-        manageParams(
-          view,
-          request.yar.get(ACCREDITATION_SESSION_KEYS.organisationNumber)
-        ),
+        manageParams(view, organisationNumberFrom(request)),
         currentLocale
       )
     )

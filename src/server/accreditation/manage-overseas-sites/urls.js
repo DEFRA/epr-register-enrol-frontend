@@ -13,8 +13,9 @@ function journeyUrl(applicationId) {
  * RA-739: the URL carries the organisation's number and the registration
  * number (the view's registrationReference). The view's organisationId is
  * ReEx's id, which /manage 404s, so the number comes from the session the
- * Manage overseas reprocessing sites page set up; ReEx's id is only a
- * fallback for a session started before that page stored it.
+ * Manage overseas reprocessing sites page set up. A session started before
+ * that page stored the number falls back to ReEx's id and so still gets a
+ * 404 link, until the operator comes back in through the manage page.
  */
 export function manageParams(view, organisationNumber) {
   return {
