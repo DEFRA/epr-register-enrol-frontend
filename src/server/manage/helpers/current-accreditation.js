@@ -6,7 +6,7 @@ import { APPROVED_STATUS } from '../../common/constants/applicationStatuses.js'
 import { currentYear } from '../../common/helpers/currentYear.js'
 import { matchesUrlMaterial } from './url-material.js'
 
-// TEMPORARY, with inYearChanges2027FallbackEnabled: delete with the flag.
+// TEMPORARY, with inYearChanges2027FallbackEnabled: delete with the flag in January 2027.
 const FALLBACK_FROM_YEAR = 2026
 const FALLBACK_TO_YEAR = 2027
 
