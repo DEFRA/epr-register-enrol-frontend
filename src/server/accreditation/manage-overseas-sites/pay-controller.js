@@ -44,20 +44,24 @@ export const PAYMENT_STATES = {
   unknown: 'Unknown'
 }
 
+const CARD_NOT_AVAILABLE = 'pages.manageOverseasSites.pay.cardNotAvailable'
+const OVER_LIMIT = 'pages.manageOverseasSites.pay.overLimit'
+const IN_PROGRESS = 'pages.manageOverseasSites.pay.inProgress'
+const STATUS_UNKNOWN = 'pages.manageOverseasSites.pay.statusUnknown'
+
 // The problem titles the backend sends, so a refusal says why.
 const CREATE_ERRORS = {
   'already-paid': 'pages.manageOverseasSites.pay.alreadyPaid',
-  'payment-in-progress': 'pages.manageOverseasSites.pay.inProgress',
-  'payment-status-unknown': 'pages.manageOverseasSites.pay.statusUnknown',
+  'payment-in-progress': IN_PROGRESS,
+  'payment-status-unknown': STATUS_UNKNOWN,
   'paying-by-bank-transfer':
     'pages.manageOverseasSites.pay.payingByBankTransfer',
-  'card-not-available': 'pages.manageOverseasSites.pay.cardNotAvailable',
-  'over-card-limit': 'pages.manageOverseasSites.pay.overLimit'
+  'card-not-available': CARD_NOT_AVAILABLE,
+  'over-card-limit': OVER_LIMIT
 }
 const CREATE_ERRORS_BY_STATUS = {
-  [statusCodes.conflict]: 'pages.manageOverseasSites.pay.inProgress',
-  [statusCodes.unprocessableEntity]:
-    'pages.manageOverseasSites.pay.cardNotAvailable'
+  [statusCodes.conflict]: IN_PROGRESS,
+  [statusCodes.unprocessableEntity]: CARD_NOT_AVAILABLE
 }
 
 const COULD_NOT_START = 'pages.manageOverseasSites.pay.couldNotStart'
@@ -138,9 +142,9 @@ async function loadPayContext(request) {
 // Why card is not offered, when it isn't.
 function cardMessageFor(t, ctx) {
   if (!ctx.regulatorAllowsCard) {
-    return t('pages.manageOverseasSites.pay.cardNotAvailable')
+    return t(CARD_NOT_AVAILABLE)
   } else if (!ctx.withinLimit) {
-    return t('pages.manageOverseasSites.pay.overLimit', {
+    return t(OVER_LIMIT, {
       limit: formatCurrency(ctx.cardLimitPence / PENCE_PER_POUND)
     })
   } else {
@@ -398,7 +402,7 @@ export const paymentReturnController = {
       return h.view(VIEWS.notice, {
         pageTitle: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
         heading: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
-        body: t('pages.manageOverseasSites.pay.statusUnknown'),
+        body: t(STATUS_UNKNOWN),
         caption: view.organisationName,
         applicationUrl: applicationUrl(applicationId, payment.requestId)
       })
