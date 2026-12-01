@@ -1,6 +1,6 @@
 {
   "header": {
-    "serviceName": "Cofrestriad \u0026 Ymrestru EPR",
+    "serviceName": "Cofrestriad & Ymrestru EPR",
     "language": "Iaith"
   },
   "pages": {
@@ -180,9 +180,9 @@
     "businessPlan": {
       "title": "[Welsh] Business plan",
       "heading": "[Welsh] Business plan",
-      "intro": "[Welsh] You need to provide the percentage of PRN income that you\u0027ll spend on each area and activity.",
-      "introExporter": "[Welsh] You need to provide the percentage of PERN income that you\u0027ll spend on each area and activity.",
-      "regulatorPlan": "[Welsh] The regulator will expect you to follow this plan. If you later need to change how you spend the income, you\u0027lll need to explain why in your annual report.",
+      "intro": "[Welsh] You need to provide the percentage of PRN income that you'll spend on each area and activity.",
+      "introExporter": "[Welsh] You need to provide the percentage of PERN income that you'll spend on each area and activity.",
+      "regulatorPlan": "[Welsh] The regulator will expect you to follow this plan. If you later need to change how you spend the income, you'lll need to explain why in your annual report.",
       "enterWholePercent": "[Welsh] Enter the percentage as a whole number",
       "saveAndContinue": "Cadw a pharhau",
       "saveAndComeLater": "Cadw a chwblhau wedyn",
@@ -204,10 +204,10 @@
       }
     },
     "businessPlanDetail": {
-      "title": "[Welsh] Add more details about how you\u0027ll spend the PRN income",
-      "titleExporter": "[Welsh] Add more details about how you\u0027ll spend the the PERN income",
-      "heading": "[Welsh] Add more details about how you\u0027ll spend the the PRN income",
-      "headingExporter": "[Welsh] Add more details about how you\u0027ll spend the PERN income",
+      "title": "[Welsh] Add more details about how you'll spend the PRN income",
+      "titleExporter": "[Welsh] Add more details about how you'll spend the the PERN income",
+      "heading": "[Welsh] Add more details about how you'll spend the the PRN income",
+      "headingExporter": "[Welsh] Add more details about how you'll spend the PERN income",
       "intro": "[Welsh] The details will help the regulator to better understand your plans.",
       "saveAndContinue": "Cadw a pharhau",
       "saveAndComeLater": "Cadw a chwblhau wedyn",
@@ -330,7 +330,7 @@
       "panelHeading": "[Welsh]  Now pay the application charge",
       "panelBodyPrefix": "[Welsh] Application reference for",
       "caseReferenceLabel": "[Welsh] Your case reference is",
-      "paymentText": "[Welsh] The regulator will only review your application after you\u0027ve paid.",
+      "paymentText": "[Welsh] The regulator will only review your application after you've paid.",
       "returnHome": "[Welsh] Return to home page"
     },
     "viewPaymentDetails": {
@@ -342,13 +342,13 @@
       "paymentFor": "[Welsh] Payment for accreditation (",
       "headingSuffix": ")",
       "paymentInstructionPrefix": "[Welsh] The regulator will only review the application after payment has been made.",
-      "paymentInstructionSuffix": "[Welsh] You\u0027ll receive a notification once payment has been received and the application is in review.",
+      "paymentInstructionSuffix": "[Welsh] You'll receive a notification once payment has been received and the application is in review.",
       "amountDue": "[Welsh] Amount due",
       "description": "[Welsh] Description",
       "descriptionTonnageLine": "[Welsh] {amount} for {tonnage} accreditation for {material}",
       "descriptionOrsLine": "[Welsh] {amount} for {count} Overseas Sites",
       "payByBankTransfer": "[Welsh] Pay by bank transfer",
-      "bankTransferInstruction": "[Welsh] You need to visit your bank\u0027s website, app or branch and use the regulator\u0027s banking details to pay by bank transfer.",
+      "bankTransferInstruction": "[Welsh] You need to visit your bank's website, app or branch and use the regulator's banking details to pay by bank transfer.",
       "howLongDoPaymentsTakeBody": "[Welsh] Bank transfers can take 3 to 5 working days to be received.",
       "bankDetailsHeading": "[Welsh] Regulator bank details",
       "amount": "[Welsh] Amount",
@@ -994,13 +994,13 @@
         "headingPrefix": "[Welsh] Add to accreditation:"
       },
       "withdraw": {
-        "link": "[Welsh] Withdraw",
-        "title": "[Welsh] Are you sure you want to withdraw {{siteName}} ({{orsId}}) from your accreditation?",
-        "warningLabel": "[Welsh] Warning",
-        "warning": "[Welsh] Loads sent to this site after the withdrawal is approved will not be eligible for PERNs.",
-        "interimIntro": "[Welsh] These interim sites will also be withdrawn:",
-        "staysOnRegistration": "[Welsh] The site will stay on your registration. Your regulator must approve the withdrawal.",
-        "button": "[Welsh] Withdraw site"
+        "link": "Tynnu'n ôl",
+        "title": "Ydych chi'n siŵr eich bod am dynnu {{siteName}} ({{orsId}}) yn ôl o'ch achrediad?",
+        "warningLabel": "Rhybudd",
+        "warning": "Ni fydd llwythi a anfonir i'r safle hwn ar ôl i'r cais i dynnu'n ôl gael ei gymeradwyo yn gymwys ar gyfer PERNau.",
+        "interimIntro": "Bydd y safleoedd interim hyn hefyd yn cael eu tynnu'n ôl:",
+        "staysOnRegistration": "Bydd y safle yn aros ar eich cofrestriad. Rhaid i'ch rheoleiddiwr gymeradwyo'r cais i dynnu'n ôl.",
+        "button": "Tynnu'r safle'n ôl"
       },
       "rows": {
         "siteName": "[Welsh] Site name",
@@ -1119,7 +1119,7 @@
       "types": {
         "addOverseasSite": "[Welsh] Accreditation: new ORS",
         "updateOverseasSite": "[Welsh] ORS update",
-        "deaccreditOverseasSite": "[Welsh] Accreditation: ORS withdrawal",
+        "deaccreditOverseasSite": "Achrediad: tynnu safle ailbrosesu tramor yn ôl",
         "upgradeTonnageBand": "[Welsh] Tonnage band upgrade",
         "other": "[Welsh] Change request"
       },
@@ -1293,7 +1293,7 @@
         "title": "[Welsh] In year change application submitted",
         "references": "[Welsh] Your references",
         "next": "[Welsh] Your regulator must approve your application for the changes to take effect. There is no charge for changing an overseas reprocessing site's details.",
-        "nextWithdrawal": "[Welsh] Your regulator must approve your application to withdraw the overseas reprocessing site. There is no charge for withdrawing a site. It stays approved until your regulator decides.",
+        "nextWithdrawal": "Rhaid i'ch rheoleiddiwr gymeradwyo eich cais i dynnu'r safle ailbrosesu tramor yn ôl. Nid oes tâl am dynnu safle yn ôl. Bydd yn parhau wedi'i gymeradwyo nes bod eich rheoleiddiwr yn penderfynu.",
         "backLink": "[Welsh] Back to manage overseas reprocessing sites"
       }
     }
@@ -1363,7 +1363,7 @@
       "body": "[Welsh] This application has already been submitted, so this section is now read-only. Go back to the task list to view the rest of your application."
     },
     "errors": {
-      "serviceTitle": "Ymddiheuriadau, mae yna broblem gyda\u0027r gwasanaeth",
+      "serviceTitle": "Ymddiheuriadau, mae yna broblem gyda'r gwasanaeth",
       "tryAgain": "Trio eto",
       "uploadNotFound": {
         "title": "[Welsh] We could not find your file upload",
