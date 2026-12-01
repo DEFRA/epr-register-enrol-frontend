@@ -1006,8 +1006,10 @@
         "whatElseHeading": "Beth arall fydd yn digwydd os byddwch yn tynnu'r ORS hwn yn ôl",
         "orsLead": "Bydd yr ORS:",
         "withdrawnFromAccreditation": "yn cael ei dynnu'n ôl o'ch achrediad {{year}} ar gyfer {{material}}",
-        "withdrawnWithInterimSite": "yn cael ei dynnu'n ôl o'ch achrediad {{year}} ar gyfer {{material}}, ynghyd â'r {{count}} safle interim",
-        "withdrawnWithInterimSites": "yn cael ei dynnu'n ôl o'ch achrediad {{year}} ar gyfer {{material}}, ynghyd â'r {{count}} safle interim",
+        "withdrawnWithInterimSites": {
+          "one": "yn cael ei dynnu'n ôl o'ch achrediad {{year}} ar gyfer {{material}}, ynghyd â'r {{count}} safle interim",
+          "other": "yn cael ei dynnu'n ôl o'ch achrediad {{year}} ar gyfer {{material}}, ynghyd â'r {{count}} safle interim"
+        },
         "staysOnRegistration": "yn aros ar eich cofrestriad fel y gallwch barhau i allforio iddo",
         "addBackLater": "Gallwch wneud cais i'w ychwanegu yn ôl at eich achrediad yn nes ymlaen os oes angen.",
         "button": "Tynnu'r safle'n ôl o'r achrediad"

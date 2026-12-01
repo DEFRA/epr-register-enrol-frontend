@@ -1007,8 +1007,10 @@
         "whatElseHeading": "What else will happen if you withdraw this ORS",
         "orsLead": "The ORS:",
         "withdrawnFromAccreditation": "will be withdrawn from your {{year}} accreditation for {{material}}",
-        "withdrawnWithInterimSite": "will be withdrawn from your {{year}} accreditation for {{material}}, along with the {{count}} interim site",
-        "withdrawnWithInterimSites": "will be withdrawn from your {{year}} accreditation for {{material}}, along with the {{count}} interim sites",
+        "withdrawnWithInterimSites": {
+          "one": "will be withdrawn from your {{year}} accreditation for {{material}}, along with the {{count}} interim site",
+          "other": "will be withdrawn from your {{year}} accreditation for {{material}}, along with the {{count}} interim sites"
+        },
         "staysOnRegistration": "will stay on your registration so that you can still export to it",
         "addBackLater": "You can apply to add it back to your accreditation at a later date if you need to.",
         "button": "Withdraw site from accreditation"

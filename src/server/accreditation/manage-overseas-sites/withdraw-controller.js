@@ -40,7 +40,7 @@ export function resolveWithdrawal(view, siteId) {
   const held =
     entry.pendingRequestStatus === ITEM_STATUSES.submitted ||
     (entry.pendingRequestStatus === ITEM_STATUSES.inProgress && !inDraft)
-  return held ? null : { entry, inDraft }
+  return held ? null : { entry }
 }
 
 export const withdrawGetController = {
@@ -76,22 +76,23 @@ export const withdrawGetController = {
 }
 
 // "will be withdrawn from your 2026 accreditation for plastic", with the number
-// of interim sites that go too when it has any.
+// of interim sites that go too when it has any: the "one" or "other" form of
+// withdrawnWithInterimSites is picked from the count (docs/i18n.md).
 function withdrawnText(t, view, interimCount) {
-  let key = 'withdraw.withdrawnFromAccreditation'
-  if (interimCount === 1) {
-    key = 'withdraw.withdrawnWithInterimSite'
-  } else if (interimCount > 1) {
-    key = 'withdraw.withdrawnWithInterimSites'
-  }
-  return manageSitesText(t, key, {
-    year: view.year,
-    material: materialDisplayName(view, t).toLowerCase(),
-    count: interimCount
-  })
+  return manageSitesText(
+    t,
+    interimCount > 0
+      ? 'withdraw.withdrawnWithInterimSites'
+      : 'withdraw.withdrawnFromAccreditation',
+    {
+      year: view.year,
+      material: materialDisplayName(view, t).toLowerCase(),
+      count: interimCount
+    }
+  )
 }
 
-// "Withdraw site": a crumb-protected POST, because it creates or changes the
+// "Withdraw site from accreditation": a crumb-protected POST, because it creates or changes the
 // draft request. Posting it again for the ORS already in the draft changes
 // nothing.
 export const withdrawPostController = {
