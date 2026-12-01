@@ -159,12 +159,14 @@ function payViewData(t, currentLocale, ctx, extra = {}) {
     .map((site) => site.caseManagementReference)
     .filter(Boolean)
   const cardMessage = cardMessageFor(t, ctx)
+  const title = t(
+    ctx.resume
+      ? 'pages.manageOverseasSites.pay.howToPay'
+      : 'pages.manageOverseasSites.pay.title'
+  )
   return {
-    pageTitle: t(
-      ctx.resume
-        ? 'pages.manageOverseasSites.pay.howToPay'
-        : 'pages.manageOverseasSites.pay.title'
-    ),
+    // GOV.UK Design System: a page showing an error says so in its title.
+    pageTitle: extra.error ? `${t('common.error')}: ${title}` : title,
     resume: ctx.resume,
     caption: ctx.view.organisationName,
     references,

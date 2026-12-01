@@ -30,7 +30,7 @@
     {% endif %}
     {% if paymentDetails.numberOfORSs > 0 %}
       {% if paymentDetails.tonnageDisplay %}<br/>{% endif %}
-      {{ params.t('pages.viewPaymentDetails.descriptionOrsLine').replace('{amount}', paymentDetails.amountOrsDue | formatCurrency).replace('{count}', paymentDetails.numberOfORSs) }}
+      {{ params.t('pages.viewPaymentDetails.descriptionOrsLine', { count: paymentDetails.numberOfORSs, amount: paymentDetails.amountOrsDue | formatCurrency }) }}
     {% endif %}
     </p>
 

@@ -346,7 +346,10 @@
       "amountDue": "[Welsh] Amount due",
       "description": "[Welsh] Description",
       "descriptionTonnageLine": "[Welsh] {amount} for {tonnage} accreditation for {material}",
-      "descriptionOrsLine": "[Welsh] {amount} for {count} Overseas Sites",
+      "descriptionOrsLine": {
+        "one": "[Welsh] {{amount}} for 1 Overseas Site",
+        "other": "[Welsh] {{amount}} for {{count}} Overseas Sites"
+      },
       "payByBankTransfer": "[Welsh] Pay by bank transfer",
       "bankTransferInstruction": "[Welsh] You need to visit your bank\u0027s website, app or branch and use the regulator\u0027s banking details to pay by bank transfer.",
       "howLongDoPaymentsTakeBody": "[Welsh] Bank transfers can take 3 to 5 working days to be received.",
@@ -1048,7 +1051,10 @@
         "charge": "[Welsh] Charge",
         "details": "[Welsh] Details",
         "newOrs": "[Welsh] Accreditation: new ORS",
-        "chargeDetails": "[Welsh] Add {{count}} new overseas reprocessing sites to your accreditation, charged at {{perSite}} each.",
+        "chargeDetails": {
+          "one": "[Welsh] Add 1 new overseas reprocessing site to your accreditation, charged at {{perSite}}.",
+          "other": "[Welsh] Add {{count}} new overseas reprocessing sites to your accreditation, charged at {{perSite}} each."
+        },
         "total": "[Welsh] Total",
         "howToPay": "[Welsh] How would you like to pay?",
         "howToPayHint": "[Welsh] If you choose to pay by card, we accept Visa debit, Mastercard debit, Visa credit, Mastercard credit and American Express payments.",

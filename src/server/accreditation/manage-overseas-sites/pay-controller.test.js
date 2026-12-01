@@ -241,6 +241,30 @@ describe('#pay (RA-834)', () => {
     })
     expect(statusCode).toBe(statusCodes.badRequest)
     expect(result).toContain('Select how you would like to pay')
+    expect(result).toMatch(
+      /<title>\s*Error: In year change application submitted \|/
+    )
+  })
+
+  test('the title has no error prefix when there is no error', async () => {
+    mockGet()
+    const { result } = await server.inject(`${BASE}/pay`)
+    expect(result).toMatch(/<title>\s*In year change application submitted \|/)
+  })
+
+  test.each([
+    [
+      1,
+      'Add 1 new overseas reprocessing site to your accreditation, charged at £328.00.'
+    ],
+    [
+      2,
+      'Add 2 new overseas reprocessing sites to your accreditation, charged at £328.00 each.'
+    ]
+  ])('describes the charge for %s site(s)', async (sites, text) => {
+    mockGet({ requests: [submittedRequest(sites)] })
+    const { result } = await server.inject(`${BASE}/pay`)
+    expect(result).toContain(text)
   })
 
   test.each([

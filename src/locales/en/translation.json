@@ -347,7 +347,10 @@
       "amountDue": "Amount due",
       "description": "Description",
       "descriptionTonnageLine": "{amount} for {tonnage} accreditation for {material}",
-      "descriptionOrsLine": "{amount} for {count} Overseas Sites",
+      "descriptionOrsLine": {
+        "one": "{{amount}} for 1 Overseas Site",
+        "other": "{{amount}} for {{count}} Overseas Sites"
+      },
       "payByBankTransfer": "Pay by bank transfer",
       "bankTransferInstruction": "You need to visit your bank's website, app or branch and use the regulator's banking details to pay by bank transfer.",
       "howLongDoPaymentsTakeBody": "Bank transfers can take 3 to 5 working days to be received.",
@@ -1049,7 +1052,10 @@
         "charge": "Charge",
         "details": "Details",
         "newOrs": "Accreditation: new ORS",
-        "chargeDetails": "Add {{count}} new overseas reprocessing sites to your accreditation, charged at {{perSite}} each.",
+        "chargeDetails": {
+          "one": "Add 1 new overseas reprocessing site to your accreditation, charged at {{perSite}}.",
+          "other": "Add {{count}} new overseas reprocessing sites to your accreditation, charged at {{perSite}} each."
+        },
         "total": "Total",
         "howToPay": "How would you like to pay?",
         "howToPayHint": "If you choose to pay by card, we accept Visa debit, Mastercard debit, Visa credit, Mastercard credit and American Express payments.",
