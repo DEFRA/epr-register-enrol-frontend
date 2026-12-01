@@ -78,7 +78,7 @@ export const IN_YEAR_UPDATE_ORG = {
   material: 'plastic'
 }
 
-// RA-834 spike: a mixed in-year change, paid adds and free updates in one
+// RA-600: a mixed in-year change, paid adds and free updates in one
 // request. The backend's DevExporterOrg.InYearMixed defines the same org.
 export const IN_YEAR_MIXED_ORG = {
   orgId: 50026,
@@ -87,7 +87,7 @@ export const IN_YEAR_MIXED_ORG = {
   material: 'plastic'
 }
 
-// RA-834 spike: sixteen registered ORSs, more than a card payment can cover.
+// RA-600: sixteen registered ORSs, more than a card payment can cover.
 // The backend's DevExporterOrg.OverCardLimit defines the same org.
 export const OVER_CARD_LIMIT_ORG = {
   orgId: 50027,

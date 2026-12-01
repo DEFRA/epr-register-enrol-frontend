@@ -82,9 +82,9 @@ const NUMBERED_TEST_ORGS = [
   ['50024', 'RA-806 Created Exporter Ltd'],
   // RA-682: the in-year ORS update journey.
   [String(IN_YEAR_UPDATE_ORG.orgId), IN_YEAR_UPDATE_ORG.orgName],
-  // RA-834 spike: a mixed in-year change, paid adds and free updates.
+  // RA-600: a mixed in-year change, paid adds and free updates.
   [String(IN_YEAR_MIXED_ORG.orgId), IN_YEAR_MIXED_ORG.orgName],
-  // RA-834 spike: more ORSs than a card payment can cover.
+  // RA-600: more ORSs than a card payment can cover.
   [String(OVER_CARD_LIMIT_ORG.orgId), OVER_CARD_LIMIT_ORG.orgName],
   // RA-600: payment journeys, again and again.
   [String(PAYMENT_JOURNEYS_ORG.orgId), PAYMENT_JOURNEYS_ORG.orgName],

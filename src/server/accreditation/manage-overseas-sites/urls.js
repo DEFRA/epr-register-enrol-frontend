@@ -60,7 +60,7 @@ export function paymentUrl(applicationId, requestId) {
   return forRequest(`${journeyUrl(applicationId)}/payment`, requestId)
 }
 
-// RA-834: submitted, now choose how to pay (Figma: "Further action needed").
+// RA-718: submitted, now choose how to pay (Figma: "Further action needed").
 export function payUrl(applicationId, requestId) {
   return forRequest(`${journeyUrl(applicationId)}/pay`, requestId)
 }

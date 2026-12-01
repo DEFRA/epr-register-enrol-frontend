@@ -1,13 +1,9 @@
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
-import { accreditationApiService } from '../../common/helpers/accreditationApiService.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
-import { NATIONS } from '../../common/helpers/nation-from-postcode.js'
-import {
-  PENCE_PER_POUND,
-  resolveNation
-} from '../../common/helpers/paymentDetails.js'
+import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
+import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
 import {
   isCharged,
   loadView,
@@ -23,8 +19,7 @@ import {
   resumePayUrl
 } from './urls.js'
 
-// RA-834 spike: after the declaration the request is already with the
-// regulator; this page asks how to pay (Figma: "In year change application
+// RA-718: after the declaration the request is already with the regulator; this page asks how to pay (Figma: "In year change application
 // submitted" / "Further action needed"). Card goes to GOV.UK Pay through the
 // backend; bank transfer goes to the existing bank details page.
 
@@ -49,21 +44,15 @@ export const PAYMENT_STATES = {
   unknown: 'Unknown'
 }
 
-// EA and NRW only, up to the card limit (the backend checks both too).
-const CARD_NATIONS = new Set([NATIONS.ENGLAND, NATIONS.WALES])
-
-const poundsFormat = new Intl.NumberFormat('en-GB', {
-  style: 'currency',
-  currency: 'GBP'
-})
-
 // The problem titles the backend sends, so a refusal says why.
 const CREATE_ERRORS = {
   'already-paid': 'pages.manageOverseasSites.pay.alreadyPaid',
   'payment-in-progress': 'pages.manageOverseasSites.pay.inProgress',
   'payment-status-unknown': 'pages.manageOverseasSites.pay.statusUnknown',
   'paying-by-bank-transfer':
-    'pages.manageOverseasSites.pay.payingByBankTransfer'
+    'pages.manageOverseasSites.pay.payingByBankTransfer',
+  'card-not-available': 'pages.manageOverseasSites.pay.cardNotAvailable',
+  'over-card-limit': 'pages.manageOverseasSites.pay.overLimit'
 }
 const CREATE_ERRORS_BY_STATUS = {
   [statusCodes.conflict]: 'pages.manageOverseasSites.pay.inProgress',
@@ -112,18 +101,24 @@ async function loadPayContext(request) {
   if (!submitted) {
     return { view, submitted: null }
   }
-  const [application, status] = await Promise.all([
-    accreditationApiService.getApplication(organisationId, applicationId),
-    paymentStatus(request, organisationId, submitted.requestId, true)
-  ])
-  const nation = resolveNation(application)
-  // A request is paid all by card or all by bank transfer, so the charge is
-  // always the whole request's.
-  const totalPence = submitted.charge.totalPence
-  // RA-718 AC04: the backend's configured limit, the one it enforces. With
-  // none (the status couldn't be read), no card payment is offered.
+  const status = await paymentStatus(
+    request,
+    organisationId,
+    submitted.requestId,
+    true
+  )
+  // What the backend will charge: the request's charged sites, less any the
+  // regulator has refused or withdrawn. The submitted charge only when the
+  // status couldn't be read (and then no payment is offered anyway).
+  const charged = status.chargedPence !== undefined
+  const totalPence = charged ? status.chargedPence : submitted.charge.totalPence
+  const chargeableSites = charged
+    ? status.items.length
+    : submitted.charge.chargeableSites
+  // RA-718 AC04, AC05: the backend's regulator rule and configured limit, the
+  // ones it enforces. With no status, no card payment is offered.
   const cardLimitPence = status.cardLimitPence ?? 0
-  const regulatorAllowsCard = CARD_NATIONS.has(nation)
+  const regulatorAllowsCard = status.cardAvailable === true
   const withinLimit = totalPence <= cardLimitPence
   return {
     view,
@@ -132,7 +127,7 @@ async function loadPayContext(request) {
     organisationId,
     applicationId,
     totalPence,
-    chargeableSites: submitted.charge.chargeableSites,
+    chargeableSites,
     cardLimitPence,
     cardAllowed: regulatorAllowsCard && withinLimit,
     regulatorAllowsCard,
@@ -146,7 +141,7 @@ function cardMessageFor(t, ctx) {
     return t('pages.manageOverseasSites.pay.cardNotAvailable')
   } else if (!ctx.withinLimit) {
     return t('pages.manageOverseasSites.pay.overLimit', {
-      limit: poundsFormat.format(ctx.cardLimitPence / PENCE_PER_POUND)
+      limit: formatCurrency(ctx.cardLimitPence / PENCE_PER_POUND)
     })
   } else {
     return null
@@ -302,7 +297,14 @@ async function startCardPayment(request, h, t, ctx, data) {
       )
     }
     return h
-      .view(VIEWS.pay, data({ error: t(key) }))
+      .view(
+        VIEWS.pay,
+        data({
+          error: t(key, {
+            limit: formatCurrency(ctx.cardLimitPence / PENCE_PER_POUND)
+          })
+        })
+      )
       .code(err.status ?? statusCodes.internalServerError)
   }
 }

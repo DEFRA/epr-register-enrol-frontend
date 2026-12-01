@@ -2,6 +2,7 @@ import { applicationStatusTag } from '../../common/constants/applicationStatusTa
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { applicationUrl } from '../../accreditation/manage-overseas-sites/urls.js'
+import { PAYMENT_STATES } from '../../accreditation/manage-overseas-sites/pay-controller.js'
 import { enterAccreditationSession } from '../overseas-sites/controller.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { endOfYear } from '../../common/helpers/currentYear.js'
@@ -45,7 +46,11 @@ async function changeRequestsSection(request, context, t, currentLocale) {
 // may have been abandoned: the operator must always find the way back. Empty
 // (no banner) when the statuses can't be read: a payment status outage never
 // takes the dashboard down.
-const OWED_STATES = new Set(['Outstanding', 'InProgress', 'Unknown'])
+const OWED_STATES = new Set([
+  PAYMENT_STATES.outstanding,
+  PAYMENT_STATES.inProgress,
+  PAYMENT_STATES.unknown
+])
 
 async function outstandingPayments(request, context) {
   if (!context.isExporter || context.isRegistrationOnly) {

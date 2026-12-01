@@ -12,7 +12,7 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/api-client.js'
 import { setFeatureFlag } from '../../common/test-helpers/feature-flags.js'
 
-// RA-834 spike: the "submitted, how would you like to pay" page and GOV.UK Pay's return.
+// RA-600: the "submitted, how would you like to pay" page and GOV.UK Pay's return.
 
 const APP = 'a26000000000000000050018'
 const BASE = `/accreditation/manage-overseas-sites/${APP}`
@@ -76,7 +76,12 @@ function mockGet({
       if (status instanceof Error) {
         throw status
       }
-      return { cardLimitPence: CARD_LIMIT_PENCE, ...status }
+      return {
+        cardLimitPence: CARD_LIMIT_PENCE,
+        // As the backend works it out: EA and NRW take card payments.
+        cardAvailable: ['England', 'Wales'].includes(nation),
+        ...status
+      }
     }
     if (endpoint.includes('/payments/')) {
       if (payment instanceof Error) {
@@ -132,7 +137,7 @@ const CARD_PAYMENT = {
   ]
 }
 
-describe('#pay (RA-834)', () => {
+describe('#pay (RA-600)', () => {
   let server
 
   beforeAll(async () => {
@@ -158,6 +163,24 @@ describe('#pay (RA-834)', () => {
     expect(result).toContain('£656.00')
     expect(result).toContain('data-testid="pay-by-card"')
     expect(result).toContain('data-testid="pay-by-bank-transfer"')
+  })
+
+  test('charges what the backend will take, without sites the regulator has since refused (RA-719)', async () => {
+    mockGet({
+      requests: [submittedRequest(3)],
+      status: {
+        state: 'Outstanding',
+        chargedPence: 65600,
+        items: [
+          { itemId: 'item-1', paid: false, chargePence: 32800 },
+          { itemId: 'item-2', paid: false, chargePence: 32800 }
+        ]
+      }
+    })
+    const { result } = await server.inject(`${BASE}/pay`)
+    expect(result).toContain('£656.00')
+    expect(result).not.toContain('£984.00')
+    expect(result).toContain('Add 2 new overseas reprocessing sites')
   })
 
   test('offers only bank transfer for a regulator GOV.UK Pay does not serve', async () => {
@@ -484,7 +507,9 @@ describe('#pay (RA-834)', () => {
     test.each([
       ['already-paid', 'already been paid'],
       ['paying-by-bank-transfer', 'paid by bank transfer too'],
-      ['payment-status-unknown', 'cannot confirm the status of your payment']
+      ['payment-status-unknown', 'cannot confirm the status of your payment'],
+      ['card-not-available', 'not available for your regulator'],
+      ['over-card-limit', 'exceeds the card payment limit of £5,000.00']
     ])('a %s refusal says why', async (title, text) => {
       mockGet()
       vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(409, title))

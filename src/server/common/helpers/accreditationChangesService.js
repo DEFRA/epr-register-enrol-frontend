@@ -169,7 +169,7 @@ export const accreditationChangesService = {
   },
 
   /**
-   * RA-834: starts a GOV.UK Pay card payment for a submitted, charged request.
+   * RA-719: starts a GOV.UK Pay card payment for a submitted, charged request.
    * Answers { paymentId, nextUrl }: send the operator's browser to nextUrl.
    * 409 when already paid, paying by bank transfer, nothing to pay or a
    * payment is in progress; 422 when card payment isn't allowed (regulator,
@@ -185,7 +185,7 @@ export const accreditationChangesService = {
   },
 
   /**
-   * RA-834: the payment the return URL's token names, after the backend has
+   * RA-721: the payment the return URL's token names, after the backend has
    * asked GOV.UK Pay for its outcome. When GOV.UK Pay can't be asked, it is
    * the payment as last recorded, still unfinished. 404 for an unknown token.
    */

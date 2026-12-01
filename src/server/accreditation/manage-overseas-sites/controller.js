@@ -520,7 +520,7 @@ export const declarationPostController = {
     // RA-682 AC05: a request that only changes ORS details has nothing to pay.
     // With no request in the reply, the payment page finds the charged one, if
     // any, rather than the operator missing it.
-    // RA-834: a charged request goes on to choose how to pay.
+    // RA-718: a charged request goes on to choose how to pay.
     const next = !submitted || isCharged(submitted) ? payUrl : submittedUrl
     return h.redirect(next(applicationId, submitted?.requestId))
   }

@@ -179,7 +179,7 @@ const submittedOptions = {
   }
 }
 
-// RA-834: GOV.UK Pay's return to us carries only our own opaque token.
+// RA-719: GOV.UK Pay's return to us carries only our own opaque token.
 const paymentReturnOptions = {
   ...submittedOptions,
   validate: {

@@ -35,7 +35,6 @@
         <tr class="govuk-table__row" data-testid="application-site">
           <td class="govuk-table__cell"><strong>{{ row.name }}</strong><br><span class="govuk-body-s">{{ row.address }}</span></td>
           <td class="govuk-table__cell">{{ row.typeLabel }}</td>
-          
           <td class="govuk-table__cell govuk-table__cell--numeric" data-testid="site-charge">{{ row.charge | formatCurrency }}</td>
         </tr>
       {% endfor %}
