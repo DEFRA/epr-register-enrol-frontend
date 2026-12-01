@@ -6,7 +6,9 @@ import {
   REGISTRATION_ONLY_ORG,
   IN_YEAR_UPDATE_ORG,
   IN_YEAR_MIXED_ORG,
-  OVER_CARD_LIMIT_ORG
+  OVER_CARD_LIMIT_ORG,
+  PAYMENT_JOURNEYS_ORG,
+  PAYMENT_SCENARIO_ORGS
 } from './constants/test-orgs.js'
 
 /**
@@ -83,7 +85,11 @@ const NUMBERED_TEST_ORGS = [
   // RA-834 spike: a mixed in-year change, paid adds and free updates.
   [String(IN_YEAR_MIXED_ORG.orgId), IN_YEAR_MIXED_ORG.orgName],
   // RA-834 spike: more ORSs than a card payment can cover.
-  [String(OVER_CARD_LIMIT_ORG.orgId), OVER_CARD_LIMIT_ORG.orgName]
+  [String(OVER_CARD_LIMIT_ORG.orgId), OVER_CARD_LIMIT_ORG.orgName],
+  // RA-600: payment journeys, again and again.
+  [String(PAYMENT_JOURNEYS_ORG.orgId), PAYMENT_JOURNEYS_ORG.orgName],
+  // RA-600: one org per manual payment test scenario.
+  ...PAYMENT_SCENARIO_ORGS.map(({ orgId, orgName }) => [String(orgId), orgName])
 ].map(([id, name]) => ({ reExOrgId: id, defraOrgId: id, name }))
 
 // defraOrgId is a Defra ID organisation id — a string (a UUID in production).

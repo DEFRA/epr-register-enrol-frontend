@@ -96,6 +96,31 @@ export const OVER_CARD_LIMIT_ORG = {
   material: 'plastic'
 }
 
+// RA-600: twenty registered ORSs to run the payment journeys again and again.
+// The backend's DevExporterOrg.PaymentJourneys defines the same org.
+export const PAYMENT_JOURNEYS_ORG = {
+  orgId: 50028,
+  orgName: 'Payment Journeys Exports Ltd',
+  registrationId: 'aaa000000000000000050028',
+  material: 'plastic'
+}
+
+// RA-600: manual test orgs, one per payment scenario. The backend's
+// DevExporterOrg.PaymentScenarios defines the same orgs.
+export const PAYMENT_SCENARIO_ORGS = [
+  [50030, 'Pay Test A One Paid Card Ltd'],
+  [50031, 'Pay Test B One Paid Bank Ltd'],
+  [50032, 'Pay Test C One Free Ltd'],
+  [50033, 'Pay Test D Mixed Card Ltd'],
+  [50034, 'Pay Test E Mixed Bank Ltd'],
+  [50035, 'Pay Test F Over Limit Ltd']
+].map(([orgId, orgName]) => ({
+  orgId,
+  orgName,
+  registrationId: `aaa0000000000000000${orgId}`,
+  material: 'plastic'
+}))
+
 // The backend dev seed's accreditation application id for the year: "a" for
 // an exporter or "b" for org 50018's reprocessor, the year, then the org id
 // padded to 19 digits (DevExporterAccreditationSeedService.ApplicationIdFor).
