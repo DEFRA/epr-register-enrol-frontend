@@ -130,7 +130,7 @@ function accreditationSites(sites, applicationId, changeRequests) {
 // landing page, which this page's journey does not pass through. The
 // accreditation's own material, not the URL's: the journey looks it up by our
 // material names (Steel), in that case.
-function enterAccreditationSession(request, context) {
+export function enterAccreditationSession(request, context) {
   const { application, registrationId, materialType, reExOrganisationId } =
     context
   request.yar.set(

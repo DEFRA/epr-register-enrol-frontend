@@ -57,9 +57,11 @@ import {
 } from './update/bes-controller.js'
 import { STEP_NAMES, UPDATED_KEYS } from './update/steps.js'
 import {
+  applicationGetController,
   payGetController,
   payPostController,
-  paymentReturnController
+  paymentReturnController,
+  paymentSummaryGetController
 } from './pay-controller.js'
 
 const BASE = '/accreditation/manage-overseas-sites/{applicationId}'
@@ -243,6 +245,18 @@ const ROUTES = [
     paymentReturnOptions
   ),
   route('GET', `${BASE}/submitted`, submittedGetController, submittedOptions),
+  route(
+    'GET',
+    `${BASE}/application`,
+    applicationGetController,
+    submittedOptions
+  ),
+  route(
+    'GET',
+    `${BASE}/payment-summary`,
+    paymentSummaryGetController,
+    submittedOptions
+  ),
   route('GET', UPDATE, detailsGetController, updateOptions),
   route('POST', `${UPDATE}/cancel`, cancelUpdateController, updateOptions),
   route('GET', `${UPDATE}/details/{step}`, stepGetController, updateOptions),

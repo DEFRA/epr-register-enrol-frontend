@@ -1,4 +1,8 @@
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
+import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
+import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
+import { applicationUrl } from '../../accreditation/manage-overseas-sites/urls.js'
+import { enterAccreditationSession } from '../overseas-sites/controller.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { endOfYear } from '../../common/helpers/currentYear.js'
 import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
@@ -33,6 +37,42 @@ async function changeRequestsSection(request, context, t, currentLocale) {
         viewUrl: `${listUrl}?${new URLSearchParams({ type: changeType })}`
       })
     )
+  }
+}
+
+// RA-777 AC01: the in year change applications that still owe a charge, each
+// with the way back to paying it. Empty (no banner) when the statuses can't
+// be read: a payment status outage never takes the dashboard down.
+async function outstandingPayments(request, context) {
+  if (!context.isExporter || context.isRegistrationOnly) {
+    return []
+  }
+  const { applicationId } = context.application
+  try {
+    const statuses = await accreditationChangesService.getPaymentStatuses(
+      context.reExOrganisationId,
+      applicationId
+    )
+    const outstanding = statuses
+      .filter((status) => status.state === 'Outstanding')
+      .map((status) => ({
+        submissionReference: status.submissionReference,
+        url: applicationUrl(applicationId, status.requestId)
+      }))
+    // The in-year change pages read the accreditation from the session, as
+    // they do when entered from the overseas-sites page.
+    if (outstanding.length) {
+      enterAccreditationSession(request, context)
+    }
+    return outstanding
+  } catch (error) {
+    logStructuredError(
+      request.logger,
+      error,
+      { applicationId },
+      'Error fetching the in year change payment statuses'
+    )
+    return []
   }
 }
 
@@ -84,6 +124,7 @@ export const manageRegistrationAccreditationController = {
         currentLocale
       ),
       notification: request.yar.flash('notification')[0] ?? null,
+      outstandingPayments: await outstandingPayments(request, context),
       overseasSitesUrl: overseasSitesUrl(request.params, currentLocale)
     })
   }

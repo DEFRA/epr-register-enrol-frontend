@@ -1,5 +1,5 @@
 {% extends 'layouts/page.njk' %}
-{# RA-834: GOV.UK Pay confirmed the payment (Figma: "Your payment was successful"). #}
+{# RA-834, RA-776: GOV.UK Pay confirmed the payment (Figma V2: "submit-confirmation", card paid). #}
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
@@ -7,10 +7,15 @@
         <h1 class="govuk-panel__title">{{ t('pages.manageOverseasSites.paymentReturn.successTitle') }}</h1>
         <div class="govuk-panel__body">
           {{ t('pages.manageOverseasSites.paymentReturn.successReference') }}<br>
-          <strong data-testid="payment-reference">{{ payment.paymentReference }}</strong>
+          {% for reference in references %}<strong data-testid="application-reference">{{ reference }}</strong>{% if not loop.last %}<br>{% endif %}{% endfor %}
         </div>
       </div>
-      <p class="govuk-body">{{ t('pages.manageOverseasSites.paymentReturn.successEmail') }}</p>
+      <p class="govuk-body">{{ t('pages.manageOverseasSites.paymentReturn.successBody') }}</p>
+      {% if email %}
+        <p class="govuk-body" data-testid="confirmation-email">{{ t('pages.manageOverseasSites.paymentReturn.successEmailTo', { email: email }) }}</p>
+      {% else %}
+        <p class="govuk-body" data-testid="confirmation-email">{{ t('pages.manageOverseasSites.paymentReturn.successEmail') }}</p>
+      {% endif %}
 
       <h2 class="govuk-heading-m">{{ t('pages.manageOverseasSites.paymentReturn.summaryHeading') }}</h2>
       <dl class="govuk-summary-list" data-testid="payment-summary">
@@ -20,7 +25,7 @@
         </div>
         <div class="govuk-summary-list__row">
           <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.paymentReference') }}</dt>
-          <dd class="govuk-summary-list__value">{{ payment.paymentReference }}</dd>
+          <dd class="govuk-summary-list__value" data-testid="payment-reference">{{ payment.paymentReference }}</dd>
         </div>
         <div class="govuk-summary-list__row">
           <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.paidTo') }}</dt>
@@ -35,6 +40,7 @@
           <dd class="govuk-summary-list__value" data-testid="total-paid">{{ total | formatCurrency }}</dd>
         </div>
       </dl>
+      <a href="{{ summaryUrl }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-testid="detailed-summary-link">{{ t('pages.manageOverseasSites.paymentReturn.viewDetailedSummary') }}</a>
 
       <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible">
       <h2 class="govuk-heading-m">{{ t('pages.manageOverseasSites.paymentReturn.whatNextHeading') }}</h2>

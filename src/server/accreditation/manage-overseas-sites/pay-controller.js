@@ -15,7 +15,13 @@ import {
   redirectToManageSites,
   submittedRequest
 } from './controller.js'
-import { manageSitesUrl, paymentUrl, payUrl } from './urls.js'
+import {
+  applicationUrl,
+  manageSitesUrl,
+  paymentSummaryUrl,
+  paymentUrl,
+  resumePayUrl
+} from './urls.js'
 
 // RA-834 spike: after the declaration the request is already with the
 // regulator; this page asks how to pay (Figma: "In year change application
@@ -25,14 +31,76 @@ import { manageSitesUrl, paymentUrl, payUrl } from './urls.js'
 const VIEWS = {
   pay: 'accreditation/manage-overseas-sites/pay',
   success: 'accreditation/manage-overseas-sites/payment-success',
-  notCompleted: 'accreditation/manage-overseas-sites/payment-not-completed'
+  notCompleted: 'accreditation/manage-overseas-sites/payment-not-completed',
+  application: 'accreditation/manage-overseas-sites/application',
+  summary: 'accreditation/manage-overseas-sites/payment-summary',
+  notice: 'accreditation/manage-overseas-sites/payment-notice'
 }
 
 const PAY_METHODS = { card: 'card', bankTransfer: 'bank-transfer' }
 
-// EA and NRW only, up to £5,000 (the backend checks both too).
+// RA-777: the backend's payment states.
+export const PAYMENT_STATES = {
+  notCharged: 'NotCharged',
+  outstanding: 'Outstanding',
+  inProgress: 'InProgress',
+  paid: 'Paid',
+  payingByBankTransfer: 'PayingByBankTransfer',
+  unknown: 'Unknown'
+}
+
+// EA and NRW only, up to the card limit (the backend checks both too).
 const CARD_NATIONS = new Set([NATIONS.ENGLAND, NATIONS.WALES])
-const CARD_LIMIT_PENCE = 500000
+
+const poundsFormat = new Intl.NumberFormat('en-GB', {
+  style: 'currency',
+  currency: 'GBP'
+})
+
+// The problem titles the backend sends, so a refusal says why.
+const CREATE_ERRORS = {
+  'already-paid': 'pages.manageOverseasSites.pay.alreadyPaid',
+  'payment-in-progress': 'pages.manageOverseasSites.pay.inProgress',
+  'payment-status-unknown': 'pages.manageOverseasSites.pay.statusUnknown',
+  'paying-by-bank-transfer':
+    'pages.manageOverseasSites.pay.payingByBankTransfer'
+}
+const CREATE_ERRORS_BY_STATUS = {
+  [statusCodes.conflict]: 'pages.manageOverseasSites.pay.inProgress',
+  [statusCodes.unprocessableEntity]:
+    'pages.manageOverseasSites.pay.cardNotAvailable'
+}
+
+function problemTitle(err) {
+  try {
+    return JSON.parse(err.response ?? '{}').title ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * RA-777 AC07, AC08: the request's payment status. A status the backend can't
+ * give is Unknown, so no payment is offered until it can be confirmed.
+ */
+async function paymentStatus(request, organisationId, requestId, verify) {
+  try {
+    return await accreditationChangesService.getRequestPaymentStatus(
+      organisationId,
+      request.params.applicationId,
+      requestId,
+      { verify }
+    )
+  } catch (err) {
+    logStructuredError(
+      request.logger,
+      err,
+      { applicationId: request.params.applicationId, requestId },
+      'Error reading the payment status'
+    )
+    return { state: PAYMENT_STATES.unknown, items: [] }
+  }
+}
 
 async function loadPayContext(request) {
   const { applicationId } = request.params
@@ -42,18 +110,28 @@ async function loadPayContext(request) {
   if (!submitted) {
     return { view, submitted: null }
   }
-  const application = await accreditationApiService.getApplication(
-    organisationId,
-    applicationId
-  )
+  const [application, status] = await Promise.all([
+    accreditationApiService.getApplication(organisationId, applicationId),
+    paymentStatus(request, organisationId, submitted.requestId, true)
+  ])
   const nation = resolveNation(application)
+  // A request is paid all by card or all by bank transfer, so the charge is
+  // always the whole request's.
   const totalPence = submitted.charge.totalPence
+  // RA-718 AC04: the backend's configured limit, the one it enforces. With
+  // none (the status couldn't be read), no card payment is offered.
+  const cardLimitPence = status.cardLimitPence ?? 0
   const regulatorAllowsCard = CARD_NATIONS.has(nation)
-  const withinLimit = totalPence <= CARD_LIMIT_PENCE
+  const withinLimit = totalPence <= cardLimitPence
   return {
     view,
     submitted,
+    status,
     organisationId,
+    applicationId,
+    totalPence,
+    chargeableSites: submitted.charge.chargeableSites,
+    cardLimitPence,
     cardAllowed: regulatorAllowsCard && withinLimit,
     regulatorAllowsCard,
     withinLimit
@@ -61,8 +139,7 @@ async function loadPayContext(request) {
 }
 
 function payViewData(t, currentLocale, ctx, extra = {}) {
-  const { applicationId } = ctx
-  const { submitted } = ctx
+  const { applicationId, submitted } = ctx
   const references = (submitted.sites ?? [])
     .map((site) => site.caseManagementReference)
     .filter(Boolean)
@@ -71,22 +148,59 @@ function payViewData(t, currentLocale, ctx, extra = {}) {
     cardMessage = t('pages.manageOverseasSites.pay.cardNotAvailable')
   } else if (!ctx.withinLimit) {
     cardMessage = t('pages.manageOverseasSites.pay.overLimit', {
-      limit: '£5,000.00'
+      limit: poundsFormat.format(ctx.cardLimitPence / PENCE_PER_POUND)
     })
   }
   return {
-    pageTitle: t('pages.manageOverseasSites.pay.title'),
+    pageTitle: t(
+      ctx.resume
+        ? 'pages.manageOverseasSites.pay.howToPay'
+        : 'pages.manageOverseasSites.pay.title'
+    ),
+    resume: ctx.resume,
+    caption: ctx.view.organisationName,
     references,
-    chargeableSites: submitted.charge.chargeableSites,
+    chargeableSites: ctx.chargeableSites,
     perSite: submitted.charge.chargePerSitePence / PENCE_PER_POUND,
-    total: submitted.charge.totalPence / PENCE_PER_POUND,
+    total: ctx.totalPence / PENCE_PER_POUND,
     cardAllowed: ctx.cardAllowed,
     cardMessage,
     requestId: submitted.requestId,
     homeUrl: manageSitesUrl(ctx.view, currentLocale),
+    backLink: ctx.resume
+      ? applicationUrl(applicationId, submitted.requestId)
+      : null,
+    cancelUrl: applicationUrl(applicationId, submitted.requestId),
     bankTransferUrl: paymentUrl(applicationId, submitted.requestId),
     ...extra
   }
+}
+
+// RA-777 AC04, AC05, AC08: a paid request goes to its application, and an
+// attempt still open or a status that can't be confirmed offers no payment.
+function statusResponse(h, t, ctx) {
+  const { state } = ctx.status
+  const { applicationId, submitted } = ctx
+  if (state === PAYMENT_STATES.paid) {
+    return h.redirect(applicationUrl(applicationId, submitted.requestId))
+  }
+  // The regulator has started recording a bank transfer: the rest goes that
+  // way too, never part card, part bank transfer.
+  if (state === PAYMENT_STATES.payingByBankTransfer) {
+    return h.redirect(paymentUrl(applicationId, submitted.requestId))
+  }
+  if (state === PAYMENT_STATES.inProgress || state === PAYMENT_STATES.unknown) {
+    const key =
+      state === PAYMENT_STATES.inProgress ? 'inProgress' : 'statusUnknown'
+    return h.view(VIEWS.notice, {
+      pageTitle: t(`pages.manageOverseasSites.pay.${key}Title`),
+      heading: t(`pages.manageOverseasSites.pay.${key}Title`),
+      body: t(`pages.manageOverseasSites.pay.${key}`),
+      caption: ctx.view.organisationName,
+      applicationUrl: applicationUrl(applicationId, submitted.requestId)
+    })
+  }
+  return null
 }
 
 export const payGetController = {
@@ -96,20 +210,18 @@ export const payGetController = {
     if (!ctx.submitted) {
       return redirectToManageSites(request, h, ctx.view)
     }
+    const stopped = statusResponse(h, t, ctx)
+    if (stopped) {
+      return stopped
+    }
     return h.view(
       VIEWS.pay,
       payViewData(t, currentLocale, {
         ...ctx,
-        applicationId: request.params.applicationId
+        resume: Boolean(request.query?.resume)
       })
     )
   }
-}
-
-const CREATE_ERRORS = {
-  [statusCodes.conflict]: 'pages.manageOverseasSites.pay.inProgress',
-  [statusCodes.unprocessableEntity]:
-    'pages.manageOverseasSites.pay.cardNotAvailable'
 }
 
 export const payPostController = {
@@ -121,12 +233,21 @@ export const payPostController = {
     if (!ctx.submitted) {
       return redirectToManageSites(request, h, ctx.view)
     }
-    const data = (extra) =>
-      payViewData(t, currentLocale, { ...ctx, applicationId }, extra)
-
     if (payload.submitAction === 'payLater') {
       return h.redirect(manageSitesUrl(ctx.view, currentLocale))
     }
+    const stopped = statusResponse(h, t, ctx)
+    if (stopped) {
+      return stopped
+    }
+    const data = (extra) =>
+      payViewData(
+        t,
+        currentLocale,
+        { ...ctx, resume: Boolean(request.query?.resume) },
+        extra
+      )
+
     const method = ctx.cardAllowed
       ? payload.payMethod
       : PAY_METHODS.bankTransfer
@@ -151,9 +272,10 @@ export const payPostController = {
       return h.redirect(nextUrl)
     } catch (err) {
       const key =
-        CREATE_ERRORS[err.status] ??
+        CREATE_ERRORS[problemTitle(err)] ??
+        CREATE_ERRORS_BY_STATUS[err.status] ??
         'pages.manageOverseasSites.pay.couldNotStart'
-      if (!CREATE_ERRORS[err.status]) {
+      if (key === 'pages.manageOverseasSites.pay.couldNotStart') {
         logStructuredError(
           request.logger,
           err,
@@ -166,6 +288,53 @@ export const payPostController = {
         .code(err.status ?? statusCodes.internalServerError)
     }
   }
+}
+
+/**
+ * RA-776: a site's charge row for the payment summaries: its name, address
+ * line 1 and country from the change view, falling back to the payment's own
+ * label.
+ */
+function chargeRows(view, applications) {
+  const sites = new Map(
+    (view.requests ?? [])
+      .flatMap((changeRequest) => changeRequest.sites ?? [])
+      .map((site) => [site.itemId, site])
+  )
+  return applications.map((application) => {
+    const site = sites.get(application.itemId)
+    const effective = site?.effective ?? {}
+    const description = site
+      ? [
+          effective.siteName ?? site.siteName,
+          effective.addressLine1,
+          effective.country
+        ]
+          .filter(Boolean)
+          .join(', ')
+      : application.label
+    return {
+      description,
+      charge: application.chargePence / PENCE_PER_POUND
+    }
+  })
+}
+
+function paidTo(t, payment) {
+  return t(
+    `pages.manageOverseasSites.paymentReturn.regulators.${payment.regulatorCode}`
+  )
+}
+
+// RA-721 (Figma V2): which page an unsuccessful payment shows, by our status.
+// Expired (P0020) has no design of its own: nothing was taken and the
+// operator can try again, as for a cancellation. Anything else, an error
+// included, is "failed".
+const FAILED_OUTCOMES = {
+  Declined: 'declined',
+  CancelledByUser: 'cancelled',
+  CancelledByService: 'cancelled',
+  Expired: 'cancelled'
 }
 
 // GOV.UK Pay sends the operator back here. The URL carries only our token: the
@@ -190,22 +359,131 @@ export const paymentReturnController = {
     }
     const view = await loadView(request)
     const homeUrl = manageSitesUrl(view, currentLocale)
+    const paidRequest = (view.requests ?? []).find(
+      (changeRequest) => changeRequest.requestId === payment.requestId
+    )
     if (payment.paid) {
       return h.view(VIEWS.success, {
         pageTitle: t('pages.manageOverseasSites.paymentReturn.successTitle'),
         payment,
+        references: payment.applications
+          .map((application) => application.applicationReference)
+          .filter(Boolean),
         total: payment.amountPence / PENCE_PER_POUND,
-        paidTo: t(
-          `pages.manageOverseasSites.paymentReturn.regulators.${payment.regulatorCode}`
-        ),
+        paidTo: paidTo(t, payment),
+        email: paidRequest?.submittedBy?.email ?? null,
+        summaryUrl: paymentSummaryUrl(applicationId, payment.requestId),
         homeUrl
       })
     }
+    const outcome = FAILED_OUTCOMES[payment.status] ?? 'failed'
     return h.view(VIEWS.notCompleted, {
-      pageTitle: t('pages.manageOverseasSites.paymentReturn.notCompletedTitle'),
+      pageTitle: t(`pages.manageOverseasSites.paymentReturn.${outcome}Title`),
+      outcome,
+      caption: view.organisationName,
       payment,
-      tryAgainUrl: payUrl(applicationId),
-      homeUrl
+      backLink: applicationUrl(applicationId, payment.requestId),
+      tryAgainUrl: resumePayUrl(applicationId, payment.requestId),
+      bankTransferUrl: paymentUrl(applicationId, payment.requestId)
+    })
+  }
+}
+
+async function loadSubmitted(request) {
+  const view = await loadView(request)
+  const submitted = submittedRequest(view, request.query?.request, isCharged)
+  return { view, submitted }
+}
+
+/**
+ * RA-777 AC02, AC03, RA-776 AC04: a submitted in year change application
+ * (Figma: "In year change application"): its charged sites and, while a
+ * charge is owed, the way back to paying it; once paid by card, the way to its
+ * payment summary.
+ */
+export const applicationGetController = {
+  async handler(request, h) {
+    const { t, currentLocale } = getLocaleAndTranslator(request)
+    const { applicationId } = request.params
+    const { view, submitted } = await loadSubmitted(request)
+    if (!submitted) {
+      return redirectToManageSites(request, h, view)
+    }
+    const status = await paymentStatus(
+      request,
+      organisationIdFrom(request),
+      submitted.requestId,
+      false
+    )
+    const paidItems = new Map(
+      (status.items ?? []).map((item) => [item.itemId, item])
+    )
+    const rows = (submitted.sites ?? []).map((site) => {
+      const effective = site.effective ?? {}
+      const item = paidItems.get(site.itemId)
+      return {
+        name: site.orsId ? `${site.siteName} (${site.orsId})` : site.siteName,
+        address: [effective.addressLine1, effective.country]
+          .filter(Boolean)
+          .join(', '),
+        typeLabel: t(
+          site.changeType === 'update-overseas-site'
+            ? 'pages.manageOverseasSites.application.updateOrs'
+            : 'pages.manageOverseasSites.pay.newOrs'
+        ),
+        charge: (item?.chargePence ?? 0) / PENCE_PER_POUND
+      }
+    })
+    const heading = t('pages.manageOverseasSites.application.heading')
+    return h.view(VIEWS.application, {
+      pageTitle: heading,
+      heading,
+      caption: view.organisationName,
+      state: status.state,
+      states: PAYMENT_STATES,
+      rows,
+      total: (status.chargedPence ?? 0) / PENCE_PER_POUND,
+      payUrl: resumePayUrl(applicationId, submitted.requestId),
+      summaryUrl: status.cardPayment
+        ? paymentSummaryUrl(applicationId, submitted.requestId)
+        : null,
+      homeUrl: manageSitesUrl(view, currentLocale)
+    })
+  }
+}
+
+/**
+ * RA-776 (Figma: "Payment summary"): the card payment and each charge it
+ * covered, to print or save. Only a confirmed card payment has one.
+ */
+export const paymentSummaryGetController = {
+  async handler(request, h) {
+    const { t } = getLocaleAndTranslator(request)
+    const { applicationId } = request.params
+    const { view, submitted } = await loadSubmitted(request)
+    if (!submitted) {
+      return redirectToManageSites(request, h, view)
+    }
+    const status = await paymentStatus(
+      request,
+      organisationIdFrom(request),
+      submitted.requestId,
+      false
+    )
+    const payment = status.cardPayment
+    if (!payment?.paid) {
+      return h.redirect(applicationUrl(applicationId, submitted.requestId))
+    }
+    const heading = t('pages.manageOverseasSites.paymentSummary.heading')
+    return h.view(VIEWS.summary, {
+      pageTitle: heading,
+      heading,
+      caption: view.organisationName,
+      payment,
+      paidTo: paidTo(t, payment),
+      rows: chargeRows(view, payment.applications),
+      total: payment.amountPence / PENCE_PER_POUND,
+      backLink: applicationUrl(applicationId, submitted.requestId)
     })
   }
 }

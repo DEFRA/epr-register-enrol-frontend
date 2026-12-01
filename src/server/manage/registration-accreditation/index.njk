@@ -14,6 +14,19 @@
   {% if notification %}
     {{ govukNotificationBanner({ type: 'success', titleText: t('common.success'), text: notification, attributes: { 'data-testid': 'success-banner' } }) }}
   {% endif %}
+  {# RA-777 AC01: Figma "Returning to pay later". #}
+  {% if outstandingPayments.length %}
+    {% set outstandingHtml %}
+      <p class="govuk-body">{{ t('pages.manageRegistrationAccreditation.outstandingPayment.body') }}</p>
+      <p class="govuk-body">{{ t('pages.manageRegistrationAccreditation.outstandingPayment.alreadyPaid') }}</p>
+      <ul class="govuk-list">
+        {% for payment in outstandingPayments %}
+          <li><a class="govuk-notification-banner__link" href="{{ payment.url }}" data-testid="outstanding-payment-link">{{ t('pages.manageRegistrationAccreditation.outstandingPayment.link', { reference: payment.submissionReference }) }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endset %}
+    {{ govukNotificationBanner({ html: outstandingHtml, attributes: { 'data-testid': 'outstanding-payment-banner' } }) }}
+  {% endif %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
       <span class="govuk-caption-l" data-testid="page-caption">{{ caption }}</span>

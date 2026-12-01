@@ -27,6 +27,15 @@ function submittedRequest(sites = 1) {
     submittedBy: { fullName: 'Jane Smith', email: 'jane@example.com' },
     sites: Array.from({ length: sites }, (_, i) => ({
       siteId: 900182 + i,
+      itemId: `item-${i + 1}`,
+      orsId: `00${i + 2}`,
+      siteName: `Site ${i + 1}`,
+      changeType: 'add-overseas-site',
+      effective: {
+        siteName: `Site ${i + 1}`,
+        addressLine1: `${i + 1} Harbour Road`,
+        country: 'France'
+      },
       caseManagementReference: `IYC-ORS-2026-0000${i + 1}`
     })),
     charge: {
@@ -40,6 +49,7 @@ function submittedRequest(sites = 1) {
 function view(requests = [submittedRequest()]) {
   return {
     organisationId: '50018',
+    organisationName: 'Manage Accreditation Test Ltd',
     applicationId: APP,
     registrationReference: 'R26EX0500180001PL',
     materialType: 'Plastic',
@@ -51,8 +61,22 @@ function view(requests = [submittedRequest()]) {
   }
 }
 
-function mockGet({ requests, nation = 'England', payment } = {}) {
+const CARD_LIMIT_PENCE = 500000
+const OUTSTANDING = { state: 'Outstanding', items: [] }
+
+function mockGet({
+  requests,
+  nation = 'England',
+  payment,
+  status = OUTSTANDING
+} = {}) {
   return vi.spyOn(apiClient, 'get').mockImplementation(async (endpoint) => {
+    if (endpoint.includes('/payment-status')) {
+      if (status instanceof Error) {
+        throw status
+      }
+      return { cardLimitPence: CARD_LIMIT_PENCE, ...status }
+    }
     if (endpoint.includes('/payments/')) {
       if (payment instanceof Error) {
         throw payment
@@ -73,8 +97,37 @@ function mockGet({ requests, nation = 'England', payment } = {}) {
   })
 }
 
-function apiError(status) {
-  return Object.assign(new Error(`HTTP ${status}`), { status })
+function apiError(status, title) {
+  return Object.assign(new Error(`HTTP ${status}`), {
+    status,
+    response: title ? JSON.stringify({ title }) : ''
+  })
+}
+
+const CARD_PAYMENT = {
+  paymentId: 'p1',
+  paid: true,
+  status: 'Succeeded',
+  amountPence: 65600,
+  paymentReference: 'PR/PK/EXP/50018',
+  description: 'Application charges to add 2 new overseas reprocessing sites',
+  regulatorCode: 'EA',
+  paidAt: '2026-12-01T11:36:35Z',
+  requestId: 'req-1',
+  applications: [
+    {
+      itemId: 'item-1',
+      label: 'Site 1 (002)',
+      applicationReference: 'IYC-ORS-2026-00001',
+      chargePence: 32800
+    },
+    {
+      itemId: 'item-gone',
+      label: 'Old Site (009)',
+      applicationReference: 'IYC-ORS-2026-00002',
+      chargePence: 32800
+    }
+  ]
 }
 
 describe('#pay (RA-834)', () => {
@@ -117,6 +170,19 @@ describe('#pay (RA-834)', () => {
     const { result } = await server.inject(`${BASE}/pay`)
     expect(result).not.toContain('data-testid="pay-by-card"')
     expect(result).toContain('card payment limit of £5,000.00')
+  })
+
+  test('offers card up to the limit the backend is configured with (RA-718 AC04)', async () => {
+    mockGet({ status: { ...OUTSTANDING, cardLimitPence: 30000 } })
+    const { result } = await server.inject(`${BASE}/pay`)
+    expect(result).not.toContain('data-testid="pay-by-card"')
+    expect(result).toContain('card payment limit of £300.00')
+  })
+
+  test('offers no card when the backend gives no limit', async () => {
+    mockGet({ status: { ...OUTSTANDING, cardLimitPence: null } })
+    const { result } = await server.inject(`${BASE}/pay`)
+    expect(result).not.toContain('data-testid="pay-by-card"')
   })
 
   test('goes back to Manage ORS when nothing charged has been submitted', async () => {
@@ -192,33 +258,70 @@ describe('#pay (RA-834)', () => {
     expect(result).toContain(text)
   })
 
-  test('return: a confirmed payment shows the payment summary', async () => {
-    mockGet({
-      payment: {
-        paid: true,
-        status: 'Succeeded',
-        amountPence: 32800,
-        paymentReference: 'PR/PK/EXP/50018',
-        description: 'Application charges',
-        regulatorCode: 'EA',
-        paidAt: '2026-12-01T11:36:35Z'
-      }
-    })
+  test('return: a confirmed payment shows its application references and summary (RA-776 AC02)', async () => {
+    mockGet({ payment: CARD_PAYMENT })
     const { statusCode, result } = await server.inject(
       `${BASE}/payment/return/${TOKEN}`
     )
     expect(statusCode).toBe(statusCodes.ok)
-    expect(result).toContain('Your payment was successful')
+    expect(result).toContain('Application submitted')
+    expect(result).toContain('IYC-ORS-2026-00001')
+    expect(result).toContain('IYC-ORS-2026-00002')
     expect(result).toContain('Environment Agency')
-    expect(result).toContain('£328.00')
+    expect(result).toContain('£656.00')
+    expect(result).toContain(`${BASE}/payment-summary?request=req-1`)
   })
 
-  test('return: anything else says the payment is not completed', async () => {
+  test.each([
+    ['Declined', 'Your payment has been declined', 'Contact your bank'],
+    ['CancelledByUser', 'Your payment has been cancelled', 'was not processed'],
+    [
+      'CancelledByService',
+      'Your payment has been cancelled',
+      'was not processed'
+    ],
+    ['Expired', 'Your payment has been cancelled', 'was not processed'],
+    ['Error', 'Your payment has failed', 'technical problems'],
+    ['Unknown', 'Your payment has failed', 'technical problems']
+  ])(
+    'return: %s shows the Figma page for it (RA-721)',
+    async (status, heading, body) => {
+      mockGet({ payment: { paid: false, status, requestId: 'req-1' } })
+      const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
+      expect(result).toContain(heading)
+      expect(result).toContain(body)
+      expect(result).toContain(`${BASE}/pay?request=req-1&amp;resume=1`)
+      expect(result).toContain(`${BASE}/payment?request=req-1`)
+    }
+  )
+
+  test('return: a payment with no request still offers to try again', async () => {
     mockGet({ payment: { paid: false, status: 'Declined' } })
     const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
-    expect(result).toContain('Your payment has not been completed')
-    expect(result).toContain('Declined')
-    expect(result).toContain(`${BASE}/pay`)
+    expect(result).toContain(`${BASE}/pay?resume=1`)
+  })
+
+  test("return: a confirmed payment says the confirmation went to the submitter's email", async () => {
+    mockGet({ payment: CARD_PAYMENT })
+    const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
+    expect(result).toContain(
+      'We’ve sent a confirmation email to jane@example.com'
+    )
+  })
+
+  test('return: a confirmed payment with no application references still shows', async () => {
+    mockGet({
+      payment: {
+        ...CARD_PAYMENT,
+        applications: [
+          { ...CARD_PAYMENT.applications[0], applicationReference: null }
+        ]
+      }
+    })
+    const { statusCode } = await server.inject(
+      `${BASE}/payment/return/${TOKEN}`
+    )
+    expect(statusCode).toBe(statusCodes.ok)
   })
 
   test('return: an unknown token goes back to Manage ORS', async () => {
@@ -230,5 +333,250 @@ describe('#pay (RA-834)', () => {
   test('return: a malformed token is refused', async () => {
     const { statusCode } = await server.inject(`${BASE}/payment/return/x`)
     expect(statusCode).toBe(statusCodes.badRequest)
+  })
+
+  describe('payment status (RA-721, RA-777)', () => {
+    test('a paid request goes to its application instead of offering payment', async () => {
+      mockGet({ status: { state: 'Paid', items: [] } })
+      const { headers } = await server.inject(`${BASE}/pay`)
+      expect(headers.location).toBe(`${BASE}/application?request=req-1`)
+    })
+
+    test('asks the backend to check GOV.UK Pay before offering payment', async () => {
+      const get = mockGet()
+      await server.inject(`${BASE}/pay`)
+      expect(get).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /\/requests\/req-1\/payment-status\?verify=true$/
+        ),
+        { timeout: 20000 }
+      )
+    })
+
+    test.each([
+      ['InProgress', 'Your payment is in progress'],
+      ['Unknown', 'We cannot confirm your payment right now']
+    ])('%s: offers no payment', async (state, heading) => {
+      mockGet({ status: { state, items: [] } })
+      const { result } = await server.inject(`${BASE}/pay`)
+      expect(result).toContain(heading)
+      expect(result).not.toContain('data-testid="pay-by-card"')
+    })
+
+    test('a status the backend cannot give is treated as unknown', async () => {
+      mockGet({ status: apiError(503) })
+      const { result } = await server.inject(`${BASE}/pay`)
+      expect(result).toContain('We cannot confirm your payment right now')
+    })
+
+    test('a paid request posted to is not charged again', async () => {
+      mockGet({ status: { state: 'Paid', items: [] } })
+      const post = vi.spyOn(apiClient, 'post')
+      const { headers } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/pay`,
+        payload: { payMethod: 'card', submitAction: 'continue' }
+      })
+      expect(post).not.toHaveBeenCalled()
+      expect(headers.location).toBe(`${BASE}/application?request=req-1`)
+    })
+
+    test('a request the regulator is recording a bank transfer for goes to bank transfer (never part card)', async () => {
+      mockGet({ status: { state: 'PayingByBankTransfer', items: [] } })
+      const { headers } = await server.inject(`${BASE}/pay`)
+      expect(headers.location).toBe(`${BASE}/payment?request=req-1`)
+    })
+
+    test('charges the whole request', async () => {
+      mockGet({ requests: [submittedRequest(3)] })
+      const { result } = await server.inject(`${BASE}/pay`)
+      expect(result).toContain('£984.00')
+    })
+
+    test.each([
+      ['already-paid', 'already been paid'],
+      ['paying-by-bank-transfer', 'paid by bank transfer too'],
+      ['payment-status-unknown', 'cannot confirm the status of your payment']
+    ])('a %s refusal says why', async (title, text) => {
+      mockGet()
+      vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(409, title))
+      const { result } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/pay`,
+        payload: { payMethod: 'card', submitAction: 'continue' }
+      })
+      expect(result).toContain(text)
+    })
+
+    test('a refusal with an unreadable body falls back to its status', async () => {
+      mockGet()
+      vi.spyOn(apiClient, 'post').mockRejectedValue(
+        Object.assign(new Error('x'), { status: 409, response: 'not json' })
+      )
+      const { result } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/pay`,
+        payload: { payMethod: 'card', submitAction: 'continue' }
+      })
+      expect(result).toContain('already in progress')
+    })
+
+    test('a refusal with no status is a 500', async () => {
+      mockGet()
+      vi.spyOn(apiClient, 'post').mockRejectedValue(new Error('down'))
+      const { statusCode } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/pay`,
+        payload: { payMethod: 'card', submitAction: 'continue' }
+      })
+      expect(statusCode).toBe(statusCodes.internalServerError)
+    })
+
+    test('returning to pay shows the choice without the submitted panel', async () => {
+      mockGet()
+      const { result } = await server.inject(`${BASE}/pay?resume=1`)
+      expect(result).toContain('How would you like to pay?')
+      expect(result).not.toContain('data-testid="submitted-panel"')
+      expect(result).not.toContain('data-testid="charges"')
+      expect(result).not.toContain('data-testid="pay-later-button"')
+      expect(result).toContain('data-testid="cancel-link"')
+      expect(result).toContain(`${BASE}/application?request=req-1`)
+    })
+
+    test('returning to pay over the card limit still has its heading', async () => {
+      mockGet({ requests: [submittedRequest(16)] })
+      const { result } = await server.inject(`${BASE}/pay?resume=1`)
+      expect(result).toContain('data-testid="page-heading"')
+      expect(result).toContain('data-testid="card-not-available"')
+    })
+  })
+
+  describe('in year change application page (RA-777)', () => {
+    test('shows each site, its charge and the way to pay what is owed', async () => {
+      mockGet({
+        requests: [
+          {
+            ...submittedRequest(2),
+            sites: [
+              ...submittedRequest(2).sites,
+              {
+                itemId: 'item-update',
+                siteName: 'Updated Site',
+                changeType: 'update-overseas-site',
+                caseManagementReference: 'IYC-ORS-2026-00003'
+              }
+            ]
+          }
+        ],
+        status: {
+          state: 'Outstanding',
+          chargedPence: 65600,
+          items: [
+            { itemId: 'item-1', paid: false, chargePence: 32800 },
+            { itemId: 'item-2', paid: false, chargePence: 32800 }
+          ]
+        }
+      })
+      const { statusCode, result } = await server.inject(`${BASE}/application`)
+      expect(result).not.toContain('IYC-ORS-2026-00001')
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('In year change application')
+      expect(result).toContain('Site 1 (002)')
+      expect(result).toContain('1 Harbour Road, France')
+      expect(result).toContain('ORS update')
+      expect(result).toContain('£656.00')
+      expect(result).toContain(`${BASE}/pay?request=req-1&amp;resume=1`)
+      expect(result).not.toContain('data-testid="payment-summary-link"')
+    })
+
+    test.each([
+      ['Paid', 'data-testid="paid"'],
+      ['InProgress', 'data-testid="payment-in-progress"'],
+      ['Unknown', 'data-testid="payment-status-unknown"'],
+      ['PayingByBankTransfer', 'data-testid="paying-by-bank-transfer"'],
+      ['NotCharged', 'data-testid="return-home"']
+    ])('%s: no pay button', async (state, marker) => {
+      mockGet({ status: { state, items: [] } })
+      const { result } = await server.inject(`${BASE}/application`)
+      expect(result).toContain(marker)
+      expect(result).not.toContain('data-testid="pay-application-charge"')
+    })
+
+    test('paid by card links to the payment summary (RA-776 AC04)', async () => {
+      mockGet({
+        status: {
+          state: 'Paid',
+          items: [
+            {
+              itemId: 'item-1',
+              paid: true,
+              paidBy: 'GovUkPay',
+              chargePence: 32800
+            }
+          ],
+          cardPayment: CARD_PAYMENT
+        }
+      })
+      const { result } = await server.inject(`${BASE}/application`)
+      expect(result).toContain(`${BASE}/payment-summary?request=req-1`)
+    })
+
+    test('goes back to Manage ORS when nothing charged has been submitted', async () => {
+      mockGet({ requests: [] })
+      const { headers } = await server.inject(`${BASE}/application`)
+      expect(headers.location).toBe(MANAGE)
+    })
+  })
+
+  describe('payment summary page (RA-776)', () => {
+    test('breaks the payment down by site, with the total paid', async () => {
+      mockGet({
+        status: { state: 'Paid', items: [], cardPayment: CARD_PAYMENT }
+      })
+      const { statusCode, result } = await server.inject(
+        `${BASE}/payment-summary`
+      )
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain(
+        'Assessment charges included in this transaction'
+      )
+      expect(result).toContain('Site 1, 1 Harbour Road, France')
+      expect(result).toContain('Old Site (009)')
+      expect(result).not.toContain('IYC-ORS-2026-00001')
+      expect(result).toContain('£656.00')
+      expect(result).toContain('PR/PK/EXP/50018')
+    })
+
+    test('a site with only its name still has a row', async () => {
+      mockGet({
+        requests: [
+          {
+            ...submittedRequest(1),
+            sites: [
+              {
+                itemId: 'item-1',
+                siteName: 'Bare Site',
+                changeType: 'add-overseas-site'
+              }
+            ]
+          }
+        ],
+        status: { state: 'Paid', items: [], cardPayment: CARD_PAYMENT }
+      })
+      const { result } = await server.inject(`${BASE}/payment-summary`)
+      expect(result).toContain('Bare Site')
+    })
+
+    test('with no card payment goes to the application', async () => {
+      mockGet({ status: { state: 'Outstanding', items: [] } })
+      const { headers } = await server.inject(`${BASE}/payment-summary`)
+      expect(headers.location).toBe(`${BASE}/application?request=req-1`)
+    })
+
+    test('goes back to Manage ORS when nothing charged has been submitted', async () => {
+      mockGet({ requests: [] })
+      const { headers } = await server.inject(`${BASE}/payment-summary`)
+      expect(headers.location).toBe(MANAGE)
+    })
   })
 })

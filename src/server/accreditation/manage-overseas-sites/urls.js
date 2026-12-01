@@ -65,6 +65,24 @@ export function payUrl(applicationId, requestId) {
   return forRequest(`${journeyUrl(applicationId)}/pay`, requestId)
 }
 
+// RA-777: back to paying a submitted request later (Figma: "How would you
+// like to pay?", with no submitted panel).
+export function resumePayUrl(applicationId, requestId) {
+  const url = payUrl(applicationId, requestId)
+  return `${url}${url.includes('?') ? '&' : '?'}resume=1`
+}
+
+// RA-777: a submitted in year change application, its charges and whether
+// they are paid (Figma: "In year change application").
+export function applicationUrl(applicationId, requestId) {
+  return forRequest(`${journeyUrl(applicationId)}/application`, requestId)
+}
+
+// RA-776: the detailed payment summary for a card payment.
+export function paymentSummaryUrl(applicationId, requestId) {
+  return forRequest(`${journeyUrl(applicationId)}/payment-summary`, requestId)
+}
+
 // RA-682: changing an accredited ORS's details (and its interim sites), keyed
 // by the approved application's id and the ORS's site id, as RA-492's pages.
 export function updateUrl(applicationId, siteId) {
