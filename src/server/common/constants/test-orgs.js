@@ -78,6 +78,64 @@ export const IN_YEAR_UPDATE_ORG = {
   material: 'plastic'
 }
 
+const REGISTRATION_ORG_ID_DIGITS = 21
+
+// RA-765: one exporter for each case of the manage page's apply banner. Each
+// application's year is an offset from the clock's (Y), as the backend's
+// DevExporterOrg.Applications are. The fe-tests fixture
+// test/fixtures/reapply-orgs.js uses the same orgs: keep all three in step.
+const reapplyOrg = (org) => ({
+  ...org,
+  registrationId: `aaa${String(org.orgId).padStart(REGISTRATION_ORG_ID_DIGITS, '0')}`,
+  material: 'plastic'
+})
+
+// Approved Y-1: the banner offers Y.
+export const REAPPLY_CURRENT_YEAR_ORG = reapplyOrg({
+  orgId: 50026,
+  orgName: 'Reapply Current Year Ltd',
+  postcode: 'IP3 0AA',
+  applications: [{ yearOffset: -1, status: 'Approved' }]
+})
+
+// Approved Y, Submitted Y+1: no banner.
+export const APPLIED_NEXT_YEAR_ORG = reapplyOrg({
+  orgId: 50027,
+  orgName: 'Applied Next Year Ltd',
+  postcode: 'IP3 0AB',
+  applications: [
+    { yearOffset: 0, status: 'Approved' },
+    { yearOffset: 1, status: 'Submitted' }
+  ]
+})
+
+// Approved Y, Rejected Y+1: the banner offers Y+1, whose apply page shows the
+// refused application with "start new".
+export const REFUSED_NEXT_YEAR_ORG = reapplyOrg({
+  orgId: 50028,
+  orgName: 'Refused Next Year Ltd',
+  postcode: 'IP3 0AD',
+  applications: [
+    { yearOffset: 0, status: 'Approved' },
+    { yearOffset: 1, status: 'Rejected' }
+  ]
+})
+
+// Approved Y-2 (lapsed): the banner offers Y.
+export const LAPSED_ACCREDITATION_ORG = reapplyOrg({
+  orgId: 50029,
+  orgName: 'Lapsed Accreditation Ltd',
+  postcode: 'IP3 0AE',
+  applications: [{ yearOffset: -2, status: 'Approved' }]
+})
+
+export const REAPPLY_ORGS = [
+  REAPPLY_CURRENT_YEAR_ORG,
+  APPLIED_NEXT_YEAR_ORG,
+  REFUSED_NEXT_YEAR_ORG,
+  LAPSED_ACCREDITATION_ORG
+]
+
 // The backend dev seed's accreditation application id for the year: "a" for
 // an exporter or "b" for org 50018's reprocessor, the year, then the org id
 // padded to 19 digits (DevExporterAccreditationSeedService.ApplicationIdFor).
