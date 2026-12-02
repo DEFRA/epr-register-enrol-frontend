@@ -884,7 +884,7 @@ describe('#manageRegistrationAccreditationController', () => {
         /data-testid="change-requests-summary-type"[^>]*>\s*Accreditation: new ORS, ORS update\s*</
       )
       expect(r3).toMatch(
-        /data-testid="change-requests-summary-charge"[^>]*>\s*£328.00\s*</
+        /data-testid="change-requests-summary-charge"[^>]*>\s*£328\s*</
       )
       expect(r3).toMatch(
         /class="govuk-tag govuk-tag--green"[^>]*data-testid="change-requests-summary-status"[^>]*>\s*SUBMITTED\s*</

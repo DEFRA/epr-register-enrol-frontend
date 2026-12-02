@@ -73,7 +73,7 @@
               {% for row in changeRequests.rows %}
                 <tr class="govuk-table__row" data-testid="change-requests-summary-row" data-request-id="{{ row.requestId }}">
                   <td class="govuk-table__cell" data-testid="change-requests-summary-type">{{ row.typeLabel }}</td>
-                  <td class="govuk-table__cell" data-testid="change-requests-summary-charge">{% if row.charge !== null %}{{ row.charge | formatCurrency }}{% endif %}</td>
+                  <td class="govuk-table__cell" data-testid="change-requests-summary-charge">{% if row.charge !== null %}{{ row.charge | formatPounds }}{% endif %}</td>
                   <td class="govuk-table__cell">
                     <strong class="govuk-tag {{ row.statusTag.classes }}" data-testid="change-requests-summary-status">{{ row.statusTag.text }}</strong>
                   </td>

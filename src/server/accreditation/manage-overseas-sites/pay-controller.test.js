@@ -825,7 +825,7 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain('Site 1 (002)')
       expect(result).toContain('1 Harbour Road, France')
       expect(result).toContain('ORS update')
-      expect(result).toContain('£656.00')
+      expect(result).toMatch(/data-testid="outstanding-total">£656</)
       expect(result).toContain(`${BASE}/pay?request=req-1&amp;resume=1`)
       expect(result).not.toContain('data-testid="payment-summary-link"')
     })

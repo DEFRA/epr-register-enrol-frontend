@@ -36,7 +36,7 @@
         <tr class="govuk-table__row" data-testid="application-site">
           <td class="govuk-table__cell"><strong>{{ row.name }}</strong><br><span class="govuk-body-s">{{ row.address }}</span></td>
           <td class="govuk-table__cell">{{ row.typeLabel }}</td>
-          <td class="govuk-table__cell" data-testid="site-charge">{{ row.charge | formatCurrency }}</td>
+          <td class="govuk-table__cell" data-testid="site-charge">{{ row.charge | formatPounds }}</td>
           <td class="govuk-table__cell">
             {% if row.viewUrl %}<a class="govuk-link" href="{{ row.viewUrl }}" data-testid="site-view-link">{{ t('pages.manageChangeRequests.view') }}<span class="govuk-visually-hidden"> {{ row.name }}</span></a>{% endif %}
           </td>
@@ -52,7 +52,7 @@
           <p class="govuk-body">{{ t('pages.manageOverseasSites.application.payBody') }}</p>
           <p class="govuk-body">{{ t('pages.manageOverseasSites.application.alreadyPaidBody') }}</p>
           <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">{{ t('pages.manageOverseasSites.application.totalCharge') }}</p>
-          <p class="govuk-heading-m govuk-!-margin-bottom-0" data-testid="outstanding-total">{{ total | formatCurrency }}</p>
+          <p class="govuk-heading-m govuk-!-margin-bottom-0" data-testid="outstanding-total">{{ total | formatPounds }}</p>
         </div>
         <a href="{{ payUrl }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button" data-testid="pay-application-charge">{{ t('pages.manageOverseasSites.application.payButton') }}</a>
       {% elif state == states.inProgress %}
