@@ -256,7 +256,8 @@ export const cancelAddToAccreditationController = {
 
 // RA-659: the change application, its declaration and the pages after it
 // moved to the manage path. Links and bookmarks to the old pages still land
-// there, with their query (BES refusals, the submitted request).
+// there, with their query (BES refusals, the submitted request), and a form
+// left open on an old page still posts there (307 keeps the method and body).
 function redirectToManagePath(target) {
   return {
     async handler(request, h) {
@@ -267,7 +268,10 @@ function redirectToManagePath(target) {
         currentLocale
       )
       const query = new URLSearchParams(request.query).toString()
-      return h.redirect(query ? `${url}?${query}` : url)
+      const response = h.redirect(query ? `${url}?${query}` : url)
+      return request.method === 'post'
+        ? response.code(statusCodes.temporaryRedirect)
+        : response
     }
   }
 }

@@ -23,6 +23,7 @@ import {
   validateDeclaration
 } from '../../accreditation/submit-declaration/controller.js'
 import { manageSitesText } from '../../accreditation/manage-overseas-sites/view-model.js'
+import { NOTHING_TO_DO } from '../../accreditation/manage-overseas-sites/controller.js'
 import {
   addToAccreditationUrl,
   cancelUpdateUrl,
@@ -50,10 +51,6 @@ const VIEWS = {
   payment: 'accreditation/view-payment-details/index',
   submitted: 'accreditation/manage-overseas-sites/update/submitted'
 }
-
-// 404 (no draft) and 409 (a draft already sent or submitted, or no longer
-// granted) mean there is nothing to show or do.
-const NOTHING_TO_DO = new Set([statusCodes.notFound, statusCodes.conflict])
 
 const registrationKey = (context) => [
   context.reExOrganisationId,
@@ -123,7 +120,6 @@ function isCharged(changeRequest) {
   return (changeRequest?.charge?.chargeableSites ?? 0) > 0
 }
 
-// AC03/AC04: the charge as the backend calculated it (pence -> pounds).
 function chargeFor(charge) {
   return {
     count: charge.chargeableSites,
@@ -271,7 +267,6 @@ function declarationViewData(request, loaded, fullName, jobTitle) {
   }
 }
 
-// AC05: the existing declaration page, reached only with a complete draft.
 export const declarationGetController = {
   async handler(request, h) {
     const loaded = await load(request, h, { draft: true })
@@ -430,7 +425,6 @@ export const paymentGetController = {
   }
 }
 
-// RA-682 AC06: submitted, with nothing to pay.
 function isFreeChange(changeRequest) {
   return changeRequest.sites?.length > 0 && !isCharged(changeRequest)
 }

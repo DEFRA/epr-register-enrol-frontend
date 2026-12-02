@@ -56,7 +56,6 @@ export function besEvidenceFileDeleteUrl(applicationId, siteId, fileId) {
   )
 }
 
-/** RA-659: the change application on the manage path, for `view`. */
 export function changeApplicationUrlFor(view, currentLocale) {
   return changeApplicationUrl(
     manageParams(view, view.organisationNumber),

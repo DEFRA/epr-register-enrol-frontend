@@ -196,7 +196,9 @@ const ROUTES = [
   ),
   // RA-659: moved to the manage path.
   route('GET', `${BASE}/requests`, requestsRedirectController),
+  route('POST', `${BASE}/requests`, requestsRedirectController),
   route('GET', `${BASE}/declaration`, declarationRedirectController),
+  route('POST', `${BASE}/declaration`, declarationRedirectController),
   route('GET', `${BASE}/payment`, paymentRedirectController),
   route('GET', `${BASE}/submitted`, submittedRedirectController),
   route('GET', UPDATE, detailsGetController, updateOptions),

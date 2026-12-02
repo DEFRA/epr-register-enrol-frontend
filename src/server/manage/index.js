@@ -148,7 +148,6 @@ const ROUTES = [
   ),
   respond('GET', `${ITEM}/declaration`, declarationGetController),
   respond('POST', `${ITEM}/declaration`, declarationPostController),
-  // RA-659: the change application and what follows it, for every request type.
   {
     path: CHANGE_APPLICATION,
     controller: changeApplicationGetController

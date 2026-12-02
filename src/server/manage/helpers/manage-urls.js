@@ -21,9 +21,6 @@ export function changeRequestItemUrl(params, itemId, currentLocale) {
   return `${changeRequestsUrl(params, currentLocale)}/${encodeURIComponent(itemId)}`
 }
 
-// RA-659: the in-year change application (the draft's requests), its
-// declaration and what follows it, for every request type, keyed by the
-// registration as the other manage pages.
 export function changeApplicationUrl(params, currentLocale) {
   return `${manageUrl(params, currentLocale)}/change-application`
 }

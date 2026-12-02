@@ -254,7 +254,6 @@ export const manageOverseasSitesController = {
       showPendingBanner,
       isRegistrationOnly: context.isRegistrationOnly,
       readyForSubmissionCount,
-      // RA-659: on the manage path, with or without an accreditation.
       requestsUrl: changeApplicationUrl(request.params, currentLocale)
     })
   }

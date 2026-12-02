@@ -725,6 +725,23 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(headers.location).toBe(target)
     })
 
+    test.each(['requests', 'declaration'])(
+      'a form left open on the old %s page posts on to the manage path',
+      async (page) => {
+        mockGet(makeView())
+        const { statusCode, headers } = await server.inject({
+          method: 'POST',
+          url: `${BASE}/${page}`
+        })
+        expect(statusCode).toBe(statusCodes.temporaryRedirect)
+        expect(headers.location).toBe(
+          page === 'requests'
+            ? CHANGE_APPLICATION
+            : `${CHANGE_APPLICATION}/declaration`
+        )
+      }
+    )
+
     test('keeps the query, so BES refusals and the submitted request carry over', async () => {
       mockGet(makeView())
       const { headers } = await server.inject(
