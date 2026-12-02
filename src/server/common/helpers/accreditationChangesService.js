@@ -176,9 +176,9 @@ export const accreditationChangesService = {
    * or over the card limit); 503 when GOV.UK Pay can't say how an earlier
    * attempt ended or the payment couldn't be started; 404 for no such request.
    */
-  createPayment(organisationId, applicationId, requestId) {
+  createPayment(organisationId, applicationId, requestId, language = 'en') {
     return apiClient.post(
-      `${base(organisationId, applicationId)}/requests/${encodeURIComponent(requestId)}/payments`,
+      `${base(organisationId, applicationId)}/requests/${encodeURIComponent(requestId)}/payments?language=${language === 'cy' ? 'cy' : 'en'}`,
       {},
       { timeout: 20000 }
     )

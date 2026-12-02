@@ -288,12 +288,30 @@ describe('#pay (RA-600)', () => {
       payload: { payMethod: 'card', submitAction: 'continue' }
     })
     expect(post).toHaveBeenCalledWith(
-      expect.stringMatching(/\/requests\/req-1\/payments$/),
+      expect.stringMatching(/\/requests\/req-1\/payments\?language=en$/),
       {},
       { timeout: 20000 }
     )
     expect(headers.location).toBe(
       'https://card.payments.service.gov.uk/secure/x'
+    )
+  })
+
+  test('card: asks GOV.UK Pay for its Welsh pages for a Welsh-language operator', async () => {
+    mockGet()
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
+      paymentId: 'p1',
+      nextUrl: 'https://card.payments.service.gov.uk/secure/x'
+    })
+    await server.inject({
+      method: 'POST',
+      url: `/cy${BASE}/pay`,
+      payload: { payMethod: 'card', submitAction: 'continue' }
+    })
+    expect(post).toHaveBeenCalledWith(
+      expect.stringMatching(/\/payments\?language=cy$/),
+      {},
+      { timeout: 20000 }
     )
   })
 

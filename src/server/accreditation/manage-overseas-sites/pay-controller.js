@@ -315,10 +315,12 @@ export const payPostController = {
 async function startCardPayment(request, h, t, ctx, data) {
   const { applicationId } = request.params
   try {
+    // GOV.UK Pay's own pages in the operator's language.
     const { nextUrl } = await accreditationChangesService.createPayment(
       ctx.organisationId,
       applicationId,
-      ctx.submitted.requestId
+      ctx.submitted.requestId,
+      getLocaleAndTranslator(request).currentLocale
     )
     if (isGovUkPayUrl(nextUrl)) {
       return h.redirect(nextUrl)
