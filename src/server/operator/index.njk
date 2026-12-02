@@ -48,6 +48,29 @@
             <li><a href="{{ manageLinks.registrationOnly.href }}" class="govuk-link" data-testid="manage-registration-only-link">Exporter manage registration for {{ manageLinks.registrationOnly.organisationName }}, {{ manageLinks.registrationOnly.materialType }} (registration only)</a></li>
             <li><a href="{{ manageLinks.noOverseasSites.href }}" class="govuk-link" data-testid="manage-no-overseas-sites-link">Exporter manage registration for {{ manageLinks.noOverseasSites.organisationName }}, {{ manageLinks.noOverseasSites.materialType }} (no approved or registered sites)</a></li>
           </ul>
+
+          <h2 class="govuk-heading-m" data-testid="gov-pay-heading">GOV.UK Pay</h2>
+          <p class="govuk-body" data-testid="gov-pay-intro">Test data for paying for an in-year change (RA-600), one org per payment scenario. It has to be seeded before use and can be cleared afterwards. It is for the local mono repo stack only.</p>
+          <ul class="govuk-list govuk-list--bullet" data-testid="gov-pay-scenarios">
+            {% for org in paymentScenarios %}
+              <li><a href="{{ org.href }}" class="govuk-link" data-testid="gov-pay-scenario-{{ org.orgId }}">{{ org.scenario }}</a> ({{ org.organisationName }})</li>
+            {% endfor %}
+          </ul>
+          <details class="govuk-details" data-testid="gov-pay-commands">
+            <summary class="govuk-details__summary">
+              <span class="govuk-details__summary-text">How to seed and clear the test data</span>
+            </summary>
+            <div class="govuk-details__text">
+              <p class="govuk-body">Run these from the <code>epr-register-enrol</code> mono repo folder, with the stack running.</p>
+              <p class="govuk-body">Seed: clear the orgs, then submit one unpaid application for each scenario.</p>
+              <pre class="govuk-body"><code>./scripts/payment-test-data.sh</code></pre>
+              <p class="govuk-body">Clear: put the orgs back as new, with nothing submitted.</p>
+              <pre class="govuk-body"><code>./scripts/payment-test-data.sh reset</code></pre>
+              <p class="govuk-body">See where each scenario's payment stands.</p>
+              <pre class="govuk-body"><code>./scripts/payment-test-data.sh status</code></pre>
+              <p class="govuk-body">Bank transfer is recorded when a caseworker duly makes each paid item with a payment date in Case Management.</p>
+            </div>
+          </details>
         {% endif %}
         <h2 class="govuk-heading-m">PerfTest Records</h2>
         <h3 class="govuk-heading-s">Reprocessors</h3>

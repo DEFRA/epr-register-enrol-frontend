@@ -108,12 +108,36 @@ export const PAYMENT_JOURNEYS_ORG = {
 // RA-600: manual test orgs, one per payment scenario. The backend's
 // DevExporterOrg.PaymentScenarios defines the same orgs.
 export const PAYMENT_SCENARIO_ORGS = [
-  { orgId: 50030, orgName: 'Pay Test A One Paid Card Ltd' },
-  { orgId: 50031, orgName: 'Pay Test B One Paid Bank Ltd' },
-  { orgId: 50032, orgName: 'Pay Test C One Free Ltd' },
-  { orgId: 50033, orgName: 'Pay Test D Mixed Card Ltd' },
-  { orgId: 50034, orgName: 'Pay Test E Mixed Bank Ltd' },
-  { orgId: 50035, orgName: 'Pay Test F Over Limit Ltd' }
+  {
+    orgId: 50030,
+    orgName: 'Pay Test A One Paid Card Ltd',
+    scenario: 'A: 1 paid change, to pay by card'
+  },
+  {
+    orgId: 50031,
+    orgName: 'Pay Test B One Paid Bank Ltd',
+    scenario: 'B: 1 paid change, to pay by bank transfer'
+  },
+  {
+    orgId: 50032,
+    orgName: 'Pay Test C One Free Ltd',
+    scenario: 'C: 1 free change, no payment step'
+  },
+  {
+    orgId: 50033,
+    orgName: 'Pay Test D Mixed Card Ltd',
+    scenario: 'D: 5 paid and 3 free changes, to pay by card'
+  },
+  {
+    orgId: 50034,
+    orgName: 'Pay Test E Mixed Bank Ltd',
+    scenario: 'E: 5 paid and 3 free changes, to pay by bank transfer'
+  },
+  {
+    orgId: 50035,
+    orgName: 'Pay Test F Over Limit Ltd',
+    scenario: 'F: 20 paid changes, over the £5,000 card limit'
+  }
 ].map((org) => ({
   ...org,
   registrationId: `aaa0000000000000000${org.orgId}`,
