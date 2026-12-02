@@ -14,7 +14,7 @@
     {% if state == states.paid %}
       <strong class="govuk-tag govuk-tag--green" data-testid="payment-state">{{ t('pages.manageOverseasSites.application.paid') }}</strong>
     {% elif state == states.inProgress %}
-      <strong class="govuk-tag govuk-tag--yellow" data-testid="payment-state">{{ t('pages.manageOverseasSites.application.paymentInProgress') }}</strong>
+      <strong class="govuk-tag govuk-tag--blue" data-testid="payment-state">{{ t('pages.manageOverseasSites.application.paymentInProgress') }}</strong>
     {% elif state == states.unknown %}
       <strong class="govuk-tag govuk-tag--grey" data-testid="payment-state">{{ t('pages.manageOverseasSites.application.paymentUnknown') }}</strong>
     {% else %}

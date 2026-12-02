@@ -1082,6 +1082,8 @@
         "summaryHeading": "Payment summary",
         "description": "Description",
         "paymentReference": "Payment reference",
+        "applicationReference": "Application reference",
+        "applicationReferences": "Application references",
         "paidTo": "Paid to",
         "dateAndTime": "Date and time",
         "totalPayment": "Total payment",
@@ -1100,7 +1102,9 @@
         "cancelledBody": "Your application charge transaction was not processed. No money has been taken from your account.",
         "failedTitle": "Your payment has failed",
         "failedBody": "We’re experiencing technical problems. No money has been taken from your account. You can go back to try the payment again or change to pay by bank transfer if you prefer.",
-        "payByBankTransferInstead": "Pay by bank transfer instead"
+        "payByBankTransferInstead": "Pay by bank transfer instead",
+        "notAppliedTitle": "Your payment could not be applied to this application",
+        "notAppliedBody": "Your card payment was taken but could not be applied to this application. We will refund it. If you have any questions, contact your regulator."
       },
       "application": {
         "heading": "In year change application",

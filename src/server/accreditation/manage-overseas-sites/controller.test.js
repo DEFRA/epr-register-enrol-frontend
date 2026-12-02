@@ -1136,6 +1136,78 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(headers.location).toBe(`${BASE}/pay?request=${requestId}`)
     })
 
+    // RA-718 AC07: SEPA and NIEA take no card payments, so their operators go
+    // straight to the existing bank transfer journey.
+    test.each([
+      ['a regulator that takes no card payments', false, 'payment'],
+      ['a regulator that takes card payments', true, 'pay']
+    ])(
+      'a charged request for %s (cardAvailable %s) goes to the %s page',
+      async (_, cardAvailable, page) => {
+        const requestId = '7a1c2d0e-0000-4000-8000-000000000006'
+        const get = vi
+          .spyOn(apiClient, 'get')
+          .mockImplementation(async (endpoint) =>
+            endpoint.includes('/payment-status')
+              ? { state: 'Outstanding', items: [], cardAvailable }
+              : { applicationId: APP, orgId: 50018, nation: 'Scotland' }
+          )
+        vi.spyOn(apiClient, 'post').mockResolvedValue({
+          requestId,
+          charge: chargeOf(1)
+        })
+        const { headers } = await server.inject({
+          method: 'POST',
+          url: `${BASE}/declaration`,
+          payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
+        })
+        expect(get).toHaveBeenCalledWith(
+          expect.stringMatching(
+            new RegExp(`/requests/${requestId}/payment-status\\?verify=false$`)
+          ),
+          { timeout: 20000 }
+        )
+        expect(headers.location).toBe(`${BASE}/${page}?request=${requestId}`)
+      }
+    )
+
+    test('a charged request whose payment status cannot be read goes to the pay page, which says so', async () => {
+      const requestId = '7a1c2d0e-0000-4000-8000-000000000007'
+      vi.spyOn(apiClient, 'get').mockImplementation(async (endpoint) => {
+        if (endpoint.includes('/payment-status')) {
+          throw apiError(503)
+        }
+        return { applicationId: APP, orgId: 50018 }
+      })
+      vi.spyOn(apiClient, 'post').mockResolvedValue({
+        requestId,
+        charge: chargeOf(1)
+      })
+      const { headers } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/declaration`,
+        payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
+      })
+      expect(headers.location).toBe(`${BASE}/pay?request=${requestId}`)
+    })
+
+    test('a request with nothing to pay does not read the payment status', async () => {
+      const get = mockGet(viewWith([update]))
+      vi.spyOn(apiClient, 'post').mockResolvedValue({
+        requestId: 'req-1',
+        charge: chargeOf(0)
+      })
+      await server.inject({
+        method: 'POST',
+        url: `${BASE}/declaration`,
+        payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
+      })
+      expect(get).not.toHaveBeenCalledWith(
+        expect.stringContaining('/payment-status'),
+        expect.anything()
+      )
+    })
+
     test('the payment page shows the request the declaration names, not the newest', async () => {
       const named = '7a1c2d0e-0000-4000-8000-000000000005'
       const newer = {

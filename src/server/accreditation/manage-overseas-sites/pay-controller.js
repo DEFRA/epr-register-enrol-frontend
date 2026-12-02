@@ -4,6 +4,7 @@ import { logStructuredError } from '../../common/helpers/logging/log-structured-
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
+import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
 import {
   isCharged,
   loadView,
@@ -34,16 +35,6 @@ const VIEWS = {
 
 const PAY_METHODS = { card: 'card', bankTransfer: 'bank-transfer' }
 
-// RA-777: the backend's payment states.
-export const PAYMENT_STATES = {
-  notCharged: 'NotCharged',
-  outstanding: 'Outstanding',
-  inProgress: 'InProgress',
-  paid: 'Paid',
-  payingByBankTransfer: 'PayingByBankTransfer',
-  unknown: 'Unknown'
-}
-
 const CARD_NOT_AVAILABLE = 'pages.manageOverseasSites.pay.cardNotAvailable'
 const OVER_LIMIT = 'pages.manageOverseasSites.pay.overLimit'
 const IN_PROGRESS = 'pages.manageOverseasSites.pay.inProgress'
@@ -65,6 +56,18 @@ const CREATE_ERRORS_BY_STATUS = {
 }
 
 const COULD_NOT_START = 'pages.manageOverseasSites.pay.couldNotStart'
+
+// Where GOV.UK Pay takes card details. The backend's nextUrl is only followed
+// there, so a wrong or tampered one never becomes an open redirect.
+export const GOV_UK_PAY_CARD_ORIGIN = 'https://card.payments.service.gov.uk'
+
+function isGovUkPayUrl(url) {
+  try {
+    return new URL(url).origin === GOV_UK_PAY_CARD_ORIGIN
+  } catch {
+    return false
+  }
+}
 
 function problemTitle(err) {
   try {
@@ -286,7 +289,16 @@ async function startCardPayment(request, h, t, ctx, data) {
       applicationId,
       ctx.submitted.requestId
     )
-    return h.redirect(nextUrl)
+    if (isGovUkPayUrl(nextUrl)) {
+      return h.redirect(nextUrl)
+    }
+    request.logger.error(
+      { applicationId, requestId: ctx.submitted.requestId },
+      'GOV.UK Pay payment created with a next URL outside GOV.UK Pay'
+    )
+    return h
+      .view(VIEWS.pay, data({ error: t(COULD_NOT_START) }))
+      .code(statusCodes.internalServerError)
   } catch (err) {
     const key =
       CREATE_ERRORS[problemTitle(err)] ??
@@ -343,6 +355,13 @@ function chargeRows(view, applications) {
   })
 }
 
+// RA-776 AC02: the application references the payment covered.
+function applicationReferences(payment) {
+  return (payment.applications ?? [])
+    .map((application) => application.applicationReference)
+    .filter(Boolean)
+}
+
 function paidTo(t, payment) {
   return t(
     `pages.manageOverseasSites.paymentReturn.regulators.${payment.regulatorCode}`
@@ -386,10 +405,24 @@ export const paymentReturnController = {
       return h.view(VIEWS.success, {
         pageTitle: t('pages.manageOverseasSites.paymentReturn.successTitle'),
         payment,
+        applicationReferences: applicationReferences(payment),
         total: payment.amountPence / PENCE_PER_POUND,
         paidTo: paidTo(t, payment),
         summaryUrl: paymentSummaryUrl(applicationId, payment.requestId),
         homeUrl
+      })
+    }
+    // GOV.UK Pay took the money but the backend couldn't record it against
+    // this application (already paid by bank transfer, or an amount that
+    // doesn't match): refunded, never "no money has been taken".
+    if (payment.moneyTaken) {
+      return h.view(VIEWS.notice, {
+        pageTitle: t('pages.manageOverseasSites.paymentReturn.notAppliedTitle'),
+        heading: t('pages.manageOverseasSites.paymentReturn.notAppliedTitle'),
+        body: t('pages.manageOverseasSites.paymentReturn.notAppliedBody'),
+        caption: view.organisationName,
+        outcome: 'not-applied',
+        applicationUrl: applicationUrl(applicationId, payment.requestId)
       })
     }
     // RA-720 AC09, RA-777 AC08: an attempt GOV.UK Pay couldn't be asked about,
@@ -510,6 +543,7 @@ export const paymentSummaryGetController = {
       heading,
       caption: view.organisationName,
       payment,
+      applicationReferences: applicationReferences(payment),
       paidTo: paidTo(t, payment),
       rows: chargeRows(view, payment.applications),
       total: payment.amountPence / PENCE_PER_POUND,

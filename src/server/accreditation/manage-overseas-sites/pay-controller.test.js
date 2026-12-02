@@ -238,6 +238,34 @@ describe('#pay (RA-600)', () => {
     )
   })
 
+  test.each([
+    ['another origin', 'https://evil.example.com/secure/x'],
+    [
+      'a look-alike host',
+      'https://card.payments.service.gov.uk.evil.example/x'
+    ],
+    ['plain http', 'http://card.payments.service.gov.uk/secure/x'],
+    ['a relative URL', '/secure/x'],
+    ['no URL', undefined]
+  ])(
+    'card: a next URL that is not GOV.UK Pay (%s) is not followed',
+    async (_, nextUrl) => {
+      mockGet()
+      vi.spyOn(apiClient, 'post').mockResolvedValue({
+        paymentId: 'p1',
+        nextUrl
+      })
+      const { statusCode, headers, result } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/pay`,
+        payload: { payMethod: 'card', submitAction: 'continue' }
+      })
+      expect(statusCode).toBe(statusCodes.internalServerError)
+      expect(headers.location).toBeUndefined()
+      expect(result).toContain('could not be started')
+    }
+  )
+
   test('bank transfer: goes to the bank details page', async () => {
     mockGet()
     const { headers } = await server.inject({
@@ -269,6 +297,19 @@ describe('#pay (RA-600)', () => {
     expect(result).toContain('Select how you would like to pay')
     expect(result).toMatch(
       /<title>\s*Error: In year change application submitted \|/
+    )
+  })
+
+  test('the error message is prefixed with the translated word for error (F12)', async () => {
+    mockGet()
+    const { result } = await server.inject({
+      method: 'POST',
+      url: `/cy${BASE}/pay`,
+      payload: { submitAction: 'continue' }
+    })
+    const $ = cheerio.load(result)
+    expect($('.govuk-error-message .govuk-visually-hidden').text()).toBe(
+      'Gwall:'
     )
   })
 
@@ -328,6 +369,61 @@ describe('#pay (RA-600)', () => {
     expect(result).toContain('£656.00')
     expect(result).toContain(`${BASE}/payment-summary?request=req-1`)
   })
+
+  test('return: a confirmed payment lists the application references it covered (RA-776 AC02)', async () => {
+    mockGet({ payment: CARD_PAYMENT })
+    const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
+    const $ = cheerio.load(result)
+    const row = $('[data-testid="application-references"]')
+    expect(row.closest('.govuk-summary-list__row').find('dt').text()).toBe(
+      'Application references'
+    )
+    expect(row.html()).toContain('IYC-ORS-2026-00001<br>IYC-ORS-2026-00002')
+  })
+
+  test('return: one application reference is labelled in the singular', async () => {
+    mockGet({
+      payment: { ...CARD_PAYMENT, applications: [CARD_PAYMENT.applications[0]] }
+    })
+    const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
+    const $ = cheerio.load(result)
+    const row = $('[data-testid="application-references"]')
+    expect(row.closest('.govuk-summary-list__row').find('dt').text()).toBe(
+      'Application reference'
+    )
+    expect(row.text().trim()).toBe('IYC-ORS-2026-00001')
+  })
+
+  test.each([
+    ['Succeeded', 'already paid by bank transfer'],
+    ['Error', 'an amount that does not match']
+  ])(
+    'return: money taken but not applied (%s, %s) says it will be refunded, never that no money was taken (F34)',
+    async (status) => {
+      mockGet({
+        payment: {
+          paid: false,
+          finished: true,
+          moneyTaken: true,
+          status,
+          requestId: 'req-1'
+        }
+      })
+      const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="page-heading"]').attr('data-outcome')).toBe(
+        'not-applied'
+      )
+      expect(result).toContain(
+        'Your payment could not be applied to this application'
+      )
+      expect(result).toContain('We will refund it')
+      expect(result).toContain('contact your regulator')
+      expect(result).not.toContain('No money has been taken')
+      expect(result).not.toContain('data-testid="try-again"')
+      expect(result).toContain(`${BASE}/application?request=req-1`)
+    }
+  )
 
   test.each([
     ['Declined', 'Your payment has been declined', 'Contact your bank'],
@@ -623,6 +719,20 @@ describe('#pay (RA-600)', () => {
       expect(result).not.toContain('data-testid="pay-application-charge"')
     })
 
+    test.each([
+      ['Outstanding', 'govuk-tag--blue', 'Submitted'],
+      ['InProgress', 'govuk-tag--blue', 'Payment in progress'],
+      ['Paid', 'govuk-tag--green', 'Paid'],
+      ['Unknown', 'govuk-tag--grey', 'Payment status unknown']
+    ])('%s has a %s tag', async (state, tagClass, text) => {
+      mockGet({ status: { state, items: [] } })
+      const { result } = await server.inject(`${BASE}/application`)
+      const $ = cheerio.load(result)
+      const tag = $('[data-testid="payment-state"]')
+      expect(tag.hasClass(tagClass)).toBe(true)
+      expect(tag.text().trim()).toBe(text)
+    })
+
     test('paid by card links to the payment summary (RA-776 AC04)', async () => {
       mockGet({
         status: {
@@ -663,9 +773,38 @@ describe('#pay (RA-600)', () => {
       )
       expect(result).toContain('Site 1, 1 Harbour Road, France')
       expect(result).toContain('Old Site (009)')
-      expect(result).not.toContain('IYC-ORS-2026-00001')
       expect(result).toContain('£656.00')
       expect(result).toContain('PR/PK/EXP/50018')
+    })
+
+    test('lists the application references the payment covered (RA-776 AC02)', async () => {
+      mockGet({
+        status: { state: 'Paid', items: [], cardPayment: CARD_PAYMENT }
+      })
+      const { result } = await server.inject(`${BASE}/payment-summary`)
+      const $ = cheerio.load(result)
+      const row = $('[data-testid="application-references"]')
+      expect(row.closest('.govuk-summary-list__row').find('dt').text()).toBe(
+        'Application references'
+      )
+      expect(row.html()).toContain('IYC-ORS-2026-00001<br>IYC-ORS-2026-00002')
+    })
+
+    test('with no application references has no references row', async () => {
+      mockGet({
+        status: {
+          state: 'Paid',
+          items: [],
+          cardPayment: {
+            ...CARD_PAYMENT,
+            applications: [
+              { ...CARD_PAYMENT.applications[0], applicationReference: null }
+            ]
+          }
+        }
+      })
+      const { result } = await server.inject(`${BASE}/payment-summary`)
+      expect(result).not.toContain('data-testid="application-references"')
     })
 
     test('a site with only its name still has a row', async () => {

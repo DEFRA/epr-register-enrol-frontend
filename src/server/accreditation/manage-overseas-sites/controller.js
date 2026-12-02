@@ -39,6 +39,7 @@ import {
   cancelUpdateUrl,
   declarationUrl,
   manageSitesUrl,
+  paymentUrl,
   payUrl,
   requestsUrl,
   submittedUrl,
@@ -517,8 +518,38 @@ export const declarationPostController = {
     // With no request in the reply, the payment page finds the charged one, if
     // any, rather than the operator missing it.
     // RA-718: a charged request goes on to choose how to pay.
-    const next = !submitted || isCharged(submitted) ? payUrl : submittedUrl
+    if (submitted && !isCharged(submitted)) {
+      return h.redirect(submittedUrl(applicationId, submitted.requestId))
+    }
+    const next = (await cardNotAvailable(request, submitted?.requestId))
+      ? paymentUrl
+      : payUrl
     return h.redirect(next(applicationId, submitted?.requestId))
+  }
+}
+
+// RA-718 AC07: an operator whose regulator takes no card payments (SEPA,
+// NIEA) pays by bank transfer only, through the existing payment journey, so
+// is not asked how to pay. When the backend can't say, the pay page does.
+async function cardNotAvailable(request, requestId) {
+  if (!requestId) {
+    return false
+  }
+  try {
+    const status = await accreditationChangesService.getRequestPaymentStatus(
+      organisationIdFrom(request),
+      request.params.applicationId,
+      requestId
+    )
+    return status?.cardAvailable === false
+  } catch (err) {
+    logStructuredError(
+      request.logger,
+      err,
+      { applicationId: request.params.applicationId, requestId },
+      'Error reading the payment status after submitting'
+    )
+    return false
   }
 }
 

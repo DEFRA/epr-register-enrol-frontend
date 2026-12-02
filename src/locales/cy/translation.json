@@ -1081,6 +1081,8 @@
         "summaryHeading": "[Welsh] Payment summary",
         "description": "[Welsh] Description",
         "paymentReference": "[Welsh] Payment reference",
+        "applicationReference": "[Welsh] Application reference",
+        "applicationReferences": "[Welsh] Application references",
         "paidTo": "[Welsh] Paid to",
         "dateAndTime": "[Welsh] Date and time",
         "totalPayment": "[Welsh] Total payment",
@@ -1099,7 +1101,9 @@
         "cancelledBody": "[Welsh] Your application charge transaction was not processed. No money has been taken from your account.",
         "failedTitle": "[Welsh] Your payment has failed",
         "failedBody": "[Welsh] We’re experiencing technical problems. No money has been taken from your account. You can go back to try the payment again or change to pay by bank transfer if you prefer.",
-        "payByBankTransferInstead": "[Welsh] Pay by bank transfer instead"
+        "payByBankTransferInstead": "[Welsh] Pay by bank transfer instead",
+        "notAppliedTitle": "[Welsh] Your payment could not be applied to this application",
+        "notAppliedBody": "[Welsh] Your card payment was taken but could not be applied to this application. We will refund it. If you have any questions, contact your regulator."
       },
       "application": {
         "heading": "[Welsh] In year change application",

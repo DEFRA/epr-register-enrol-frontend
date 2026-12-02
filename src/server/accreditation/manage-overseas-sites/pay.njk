@@ -83,7 +83,7 @@
                 </legend>
               {% endif %}
               <div id="payMethod-hint" class="govuk-hint">{{ t('pages.manageOverseasSites.pay.howToPayHint') }}</div>
-              {% if error %}<p class="govuk-error-message"><span class="govuk-visually-hidden">Error:</span> {{ error }}</p>{% endif %}
+              {% if error %}<p class="govuk-error-message"><span class="govuk-visually-hidden">{{ t('common.error') }}:</span> {{ error }}</p>{% endif %}
               <div class="govuk-radios" data-module="govuk-radios">
                 <div class="govuk-radios__item">
                   <input class="govuk-radios__input" id="payMethod" name="payMethod" type="radio" value="card" data-testid="pay-by-card">

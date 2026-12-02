@@ -2,8 +2,8 @@ import { applicationStatusTag } from '../../common/constants/applicationStatusTa
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { applicationUrl } from '../../accreditation/manage-overseas-sites/urls.js'
-import { PAYMENT_STATES } from '../../accreditation/manage-overseas-sites/pay-controller.js'
-import { enterAccreditationSession } from '../overseas-sites/controller.js'
+import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
+import { enterAccreditationSession } from '../../common/helpers/accreditationSession.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { endOfYear } from '../../common/helpers/currentYear.js'
 import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
@@ -52,7 +52,7 @@ const OWED_STATES = new Set([
   PAYMENT_STATES.unknown
 ])
 
-async function outstandingPayments(request, context) {
+async function readOutstandingPayments(request, context) {
   if (!context.isExporter || context.isRegistrationOnly) {
     return []
   }
@@ -62,18 +62,12 @@ async function outstandingPayments(request, context) {
       context.reExOrganisationId,
       applicationId
     )
-    const outstanding = statuses
+    return statuses
       .filter((status) => OWED_STATES.has(status.state))
       .map((status) => ({
         submissionReference: status.submissionReference,
         url: applicationUrl(applicationId, status.requestId)
       }))
-    // The in-year change pages read the accreditation from the session, as
-    // they do when entered from the overseas-sites page.
-    if (outstanding.length) {
-      enterAccreditationSession(request, context)
-    }
-    return outstanding
   } catch (error) {
     logStructuredError(
       request.logger,
@@ -111,6 +105,12 @@ export const manageRegistrationAccreditationController = {
     }
 
     const heading = t('pages.manageRegistrationAccreditation.heading')
+    const outstandingPayments = await readOutstandingPayments(request, context)
+    // The in-year change pages each banner links to read the accreditation
+    // from the session, as they do when entered from the overseas-sites page.
+    if (outstandingPayments.length) {
+      enterAccreditationSession(request, context)
+    }
 
     return h.view('manage/registration-accreditation/index', {
       pageTitle: heading,
@@ -133,7 +133,7 @@ export const manageRegistrationAccreditationController = {
         currentLocale
       ),
       notification: request.yar.flash('notification')[0] ?? null,
-      outstandingPayments: await outstandingPayments(request, context),
+      outstandingPayments,
       overseasSitesUrl: overseasSitesUrl(request.params, currentLocale)
     })
   }
