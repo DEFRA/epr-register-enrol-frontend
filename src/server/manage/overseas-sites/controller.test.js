@@ -1516,5 +1516,81 @@ describe('#manageOverseasSitesController', () => {
 
       expect(result).not.toContain('site-row-new-')
     })
+
+    // RA-659 task 007: once granted, the backend lists the new ORS among the
+    // registration's sites, valid from the grant date, and its item is
+    // Approved: the row is the ORS's own, Registered, with a Registered
+    // row's actions, and the new-ORS row has gone.
+    test('a granted new ORS shows as Registered on an accredited exporter, with Add to accreditation', async () => {
+      const granted = ors(8, {
+        orsId: '017',
+        siteName: 'Lisbon Plastics',
+        selected: false,
+        validFrom: '2026-05-20T00:00:00.000Z'
+      })
+      mockManageGets(
+        [
+          makeApp({
+            overseasSites: {
+              sectionStatus: 'Completed',
+              sites: [...SITES, granted]
+            }
+          })
+        ],
+        approvedRegistration,
+        withNewSites(noChangeRequests, [
+          newOrs(SUBMITTED_ITEM, 'Approved', { orsId: '017' })
+        ])
+      )
+      const { result } = await get(PAGE_URL)
+
+      expect(result).not.toContain('site-row-new-')
+      expect(cells(siteRow(result, 8))[1]).toMatch(
+        /data-testid="ors-status-tag-8"[^>]*>\s*Registered\s*</
+      )
+      expect(actions(result, 8)).toContain(
+        'data-testid="add-to-accreditation-8"'
+      )
+      expect(result).not.toContain('data-testid="pending-change-banner"')
+    })
+
+    test('a granted new ORS shows as Registered on a registration-only exporter', async () => {
+      const granted = ors(17, {
+        siteName: 'Lisbon Plastics',
+        selected: false,
+        validFrom: '2026-05-20T00:00:00.000Z'
+      })
+      mockManageGets(
+        [],
+        registrationOnlyExporter,
+        withNewSites(
+          {
+            ...noChangeRequests,
+            applicationId: null,
+            sites: [
+              {
+                siteId: 17,
+                orsId: '017',
+                accreditationStatus: 'Registered',
+                pendingRequestId: null,
+                pendingRequestStatus: null,
+                lockedFields: [],
+                site: granted
+              }
+            ]
+          },
+          [newOrs(SUBMITTED_ITEM, 'Approved', { orsId: '017' })]
+        )
+      )
+      const { result } = await get(PAGE_URL)
+
+      expect(result).not.toContain('site-row-new-')
+      expect(rowIds(result)).toEqual([17])
+      expect(result).toMatch(
+        /data-testid="ors-status-tag-17"[^>]*>\s*Registered\s*</
+      )
+      expect(result).toMatch(/data-testid="site-orsid-17"[^>]*>\s*017\s*</)
+      expect(result).not.toContain('data-testid="pending-change-banner"')
+    })
   })
 })
