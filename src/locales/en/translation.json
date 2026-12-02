@@ -1024,18 +1024,16 @@
         "besEvidence": "Upload evidence of broadly equivalent standards"
       },
       "requests": {
-        "title": "Accreditation requests",
-        "siteName": "Site name",
-        "type": "Type",
+        "title": "In year change application",
+        "siteName": "ORS",
+        "type": "Application type",
         "charge": "Charge",
-        "status": "Status",
         "action": "Action",
-        "newOrs": "New ORS",
-        "chargeIntro": "There will be a charge for this request and it will need to be approved by your regulator.",
-        "chargeCount": "Number of overseas reprocessing sites: {{count}}",
-        "chargePerOrs": "Charge per overseas reprocessing site: {{amount}}",
-        "totalAmount": "Total amount",
-        "addAnother": "Add another request",
+        "newOrs": "Accreditation: new ORS",
+        "chargeEach": "Each new overseas reprocessing site that you add to your {{year}} accreditation for {{material}} ({{accreditationNumber}}) is charged at {{perSite}}.",
+        "paymentDetailsLater": "Payment details will be given after the application is submitted to the regulator.",
+        "totalAmount": "Total charge",
+        "addAnother": "Add to this application",
         "none": "You have no accreditation requests in progress.",
         "incomplete": "{{site}} ({{orsId}}) is missing information",
         "remove": "Remove"
@@ -1055,8 +1053,8 @@
         "details": "Details",
         "newOrs": "Accreditation: new ORS",
         "chargeDetails": {
-          "one": "Add 1 new overseas reprocessing site to your accreditation, charged at {{perSite}}.",
-          "other": "Add {{count}} new overseas reprocessing sites to your accreditation, charged at {{perSite}} each."
+          "one": "Add 1 new overseas reprocessing site to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}}.",
+          "other": "Add {{count}} new overseas reprocessing sites to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}} each."
         },
         "total": "Total",
         "howToPay": "How would you like to pay?",
@@ -1066,7 +1064,7 @@
         "overLimit": "Your total charge amount exceeds the card payment limit of {{limit}}, so you will need to pay by bank transfer.",
         "cardNotAvailable": "Card payment is not available for your regulator, so you will need to pay by bank transfer.",
         "continue": "Continue",
-        "payLater": "Pay charges later",
+        "payLater": "Save and come back later",
         "returnToHome": "Return to home",
         "chooseMethod": "Select how you would like to pay",
         "couldNotStart": "Your payment could not be started. Try again, or pay by bank transfer.",

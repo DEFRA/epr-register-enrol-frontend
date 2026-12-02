@@ -100,6 +100,7 @@ function makeView({ sites, active, requests } = {}) {
     registrationId: 'aaa000000000000000050018',
     registrationReference: 'R26EX0500180001PL',
     materialType: 'Plastic',
+    accreditationReference: 'A26EX0500180001PL',
     year: 2026,
     sites: sites ?? [
       siteEntry({
@@ -753,13 +754,28 @@ describe('#manageOverseasSites (RA-492)', () => {
       const { statusCode, result } = await server.inject(`${BASE}/requests`)
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('Accreditation requests')
+      // RA-717 (Figma "Request"): the application, its status, each row's
+      // charge and the charge per new ORS, in whole pounds.
+      expect(result).toMatch(
+        /data-testid="page-heading">In year change application</
+      )
+      expect(result).toMatch(/data-testid="request-status">In progress</)
       expect(result).toContain('data-testid="request-row-002"')
       expect(result).toContain('data-testid="request-row-004"')
-      expect(result).toContain('New ORS')
-      expect(result).toContain('Number of overseas reprocessing sites: 2')
-      expect(result).toContain('£328.00')
-      expect(result).toMatch(/data-testid="charge-total">£656.00/)
+      expect(result).toMatch(
+        /data-testid="request-type-002">Accreditation: new ORS</
+      )
+      expect(result).toMatch(/data-testid="request-charge-002">£328</)
+      expect(result).toContain(
+        'Each new overseas reprocessing site that you add to your 2026 accreditation for plastic (A26EX0500180001PL) is charged at £328.'
+      )
+      expect(result).toContain(
+        'Payment details will be given after the application is submitted to the regulator.'
+      )
+      expect(result).toMatch(/data-testid="charge-total">£656</)
+      expect(result).toMatch(
+        /data-testid="add-another-request">Add to this application</
+      )
       // RA-814: the first page of the combined table, with no page or anchor.
       expect(result).toMatch(
         new RegExp(`href="${MANAGE}"[^>]*data-testid="add-another-request"`)
@@ -1098,7 +1114,9 @@ describe('#manageOverseasSites (RA-492)', () => {
       const { result } = await server.inject(`${BASE}/requests`)
 
       expect(result).toMatch(/data-testid="request-type-001">ORS update</)
-      expect(result).toMatch(/data-testid="request-type-002">New ORS</)
+      expect(result).toMatch(
+        /data-testid="request-type-002">Accreditation: new ORS</
+      )
       expect(result).toContain(
         `href="${BASE}/update/900181" data-testid="request-view-001"`
       )
@@ -1107,7 +1125,7 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(result).toContain('data-testid="charge-inset"')
     })
 
-    test('each row shows its own charge: a new ORS its per-site charge, an update nothing (2 Dec 2026 review)', async () => {
+    test('each row shows its own charge: a new ORS its per-site charge, an update - (Figma)', async () => {
       mockGet(
         viewWith([update, requestSite({ isComplete: true, missingFields: [] })])
       )
@@ -1118,9 +1136,9 @@ describe('#manageOverseasSites (RA-492)', () => {
         $('[data-testid="requests-table"] th')
           .map((_, el) => $(el).text().trim())
           .get()
-      ).toEqual(['Site name', 'Type', 'Charge', 'Status', 'Action'])
-      expect($('[data-testid="request-charge-001"]').text()).toBe('£0.00')
-      expect($('[data-testid="request-charge-002"]').text()).toBe('£328.00')
+      ).toEqual(['ORS', 'Application type', 'Charge', 'Action'])
+      expect($('[data-testid="request-charge-001"]').text()).toBe('-')
+      expect($('[data-testid="request-charge-002"]').text()).toBe('£328')
     })
 
     test('AC05: a request of updates only shows no charge', async () => {

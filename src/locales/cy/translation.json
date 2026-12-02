@@ -1023,18 +1023,16 @@
         "besEvidence": "[Welsh] Upload evidence of broadly equivalent standards"
       },
       "requests": {
-        "title": "[Welsh] Accreditation requests",
-        "siteName": "[Welsh] Site name",
-        "type": "[Welsh] Type",
+        "title": "[Welsh] In year change application",
+        "siteName": "[Welsh] ORS",
+        "type": "[Welsh] Application type",
         "charge": "[Welsh] Charge",
-        "status": "[Welsh] Status",
         "action": "[Welsh] Action",
-        "newOrs": "[Welsh] New ORS",
-        "chargeIntro": "[Welsh] There will be a charge for this request and it will need to be approved by your regulator.",
-        "chargeCount": "[Welsh] Number of overseas reprocessing sites: {{count}}",
-        "chargePerOrs": "[Welsh] Charge per overseas reprocessing site: {{amount}}",
-        "totalAmount": "[Welsh] Total amount",
-        "addAnother": "[Welsh] Add another request",
+        "newOrs": "[Welsh] Accreditation: new ORS",
+        "chargeEach": "[Welsh] Each new overseas reprocessing site that you add to your {{year}} accreditation for {{material}} ({{accreditationNumber}}) is charged at {{perSite}}.",
+        "paymentDetailsLater": "[Welsh] Payment details will be given after the application is submitted to the regulator.",
+        "totalAmount": "[Welsh] Total charge",
+        "addAnother": "[Welsh] Add to this application",
         "none": "[Welsh] You have no accreditation requests in progress.",
         "incomplete": "[Welsh] {{site}} ({{orsId}}) is missing information",
         "remove": "[Welsh] Remove"
@@ -1054,8 +1052,8 @@
         "details": "[Welsh] Details",
         "newOrs": "[Welsh] Accreditation: new ORS",
         "chargeDetails": {
-          "one": "[Welsh] Add 1 new overseas reprocessing site to your accreditation, charged at {{perSite}}.",
-          "other": "[Welsh] Add {{count}} new overseas reprocessing sites to your accreditation, charged at {{perSite}} each."
+          "one": "[Welsh] Add 1 new overseas reprocessing site to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}}.",
+          "other": "[Welsh] Add {{count}} new overseas reprocessing sites to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}} each."
         },
         "total": "[Welsh] Total",
         "howToPay": "[Welsh] How would you like to pay?",
@@ -1065,7 +1063,7 @@
         "overLimit": "[Welsh] Your total charge amount exceeds the card payment limit of {{limit}}, so you will need to pay by bank transfer.",
         "cardNotAvailable": "[Welsh] Card payment is not available for your regulator, so you will need to pay by bank transfer.",
         "continue": "[Welsh] Continue",
-        "payLater": "[Welsh] Pay charges later",
+        "payLater": "[Welsh] Save and come back later",
         "returnToHome": "[Welsh] Return to home",
         "chooseMethod": "[Welsh] Select how you would like to pay",
         "couldNotStart": "[Welsh] Your payment could not be started. Try again, or pay by bank transfer.",

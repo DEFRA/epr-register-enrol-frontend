@@ -1,3 +1,4 @@
+import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import Boom from '@hapi/boom'
 
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
@@ -332,6 +333,11 @@ function renderRequests(
     charge: isCharged(view.activeRequest)
       ? chargeFor(view.activeRequest.charge)
       : null,
+    accreditation: {
+      year: view.year,
+      material: materialDisplayName(view, t).toLowerCase(),
+      number: view.accreditationReference
+    },
     errors: errors ?? []
   })
 }

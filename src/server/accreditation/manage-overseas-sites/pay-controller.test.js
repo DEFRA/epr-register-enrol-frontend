@@ -57,6 +57,7 @@ function view(requests = [submittedRequest()]) {
     applicationId: APP,
     registrationReference: 'R26EX0500180001PL',
     materialType: 'Plastic',
+    accreditationReference: 'A26EX0500180001PL',
     year: 2026,
     sites: [{ siteId: 900182, orsId: '002', site: { siteName: 'Denmark PR' } }],
     activeRequest: null,
@@ -164,7 +165,19 @@ describe('#pay (RA-600)', () => {
     expect(statusCode).toBe(statusCodes.ok)
     expect(result).toContain('In year change application submitted')
     expect(result).toContain('IYC-ORS-2026-00001')
-    expect(result).toContain('£656.00')
+    const $ = cheerio.load(result)
+    // RA-717 (Figma): whole pounds, and the charge not in bold.
+    expect($('[data-testid="charge"]').text()).toBe('£656')
+    expect($('[data-testid="charge"] strong')).toHaveLength(0)
+    expect($('[data-testid="total"]').text()).toBe('£656')
+    expect($('[data-testid="pay-later-button"]').text().trim()).toBe(
+      'Save and come back later'
+    )
+    expect($('[data-testid="return-home"]')).toHaveLength(0)
+    // Straight after submitting there is no declaration to go back to.
+    expect($('[data-testid="back-link"]').attr('href')).toBe(
+      '/manage/50018/R26EX0500180001PL/Plastic'
+    )
     expect(result).toContain('data-testid="pay-by-card"')
     expect(result).toContain('data-testid="pay-by-bank-transfer"')
   })
@@ -223,8 +236,8 @@ describe('#pay (RA-600)', () => {
       }
     })
     const { result } = await server.inject(`${BASE}/pay`)
-    expect(result).toContain('£656.00')
-    expect(result).not.toContain('£984.00')
+    expect(result).toMatch(/data-testid="total">£656</)
+    expect(result).not.toContain('£984')
     expect(result).toContain('Add 2 new overseas reprocessing sites')
   })
 
@@ -376,11 +389,11 @@ describe('#pay (RA-600)', () => {
   test.each([
     [
       1,
-      'Add 1 new overseas reprocessing site to your accreditation, charged at £328.00.'
+      'Add 1 new overseas reprocessing site to your 2026 accreditation for plastic (A26EX0500180001PL), charged at £328.'
     ],
     [
       2,
-      'Add 2 new overseas reprocessing sites to your accreditation, charged at £328.00 each.'
+      'Add 2 new overseas reprocessing sites to your 2026 accreditation for plastic (A26EX0500180001PL), charged at £328 each.'
     ]
   ])('describes the charge for %s site(s)', async (sites, text) => {
     mockGet({ requests: [submittedRequest(sites)] })
@@ -679,7 +692,7 @@ describe('#pay (RA-600)', () => {
     test('charges the whole request', async () => {
       mockGet({ requests: [submittedRequest(3)] })
       const { result } = await server.inject(`${BASE}/pay`)
-      expect(result).toContain('£984.00')
+      expect(result).toMatch(/data-testid="total">£984</)
     })
 
     test.each([

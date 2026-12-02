@@ -1,3 +1,4 @@
+import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
@@ -191,10 +192,16 @@ function payViewData(t, currentLocale, ctx, extra = {}) {
     cardAllowed: ctx.cardAllowed,
     cardMessage,
     requestId: submitted.requestId,
-    homeUrl: manageSitesUrl(ctx.view, currentLocale),
+    accreditation: {
+      year: ctx.view.year,
+      material: materialDisplayName(ctx.view, t).toLowerCase(),
+      number: ctx.view.accreditationReference
+    },
+    // The first visit is straight after submitting, so there is no going
+    // back to the declaration: Back goes to the dashboard (agreed 2 Dec 2026).
     backLink: ctx.resume
       ? applicationUrl(applicationId, submitted.requestId)
-      : null,
+      : manageDashboardUrl(ctx.view, currentLocale),
     cancelUrl: applicationUrl(applicationId, submitted.requestId),
     bankTransferUrl: paymentUrl(
       applicationId,
