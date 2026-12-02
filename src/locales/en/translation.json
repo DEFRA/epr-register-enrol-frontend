@@ -1126,6 +1126,14 @@
         "cancel": "Cancel",
         "payingByBankTransfer": "Your regulator is recording your bank transfer for this application."
       },
+      "bankTransfer": {
+        "intro": "You need to visit your bank’s website, app or branch and use the regulator’s bank details to pay by bank transfer.",
+        "howLong": "Bank transfers can take 3 to 5 working days.",
+        "bankDetailsHeading": "Regulator’s bank details",
+        "contactRegulator": "Contact your regulator",
+        "email": "Email: {{email}}",
+        "returnToHome": "Return to home page"
+      },
       "paymentSummary": {
         "heading": "Payment summary",
         "chargesHeading": "Assessment charges included in this transaction"

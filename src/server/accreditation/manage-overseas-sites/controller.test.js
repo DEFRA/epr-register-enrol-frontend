@@ -1012,7 +1012,17 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(statusCode).toBe(statusCodes.ok)
       // Figma V2 "Pay by bank transfer": the regulator's bank details only.
       expect(result).toContain('Pay by bank transfer')
-      expect(result).toMatch(/data-testid="bank-amount">£656.00/)
+      expect(result).toMatch(/data-testid="bank-amount">£656</)
+      // Figma: the regulator's details, how long transfers take, and who to contact.
+      expect(result).toContain('Regulator’s bank details')
+      expect(result).toContain('Bank transfers can take 3 to 5 working days.')
+      expect(result).toMatch(
+        /data-testid="contact-regulator-name">Environment Agency</
+      )
+      expect(result).toContain(
+        'Email: packagingnotifications@environment-agency.gov.uk'
+      )
+      expect(result).toMatch(/data-testid="return-home">Return to home page</)
       expect(result).not.toMatch(/accreditation for Plastic/)
       expect(result).not.toContain('jane@example.com')
     })
@@ -1079,7 +1089,7 @@ describe('#manageOverseasSites (RA-492)', () => {
       const { statusCode, result } = await server.inject(`${BASE}/payment`)
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toMatch(/data-testid="bank-amount">£328.00/)
+      expect(result).toMatch(/data-testid="bank-amount">£328</)
     })
 
     test('the payment page redirects when nothing has been submitted', async () => {

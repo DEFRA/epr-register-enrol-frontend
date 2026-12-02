@@ -1125,6 +1125,14 @@
         "cancel": "[Welsh] Cancel",
         "payingByBankTransfer": "[Welsh] Your regulator is recording your bank transfer for this application."
       },
+      "bankTransfer": {
+        "intro": "[Welsh] You need to visit your bank’s website, app or branch and use the regulator’s bank details to pay by bank transfer.",
+        "howLong": "[Welsh] Bank transfers can take 3 to 5 working days.",
+        "bankDetailsHeading": "[Welsh] Regulator’s bank details",
+        "contactRegulator": "[Welsh] Contact your regulator",
+        "email": "[Welsh] Email: {{email}}",
+        "returnToHome": "[Welsh] Return to home page"
+      },
       "paymentSummary": {
         "heading": "[Welsh] Payment summary",
         "chargesHeading": "[Welsh] Assessment charges included in this transaction"

@@ -15,7 +15,8 @@ import {
   PENCE_PER_POUND,
   buildInYearOrsPaymentDetails,
   buildPaymentReference,
-  resolveNation
+  resolveNation,
+  resolveRegulatorContact
 } from '../../common/helpers/paymentDetails.js'
 import {
   buildViewData as buildDeclarationViewData,
@@ -644,6 +645,7 @@ export const paymentGetController = {
         cameFromQuery(request.query)
       ),
       bank: paymentDetails,
+      regulatorContact: resolveRegulatorContact(nation),
       paymentReference: paymentReferenceFor(application),
       homeUrl: manageDashboardUrl(view, currentLocale)
     })
