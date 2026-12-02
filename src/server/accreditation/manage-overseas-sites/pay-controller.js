@@ -4,7 +4,7 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
-import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
+import { formatPounds } from '../../../config/nunjucks/filters/format-currency.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
 import {
   isCharged,
@@ -153,7 +153,7 @@ function cardMessageFor(t, ctx) {
     return t(CARD_NOT_AVAILABLE)
   } else if (!ctx.withinLimit) {
     return t(OVER_LIMIT, {
-      limit: formatCurrency(ctx.cardLimitPence / PENCE_PER_POUND)
+      limit: formatPounds(ctx.cardLimitPence / PENCE_PER_POUND)
     })
   } else {
     return null
@@ -348,7 +348,7 @@ async function startCardPayment(request, h, t, ctx, data) {
         VIEWS.pay,
         data({
           error: t(key, {
-            limit: formatCurrency(ctx.cardLimitPence / PENCE_PER_POUND)
+            limit: formatPounds(ctx.cardLimitPence / PENCE_PER_POUND)
           })
         })
       )

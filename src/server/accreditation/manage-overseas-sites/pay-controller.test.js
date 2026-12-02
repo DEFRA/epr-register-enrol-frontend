@@ -252,14 +252,16 @@ describe('#pay (RA-600)', () => {
     mockGet({ requests: [submittedRequest(16)] })
     const { result } = await server.inject(`${BASE}/pay`)
     expect(result).not.toContain('data-testid="pay-by-card"')
-    expect(result).toContain('card payment limit of £5,000.00')
+    expect(result).toContain(
+      'is more than the card payment limit of £5,000, so you’ll need to pay by bank transfer.'
+    )
   })
 
   test('offers card up to the limit the backend is configured with (RA-718 AC04)', async () => {
     mockGet({ status: { ...OUTSTANDING, cardLimitPence: 30000 } })
     const { result } = await server.inject(`${BASE}/pay`)
     expect(result).not.toContain('data-testid="pay-by-card"')
-    expect(result).toContain('card payment limit of £300.00')
+    expect(result).toContain('card payment limit of £300,')
   })
 
   test('offers no card when the backend gives no limit', async () => {
@@ -700,7 +702,7 @@ describe('#pay (RA-600)', () => {
       ['paying-by-bank-transfer', 'so it cannot be paid by card'],
       ['payment-status-unknown', 'cannot confirm the status of your payment'],
       ['card-not-available', 'not available for your regulator'],
-      ['over-card-limit', 'exceeds the card payment limit of £5,000.00']
+      ['over-card-limit', 'is more than the card payment limit of £5,000']
     ])('a %s refusal says why', async (title, text) => {
       mockGet()
       vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(409, title))
