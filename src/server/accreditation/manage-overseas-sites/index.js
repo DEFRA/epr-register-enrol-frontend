@@ -6,7 +6,7 @@ import { accreditationChangesService } from '../../common/helpers/accreditationC
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
 import { MAX_FILE_BYTES } from '../upload-bes-evidence/controller.js'
-import { manageParams } from './urls.js'
+import { PAYMENT_RETURN_TOKEN, manageParams } from './urls.js'
 import {
   addSiteToRequestController,
   addToAccreditationGetController,
@@ -180,9 +180,7 @@ const paymentReturnOptions = {
   validate: {
     ...routeOptions.validate,
     params: routeOptions.validate.params.keys({
-      token: Joi.string()
-        .pattern(/^[A-Za-z0-9_-]{20,100}$/)
-        .required()
+      token: Joi.string().pattern(PAYMENT_RETURN_TOKEN).required()
     })
   }
 }

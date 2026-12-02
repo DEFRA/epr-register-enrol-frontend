@@ -34,10 +34,12 @@ import {
 } from './view-model.js'
 import {
   addToAccreditationUrl,
+  cameFromQuery,
   cancelUpdateUrl,
   declarationUrl,
   manageDashboardUrl,
   manageSitesUrl,
+  paymentReturnUrl,
   paymentUrl,
   payUrl,
   requestsUrl,
@@ -589,6 +591,18 @@ function submitFailed(request, h, t, err, { fullName, jobTitle }) {
 
 // f07: the existing bank-transfer payment page, charged per ORS only
 // (AC03/AC04) for the request just submitted.
+// Back to where the operator chose bank transfer: the first "How would you
+// like to pay?", the page GOV.UK Pay returned to, or (from the application
+// page, and by default) the resumed choice.
+function bankTransferBackLink(applicationId, requestId, cameFrom) {
+  if (cameFrom.returnToken) {
+    return paymentReturnUrl(applicationId, cameFrom.returnToken)
+  }
+  return cameFrom.pay
+    ? payUrl(applicationId, requestId)
+    : resumePayUrl(applicationId, requestId)
+}
+
 export const paymentGetController = {
   async handler(request, h) {
     const { t, currentLocale } = getLocaleAndTranslator(request)
@@ -617,7 +631,11 @@ export const paymentGetController = {
       pageTitle: heading,
       heading,
       caption: view.organisationName,
-      backLink: resumePayUrl(applicationId, submitted.requestId),
+      backLink: bankTransferBackLink(
+        applicationId,
+        submitted.requestId,
+        cameFromQuery(request.query)
+      ),
       bank: paymentDetails,
       paymentReference: paymentReferenceFor(application),
       homeUrl: manageDashboardUrl(view, currentLocale)

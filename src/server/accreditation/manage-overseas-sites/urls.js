@@ -83,8 +83,40 @@ function forRequest(url, requestId) {
   return requestId ? `${url}?request=${encodeURIComponent(requestId)}` : url
 }
 
-export function paymentUrl(applicationId, requestId) {
-  return forRequest(`${journeyUrl(applicationId)}/payment`, requestId)
+// GOV.UK Pay's return to us carries only our own opaque token (RA-719).
+export const PAYMENT_RETURN_TOKEN = /^[A-Za-z0-9_-]{20,100}$/
+
+export function paymentReturnUrl(applicationId, token) {
+  return `${journeyUrl(applicationId)}/payment/return/${encodeURIComponent(token)}`
+}
+
+// A payment page reached from more than one place is told which, so its Back
+// link goes there: the first "How would you like to pay?" straight after the
+// declaration (`pay`), or the page GOV.UK Pay returned to (its token). Only
+// these two are read back, never a URL.
+function withCameFrom(url, cameFrom) {
+  if (cameFrom?.returnToken) {
+    return `${url}&from=return&token=${encodeURIComponent(cameFrom.returnToken)}`
+  }
+  return cameFrom?.pay ? `${url}&from=pay` : url
+}
+
+export function cameFromQuery(query = {}) {
+  if (
+    query.from === 'return' &&
+    typeof query.token === 'string' &&
+    PAYMENT_RETURN_TOKEN.test(query.token)
+  ) {
+    return { returnToken: query.token }
+  }
+  return query.from === 'pay' ? { pay: true } : {}
+}
+
+export function paymentUrl(applicationId, requestId, cameFrom) {
+  return withCameFrom(
+    forRequest(`${journeyUrl(applicationId)}/payment`, requestId),
+    cameFrom
+  )
 }
 
 // RA-718: submitted, now choose how to pay (Figma: "Further action needed").
@@ -106,8 +138,11 @@ export function applicationUrl(applicationId, requestId) {
 }
 
 // RA-776: the detailed payment summary for a card payment.
-export function paymentSummaryUrl(applicationId, requestId) {
-  return forRequest(`${journeyUrl(applicationId)}/payment-summary`, requestId)
+export function paymentSummaryUrl(applicationId, requestId, cameFrom) {
+  return withCameFrom(
+    forRequest(`${journeyUrl(applicationId)}/payment-summary`, requestId),
+    cameFrom
+  )
 }
 
 // RA-682: changing an accredited ORS's details (and its interim sites), keyed

@@ -1001,6 +1001,45 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(result).not.toContain('jane@example.com')
     })
 
+    test.each([
+      [
+        'the first choice of how to pay',
+        'from=pay',
+        `${BASE}/pay?request=req-1`
+      ],
+      [
+        'the page GOV.UK Pay returned to',
+        'from=return&token=FeP7_pgmZ2EYqzcGO4wyN84ryAP-vd6pdNGFKAbliCs',
+        `${BASE}/payment/return/FeP7_pgmZ2EYqzcGO4wyN84ryAP-vd6pdNGFKAbliCs`
+      ],
+      ['the resumed choice', '', `${BASE}/pay?request=req-1&resume=1`],
+      [
+        'somewhere it does not know',
+        'from=return&token=x',
+        `${BASE}/pay?request=req-1&resume=1`
+      ]
+    ])('the bank transfer page goes back to %s', async (_, query, back) => {
+      mockGet(
+        makeView({
+          active: null,
+          requests: [
+            {
+              requestId: 'req-1',
+              changeType: 'add-overseas-site',
+              status: 'Submitted',
+              submittedBy: { fullName: 'Jane Smith' },
+              sites: [requestSite()],
+              charge: chargeOf(1)
+            }
+          ]
+        })
+      )
+      const { result } = await server.inject(`${BASE}/payment?${query}`)
+      expect(
+        cheerio.load(result)('[data-testid="back-link"]').attr('href')
+      ).toBe(back)
+    })
+
     // RA-697: a newer submitted tonnage band upgrade is not this payment.
     test('the payment page charges the latest submitted ORS request, not a tonnage one', async () => {
       const tonnage = {

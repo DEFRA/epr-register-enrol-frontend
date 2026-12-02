@@ -14,9 +14,11 @@ import {
 import { organisationIdFrom } from './session.js'
 import {
   applicationUrl,
+  cameFromQuery,
   changeRequestItemUrlFor,
   manageDashboardUrl,
   manageSitesUrl,
+  paymentReturnUrl,
   paymentSummaryUrl,
   paymentUrl,
   resumePayUrl
@@ -194,7 +196,11 @@ function payViewData(t, currentLocale, ctx, extra = {}) {
       ? applicationUrl(applicationId, submitted.requestId)
       : null,
     cancelUrl: applicationUrl(applicationId, submitted.requestId),
-    bankTransferUrl: paymentUrl(applicationId, submitted.requestId),
+    bankTransferUrl: paymentUrl(
+      applicationId,
+      submitted.requestId,
+      ctx.resume ? undefined : { pay: true }
+    ),
     ...extra
   }
 }
@@ -220,6 +226,7 @@ function statusResponse(h, t, ctx) {
       heading: t(`pages.manageOverseasSites.pay.${key}Title`),
       body: t(`pages.manageOverseasSites.pay.${key}`),
       caption: ctx.view.organisationName,
+      backLink: applicationUrl(applicationId, submitted.requestId),
       applicationUrl: applicationUrl(applicationId, submitted.requestId)
     })
   }
@@ -275,7 +282,13 @@ export const payPostController = {
       ? payload.payMethod
       : PAY_METHODS.bankTransfer
     if (method === PAY_METHODS.bankTransfer) {
-      return h.redirect(paymentUrl(applicationId, ctx.submitted.requestId))
+      return h.redirect(
+        paymentUrl(
+          applicationId,
+          ctx.submitted.requestId,
+          request.query?.resume ? undefined : { pay: true }
+        )
+      )
     }
     if (method !== PAY_METHODS.card) {
       return h
@@ -419,7 +432,10 @@ export const paymentReturnController = {
         payment,
         total: payment.amountPence / PENCE_PER_POUND,
         paidTo: paidTo(t, payment),
-        summaryUrl: paymentSummaryUrl(applicationId, payment.requestId),
+        summaryUrl: paymentSummaryUrl(applicationId, payment.requestId, {
+          returnToken: token
+        }),
+        backLink: applicationUrl(applicationId, payment.requestId),
         homeUrl
       })
     }
@@ -433,6 +449,7 @@ export const paymentReturnController = {
         body: t('pages.manageOverseasSites.paymentReturn.notAppliedBody'),
         caption: view.organisationName,
         outcome: 'not-applied',
+        backLink: applicationUrl(applicationId, payment.requestId),
         applicationUrl: applicationUrl(applicationId, payment.requestId)
       })
     }
@@ -445,6 +462,7 @@ export const paymentReturnController = {
         heading: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
         body: t(STATUS_UNKNOWN),
         caption: view.organisationName,
+        backLink: applicationUrl(applicationId, payment.requestId),
         applicationUrl: applicationUrl(applicationId, payment.requestId)
       })
     }
@@ -456,7 +474,9 @@ export const paymentReturnController = {
       payment,
       backLink: applicationUrl(applicationId, payment.requestId),
       tryAgainUrl: resumePayUrl(applicationId, payment.requestId),
-      bankTransferUrl: paymentUrl(applicationId, payment.requestId)
+      bankTransferUrl: paymentUrl(applicationId, payment.requestId, {
+        returnToken: token
+      })
     })
   }
 }
@@ -554,6 +574,7 @@ export const paymentSummaryGetController = {
       return h.redirect(applicationUrl(applicationId, submitted.requestId))
     }
     const heading = t('pages.manageOverseasSites.paymentSummary.heading')
+    const cameFrom = cameFromQuery(request.query)
     return h.view(VIEWS.summary, {
       pageTitle: heading,
       heading,
@@ -563,7 +584,9 @@ export const paymentSummaryGetController = {
       paidTo: paidTo(t, payment),
       rows: chargeRows(view, payment.applications),
       total: payment.amountPence / PENCE_PER_POUND,
-      backLink: applicationUrl(applicationId, submitted.requestId)
+      backLink: cameFrom.returnToken
+        ? paymentReturnUrl(applicationId, cameFrom.returnToken)
+        : applicationUrl(applicationId, submitted.requestId)
     })
   }
 }

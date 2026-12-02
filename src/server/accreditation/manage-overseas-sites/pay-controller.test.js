@@ -19,6 +19,9 @@ const APP = 'a26000000000000000050018'
 const BASE = `/accreditation/manage-overseas-sites/${APP}`
 const MANAGE = '/manage/50018/R26EX0500180001PL/Plastic/overseas-sites'
 const TOKEN = 'FeP7_pgmZ2EYqzcGO4wyN84ryAP-vd6pdNGFKAbliCs'
+const RETURN = `${BASE}/payment/return/${TOKEN}`
+const backLink = (html) =>
+  cheerio.load(html)('[data-testid="back-link"]').attr('href')
 
 function submittedRequest(sites = 1) {
   return {
@@ -314,6 +317,16 @@ describe('#pay (RA-600)', () => {
       url: `${BASE}/pay`,
       payload: { payMethod: 'bank-transfer', submitAction: 'continue' }
     })
+    expect(headers.location).toBe(`${BASE}/payment?request=req-1&from=pay`)
+  })
+
+  test('bank transfer chosen on the resumed choice goes to the bank details page as before', async () => {
+    mockGet()
+    const { headers } = await server.inject({
+      method: 'POST',
+      url: `${BASE}/pay?resume=1`,
+      payload: { payMethod: 'bank-transfer', submitAction: 'continue' }
+    })
     expect(headers.location).toBe(`${BASE}/payment?request=req-1`)
   })
 
@@ -480,9 +493,34 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain(heading)
       expect(result).toContain(body)
       expect(result).toContain(`${BASE}/pay?request=req-1&amp;resume=1`)
-      expect(result).toContain(`${BASE}/payment?request=req-1`)
+      // Bank transfer from here comes back here.
+      expect(result).toContain(
+        `${BASE}/payment?request=req-1&amp;from=return&amp;token=${TOKEN}`
+      )
     }
   )
+
+  test('return: the success page goes back to the application, and its detailed summary back to it', async () => {
+    mockGet({ payment: CARD_PAYMENT })
+    const { result } = await server.inject(RETURN)
+    const $ = cheerio.load(result)
+    expect(backLink(result)).toBe(`${BASE}/application?request=req-1`)
+    expect($('[data-testid="detailed-summary-link"]').attr('href')).toBe(
+      `${BASE}/payment-summary?request=req-1&from=return&token=${TOKEN}`
+    )
+  })
+
+  test.each([
+    [
+      'payment not applied',
+      { paid: false, moneyTaken: true, finished: true, status: 'Success' }
+    ],
+    ['status unknown', { paid: false, finished: false, status: 'InProgress' }]
+  ])('return: the %s notice goes back to the application', async (_, p) => {
+    mockGet({ payment: { ...p, requestId: 'req-1' } })
+    const { result } = await server.inject(RETURN)
+    expect(backLink(result)).toBe(`${BASE}/application?request=req-1`)
+  })
 
   test('return: a payment with no request still offers to try again', async () => {
     mockGet({ payment: { paid: false, finished: true, status: 'Declined' } })
@@ -611,6 +649,7 @@ describe('#pay (RA-600)', () => {
       const { result } = await server.inject(`${BASE}/pay`)
       expect(result).toContain(heading)
       expect(result).not.toContain('data-testid="pay-by-card"')
+      expect(backLink(result)).toBe(`${BASE}/application?request=req-1`)
     })
 
     test('a status the backend cannot give is treated as unknown', async () => {
@@ -812,6 +851,27 @@ describe('#pay (RA-600)', () => {
   })
 
   describe('payment summary page (RA-776)', () => {
+    test.each([
+      ['from the success page', `from=return&token=${TOKEN}`, RETURN],
+      ['from the application page', '', `${BASE}/application?request=req-1`],
+      [
+        'with a token that is not one',
+        'from=return&token=..%2F..%2Fevil',
+        `${BASE}/application?request=req-1`
+      ],
+      [
+        'with an unknown origin',
+        `from=elsewhere&token=${TOKEN}`,
+        `${BASE}/application?request=req-1`
+      ]
+    ])('goes back to where it was opened: %s', async (_, query, back) => {
+      mockGet({
+        status: { state: 'Paid', items: [], cardPayment: CARD_PAYMENT }
+      })
+      const { result } = await server.inject(`${BASE}/payment-summary?${query}`)
+      expect(backLink(result)).toBe(back)
+    })
+
     test('breaks the payment down by site, with the total paid', async () => {
       mockGet({
         status: { state: 'Paid', items: [], cardPayment: CARD_PAYMENT }
