@@ -3,6 +3,7 @@ import { accreditationChangesService } from '../../common/helpers/accreditationC
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { applicationUrl } from '../../accreditation/manage-overseas-sites/urls.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
+import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { enterAccreditationSession } from '../../common/helpers/accreditationSession.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { endOfYear } from '../../common/helpers/currentYear.js'
@@ -11,13 +12,14 @@ import { loadManagePage, manageCaption } from '../helpers/manage-page.js'
 import { changeRequestsUrl, overseasSitesUrl } from '../helpers/manage-urls.js'
 import {
   changeTypeLabel,
-  flattenItems,
-  summariseByType
+  summariseByApplication
 } from '../change-requests/change-request-items.js'
 
 // RA-697: null leaves the section out. Following RA-492's overseas-sites
 // page, an outage of the change requests never takes the dashboard down, and
 // an empty state then would wrongly say nothing is in flight.
+// RA-600 (Figma: Returning to pay later): one row per application, with its
+// charge; View on a submitted ORS application opens it, where it is paid for.
 async function changeRequestsSection(request, context, t, currentLocale) {
   const view = await fetchChangeRequestsView(request, context)
   if (!view) {
@@ -25,19 +27,33 @@ async function changeRequestsSection(request, context, t, currentLocale) {
   }
 
   const listUrl = changeRequestsUrl(request.params, currentLocale)
+  // A registration-only operator has no accreditation, so no application page.
+  const applicationId = context.isRegistrationOnly
+    ? null
+    : context.application?.applicationId
   return {
     listUrl,
     // RA-698: while a query is open on an accreditation's ORS change, no ORS
     // can be added. A registration-only operator has nothing to add to.
     hasOpenQuery: !context.isRegistrationOnly && Boolean(view.hasOpenQuery),
-    rows: summariseByType(flattenItems(view.requests ?? [])).map(
-      ({ changeType, status }) => ({
-        changeType,
-        typeLabel: changeTypeLabel(changeType, t),
-        statusTag: applicationStatusTag(status, t),
-        viewUrl: `${listUrl}?${new URLSearchParams({ type: changeType })}`
-      })
-    )
+    rows: summariseByApplication(view.requests ?? []).map((row) => {
+      const opensApplication = Boolean(
+        applicationId && row.submitted && row.hasSites
+      )
+      return {
+        requestId: row.requestId,
+        typeLabel: row.changeTypes
+          .map((type) => changeTypeLabel(type, t))
+          .join(', '),
+        charge:
+          row.chargePence === null ? null : row.chargePence / PENCE_PER_POUND,
+        statusTag: applicationStatusTag(row.status, t),
+        opensApplication,
+        viewUrl: opensApplication
+          ? applicationUrl(applicationId, row.requestId)
+          : `${listUrl}?${new URLSearchParams({ type: row.changeTypes[0] })}`
+      }
+    })
   }
 }
 
@@ -106,9 +122,16 @@ export const manageRegistrationAccreditationController = {
 
     const heading = t('pages.manageRegistrationAccreditation.heading')
     const outstandingPayments = await readOutstandingPayments(request, context)
-    // The in-year change pages each banner links to read the accreditation
-    // from the session, as they do when entered from the overseas-sites page.
-    if (outstandingPayments.length) {
+    const changeRequests = await changeRequestsSection(
+      request,
+      context,
+      t,
+      currentLocale
+    )
+    // The in year change application pages the table opens read the
+    // accreditation from the session, as when entered from the overseas-sites
+    // page.
+    if (changeRequests?.rows.some((row) => row.opensApplication)) {
       enterAccreditationSession(request, context)
     }
 
@@ -126,12 +149,7 @@ export const manageRegistrationAccreditationController = {
       siteAddress: context.siteAddress,
       registrationNumber: context.registrationNumber,
       ...statusSummary(context, t),
-      changeRequests: await changeRequestsSection(
-        request,
-        context,
-        t,
-        currentLocale
-      ),
+      changeRequests,
       notification: request.yar.flash('notification')[0] ?? null,
       outstandingPayments,
       overseasSitesUrl: overseasSitesUrl(request.params, currentLocale)

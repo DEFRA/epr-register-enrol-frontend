@@ -949,12 +949,13 @@
       "changeRequests": {
         "title": "[Welsh] In year change applications",
         "noActive": "[Welsh] You currently have no active change requests.",
-        "viewAll": "[Welsh] View your in year change applications"
+        "viewAll": "[Welsh] View your in year change applications",
+        "applicationType": "[Welsh] Application type",
+        "charge": "[Welsh] Charge"
       },
       "outstandingPayment": {
         "body": "[Welsh] You still need to pay for the in year change application that you submitted.",
-        "alreadyPaid": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage.",
-        "link": "[Welsh] Pay for in year change application {{reference}}"
+        "alreadyPaid": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage."
       }
     },
     "manageOverseasSites": {
