@@ -27,6 +27,7 @@ const ITEM = {
   inProgress: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b02',
   submitted: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b03',
   granted: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b04',
+  grantedWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b0c',
   withdrawn: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b05',
   refused: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b06',
   tonnage: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b07',
@@ -195,6 +196,10 @@ const CURRENT_VIEW = {
         sites: [
           orsItem(ITEM.granted, 'Approved', {
             validFrom: '2027-03-02T09:00:00Z'
+          }),
+          orsItem(ITEM.grantedWithdrawal, 'Approved', {
+            changeType: 'withdraw-overseas-site',
+            validFrom: '2027-02-01T09:00:00Z'
           }),
           orsItem(ITEM.withdrawn, 'Withdrawn', {
             validFrom: '2027-03-02T09:00:00Z',
@@ -791,6 +796,15 @@ describe('#manageChangeRequestDetailController', () => {
 
       expect(valueOf(result, 'request-valid-from')).toBe('2 Mar 2027')
       expect(valueOf(result, 'request-valid-to')).toBe('10 Jul 2027')
+    })
+
+    test('a granted ORS withdrawal is valid to its effective date, and lists the interim sites it withdrew', async () => {
+      const result = await getPage(ITEM.grantedWithdrawal)
+
+      expect(valueOf(result, 'request-valid-from')).toBe('Not applicable')
+      expect(valueOf(result, 'request-valid-to')).toBe('1 Feb 2027')
+      expect(valueOf(result, 'interim-sites-heading')).toBe('Interim sites (1)')
+      expect(valueOf(result, 'interim-site-901804')).toContain('Old Depot GmbH')
     })
 
     test.each([
