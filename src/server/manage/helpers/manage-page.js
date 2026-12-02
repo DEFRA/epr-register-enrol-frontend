@@ -4,9 +4,8 @@ import { config } from '../../../config/config.js'
 import { composeApplicationCaption } from '../../common/helpers/applicationHeader.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import { requireOperator } from '../../common/helpers/auth/auth-scopes.js'
-import { getUser } from '../../common/helpers/auth/get-user.js'
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
-import { operatorCanAccessOrganisation } from '../../common/helpers/reex-organisation-service.js'
+import { assertCanAccessOrganisation } from '../../common/helpers/assert-can-access-organisation.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { currentYear } from '../../common/helpers/currentYear.js'
 import { fetchCurrentAccreditation } from './current-accreditation.js'
@@ -102,17 +101,6 @@ const registrationMatchesUrl = (registration, urlMaterial) =>
   Boolean(registration.organisationName) &&
   matchesUrlMaterial(registration, urlMaterial)
 
-async function assertCanAccessOrganisation(request, organisationId) {
-  const canAccess = await operatorCanAccessOrganisation(
-    getUser(request),
-    organisationId,
-    { logger: request.logger }
-  )
-  if (!canAccess) {
-    throw Boom.forbidden('You do not have access to this organisation')
-  }
-}
-
 // Throws a 404 for a reprocessor when the page is for exporters only.
 function assertExporterIfRequired(exportersOnly, operator) {
   if (exportersOnly && !operator.isExporter) {
@@ -138,8 +126,10 @@ function assertExporterIfRequired(exportersOnly, operator) {
  * service-problem page, as does a failed accreditation lookup.
  *
  * Returns { response } when the page must not render — the service-problem
- * page — otherwise { context, application, registration, t, currentLocale },
- * where application is null for registration only.
+ * page — otherwise { context, application, registration,
+ * registrationApplications, t, currentLocale }, where application is null for
+ * registration only and registrationApplications is every year's application
+ * for the registration and the URL's material.
  */
 export async function loadManagePage(
   request,
@@ -185,6 +175,7 @@ export async function loadManagePage(
       context: accreditedContext(application, registration),
       application,
       registration,
+      registrationApplications: accreditation.registrationApplications,
       t,
       currentLocale
     }
@@ -204,6 +195,7 @@ export async function loadManagePage(
     context: registrationOnlyContext(registration),
     application: null,
     registration,
+    registrationApplications: accreditation.registrationApplications,
     t,
     currentLocale
   }

@@ -78,10 +78,68 @@ export const IN_YEAR_UPDATE_ORG = {
   material: 'plastic'
 }
 
+const REGISTRATION_ORG_ID_DIGITS = 21
+
+// RA-765: one exporter for each case of the manage page's apply banner. Each
+// application's year is an offset from the clock's (Y), as the backend's
+// DevExporterOrg.Applications are. The fe-tests fixture
+// test/fixtures/reapply-orgs.js uses the same orgs: keep all three in step.
+const reapplyOrg = (org) => ({
+  ...org,
+  registrationId: `aaa${String(org.orgId).padStart(REGISTRATION_ORG_ID_DIGITS, '0')}`,
+  material: 'plastic'
+})
+
+// Approved Y-1: the banner offers Y.
+export const REAPPLY_CURRENT_YEAR_ORG = reapplyOrg({
+  orgId: 50026,
+  orgName: 'Reapply Current Year Ltd',
+  postcode: 'IP3 0AA',
+  applications: [{ yearOffset: -1, status: 'Approved' }]
+})
+
+// Approved Y, Submitted Y+1: no banner.
+export const APPLIED_NEXT_YEAR_ORG = reapplyOrg({
+  orgId: 50027,
+  orgName: 'Applied Next Year Ltd',
+  postcode: 'IP3 0AB',
+  applications: [
+    { yearOffset: 0, status: 'Approved' },
+    { yearOffset: 1, status: 'Submitted' }
+  ]
+})
+
+// Approved Y, Rejected Y+1: the banner offers Y+1, whose apply page shows the
+// refused application with "start new".
+export const REFUSED_NEXT_YEAR_ORG = reapplyOrg({
+  orgId: 50028,
+  orgName: 'Refused Next Year Ltd',
+  postcode: 'IP3 0AD',
+  applications: [
+    { yearOffset: 0, status: 'Approved' },
+    { yearOffset: 1, status: 'Rejected' }
+  ]
+})
+
+// Approved Y-2 (lapsed): the banner offers Y.
+export const LAPSED_ACCREDITATION_ORG = reapplyOrg({
+  orgId: 50029,
+  orgName: 'Lapsed Accreditation Ltd',
+  postcode: 'IP3 0AE',
+  applications: [{ yearOffset: -2, status: 'Approved' }]
+})
+
+export const REAPPLY_ORGS = [
+  REAPPLY_CURRENT_YEAR_ORG,
+  APPLIED_NEXT_YEAR_ORG,
+  REFUSED_NEXT_YEAR_ORG,
+  LAPSED_ACCREDITATION_ORG
+]
+
 // RA-600: a mixed in-year change, paid adds and free updates in one
 // request. The backend's DevExporterOrg.InYearMixed defines the same org.
 export const IN_YEAR_MIXED_ORG = {
-  orgId: 50026,
+  orgId: 50042,
   orgName: 'In-Year Mixed Exports Ltd',
   registrationId: 'aaa000000000000000050026',
   material: 'plastic'
@@ -90,7 +148,7 @@ export const IN_YEAR_MIXED_ORG = {
 // RA-600: sixteen registered ORSs, more than a card payment can cover.
 // The backend's DevExporterOrg.OverCardLimit defines the same org.
 export const OVER_CARD_LIMIT_ORG = {
-  orgId: 50027,
+  orgId: 50043,
   orgName: 'Over Limit Exports Ltd',
   registrationId: 'aaa000000000000000050027',
   material: 'plastic'
@@ -99,7 +157,7 @@ export const OVER_CARD_LIMIT_ORG = {
 // RA-600: twenty registered ORSs to run the payment journeys again and again.
 // The backend's DevExporterOrg.PaymentJourneys defines the same org.
 export const PAYMENT_JOURNEYS_ORG = {
-  orgId: 50028,
+  orgId: 50044,
   orgName: 'Payment Journeys Exports Ltd',
   registrationId: 'aaa000000000000000050028',
   material: 'plastic'

@@ -957,6 +957,13 @@
       "outstandingPayment": {
         "body": "You still need to pay for the in year change application that you submitted.",
         "alreadyPaid": "If you’ve already paid then you do not need to do anything else at this stage."
+      },
+      "applyBanner": {
+        "title": "Important",
+        "heading": "You can now apply for {{year}} accreditation",
+        "body": "Apply by 30 September {{deadlineYear}} to be accredited from 1 January {{year}}.",
+        "link": "Start your {{year}} application",
+        "continueLink": "Continue your {{year}} application"
       }
     },
     "manageOverseasSites": {

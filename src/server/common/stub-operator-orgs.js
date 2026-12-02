@@ -3,6 +3,7 @@ import {
   MANAGE_EXPORTER_ORG,
   NO_CHANGE_REQUESTS_ORG,
   NO_OVERSEAS_SITES_ORG,
+  REAPPLY_ORGS,
   REGISTRATION_ONLY_ORG,
   IN_YEAR_UPDATE_ORG,
   IN_YEAR_MIXED_ORG,
@@ -89,7 +90,12 @@ const NUMBERED_TEST_ORGS = [
   // RA-600: payment journeys, again and again.
   [String(PAYMENT_JOURNEYS_ORG.orgId), PAYMENT_JOURNEYS_ORG.orgName],
   // RA-600: one org per manual payment test scenario.
-  ...PAYMENT_SCENARIO_ORGS.map(({ orgId, orgName }) => [String(orgId), orgName])
+  ...PAYMENT_SCENARIO_ORGS.map(({ orgId, orgName }) => [
+    String(orgId),
+    orgName
+  ]),
+  // RA-765: the manage page's apply banner cases.
+  ...REAPPLY_ORGS.map(({ orgId, orgName }) => [String(orgId), orgName])
 ].map(([id, name]) => ({ reExOrgId: id, defraOrgId: id, name }))
 
 // defraOrgId is a Defra ID organisation id — a string (a UUID in production).

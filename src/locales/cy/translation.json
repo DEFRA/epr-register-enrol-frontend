@@ -956,6 +956,13 @@
       "outstandingPayment": {
         "body": "[Welsh] You still need to pay for the in year change application that you submitted.",
         "alreadyPaid": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage."
+      },
+      "applyBanner": {
+        "title": "[Welsh] Important",
+        "heading": "[Welsh] You can now apply for {{year}} accreditation",
+        "body": "[Welsh] Apply by 30 September {{deadlineYear}} to be accredited from 1 January {{year}}.",
+        "link": "[Welsh] Start your {{year}} application",
+        "continueLink": "[Welsh] Continue your {{year}} application"
       }
     },
     "manageOverseasSites": {

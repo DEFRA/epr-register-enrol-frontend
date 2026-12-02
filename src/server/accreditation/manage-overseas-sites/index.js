@@ -14,11 +14,13 @@ import {
   cancelAddToAccreditationController,
   removeBesEvidenceFileController,
   declarationGetController,
-  declarationPostController,
-  paymentGetController,
+  declarationPostController
+} from './controller.js'
+import { paymentGetController } from './bank-transfer-controller.js'
+import {
   requestsGetController,
   requestsPostController
-} from './controller.js'
+} from './requests-controller.js'
 import { organisationIdFrom, organisationNumberFrom } from './session.js'
 import {
   besEvidenceStatusPre,
