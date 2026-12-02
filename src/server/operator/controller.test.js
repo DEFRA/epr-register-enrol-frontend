@@ -199,6 +199,28 @@ describe('#operatorController', () => {
       )
     })
 
+    test.each([
+      [50038, 'E', 'I: England (EA)'],
+      [50039, 'W', 'J: Wales (NRW)'],
+      [50040, 'S', 'K: Scotland (SEPA)'],
+      [50041, 'N', 'L: Northern Ireland (NIEA)']
+    ])(
+      'links the %s agency org by its own agency letter',
+      async (orgId, agency, scenario) => {
+        setConfig({ inYearChangesEnabled: true, stubEnabled: true })
+
+        const result = await getOperatorPage()
+
+        expect(result).toMatch(
+          linkWithTestId(
+            `href="/manage/${orgId}/R${YY}${agency}X0${orgId}0001PL/Plastic"`,
+            `gov-pay-scenario-${orgId}`
+          )
+        )
+        expect(result).toContain(scenario)
+      }
+    )
+
     test('does not list any manage page when the flag is off', async () => {
       setConfig({ inYearChangesEnabled: false, stubEnabled: true })
 

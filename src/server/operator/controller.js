@@ -55,7 +55,10 @@ function manageLinks() {
 // repo's scripts/payment-test-data.sh.
 function paymentScenarioLinks() {
   return PAYMENT_SCENARIO_ORGS.map((org) => ({
-    ...manageLink(org),
+    ...manageLink(
+      org,
+      exporterRegistrationNumber(currentYear(), org.orgId, org.agency)
+    ),
     orgId: org.orgId,
     scenario: org.scenario
   }))

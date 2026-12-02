@@ -150,8 +150,38 @@ export const PAYMENT_SCENARIO_ORGS = [
     orgName: 'Pay Test H Direct Bank Ltd',
     scenario:
       'H: nothing raised yet, 5 accredited and 5 registered ORSs, to pay by bank transfer'
+  },
+  // One per regulator: GOV.UK Pay takes cards for the EA and NRW only, so
+  // SEPA and NIEA are bank transfer only.
+  {
+    orgId: 50038,
+    orgName: 'Pay Test I England Ltd',
+    scenario:
+      'I: England (EA), 2 paid and 1 free change, card or bank transfer',
+    agency: 'E'
+  },
+  {
+    orgId: 50039,
+    orgName: 'Pay Test J Wales Ltd',
+    scenario: 'J: Wales (NRW), 2 paid and 1 free change, card or bank transfer',
+    agency: 'W'
+  },
+  {
+    orgId: 50040,
+    orgName: 'Pay Test K Scotland Ltd',
+    scenario:
+      'K: Scotland (SEPA), 2 paid and 1 free change, bank transfer only',
+    agency: 'S'
+  },
+  {
+    orgId: 50041,
+    orgName: 'Pay Test L Northern Ireland Ltd',
+    scenario:
+      'L: Northern Ireland (NIEA), 2 paid and 1 free change, bank transfer only',
+    agency: 'N'
   }
 ].map((org) => ({
+  agency: 'E',
   ...org,
   registrationId: `aaa0000000000000000${org.orgId}`,
   material: 'plastic'
@@ -169,11 +199,13 @@ export function seededApplicationId(prefix, year, orgId) {
 // RA-739: the registration numbers in these orgs' /manage URLs. They follow
 // the clock, as the backend's dev seed numbers (DevExporterOrg's
 // RegistrationNumberFor) and the fe-tests fixtures do: keep the three in step.
+// `agency` is the regulator's letter: E, W, S or N.
 export function exporterRegistrationNumber(
   year,
-  orgId = MANAGE_EXPORTER_ORG.orgId
+  orgId = MANAGE_EXPORTER_ORG.orgId,
+  agency = 'E'
 ) {
-  return `R${yearSuffix(year)}EX0${orgId}0001PL`
+  return `R${yearSuffix(year)}${agency}X0${orgId}0001PL`
 }
 
 export function reprocessorRegistrationNumber(year) {
