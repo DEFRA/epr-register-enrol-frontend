@@ -139,6 +139,10 @@ function enterAccreditationSession(request, context) {
     application.applicationId
   )
   request.yar.set(ACCREDITATION_SESSION_KEYS.organisationId, reExOrganisationId)
+  request.yar.set(
+    ACCREDITATION_SESSION_KEYS.organisationNumber,
+    request.params.organisationId
+  )
   request.yar.set(ACCREDITATION_SESSION_KEYS.registrationId, registrationId)
   request.yar.set(ACCREDITATION_SESSION_KEYS.materialType, materialType)
   request.yar.set(ACCREDITATION_SESSION_KEYS.year, application.year)

@@ -16,5 +16,11 @@ export const featureFlagsSchema = {
     format: Boolean,
     default: false,
     env: 'IN_YEAR_CHANGES_ENABLED'
+  },
+  inYearChanges2027FallbackEnabled: {
+    doc: 'TEMPORARY, for testing in-year changes: never turn on in prod. Test environments have no 2026 accreditations, so during 2026 the /manage pages use the Approved 2027 accreditation when there is no Approved 2026 one. Does nothing unless inYearChangesEnabled is on. Delete in January 2027, when it stops doing anything.',
+    format: Boolean,
+    default: false,
+    env: 'IN_YEAR_CHANGES_2027_FALLBACK_ENABLED'
   }
 }

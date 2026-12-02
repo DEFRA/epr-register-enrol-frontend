@@ -9,17 +9,26 @@ function journeyUrl(applicationId) {
 }
 
 /**
- * RA-425's Manage overseas reprocessing sites page for the accreditation in
- * the backend's change view. RA-739: the view's registrationReference is the
- * registration number the page's URL carries.
+ * The /manage URL params for the accreditation in the backend's change view.
+ * RA-739: the URL carries the organisation's number and the registration
+ * number (the view's registrationReference). The view's organisationId is
+ * ReEx's id, which /manage 404s, so the number comes from the session the
+ * Manage overseas reprocessing sites page set up. A session started before
+ * that page stored the number falls back to ReEx's id and so still gets a
+ * 404 link, until the operator comes back in through the manage page.
  */
+export function manageParams(view, organisationNumber) {
+  return {
+    organisationId: organisationNumber ?? view.organisationId,
+    registrationNumber: view.registrationReference,
+    materialType: view.materialType
+  }
+}
+
+/** RA-425's Manage overseas reprocessing sites page for `view`. */
 export function manageSitesUrl(view, currentLocale) {
   return overseasSitesUrl(
-    {
-      organisationId: view.organisationId,
-      registrationNumber: view.registrationReference,
-      materialType: view.materialType
-    },
+    manageParams(view, view.organisationNumber),
     currentLocale
   )
 }

@@ -25,10 +25,10 @@ import {
 } from './bes-upload.js'
 import {
   loadView,
-  organisationIdFrom,
   redirectToManageSites,
   resolveDraftSite
 } from './controller.js'
+import { organisationIdFrom } from './session.js'
 import { refusal, refusedFields } from './refusals.js'
 import { addToAccreditationUrl, stepUrl } from './urls.js'
 

@@ -5,7 +5,6 @@ import {
   accreditationChangesService,
   conflictMessage
 } from '../../../common/helpers/accreditationChangesService.js'
-import { organisationIdFrom } from '../controller.js'
 import { updateUrl, updatedUrl } from '../urls.js'
 import {
   VIEWS,
@@ -20,6 +19,7 @@ import {
 import { INTERIM_SITES_UPDATED } from './steps.js'
 import { validateInterim } from './validation.js'
 import { interimAddition, interimFields, updateText } from './view-model.js'
+import { organisationIdFrom } from '../session.js'
 
 // --- Interim sites (AC04) ------------------------------------------------------
 

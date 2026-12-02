@@ -8,6 +8,7 @@ import {
   beforeEach
 } from 'vitest'
 import { createServer } from '../../../server.js'
+import { seedOrganisationNumber } from '../../../common/test-helpers/in-year-session.js'
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import { apiClient } from '../../../common/api-client.js'
 import { setFeatureFlag } from '../../../common/test-helpers/feature-flags.js'
@@ -99,7 +100,8 @@ function makeView({ item = null, pending = null, requests } = {}) {
       }
     : null
   return {
-    organisationId: '50025',
+    // ReEx's id, as the backend sends it; /manage takes the number.
+    organisationId: 'reex-org-50025',
     applicationId: APP,
     registrationReference: 'R26EX0500250001PL',
     materialType: 'Plastic',
@@ -144,6 +146,7 @@ describe('#updateOverseasSite (RA-682)', () => {
 
   beforeAll(async () => {
     server = await createServer()
+    seedOrganisationNumber(server, '50025')
     await server.initialize()
   })
 

@@ -4,7 +4,6 @@ import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translat
 import { getUser } from '../../common/helpers/auth/get-user.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
-import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import {
   ITEM_STATUSES,
   isOrsUpdate,
@@ -45,6 +44,7 @@ import {
   updateUrl,
   withdrawUrl
 } from './urls.js'
+import { organisationIdFrom, organisationNumberFrom } from './session.js'
 
 const VIEWS = {
   summary: 'accreditation/manage-overseas-sites/add-to-accreditation',
@@ -61,10 +61,6 @@ export const NOTHING_TO_DO = new Set([
   statusCodes.notFound,
   statusCodes.conflict
 ])
-
-export function organisationIdFrom(request) {
-  return request.yar.get(ACCREDITATION_SESSION_KEYS.organisationId)
-}
 
 /**
  * The backend's view of the granted accreditation. 404 (no such
@@ -88,7 +84,7 @@ export async function loadView(request) {
   if (!view.sites?.length) {
     throw Boom.notFound()
   }
-  return view
+  return { ...view, organisationNumber: organisationNumberFrom(request) }
 }
 
 /**
