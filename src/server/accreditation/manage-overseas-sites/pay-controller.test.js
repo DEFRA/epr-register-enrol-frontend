@@ -166,6 +166,47 @@ describe('#pay (RA-600)', () => {
     expect(result).toContain('data-testid="pay-by-bank-transfer"')
   })
 
+  test('shows a batch by its submission reference alone', async () => {
+    mockGet({
+      requests: [
+        { ...submittedRequest(2), submissionReference: 'SUB-2026-0001' }
+      ]
+    })
+    const { result } = await server.inject(`${BASE}/pay`)
+    const $ = cheerio.load(result)
+    expect(
+      $('[data-testid="reference"]')
+        .map((_, el) => $(el).text())
+        .get()
+    ).toEqual(['SUB-2026-0001'])
+  })
+
+  test('shows a single item by its own reference', async () => {
+    mockGet({
+      requests: [
+        { ...submittedRequest(1), submissionReference: 'SUB-2026-0001' }
+      ]
+    })
+    const { result } = await server.inject(`${BASE}/pay`)
+    const $ = cheerio.load(result)
+    expect(
+      $('[data-testid="reference"]')
+        .map((_, el) => $(el).text())
+        .get()
+    ).toEqual(['IYC-ORS-2026-00001'])
+  })
+
+  test('shows each item reference until the submission reference is known', async () => {
+    mockGet({ requests: [submittedRequest(2)] })
+    const { result } = await server.inject(`${BASE}/pay`)
+    const $ = cheerio.load(result)
+    expect(
+      $('[data-testid="reference"]')
+        .map((_, el) => $(el).text())
+        .get()
+    ).toEqual(['IYC-ORS-2026-00001', 'IYC-ORS-2026-00002'])
+  })
+
   test('charges what the backend will take, without sites the regulator has since refused (RA-719)', async () => {
     mockGet({
       requests: [submittedRequest(3)],

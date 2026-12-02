@@ -157,11 +157,20 @@ function cardMessageFor(t, ctx) {
   }
 }
 
-function payViewData(t, currentLocale, ctx, extra = {}) {
-  const { applicationId, submitted } = ctx
-  const references = (submitted.sites ?? [])
+// Agreed at the 2 Dec 2026 review: a batch is known by the submission
+// reference its items share, not by each item's.
+function submittedReferences(submitted) {
+  const itemReferences = (submitted.sites ?? [])
     .map((site) => site.caseManagementReference)
     .filter(Boolean)
+  return itemReferences.length > 1 && submitted.submissionReference
+    ? [submitted.submissionReference]
+    : itemReferences
+}
+
+function payViewData(t, currentLocale, ctx, extra = {}) {
+  const { applicationId, submitted } = ctx
+  const references = submittedReferences(submitted)
   const cardMessage = cardMessageFor(t, ctx)
   const title = t(
     ctx.resume
