@@ -121,7 +121,8 @@ export const PAYMENT_SCENARIO_ORGS = [
   {
     orgId: 50032,
     orgName: 'Pay Test C One Free Ltd',
-    scenario: 'C: 1 free change, no payment step'
+    scenario:
+      'C: 1 free change, made but not submitted: submit it and see there is no payment step'
   },
   {
     orgId: 50033,
@@ -137,6 +138,18 @@ export const PAYMENT_SCENARIO_ORGS = [
     orgId: 50035,
     orgName: 'Pay Test F Over Limit Ltd',
     scenario: 'F: 20 paid changes, over the £5,000 card limit'
+  },
+  {
+    orgId: 50036,
+    orgName: 'Pay Test G Direct Card Ltd',
+    scenario:
+      'G: nothing raised yet, 5 accredited and 5 registered ORSs, to pay by card'
+  },
+  {
+    orgId: 50037,
+    orgName: 'Pay Test H Direct Bank Ltd',
+    scenario:
+      'H: nothing raised yet, 5 accredited and 5 registered ORSs, to pay by bank transfer'
   }
 ].map((org) => ({
   ...org,
