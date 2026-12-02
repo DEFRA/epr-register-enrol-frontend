@@ -16,21 +16,16 @@ import {
 import { organisationIdFrom } from './session.js'
 import {
   applicationUrl,
-  cameFromQuery,
-  changeRequestItemUrlFor,
   manageDashboardUrl,
   manageSitesUrl,
-  paymentReturnUrl,
-  paymentSummaryUrl,
-  paymentUrl,
-  resumePayUrl
+  paymentUrl
 } from './urls.js'
 
 // RA-718: after the declaration the request is already with the regulator; this page asks how to pay (Figma: "In year change application
 // submitted" / "Further action needed"). Card goes to GOV.UK Pay through the
 // backend; bank transfer goes to the existing bank details page.
 
-const VIEWS = {
+export const VIEWS = {
   pay: 'accreditation/manage-overseas-sites/pay',
   success: 'accreditation/manage-overseas-sites/payment-success',
   notCompleted: 'accreditation/manage-overseas-sites/payment-not-completed',
@@ -44,7 +39,7 @@ const PAY_METHODS = { card: 'card', bankTransfer: 'bank-transfer' }
 const CARD_NOT_AVAILABLE = 'pages.manageOverseasSites.pay.cardNotAvailable'
 const OVER_LIMIT = 'pages.manageOverseasSites.pay.overLimit'
 const IN_PROGRESS = 'pages.manageOverseasSites.pay.inProgress'
-const STATUS_UNKNOWN = 'pages.manageOverseasSites.pay.statusUnknown'
+export const STATUS_UNKNOWN = 'pages.manageOverseasSites.pay.statusUnknown'
 
 // The problem titles the backend sends, so a refusal says why.
 const CREATE_ERRORS = {
@@ -87,7 +82,12 @@ function problemTitle(err) {
  * RA-777 AC07, AC08: the request's payment status. A status the backend can't
  * give is Unknown, so no payment is offered until it can be confirmed.
  */
-async function paymentStatus(request, organisationId, requestId, verify) {
+export async function paymentStatus(
+  request,
+  organisationId,
+  requestId,
+  verify
+) {
   try {
     return await accreditationChangesService.getRequestPaymentStatus(
       organisationId,
@@ -364,239 +364,3 @@ async function startCardPayment(request, h, t, ctx, data) {
  * line 1 and country from the change view, falling back to the payment's own
  * label.
  */
-function chargeRows(view, applications) {
-  const sites = new Map(
-    (view.requests ?? [])
-      .flatMap((changeRequest) => changeRequest.sites ?? [])
-      .map((site) => [site.itemId, site])
-  )
-  return applications.map((application) => {
-    const site = sites.get(application.itemId)
-    const effective = site?.effective ?? {}
-    const description = site
-      ? [
-          effective.siteName ?? site.siteName,
-          effective.addressLine1,
-          effective.country
-        ]
-          .filter(Boolean)
-          .join(', ')
-      : application.label
-    return {
-      description,
-      charge: application.chargePence / PENCE_PER_POUND
-    }
-  })
-}
-
-// RA-776 AC02: the application references the payment covered, on the
-// detailed summary only (Figma's success page has none; 2 Dec 2026 review).
-function applicationReferences(payment) {
-  return (payment.applications ?? [])
-    .map((application) => application.applicationReference)
-    .filter(Boolean)
-}
-
-function paidTo(t, payment) {
-  return t(
-    `pages.manageOverseasSites.paymentReturn.regulators.${payment.regulatorCode}`
-  )
-}
-
-// RA-721 (Figma V2): which page an unsuccessful payment shows, by our status.
-// Expired (P0020) has no design of its own: nothing was taken and the
-// operator can try again, as for a cancellation. Anything else, an error
-// included, is "failed".
-const FAILED_OUTCOMES = {
-  Declined: 'declined',
-  CancelledByUser: 'cancelled',
-  CancelledByService: 'cancelled',
-  Expired: 'cancelled'
-}
-
-// GOV.UK Pay sends the operator back here. The URL carries only our token: the
-// backend asks GOV.UK Pay what happened and answers with the outcome.
-export const paymentReturnController = {
-  async handler(request, h) {
-    const { t, currentLocale } = getLocaleAndTranslator(request)
-    const { applicationId, token } = request.params
-    const organisationId = organisationIdFrom(request)
-    let payment
-    try {
-      payment = await accreditationChangesService.getPayment(
-        organisationId,
-        applicationId,
-        token
-      )
-    } catch (err) {
-      if (err.status === statusCodes.notFound) {
-        return redirectToManageSites(request, h)
-      }
-      throw err
-    }
-    const view = await loadView(request)
-    const homeUrl = manageSitesUrl(view, currentLocale)
-    if (payment.paid) {
-      return h.view(VIEWS.success, {
-        pageTitle: t('pages.manageOverseasSites.paymentReturn.successTitle'),
-        payment,
-        total: payment.amountPence / PENCE_PER_POUND,
-        paidTo: paidTo(t, payment),
-        summaryUrl: paymentSummaryUrl(applicationId, payment.requestId, {
-          returnToken: token
-        }),
-        backLink: applicationUrl(applicationId, payment.requestId),
-        homeUrl
-      })
-    }
-    // GOV.UK Pay took the money but the backend couldn't record it against
-    // this application (already paid by bank transfer, or an amount that
-    // doesn't match): refunded, never "no money has been taken".
-    if (payment.moneyTaken) {
-      return h.view(VIEWS.notice, {
-        pageTitle: t('pages.manageOverseasSites.paymentReturn.notAppliedTitle'),
-        heading: t('pages.manageOverseasSites.paymentReturn.notAppliedTitle'),
-        body: t('pages.manageOverseasSites.paymentReturn.notAppliedBody'),
-        caption: manageCaption(view, t),
-        outcome: 'not-applied',
-        backLink: applicationUrl(applicationId, payment.requestId),
-        applicationUrl: applicationUrl(applicationId, payment.requestId)
-      })
-    }
-    // RA-720 AC09, RA-777 AC08: an attempt GOV.UK Pay couldn't be asked about,
-    // or whose state it can't say, may have taken the money, so it is never
-    // shown as failed.
-    if (!payment.finished || payment.status === PAYMENT_STATES.unknown) {
-      return h.view(VIEWS.notice, {
-        pageTitle: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
-        heading: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
-        body: t(STATUS_UNKNOWN),
-        caption: manageCaption(view, t),
-        backLink: applicationUrl(applicationId, payment.requestId),
-        applicationUrl: applicationUrl(applicationId, payment.requestId)
-      })
-    }
-    const outcome = FAILED_OUTCOMES[payment.status] ?? 'failed'
-    return h.view(VIEWS.notCompleted, {
-      pageTitle: t(`pages.manageOverseasSites.paymentReturn.${outcome}Title`),
-      outcome,
-      caption: manageCaption(view, t),
-      payment,
-      backLink: applicationUrl(applicationId, payment.requestId),
-      tryAgainUrl: resumePayUrl(applicationId, payment.requestId),
-      bankTransferUrl: paymentUrl(applicationId, payment.requestId, {
-        returnToken: token
-      })
-    })
-  }
-}
-
-async function loadSubmitted(request) {
-  const view = await loadView(request)
-  const submitted = submittedRequest(view, request.query?.request, isCharged)
-  return { view, submitted }
-}
-
-/**
- * RA-777 AC02, AC03, RA-776 AC04: a submitted in year change application
- * (Figma: "In year change application"): its charged sites and, while a
- * charge is owed, the way back to paying it; once paid by card, the way to its
- * payment summary.
- */
-export const applicationGetController = {
-  async handler(request, h) {
-    const { t, currentLocale } = getLocaleAndTranslator(request)
-    const { applicationId } = request.params
-    const { view, submitted } = await loadSubmitted(request)
-    if (!submitted) {
-      return redirectToManageSites(request, h, view)
-    }
-    // Verified, so an attempt the operator abandoned shows as outstanding
-    // again once GOV.UK Pay has expired it.
-    const status = await paymentStatus(
-      request,
-      organisationIdFrom(request),
-      submitted.requestId,
-      true
-    )
-    const paidItems = new Map(
-      (status.items ?? []).map((item) => [item.itemId, item])
-    )
-    const rows = (submitted.sites ?? []).map((site) => {
-      const effective = site.effective ?? {}
-      const item = paidItems.get(site.itemId)
-      return {
-        name: site.orsId ? `${site.siteName} (${site.orsId})` : site.siteName,
-        address: [effective.addressLine1, effective.country]
-          .filter(Boolean)
-          .join(', '),
-        typeLabel: t(
-          site.changeType === 'update-overseas-site'
-            ? 'pages.manageOverseasSites.application.updateOrs'
-            : 'pages.manageOverseasSites.pay.newOrs'
-        ),
-        charge: (item?.chargePence ?? 0) / PENCE_PER_POUND,
-        viewUrl: site.itemId
-          ? changeRequestItemUrlFor(view, site.itemId, currentLocale)
-          : null
-      }
-    })
-    const heading = t('pages.manageOverseasSites.application.heading')
-    // Figma (Returning to pay later): back to the dashboard it is reached from.
-    return h.view(VIEWS.application, {
-      pageTitle: heading,
-      heading,
-      backLink: manageDashboardUrl(view, currentLocale),
-      caption: manageCaption(view, t),
-      state: status.state,
-      states: PAYMENT_STATES,
-      rows,
-      total: (status.chargedPence ?? 0) / PENCE_PER_POUND,
-      payUrl: resumePayUrl(applicationId, submitted.requestId),
-      summaryUrl: status.cardPayment
-        ? paymentSummaryUrl(applicationId, submitted.requestId)
-        : null,
-      homeUrl: manageSitesUrl(view, currentLocale)
-    })
-  }
-}
-
-/**
- * RA-776 (Figma: "Payment summary"): the card payment and each charge it
- * covered, to print or save. Only a confirmed card payment has one.
- */
-export const paymentSummaryGetController = {
-  async handler(request, h) {
-    const { t } = getLocaleAndTranslator(request)
-    const { applicationId } = request.params
-    const { view, submitted } = await loadSubmitted(request)
-    if (!submitted) {
-      return redirectToManageSites(request, h, view)
-    }
-    const status = await paymentStatus(
-      request,
-      organisationIdFrom(request),
-      submitted.requestId,
-      false
-    )
-    const payment = status.cardPayment
-    if (!payment?.paid) {
-      return h.redirect(applicationUrl(applicationId, submitted.requestId))
-    }
-    const heading = t('pages.manageOverseasSites.paymentSummary.heading')
-    const cameFrom = cameFromQuery(request.query)
-    return h.view(VIEWS.summary, {
-      pageTitle: heading,
-      heading,
-      caption: manageCaption(view, t),
-      payment,
-      applicationReferences: applicationReferences(payment),
-      paidTo: paidTo(t, payment),
-      rows: chargeRows(view, payment.applications),
-      total: payment.amountPence / PENCE_PER_POUND,
-      backLink: cameFrom.returnToken
-        ? paymentReturnUrl(applicationId, cameFrom.returnToken)
-        : applicationUrl(applicationId, submitted.requestId)
-    })
-  }
-}

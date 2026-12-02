@@ -59,13 +59,12 @@ import {
   besEvidenceStatusPre as updateBesStatusPre
 } from './update/bes-controller.js'
 import { STEP_NAMES, UPDATED_KEYS } from './update/steps.js'
+import { payGetController, payPostController } from './pay-controller.js'
 import {
   applicationGetController,
-  payGetController,
-  payPostController,
   paymentReturnController,
   paymentSummaryGetController
-} from './pay-controller.js'
+} from './payment-outcome-controller.js'
 
 const BASE = '/accreditation/manage-overseas-sites/{applicationId}'
 const SITE = `${BASE}/add/{siteId}`
