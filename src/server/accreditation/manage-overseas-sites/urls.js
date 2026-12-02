@@ -1,4 +1,7 @@
-import { overseasSitesUrl } from '../../manage/helpers/manage-urls.js'
+import {
+  changeApplicationUrl,
+  overseasSitesUrl
+} from '../../manage/helpers/manage-urls.js'
 
 // RA-492: in-year "add a registered ORS to a granted accreditation" journey.
 // Every page is keyed by the APPROVED application's id. The journey starts
@@ -53,20 +56,12 @@ export function besEvidenceFileDeleteUrl(applicationId, siteId, fileId) {
   )
 }
 
-export function requestsUrl(applicationId) {
-  return `${journeyUrl(applicationId)}/requests`
-}
-
-export function declarationUrl(applicationId) {
-  return `${journeyUrl(applicationId)}/declaration`
-}
-
-function forRequest(url, requestId) {
-  return requestId ? `${url}?request=${encodeURIComponent(requestId)}` : url
-}
-
-export function paymentUrl(applicationId, requestId) {
-  return forRequest(`${journeyUrl(applicationId)}/payment`, requestId)
+/** RA-659: the change application on the manage path, for `view`. */
+export function changeApplicationUrlFor(view, currentLocale) {
+  return changeApplicationUrl(
+    manageParams(view, view.organisationNumber),
+    currentLocale
+  )
 }
 
 // RA-682: changing an accredited ORS's details (and its interim sites), keyed
@@ -105,8 +100,4 @@ export function interimSiteUrl(applicationId, siteId, interimSiteId) {
 
 export function interimSiteAdditionUrl(applicationId, siteId, changeId) {
   return `${updateUrl(applicationId, siteId)}/interim-site-changes/${encodeURIComponent(changeId)}`
-}
-
-export function submittedUrl(applicationId, requestId) {
-  return forRequest(`${journeyUrl(applicationId)}/submitted`, requestId)
 }

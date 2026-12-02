@@ -854,7 +854,9 @@ describe('#manageOverseasSitesController', () => {
 
   // RA-492: the operator's in-year requests to add registered ORSs.
   describe('in-year change requests', () => {
-    const REQUESTS_URL =
+    // RA-659: the change application is on the manage path.
+    const REQUESTS_URL = `${MANAGE_URL}/change-application`
+    const OLD_REQUESTS_URL =
       '/accreditation/manage-overseas-sites/app-current/requests'
     const changes = (statusBySiteId, activeSites = []) => ({
       ...noChangeRequests,
@@ -982,7 +984,7 @@ describe('#manageOverseasSitesController', () => {
         'data-testid="add-to-accreditation-5"'
       )
       expect(result).toMatch(
-        /data-testid="requests-banner"[\s\S]*In year change request[\s\S]*You currently have 1 change request ready for submission\.[\s\S]*href="\/accreditation\/manage-overseas-sites\/app-current\/requests" data-testid="view-requests-link">View change request</
+        /data-testid="requests-banner"[\s\S]*In year change request[\s\S]*You currently have 1 change request ready for submission\.[\s\S]*href="\/manage\/org-123\/R27EX0500180001PL\/Plastic\/change-application" data-testid="view-requests-link">View change request</
       )
       expect(result).toContain(REQUESTS_URL)
     })
@@ -1082,7 +1084,7 @@ describe('#manageOverseasSitesController', () => {
     // The backend's change view names the organisation by ReEx's id, which
     // /manage 404s: the in-year pages link back with the number the manage
     // page's URL carried.
-    test('the in-year pages link back to this page by the organisation number, not ReEx id', async () => {
+    test('the old change application URL redirects to the manage path by the organisation number, not ReEx id', async () => {
       const view = {
         ...changes({ 4: null }),
         organisationId: 'reex-org-123',
@@ -1096,14 +1098,13 @@ describe('#manageOverseasSitesController', () => {
         .map((value) => value.split(';')[0])
         .join('; ')
 
-      const { statusCode, result } = await page.server.inject({
-        url: REQUESTS_URL,
+      const { statusCode, headers: redirect } = await page.server.inject({
+        url: OLD_REQUESTS_URL,
         headers: { cookie }
       })
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain(`href="${PAGE_URL}"`)
-      expect(result).not.toContain('/manage/reex-org-123/')
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(redirect.location).toBe(REQUESTS_URL)
     })
   })
 
@@ -1285,8 +1286,9 @@ describe('#manageOverseasSitesController', () => {
       )
     })
 
-    // RA-492's View link and requests link have no registration-only page yet.
-    test('shows an in-progress ORS as In progress, without View or the requests link', async () => {
+    // RA-492's View link has no registration-only page yet. RA-659: the
+    // change application is on the manage path, so the banner links to it.
+    test('shows an in-progress ORS as In progress, without View, and links the requests banner to the change application', async () => {
       const { result } = await getRegistrationOnly({
         ...registrationView(
           REGISTERED_SITES.map((site) => ({
@@ -1301,12 +1303,13 @@ describe('#manageOverseasSitesController', () => {
         /data-testid="site-status-tag-3"[^>]*>\s*In progress\s*</
       )
       expect(result).toContain('data-testid="requests-banner"')
-      expect(result).not.toMatch(
-        /view-request-|view-requests-link|manage-overseas-sites\/null/
+      expect(result).toContain(
+        `href="${MANAGE_URL}/change-application" data-testid="view-requests-link"`
       )
+      expect(result).not.toMatch(/view-request-|manage-overseas-sites\/null/)
     })
 
-    test('shows both banners when a site is pending and a request is ready, as the requests banner has no link', async () => {
+    test('shows only the requests banner when a site is pending and a request is ready', async () => {
       const { result } = await getRegistrationOnly({
         ...registrationView(
           REGISTERED_SITES.map((site) => ({
@@ -1319,11 +1322,9 @@ describe('#manageOverseasSitesController', () => {
         activeRequest: { status: 'InProgress', sites: [{ siteId: 3 }] }
       })
 
-      expect(result).toContain(
-        'Your regulator is reviewing your application for 1 overseas reprocessing site.'
-      )
+      expect(result).not.toContain('data-testid="pending-change-banner"')
       expect(result).toContain('data-testid="requests-banner"')
-      expect(result).not.toContain('view-requests-link')
+      expect(result).toContain('view-requests-link')
     })
 
     test('sets no accreditation session keys', async () => {

@@ -6,14 +6,17 @@ import {
   changeRequestsSummary,
   registeredSiteActions
 } from '../../accreditation/manage-overseas-sites/view-model.js'
-import { requestsUrl } from '../../accreditation/manage-overseas-sites/urls.js'
 import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
 import {
   loadManagePage,
   manageCaption,
   serviceProblem
 } from '../helpers/manage-page.js'
-import { manageUrl, overseasSitesUrl } from '../helpers/manage-urls.js'
+import {
+  changeApplicationUrl,
+  manageUrl,
+  overseasSitesUrl
+} from '../helpers/manage-urls.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import {
   buildPagination,
@@ -168,7 +171,6 @@ async function accreditationList(request, context) {
   const changeRequests = view && changeRequestsSummary(view)
   return {
     changeRequests,
-    requestsUrl: requestsUrl(application.applicationId),
     sites: accreditationSites(
       application.overseasSites.sites,
       application.applicationId,
@@ -189,7 +191,6 @@ async function registrationOnlyList(request, context) {
   const changeRequests = changeRequestsSummary(view)
   return {
     changeRequests,
-    requestsUrl: null,
     sites: view.sites
       .map((entry) => entry.site)
       .sort(byOrsId)
@@ -223,11 +224,8 @@ export const manageOverseasSitesController = {
     // takes approved sites' updates (RA-682) as well as registered sites'
     // additions.
     const pendingCount = sites.filter((site) => site.pending).length
-    // User, 2026-11-27: the pending banner gives way to the requests banner,
-    // but only where that banner links to the requests. Registration-only
-    // operators have no requests page yet, so they keep both.
-    const showPendingBanner =
-      pendingCount > 0 && !(readyForSubmissionCount > 0 && list.requestsUrl)
+    // User, 2026-11-27: the pending banner gives way to the requests banner.
+    const showPendingBanner = pendingCount > 0 && readyForSubmissionCount === 0
     const paged = paginate(sites, request.query.page)
     const pageUrl = overseasSitesUrl(request.params, currentLocale)
 
@@ -256,7 +254,8 @@ export const manageOverseasSitesController = {
       showPendingBanner,
       isRegistrationOnly: context.isRegistrationOnly,
       readyForSubmissionCount,
-      requestsUrl: list.requestsUrl
+      // RA-659: on the manage path, with or without an accreditation.
+      requestsUrl: changeApplicationUrl(request.params, currentLocale)
     })
   }
 }

@@ -13,11 +13,10 @@ import {
   addToAccreditationPostController,
   cancelAddToAccreditationController,
   removeBesEvidenceFileController,
-  declarationGetController,
-  declarationPostController,
-  paymentGetController,
-  requestsGetController,
-  requestsPostController
+  declarationRedirectController,
+  paymentRedirectController,
+  requestsRedirectController,
+  submittedRedirectController
 } from './controller.js'
 import { organisationIdFrom, organisationNumberFrom } from './session.js'
 import {
@@ -36,8 +35,7 @@ import {
   cancelUpdateController,
   detailsGetController,
   stepGetController,
-  stepPostController,
-  submittedGetController
+  stepPostController
 } from './update/controller.js'
 import {
   interimAdditionGetController,
@@ -154,16 +152,6 @@ const updateStatusOptions = {
   pre: [...updateBesStatusPre, ...routeOptions.pre]
 }
 
-// The request the declaration just submitted. A value that is not an id is
-// refused; an id that matches no submitted request falls back to the newest.
-const submittedOptions = {
-  ...routeOptions,
-  validate: {
-    ...routeOptions.validate,
-    query: Joi.object({ request: Joi.string().guid() }).unknown()
-  }
-}
-
 // RA-492: in-year request to add registered ORSs to a granted accreditation.
 function route(method, path, controller, options = routeOptions) {
   return { method, path, options, ...controller }
@@ -206,12 +194,11 @@ const ROUTES = [
     besEvidenceStatusController,
     statusOptions
   ),
-  route('GET', `${BASE}/requests`, requestsGetController),
-  route('POST', `${BASE}/requests`, requestsPostController),
-  route('GET', `${BASE}/declaration`, declarationGetController),
-  route('POST', `${BASE}/declaration`, declarationPostController),
-  route('GET', `${BASE}/payment`, paymentGetController, submittedOptions),
-  route('GET', `${BASE}/submitted`, submittedGetController, submittedOptions),
+  // RA-659: moved to the manage path.
+  route('GET', `${BASE}/requests`, requestsRedirectController),
+  route('GET', `${BASE}/declaration`, declarationRedirectController),
+  route('GET', `${BASE}/payment`, paymentRedirectController),
+  route('GET', `${BASE}/submitted`, submittedRedirectController),
   route('GET', UPDATE, detailsGetController, updateOptions),
   route('POST', `${UPDATE}/cancel`, cancelUpdateController, updateOptions),
   route('GET', `${UPDATE}/details/{step}`, stepGetController, updateOptions),

@@ -17,6 +17,9 @@ const APP = 'a26000000000000000050025'
 const BASE = `/accreditation/manage-overseas-sites/${APP}`
 const UPDATE = `${BASE}/update/902501`
 const MANAGE = '/manage/50025/R26EX0500250001PL/Plastic/overseas-sites'
+// RA-659: the change application is on the manage path.
+const CHANGE_APPLICATION =
+  '/manage/50025/R26EX0500250001PL/Plastic/change-application'
 const CHANGE_ID = '7a1c2d0e-0000-4000-8000-000000000001'
 
 const SITE = {
@@ -243,7 +246,7 @@ describe('#updateOverseasSite (RA-682)', () => {
       expect(result).toContain(`data-testid="interim-new-${CHANGE_ID}-state"`)
       expect(result).toContain('Krakow Depot')
       expect(result).toContain(
-        `href="${BASE}/requests" data-testid="save-and-continue"`
+        `href="${CHANGE_APPLICATION}" data-testid="save-and-continue"`
       )
     })
 
@@ -909,7 +912,8 @@ describe('#updateOverseasSite (RA-682)', () => {
   })
 
   describe('Cancel and submitted', () => {
-    test('cancel takes the update out of the draft and returns to the requests', async () => {
+    test('cancel takes the update out of the draft and returns to the change application', async () => {
+      mockGet(makeView())
       const del = vi.spyOn(apiClient, 'delete').mockResolvedValue({})
       const { headers } = await server.inject({
         method: 'POST',
@@ -918,16 +922,17 @@ describe('#updateOverseasSite (RA-682)', () => {
       expect(del).toHaveBeenCalledWith(
         expect.stringMatching(/requests\/current\/sites\/902501$/)
       )
-      expect(headers.location).toBe(`${BASE}/requests`)
+      expect(headers.location).toBe(CHANGE_APPLICATION)
     })
 
-    test('cancelling an update already gone still returns to the requests', async () => {
+    test('cancelling an update already gone still returns to the change application', async () => {
+      mockGet(makeView())
       vi.spyOn(apiClient, 'delete').mockRejectedValue(apiError(404))
       const { headers } = await server.inject({
         method: 'POST',
         url: `${UPDATE}/cancel`
       })
-      expect(headers.location).toBe(`${BASE}/requests`)
+      expect(headers.location).toBe(CHANGE_APPLICATION)
     })
 
     test('cancel passes on any other failure', async () => {
@@ -939,73 +944,16 @@ describe('#updateOverseasSite (RA-682)', () => {
       expect(statusCode).toBe(statusCodes.internalServerError)
     })
 
-    test('AC06: the submitted page shows the newest free request, not a newer charged one', async () => {
-      mockGet(
-        makeView({
-          requests: [
-            {
-              status: 'Submitted',
-              sites: [{ caseManagementReference: 'IYC-ORS-2026-00009' }],
-              charge: { chargeableSites: 1 }
-            },
-            {
-              status: 'Submitted',
-              sites: [],
-              charge: { chargeableSites: 0 }
-            },
-            {
-              status: 'Submitted',
-              sites: [
-                { caseManagementReference: 'IYC-ORS-2026-00007' },
-                { caseManagementReference: null }
-              ],
-              charge: { chargeableSites: 0 }
-            }
-          ]
-        })
-      )
-      const { result } = await server.inject(`${BASE}/submitted`)
-      expect(result).toContain('In year change application submitted')
-      expect(result).toContain('IYC-ORS-2026-00007')
-      expect(result).not.toContain('IYC-ORS-2026-00009')
-    })
-
-    test('the submitted page shows the request the declaration names', async () => {
+    test('the old submitted page redirects to the manage path, naming the same request', async () => {
       const id = '7a1c2d0e-0000-4000-8000-000000000002'
-      mockGet(
-        makeView({
-          requests: [
-            {
-              requestId: '7a1c2d0e-0000-4000-8000-000000000003',
-              status: 'Submitted',
-              sites: [{ caseManagementReference: 'IYC-ORS-2026-00011' }],
-              charge: { chargeableSites: 0 }
-            },
-            {
-              requestId: id,
-              status: 'Submitted',
-              sites: [{ caseManagementReference: 'IYC-ORS-2026-00010' }],
-              charge: { chargeableSites: 0 }
-            }
-          ]
-        })
-      )
-      const { result } = await server.inject(`${BASE}/submitted?request=${id}`)
-      expect(result).toContain('IYC-ORS-2026-00010')
-      expect(result).not.toContain('IYC-ORS-2026-00011')
-    })
-
-    test('the submitted page refuses a request that is not an id', async () => {
-      const { statusCode } = await server.inject(
-        `${BASE}/submitted?request=nonsense`
-      )
-      expect(statusCode).toBe(statusCodes.badRequest)
-    })
-
-    test('with nothing submitted the submitted page goes back to Manage ORS', async () => {
       mockGet(makeView())
-      const { headers } = await server.inject(`${BASE}/submitted`)
-      expect(headers.location).toBe(MANAGE)
+      const { statusCode, headers } = await server.inject(
+        `${BASE}/submitted?request=${id}`
+      )
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(
+        `${CHANGE_APPLICATION}/submitted?request=${id}`
+      )
     })
   })
 })

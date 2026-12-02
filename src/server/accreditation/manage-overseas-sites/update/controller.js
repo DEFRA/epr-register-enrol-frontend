@@ -2,14 +2,9 @@ import { getLocaleAndTranslator } from '../../../common/helpers/get-locale-trans
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import { accreditationChangesService } from '../../../common/helpers/accreditationChangesService.js'
 import { buildTextareaInput } from '../../add-overseas-site/repatriated-loads/controller.js'
-import {
-  NOTHING_TO_DO,
-  loadView,
-  redirectToManageSites,
-  submittedRequest
-} from '../controller.js'
+import { NOTHING_TO_DO, loadView } from '../controller.js'
 import { organisationIdFrom } from '../session.js'
-import { manageSitesUrl, requestsUrl, updateUrl, updatedUrl } from '../urls.js'
+import { changeApplicationUrlFor, updateUrl, updatedUrl } from '../urls.js'
 import {
   VIEWS,
   detailsView,
@@ -21,7 +16,6 @@ import {
   trimmedFields
 } from './shared.js'
 import { STEPS } from './steps.js'
-import { updateText } from './view-model.js'
 
 // --- Site details (Figma screens 3 and 5) -----------------------------------
 
@@ -144,37 +138,9 @@ export const cancelUpdateController = {
         throw err
       }
     }
-    return h.redirect(requestsUrl(applicationId))
-  }
-}
-
-// --- AC06: submitted, with nothing to pay ------------------------------------------
-
-function isFreeChange(changeRequest) {
-  return (
-    changeRequest.sites?.length > 0 &&
-    (changeRequest.charge?.chargeableSites ?? 0) === 0
-  )
-}
-
-export const submittedGetController = {
-  async handler(request, h) {
-    const { t, currentLocale } = getLocaleAndTranslator(request)
-    const view = await loadView(request)
-    const submitted = submittedRequest(
-      view,
-      request.query?.request,
-      isFreeChange
+    const { currentLocale } = getLocaleAndTranslator(request)
+    return h.redirect(
+      changeApplicationUrlFor(await loadView(request), currentLocale)
     )
-    if (!submitted) {
-      return redirectToManageSites(request, h, view)
-    }
-    return h.view(VIEWS.submitted, {
-      pageTitle: updateText(t, 'submitted.title'),
-      references: submitted.sites
-        .map((site) => site.caseManagementReference)
-        .filter(Boolean),
-      manageSitesUrl: manageSitesUrl(view, currentLocale)
-    })
   }
 }

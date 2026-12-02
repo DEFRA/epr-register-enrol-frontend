@@ -22,6 +22,14 @@ import {
 } from './change-requests/respond/declaration.js'
 import { interimSiteController } from './change-requests/respond/interim-site.js'
 import {
+  changeApplicationGetController,
+  changeApplicationPostController,
+  declarationGetController as changeApplicationDeclarationGetController,
+  declarationPostController as changeApplicationDeclarationPostController,
+  paymentGetController as changeApplicationPaymentController,
+  submittedGetController as changeApplicationSubmittedController
+} from './change-application/controller.js'
+import {
   interimStepControllers,
   orsStepControllers
 } from './change-requests/respond/steps.js'
@@ -70,7 +78,17 @@ const statusOptions = {
   ]
 }
 
+// The request the declaration just submitted. A value that is not an id is
+// refused; an id that matches no submitted request falls back to the newest.
+const submittedOptions = {
+  ...manageRouteOptions,
+  validate: {
+    query: Joi.object({ request: Joi.string().guid() }).unknown()
+  }
+}
+
 const ITEM = `${MANAGE_PATH}/change-requests/{itemId}`
+const CHANGE_APPLICATION = `${MANAGE_PATH}/change-application`
 const INTERIM = `${ITEM}/interim-sites/{interimSiteId}`
 
 // RA-698: the operator's response to a queried item: one page per field the
@@ -129,7 +147,36 @@ const ROUTES = [
     interimStepControllers['contact-details']
   ),
   respond('GET', `${ITEM}/declaration`, declarationGetController),
-  respond('POST', `${ITEM}/declaration`, declarationPostController)
+  respond('POST', `${ITEM}/declaration`, declarationPostController),
+  // RA-659: the change application and what follows it, for every request type.
+  {
+    path: CHANGE_APPLICATION,
+    controller: changeApplicationGetController
+  },
+  {
+    method: 'POST',
+    path: CHANGE_APPLICATION,
+    controller: changeApplicationPostController
+  },
+  {
+    path: `${CHANGE_APPLICATION}/declaration`,
+    controller: changeApplicationDeclarationGetController
+  },
+  {
+    method: 'POST',
+    path: `${CHANGE_APPLICATION}/declaration`,
+    controller: changeApplicationDeclarationPostController
+  },
+  {
+    path: `${CHANGE_APPLICATION}/payment`,
+    controller: changeApplicationPaymentController,
+    options: submittedOptions
+  },
+  {
+    path: `${CHANGE_APPLICATION}/submitted`,
+    controller: changeApplicationSubmittedController,
+    options: submittedOptions
+  }
 ]
 
 export const manage = {

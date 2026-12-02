@@ -18,6 +18,9 @@ const BASE = `/accreditation/manage-overseas-sites/${APP}`
 // RA-425's Manage overseas reprocessing sites page for makeView()'s
 // accreditation, where the journey starts and returns.
 const MANAGE = '/manage/50018/R26EX0500180001PL/Plastic/overseas-sites'
+// RA-659: the change application, on the manage path.
+const CHANGE_APPLICATION =
+  '/manage/50018/R26EX0500180001PL/Plastic/change-application'
 
 function siteEntry(overrides = {}) {
   return {
@@ -492,7 +495,7 @@ describe('#manageOverseasSites (RA-492)', () => {
         url: `${BASE}/add/900182`
       })
       expect(statusCode).toBe(statusCodes.redirect)
-      expect(headers.location).toBe(`${BASE}/requests`)
+      expect(headers.location).toBe(CHANGE_APPLICATION)
     })
 
     test('AC09: the summary of a site not in the draft (e.g. submitted) redirects to the list', async () => {
@@ -707,496 +710,43 @@ describe('#manageOverseasSites (RA-492)', () => {
     })
   })
 
-  describe('Accreditation requests', () => {
-    test('returns 404 when the application is not a granted exporter accreditation', async () => {
+  // RA-659: the change application, declaration, payment and submitted pages
+  // moved to the manage path (see manage/change-application).
+  describe('moved pages', () => {
+    test.each([
+      ['requests', CHANGE_APPLICATION],
+      ['declaration', `${CHANGE_APPLICATION}/declaration`],
+      ['payment', `${CHANGE_APPLICATION}/payment`],
+      ['submitted', `${CHANGE_APPLICATION}/submitted`]
+    ])('GET %s redirects to the manage path', async (page, target) => {
+      mockGet(makeView())
+      const { statusCode, headers } = await server.inject(`${BASE}/${page}`)
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(target)
+    })
+
+    test('keeps the query, so BES refusals and the submitted request carry over', async () => {
+      mockGet(makeView())
+      const { headers } = await server.inject(
+        `${BASE}/requests?maxFiles=900182&duplicateFilename=900182,900184`
+      )
+      expect(headers.location).toBe(
+        `${CHANGE_APPLICATION}?maxFiles=900182&duplicateFilename=900182%2C900184`
+      )
+    })
+
+    test('keeps the Welsh locale', async () => {
+      mockGet(makeView())
+      const { headers } = await server.inject(`/cy${BASE}/submitted?request=r1`)
+      expect(headers.location).toBe(
+        `/cy${CHANGE_APPLICATION}/submitted?request=r1`
+      )
+    })
+
+    test('is 404 when the application is not a granted exporter accreditation', async () => {
       vi.spyOn(apiClient, 'get').mockRejectedValue(apiError(409))
       const { statusCode } = await server.inject(`${BASE}/requests`)
       expect(statusCode).toBe(statusCodes.notFound)
-    })
-
-    // RA-697: the backend lists a granted reprocessor's change requests, with
-    // no sites; there is still nothing for this journey to add to.
-    test('returns 404 for a granted reprocessor accreditation (no sites)', async () => {
-      mockGet(makeView({ sites: [], active: null }))
-      const { statusCode } = await server.inject(`${BASE}/requests`)
-      expect(statusCode).toBe(statusCodes.notFound)
-    })
-
-    test('returns 404 for a view with no sites list', async () => {
-      const { sites: _sites, ...view } = makeView({ active: null })
-      mockGet(view)
-      const { statusCode } = await server.inject(`${BASE}/requests`)
-      expect(statusCode).toBe(statusCodes.notFound)
-    })
-
-    test('a backend failure loading the request is not hidden', async () => {
-      vi.spyOn(apiClient, 'get').mockRejectedValue(apiError(500))
-      const { statusCode } = await server.inject(`${BASE}/requests`)
-      expect(statusCode).toBe(statusCodes.internalServerError)
-    })
-
-    test('AC03/AC04/AC10: lists the draft sites, the per-ORS charge and total, and Add another request', async () => {
-      mockGet(
-        makeView({
-          active: [
-            requestSite({ isComplete: true }),
-            requestSite({
-              siteId: 900184,
-              orsId: '004',
-              siteName: 'Bergen factory',
-              isComplete: true
-            })
-          ]
-        })
-      )
-      const { statusCode, result } = await server.inject(`${BASE}/requests`)
-
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('Accreditation requests')
-      expect(result).toContain('data-testid="request-row-002"')
-      expect(result).toContain('data-testid="request-row-004"')
-      expect(result).toContain('New ORS')
-      expect(result).toContain('Number of overseas reprocessing sites: 2')
-      expect(result).toContain('£328.00')
-      expect(result).toMatch(/data-testid="charge-total">£656.00/)
-      // RA-814: the first page of the combined table, with no page or anchor.
-      expect(result).toMatch(
-        new RegExp(`href="${MANAGE}"[^>]*data-testid="add-another-request"`)
-      )
-      expect(result).not.toContain('#registered')
-      expect(result).toContain(`href="${BASE}/add/900184"`)
-    })
-
-    test('names each site country once in its address line', async () => {
-      const view = makeView()
-      view.sites[1].site.siteAddress = 'Ejbyvvej, Denmark'
-      mockGet(view)
-      const { result } = await server.inject(`${BASE}/requests`)
-
-      expect(result).toMatch(
-        /data-testid="request-site-name-002">[\s\S]*?<span[^>]*>Ejbyvvej, Denmark<\/span>/
-      )
-    })
-
-    test('Continue with an incomplete site stays on the page and names it', async () => {
-      mockGet(makeView())
-      const { statusCode, result } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/requests`
-      })
-      expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('data-testid="error-request-002"')
-      expect(result).toContain('Denmark PR (002) is missing information')
-    })
-
-    test('Continue with a complete request goes to the declaration', async () => {
-      mockGet(makeView({ active: [requestSite({ isComplete: true })] }))
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/requests`
-      })
-      expect(headers.location).toBe(`${BASE}/declaration`)
-    })
-
-    test('Continue with no draft returns to the list', async () => {
-      mockGet(makeView({ active: null }))
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/requests`
-      })
-      expect(headers.location).toBe(MANAGE)
-    })
-
-    test('with no draft there is nothing to continue', async () => {
-      mockGet(makeView({ active: null }))
-      const { result } = await server.inject(`${BASE}/requests`)
-      expect(result).toContain('data-testid="no-requests"')
-      expect(result).not.toContain('data-testid="continue-button"')
-    })
-
-    // 3bb.49: sites the backend refused at submit for their BES files.
-    test('names each site refused at submit for its BES files, linking to its summary', async () => {
-      mockGet(
-        makeView({
-          active: [
-            requestSite({ isComplete: true }),
-            requestSite({
-              siteId: 900184,
-              orsId: '004',
-              siteName: 'Bergen factory',
-              isComplete: true
-            })
-          ]
-        })
-      )
-      const { statusCode, result } = await server.inject(
-        `${BASE}/requests?maxFiles=900182&duplicateFilename=900184,999999`
-      )
-
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain(
-        `href="${BASE}/add/900182?reason=maxFiles" data-testid="error-request-002-maxFiles">You can only upload a maximum of 10 files as evidence of broadly equivalent standards.`
-      )
-      expect(result).toContain(
-        `href="${BASE}/add/900184?reason=duplicateFilename" data-testid="error-request-004-duplicateFilename">A file with this name has already been uploaded. Please rename the file so that each uploaded document has a unique filename`
-      )
-      expect(result).not.toContain('999999')
-    })
-
-    test('a site refused for both reasons gets an error for each, with distinct test ids', async () => {
-      mockGet(makeView({ active: [requestSite({ isComplete: true })] }))
-      const { result } = await server.inject(
-        `${BASE}/requests?maxFiles=900182&duplicateFilename=900182`
-      )
-
-      expect(result).toContain('data-testid="error-request-002-maxFiles"')
-      expect(result).toContain(
-        'data-testid="error-request-002-duplicateFilename"'
-      )
-    })
-  })
-
-  describe('Declaration and payment', () => {
-    test('AC05: the existing declaration page is shown for a complete request', async () => {
-      mockGet(makeView({ active: [requestSite({ isComplete: true })] }))
-      const { statusCode, result } = await server.inject(`${BASE}/declaration`)
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('data-testid="declaration-bullets"')
-      expect(result).toContain('data-testid="full-name-input"')
-    })
-
-    test('the declaration is not reachable while the request is incomplete', async () => {
-      mockGet(makeView())
-      const { headers } = await server.inject(`${BASE}/declaration`)
-      expect(headers.location).toBe(`${BASE}/requests`)
-    })
-
-    test('the declaration requires a name and job title', async () => {
-      const { statusCode, result } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/declaration`,
-        payload: { submitAction: 'submit' }
-      })
-      expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('data-testid="full-name-error"')
-    })
-
-    test('AC07: confirming submits the request and shows the payment page', async () => {
-      mockGet(makeView())
-      const post = vi
-        .spyOn(apiClient, 'post')
-        .mockResolvedValue({ charge: chargeOf(1) })
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/declaration`,
-        payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
-      })
-      expect(post).toHaveBeenCalledWith(
-        expect.stringMatching(/\/requests\/current\/submit$/),
-        expect.objectContaining({
-          fullName: 'Jane Smith',
-          jobTitle: 'Director',
-          // The reference the payment page shows (England exporter, org 50018).
-          paymentReference: 'PR/PK/EXP/50018'
-        }),
-        { timeout: 20000 }
-      )
-      expect(headers.location).toBe(`${BASE}/payment`)
-    })
-
-    test('a submit that lost to a concurrent submit (409) returns to the list', async () => {
-      mockGet(makeView())
-      vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(409))
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/declaration`,
-        payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
-      })
-      expect(headers.location).toBe(MANAGE)
-    })
-
-    test('a submit with no draft (already submitted) returns to the list', async () => {
-      mockGet(makeView())
-      vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(404))
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/declaration`,
-        payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
-      })
-      expect(headers.location).toBe(MANAGE)
-    })
-
-    test('a submit refused for BES files goes back to the requests page naming each site', async () => {
-      vi.spyOn(apiClient, 'post').mockRejectedValue(
-        apiError(
-          422,
-          JSON.stringify({
-            errors: {
-              'sites[900182].besEvidenceMaxFiles': ['max'],
-              'sites[900182].besEvidenceDuplicateFilename': ['dup'],
-              'sites[900184].besEvidenceDuplicateFilename': ['dup'],
-              'sites[900185].conditionsOfExport': ['missing']
-            }
-          })
-        )
-      )
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/declaration`,
-        payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
-      })
-      expect(headers.location).toBe(
-        `${BASE}/requests?maxFiles=900182&duplicateFilename=900182%2C900184`
-      )
-    })
-
-    test('an incomplete request at submit goes back to the requests page', async () => {
-      vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(422))
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/declaration`,
-        payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
-      })
-      expect(headers.location).toBe(`${BASE}/requests`)
-    })
-
-    test('a failed submit keeps the operator on the declaration with an error', async () => {
-      vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(503))
-      const { statusCode } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/declaration`,
-        payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
-      })
-      expect(statusCode).toBe(statusCodes.internalServerError)
-    })
-
-    test('save and come back later returns to the manage page', async () => {
-      mockGet(makeView())
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/declaration`,
-        payload: { submitAction: 'saveAndComeLater' }
-      })
-      expect(headers.location).toBe(MANAGE)
-    })
-
-    test('AC03/AC04: the payment page charges £328 per submitted ORS and no tonnage fee', async () => {
-      const submitted = {
-        requestId: 'req-1',
-        changeType: 'add-overseas-site',
-        status: 'Submitted',
-        submittedBy: { fullName: 'Jane Smith', email: 'jane@example.com' },
-        sites: [requestSite(), requestSite({ siteId: 900184, orsId: '004' })],
-        charge: chargeOf(2)
-      }
-      mockGet(makeView({ active: null, requests: [submitted] }))
-      const { statusCode, result } = await server.inject(`${BASE}/payment`)
-
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toMatch(/data-testid="amount-due">\s*Amount due: £656.00/)
-      expect(result).toContain('£656.00 for 2 Overseas Sites')
-      expect(result).not.toMatch(/accreditation for Plastic/)
-      expect(result).toContain('jane@example.com')
-    })
-
-    // RA-697: a newer submitted tonnage band upgrade is not this payment.
-    test('the payment page charges the latest submitted ORS request, not a tonnage one', async () => {
-      const tonnage = {
-        requestId: 'req-tonnage',
-        changeType: 'upgrade-tonnage-band',
-        status: 'Submitted',
-        sites: [],
-        charge: chargeOf(0),
-        tonnageBandUpgrade: { status: 'Submitted', requestedBand: 'UpTo5000' }
-      }
-      const ors = {
-        requestId: 'req-1',
-        changeType: 'add-overseas-site',
-        status: 'Submitted',
-        submittedBy: { fullName: 'Jane Smith' },
-        sites: [requestSite()],
-        charge: chargeOf(1),
-        tonnageBandUpgrade: null
-      }
-      mockGet(makeView({ active: null, requests: [tonnage, ors] }))
-      const { statusCode, result } = await server.inject(`${BASE}/payment`)
-
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toMatch(/data-testid="amount-due">\s*Amount due: £328.00/)
-    })
-
-    test('the payment page redirects when nothing has been submitted', async () => {
-      mockGet(makeView())
-      const { headers } = await server.inject(`${BASE}/payment`)
-      expect(headers.location).toBe(MANAGE)
-    })
-  })
-
-  describe('RA-682: ORS updates on the requests and declaration pages', () => {
-    const update = requestSite({
-      siteId: 900181,
-      orsId: '001',
-      siteName: 'Rotterdam Recycling',
-      changeType: 'update-overseas-site',
-      missingFields: [],
-      isComplete: true
-    })
-
-    function viewWith(active) {
-      const view = makeView({ active })
-      view.activeRequest.charge = chargeOf(
-        active.filter((s) => s.changeType !== 'update-overseas-site').length
-      )
-      return view
-    }
-
-    test('an update is listed as an ORS update, opens its details and can be removed', async () => {
-      mockGet(
-        viewWith([update, requestSite({ isComplete: true, missingFields: [] })])
-      )
-      const { result } = await server.inject(`${BASE}/requests`)
-
-      expect(result).toMatch(/data-testid="request-type-001">ORS update</)
-      expect(result).toMatch(/data-testid="request-type-002">New ORS</)
-      expect(result).toContain(
-        `href="${BASE}/update/900181" data-testid="request-view-001"`
-      )
-      expect(result).toContain(`action="${BASE}/update/900181/cancel"`)
-      expect(result).not.toContain('data-testid="request-remove-002"')
-      expect(result).toContain('data-testid="charge-inset"')
-    })
-
-    test('AC05: a request of updates only shows no charge', async () => {
-      mockGet(viewWith([update]))
-      const { result } = await server.inject(`${BASE}/requests`)
-      expect(result).not.toContain('data-testid="charge-inset"')
-    })
-
-    test('an incomplete update at Continue links to its details page', async () => {
-      mockGet(
-        viewWith([{ ...update, isComplete: false, missingFields: ['changes'] }])
-      )
-      const { statusCode, result } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/requests`
-      })
-      expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain(`href="${BASE}/update/900181"`)
-    })
-
-    // The reference always goes; the backend keeps it only for a charged request.
-    test('AC05/AC06: a submitted request with nothing to pay goes to the confirmation', async () => {
-      mockGet(viewWith([update]))
-      const post = vi
-        .spyOn(apiClient, 'post')
-        .mockResolvedValue({ charge: chargeOf(0) })
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/declaration`,
-        payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
-      })
-
-      const [url, body] = post.mock.calls[0]
-      expect(url).toMatch(/requests\/current\/submit$/)
-      expect(body.paymentReference).toBe('PR/PK/EXP/50018')
-      expect(headers.location).toBe(`${BASE}/submitted`)
-    })
-
-    test('a submitted request with an add goes to the payment page', async () => {
-      vi.spyOn(apiClient, 'post').mockResolvedValue({ charge: chargeOf(1) })
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/declaration`,
-        payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
-      })
-      expect(headers.location).toBe(`${BASE}/payment`)
-    })
-
-    test('a submit with no request in its reply goes to the payment page', async () => {
-      vi.spyOn(apiClient, 'post').mockResolvedValue(undefined)
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/declaration`,
-        payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
-      })
-      expect(headers.location).toBe(`${BASE}/payment`)
-    })
-
-    test('the declaration names the submitted request for the page after it', async () => {
-      const requestId = '7a1c2d0e-0000-4000-8000-000000000004'
-      vi.spyOn(apiClient, 'post').mockResolvedValue({
-        requestId,
-        charge: chargeOf(1)
-      })
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/declaration`,
-        payload: { fullName: 'Jane Smith', jobTitle: 'Director' }
-      })
-      expect(headers.location).toBe(`${BASE}/payment?request=${requestId}`)
-    })
-
-    test('the payment page shows the request the declaration names, not the newest', async () => {
-      const named = '7a1c2d0e-0000-4000-8000-000000000005'
-      const newer = {
-        requestId: '7a1c2d0e-0000-4000-8000-000000000006',
-        status: 'Submitted',
-        submittedBy: { fullName: 'Sam Lee', email: 'sam@example.com' },
-        sites: [requestSite()],
-        charge: chargeOf(1)
-      }
-      const mine = {
-        requestId: named,
-        status: 'Submitted',
-        submittedBy: { fullName: 'Jane Smith', email: 'jane@example.com' },
-        sites: [requestSite()],
-        charge: chargeOf(1)
-      }
-      mockGet(makeView({ active: null, requests: [newer, mine] }))
-      const { result } = await server.inject(`${BASE}/payment?request=${named}`)
-      expect(result).toContain('jane@example.com')
-      expect(result).not.toContain('sam@example.com')
-    })
-
-    test('AC05: the payment page passes over a newer submitted request with nothing to pay', async () => {
-      const free = {
-        requestId: 'req-free',
-        changeType: 'add-overseas-site',
-        status: 'Submitted',
-        submittedBy: { fullName: 'Sam Lee', email: 'sam@example.com' },
-        sites: [update],
-        charge: chargeOf(0)
-      }
-      const charged = {
-        requestId: 'req-charged',
-        changeType: 'add-overseas-site',
-        status: 'Submitted',
-        submittedBy: { fullName: 'Jane Smith', email: 'jane@example.com' },
-        sites: [requestSite()],
-        charge: chargeOf(1)
-      }
-      mockGet(makeView({ active: null, requests: [free, charged] }))
-      const { result } = await server.inject(`${BASE}/payment`)
-      expect(result).toContain('jane@example.com')
-      expect(result).not.toContain('sam@example.com')
-    })
-
-    test('with no charged request submitted the payment page goes back to Manage ORS', async () => {
-      mockGet(
-        makeView({
-          active: null,
-          requests: [
-            {
-              requestId: 'req-free',
-              status: 'Submitted',
-              sites: [update],
-              charge: chargeOf(0)
-            }
-          ]
-        })
-      )
-      const { headers } = await server.inject(`${BASE}/payment`)
-      expect(headers.location).toBe(MANAGE)
     })
   })
 })

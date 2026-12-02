@@ -1,0 +1,577 @@
+import { describe, test, expect, vi } from 'vitest'
+
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient } from '../../common/api-client.js'
+import {
+  MANAGE_REGISTRATION_ID as REGISTRATION_ID,
+  MANAGE_MATERIAL as MATERIAL,
+  MANAGE_URL,
+  approvedRegistration,
+  makeManageApp,
+  registrationOnlyExporter,
+  registrationOnlyReprocessor
+} from '../../common/test-helpers/manage-api.js'
+import { setupManagePageServer } from '../../common/test-helpers/manage-page.js'
+
+vi.mock('../../common/helpers/reex-organisation-service.js', () => ({
+  operatorCanAccessOrganisation: vi.fn()
+}))
+
+// RA-659: the change application, declaration, payment and submitted pages
+// on the manage path, read through the registration-scoped endpoints.
+const PAGE = `${MANAGE_URL}/change-application`
+const DECLARATION = `${PAGE}/declaration`
+const PAYMENT = `${PAGE}/payment`
+const SUBMITTED = `${PAGE}/submitted`
+const MANAGE_SITES = `${MANAGE_URL}/overseas-sites`
+const APP = 'app-current'
+const ITEM_BASE = `/accreditation/manage-overseas-sites/${APP}`
+const REGISTRATION_API = `/api/v1/accreditation-changes/reex-org-123/registrations/${REGISTRATION_ID}/${MATERIAL}`
+
+function requestSite(overrides = {}) {
+  return {
+    siteId: 900182,
+    orsId: '002',
+    siteName: 'Denmark PR',
+    answers: {},
+    effective: {
+      addressLine1: 'Ejbyvvej',
+      country: 'Denmark',
+      coordinates: '55.1, 10.2',
+      operationCodes: ['R3'],
+      conditionsOfExport: null
+    },
+    missingFields: ['conditionsOfExport', 'besEvidence'],
+    isComplete: false,
+    itemId: '6f1c2d0e-0000-4000-8000-000000900182',
+    changeType: 'add-overseas-site',
+    status: 'InProgress',
+    accreditationApplicationId: APP,
+    ...overrides
+  }
+}
+
+const complete = (overrides = {}) =>
+  requestSite({ isComplete: true, missingFields: [], ...overrides })
+
+const update = complete({
+  siteId: 900181,
+  orsId: '001',
+  siteName: 'Rotterdam Recycling',
+  changeType: 'update-overseas-site'
+})
+
+// The backend's charge for n sites (pence).
+const chargeOf = (n) => ({
+  chargeableSites: n,
+  chargePerSitePence: 32800,
+  totalPence: n * 32800
+})
+
+function draftOf(sites, charged = sites.filter((s) => !isUpdate(s)).length) {
+  return {
+    requestId: 'req-1',
+    status: 'InProgress',
+    sites,
+    isComplete: sites.every((s) => s.isComplete),
+    charge: chargeOf(charged),
+    tonnageBandUpgrade: null
+  }
+}
+
+function isUpdate(site) {
+  return site.changeType === 'update-overseas-site'
+}
+
+function apiError(status, response) {
+  return Object.assign(new Error(`HTTP ${status}`), { status, response })
+}
+
+/**
+ * The manage page's reads, the registration view and the registration's
+ * draft (a 404 when `draft` is null), routed by URL.
+ */
+function mockReads({
+  draft = null,
+  view = {},
+  registration = approvedRegistration,
+  apps = [makeManageApp({ orgId: 50018, overseasSites: { sites: [] } })]
+} = {}) {
+  return vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+    if (url.startsWith('/api/v1/registrations/')) {
+      return registration
+    }
+    if (url === `${REGISTRATION_API}/requests/current`) {
+      if (draft instanceof Error) {
+        throw draft
+      }
+      if (!draft) {
+        throw apiError(404)
+      }
+      return draft
+    }
+    if (url === REGISTRATION_API) {
+      return { sites: [], requests: [], ...view }
+    }
+    const lastSegment = url.split('/').pop()
+    return apps.find((app) => app.id === lastSegment) ?? apps
+  })
+}
+
+const registrationOnly = (options) =>
+  mockReads({ registration: registrationOnlyExporter, apps: [], ...options })
+
+describe('#changeApplication (RA-659)', () => {
+  const page = setupManagePageServer()
+  const { get } = page
+  const post = (url, payload) =>
+    page.server.inject({ method: 'POST', url, payload })
+
+  test.each([PAGE, DECLARATION, SUBMITTED])(
+    'GET %s is 404 while in-year changes are off, without reading data',
+    async (url) => {
+      page.setInYearChangesEnabled(false)
+      const spy = mockReads()
+      const { statusCode } = await get(url)
+      expect(statusCode).toBe(statusCodes.notFound)
+      expect(spy).not.toHaveBeenCalled()
+    }
+  )
+
+  test('returns 404 for a registration-only reprocessor', async () => {
+    mockReads({ registration: registrationOnlyReprocessor, apps: [] })
+    const { statusCode } = await get(
+      `/manage/org-123/${registrationOnlyReprocessor.registrationNumber}/Glass/change-application`
+    )
+    expect(statusCode).toBe(statusCodes.notFound)
+  })
+
+  test('RA-698: goes back to the manage page while the regulator has a query open', async () => {
+    mockReads({ draft: draftOf([complete()]), view: { hasOpenQuery: true } })
+    const { statusCode, headers } = await get(PAGE)
+    expect(statusCode).toBe(statusCodes.redirect)
+    expect(headers.location).toBe(MANAGE_URL)
+  })
+
+  describe('change application', () => {
+    test('AC03/AC04/AC10: lists the draft sites, the per-ORS charge and total, and Add another request', async () => {
+      const spy = mockReads({
+        draft: draftOf([
+          complete(),
+          complete({ siteId: 900184, orsId: '004', siteName: 'Bergen' })
+        ])
+      })
+      const { statusCode, result } = await get(PAGE)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(spy).toHaveBeenCalledWith(`${REGISTRATION_API}/requests/current`)
+      expect(result).toContain('data-testid="request-row-002"')
+      expect(result).toContain('data-testid="request-row-004"')
+      expect(result).toMatch(
+        /data-testid="request-site-name-002">[\s\S]*?<span[^>]*>Ejbyvvej, Denmark<\/span>/
+      )
+      expect(result).toContain('Number of overseas reprocessing sites: 2')
+      expect(result).toMatch(/data-testid="charge-total">£656.00/)
+      expect(result).toMatch(
+        new RegExp(
+          `href="${MANAGE_SITES}"[^>]*data-testid="add-another-request"`
+        )
+      )
+      expect(result).toMatch(
+        new RegExp(`href="${MANAGE_SITES}"[^>]*data-testid="back-link"`)
+      )
+      expect(result).toContain(`href="${ITEM_BASE}/add/900184"`)
+    })
+
+    test('RA-682: an update opens its details, can be removed, and alone shows no charge', async () => {
+      mockReads({ draft: draftOf([update]) })
+      const { result } = await get(PAGE)
+
+      expect(result).toMatch(/data-testid="request-type-001">ORS update</)
+      expect(result).toContain(
+        `href="${ITEM_BASE}/update/900181" data-testid="request-view-001"`
+      )
+      expect(result).toContain(`action="${ITEM_BASE}/update/900181/cancel"`)
+      expect(result).not.toContain('data-testid="charge-inset"')
+    })
+
+    test('links each item to its own accreditation’s step pages', async () => {
+      mockReads({
+        draft: draftOf([complete({ accreditationApplicationId: 'app-other' })])
+      })
+      const { result } = await get(PAGE)
+      expect(result).toContain(
+        'href="/accreditation/manage-overseas-sites/app-other/add/900182"'
+      )
+    })
+
+    test('with no draft there is nothing to continue', async () => {
+      mockReads()
+      const { statusCode, result } = await get(PAGE)
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('data-testid="no-requests"')
+      expect(result).not.toContain('data-testid="continue-button"')
+    })
+
+    test('is served to a registration-only exporter', async () => {
+      registrationOnly()
+      const { statusCode, result } = await get(PAGE)
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('data-testid="no-requests"')
+    })
+
+    test('a backend failure reading the draft is not hidden', async () => {
+      mockReads({ draft: apiError(500) })
+      const { statusCode } = await get(PAGE)
+      expect(statusCode).toBe(statusCodes.internalServerError)
+    })
+
+    test('Continue with an incomplete site stays on the page and names it', async () => {
+      mockReads({ draft: draftOf([requestSite(), update]) })
+      const { statusCode, result } = await post(PAGE)
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toContain('Denmark PR (002) is missing information')
+      expect(result).toContain(
+        `href="${ITEM_BASE}/add/900182" data-testid="error-request-002"`
+      )
+    })
+
+    test('Continue with a complete request goes to the declaration', async () => {
+      mockReads({ draft: draftOf([complete()]) })
+      const { headers } = await post(PAGE)
+      expect(headers.location).toBe(DECLARATION)
+    })
+
+    test('Continue with no draft returns to Manage ORS', async () => {
+      mockReads()
+      const { headers } = await post(PAGE)
+      expect(headers.location).toBe(MANAGE_SITES)
+    })
+
+    // 3bb.49: sites the backend refused at submit for their BES files.
+    test('names each site refused at submit for its BES files, linking to its summary', async () => {
+      mockReads({
+        draft: draftOf([
+          complete(),
+          complete({ siteId: 900184, orsId: '004', siteName: 'Bergen' })
+        ])
+      })
+      const { result } = await get(
+        `${PAGE}?maxFiles=900182&duplicateFilename=900184,900182,999999`
+      )
+
+      expect(result).toContain(
+        `href="${ITEM_BASE}/add/900182?reason=maxFiles" data-testid="error-request-002-maxFiles">You can only upload a maximum of 10 files`
+      )
+      expect(result).toContain(
+        `href="${ITEM_BASE}/add/900184?reason=duplicateFilename" data-testid="error-request-004-duplicateFilename">`
+      )
+      expect(result).toContain(
+        'data-testid="error-request-002-duplicateFilename"'
+      )
+      expect(result).not.toContain('999999')
+    })
+  })
+
+  describe('declaration', () => {
+    test('AC05: the existing declaration page, back to the change application', async () => {
+      mockReads({ draft: draftOf([complete()]) })
+      const { statusCode, result } = await get(DECLARATION)
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('data-testid="declaration-bullets"')
+      expect(result).toMatch(
+        new RegExp(`href="${PAGE}"[^>]*data-testid="back-link"`)
+      )
+    })
+
+    test('is not reachable while the request is incomplete', async () => {
+      mockReads({ draft: draftOf([requestSite()]) })
+      const { headers } = await get(DECLARATION)
+      expect(headers.location).toBe(PAGE)
+    })
+
+    test('requires a name and job title', async () => {
+      mockReads()
+      const { statusCode, result } = await post(DECLARATION, {
+        submitAction: 'submit'
+      })
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toContain('data-testid="full-name-error"')
+    })
+
+    test('save and come back later returns to Manage ORS', async () => {
+      mockReads()
+      const { headers } = await post(DECLARATION, {
+        submitAction: 'saveAndComeLater'
+      })
+      expect(headers.location).toBe(MANAGE_SITES)
+    })
+
+    test('AC07: submits the registration’s draft and, with a charge, shows the payment page for it', async () => {
+      mockReads()
+      const requestId = '7a1c2d0e-0000-4000-8000-000000000004'
+      const submit = vi
+        .spyOn(apiClient, 'post')
+        .mockResolvedValue({ requestId, charge: chargeOf(1) })
+      const { headers } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+
+      expect(submit).toHaveBeenCalledWith(
+        `${REGISTRATION_API}/requests/current/submit`,
+        expect.objectContaining({
+          fullName: 'Jane Smith',
+          jobTitle: 'Director',
+          // The reference the payment page shows (England exporter, org 50018).
+          paymentReference: 'PR/PK/EXP/50018'
+        }),
+        { timeout: 20000 }
+      )
+      expect(headers.location).toBe(`${PAYMENT}?request=${requestId}`)
+    })
+
+    test('AC05/AC06: with nothing to pay goes to the confirmation', async () => {
+      mockReads()
+      vi.spyOn(apiClient, 'post').mockResolvedValue({
+        requestId: 'req-2',
+        charge: chargeOf(0)
+      })
+      const { headers } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+      expect(headers.location).toBe(`${SUBMITTED}?request=req-2`)
+    })
+
+    test('with no request in the reply goes to the payment page', async () => {
+      mockReads()
+      vi.spyOn(apiClient, 'post').mockResolvedValue(undefined)
+      const { headers } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+      expect(headers.location).toBe(PAYMENT)
+    })
+
+    test('a registration-only operator submits with no payment reference', async () => {
+      registrationOnly()
+      const submit = vi
+        .spyOn(apiClient, 'post')
+        .mockResolvedValue({ requestId: 'req-3', charge: chargeOf(0) })
+      const { headers } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+      expect(submit.mock.calls[0][1].paymentReference).toBeNull()
+      expect(headers.location).toBe(`${SUBMITTED}?request=req-3`)
+    })
+
+    test.each([404, 409])(
+      'a submit with nothing left to submit (%s) returns to Manage ORS',
+      async (status) => {
+        mockReads()
+        vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(status))
+        const { headers } = await post(DECLARATION, {
+          fullName: 'Jane Smith',
+          jobTitle: 'Director'
+        })
+        expect(headers.location).toBe(MANAGE_SITES)
+      }
+    )
+
+    test('a submit refused for BES files goes back to the change application naming each site', async () => {
+      mockReads()
+      vi.spyOn(apiClient, 'post').mockRejectedValue(
+        apiError(
+          422,
+          JSON.stringify({
+            errors: {
+              'sites[900182].besEvidenceMaxFiles': ['max'],
+              'sites[900184].besEvidenceDuplicateFilename': ['dup'],
+              'sites[900185].conditionsOfExport': ['missing']
+            }
+          })
+        )
+      )
+      const { headers } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+      expect(headers.location).toBe(
+        `${PAGE}?maxFiles=900182&duplicateFilename=900184`
+      )
+    })
+
+    test('an incomplete request at submit goes back to the change application', async () => {
+      mockReads()
+      vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(422))
+      const { headers } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+      expect(headers.location).toBe(PAGE)
+    })
+
+    test('a failed submit keeps the operator on the declaration with an error', async () => {
+      mockReads()
+      vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(503))
+      const { statusCode, result } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+      expect(statusCode).toBe(statusCodes.internalServerError)
+      expect(result).toContain('value="Jane Smith"')
+    })
+  })
+
+  describe('payment', () => {
+    const submitted = (overrides = {}) => ({
+      requestId: 'req-1',
+      status: 'Submitted',
+      submittedBy: { fullName: 'Jane Smith', email: 'jane@example.com' },
+      sites: [requestSite()],
+      charge: chargeOf(1),
+      ...overrides
+    })
+
+    test('AC03/AC04: charges £328 per submitted ORS, back to Manage ORS', async () => {
+      mockReads({
+        view: {
+          requests: [
+            submitted({
+              sites: [requestSite(), requestSite({ siteId: 900184 })],
+              charge: chargeOf(2)
+            })
+          ]
+        }
+      })
+      const { statusCode, result } = await get(PAYMENT)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toMatch(/data-testid="amount-due">\s*Amount due: £656.00/)
+      expect(result).toContain('jane@example.com')
+      expect(result).toContain('PR/PK/EXP/50018')
+      expect(result).toContain(`href="${MANAGE_SITES}"`)
+    })
+
+    test('shows the request the declaration names, not the newest', async () => {
+      const named = '7a1c2d0e-0000-4000-8000-000000000005'
+      mockReads({
+        view: {
+          requests: [
+            submitted({
+              requestId: '7a1c2d0e-0000-4000-8000-000000000006',
+              submittedBy: { fullName: 'Sam Lee', email: 'sam@example.com' }
+            }),
+            submitted({ requestId: named })
+          ]
+        }
+      })
+      const { result } = await get(`${PAYMENT}?request=${named}`)
+      expect(result).toContain('jane@example.com')
+      expect(result).not.toContain('sam@example.com')
+    })
+
+    test('AC05: passes over a newer submitted request with nothing to pay', async () => {
+      mockReads({
+        view: {
+          requests: [
+            submitted({
+              requestId: 'req-free',
+              submittedBy: { fullName: 'Sam Lee', email: 'sam@example.com' },
+              charge: chargeOf(0)
+            }),
+            submitted()
+          ]
+        }
+      })
+      const { result } = await get(PAYMENT)
+      expect(result).toContain('jane@example.com')
+      expect(result).not.toContain('sam@example.com')
+    })
+
+    test('with no charged request submitted goes back to Manage ORS', async () => {
+      mockReads({
+        view: { requests: [submitted({ charge: chargeOf(0) })] }
+      })
+      const { headers } = await get(PAYMENT)
+      expect(headers.location).toBe(MANAGE_SITES)
+    })
+
+    test('a registration-only operator has nothing to pay', async () => {
+      registrationOnly({ view: { requests: [submitted()] } })
+      const { headers } = await get(PAYMENT)
+      expect(headers.location).toBe(MANAGE_SITES)
+    })
+
+    test('refuses a request that is not an id', async () => {
+      mockReads()
+      const { statusCode } = await get(`${PAYMENT}?request=nonsense`)
+      expect(statusCode).toBe(statusCodes.badRequest)
+    })
+  })
+
+  describe('submitted', () => {
+    test('AC06: shows the newest free request, not a newer charged one', async () => {
+      mockReads({
+        view: {
+          requests: [
+            {
+              status: 'Submitted',
+              sites: [{ caseManagementReference: 'IYC-ORS-2026-00009' }],
+              charge: { chargeableSites: 1 }
+            },
+            { status: 'Submitted', sites: [], charge: { chargeableSites: 0 } },
+            {
+              status: 'Submitted',
+              sites: [
+                { caseManagementReference: 'IYC-ORS-2026-00007' },
+                { caseManagementReference: null }
+              ],
+              charge: { chargeableSites: 0 }
+            }
+          ]
+        }
+      })
+      const { result } = await get(SUBMITTED)
+      expect(result).toContain('In year change application submitted')
+      expect(result).toContain('IYC-ORS-2026-00007')
+      expect(result).not.toContain('IYC-ORS-2026-00009')
+      expect(result).toContain(
+        `href="${MANAGE_SITES}" data-testid="manage-sites-link"`
+      )
+    })
+
+    test('shows the request the declaration names, for a registration-only operator too', async () => {
+      const id = '7a1c2d0e-0000-4000-8000-000000000002'
+      registrationOnly({
+        view: {
+          requests: [
+            {
+              requestId: '7a1c2d0e-0000-4000-8000-000000000003',
+              status: 'Submitted',
+              sites: [{ caseManagementReference: 'IYC-ORS-2026-00011' }],
+              charge: { chargeableSites: 0 }
+            },
+            {
+              requestId: id,
+              status: 'Submitted',
+              sites: [{ caseManagementReference: 'IYC-ORS-2026-00010' }],
+              charge: { chargeableSites: 0 }
+            }
+          ]
+        }
+      })
+      const { result } = await get(`${SUBMITTED}?request=${id}`)
+      expect(result).toContain('IYC-ORS-2026-00010')
+      expect(result).not.toContain('IYC-ORS-2026-00011')
+    })
+
+    test('with nothing submitted goes back to Manage ORS', async () => {
+      mockReads()
+      const { headers } = await get(SUBMITTED)
+      expect(headers.location).toBe(MANAGE_SITES)
+    })
+  })
+})
