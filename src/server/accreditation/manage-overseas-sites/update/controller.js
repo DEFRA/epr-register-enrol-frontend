@@ -5,10 +5,10 @@ import { buildTextareaInput } from '../../add-overseas-site/repatriated-loads/co
 import {
   NOTHING_TO_DO,
   loadView,
-  organisationIdFrom,
   redirectToManageSites,
   submittedRequest
 } from '../controller.js'
+import { organisationIdFrom } from '../session.js'
 import { manageSitesUrl, requestsUrl, updateUrl, updatedUrl } from '../urls.js'
 import {
   VIEWS,

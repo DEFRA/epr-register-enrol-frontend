@@ -15,8 +15,8 @@ import {
   uploadRejectionQuery,
   validateFileExtension
 } from '../upload-bes-evidence/controller.js'
-import { organisationIdFrom } from './controller.js'
 import { besUploadsOf, grantedBesUploads } from './view-model.js'
+import { organisationIdFrom } from './session.js'
 
 // RA-492's upload of a site's BES evidence to the draft change request, through
 // the CDP uploader. RA-682's update of an accredited ORS uploads new evidence

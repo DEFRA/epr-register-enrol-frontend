@@ -15,10 +15,10 @@ import {
   completeBesUpload,
   postBesUpload
 } from '../bes-upload.js'
-import { organisationIdFrom } from '../controller.js'
 import { updateBesEvidenceUrl, updateUrl, updatedUrl } from '../urls.js'
 import { detailsView, handler, refusedOnDetails, saveChange } from './shared.js'
 import { BES_EVIDENCE_UPDATED } from './steps.js'
+import { organisationIdFrom } from '../session.js'
 
 // RA-682: BES evidence can't be amended, but new evidence can be uploaded, as
 // RA-492's add journey uploads it, and removed again while in the draft.
