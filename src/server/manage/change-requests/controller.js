@@ -27,7 +27,7 @@ import {
 } from './change-request-items.js'
 
 function toRowView(row, { t, params, currentLocale }) {
-  const typeLabel = changeTypeLabel(row.changeType, t)
+  const typeLabel = changeTypeLabel(row.changeType, t, row.selected)
   return {
     itemId: row.itemId,
     isTonnage: row.isTonnage,
@@ -86,7 +86,7 @@ export const manageChangeRequestsController = {
         context.registrationId
       ),
       listUrl,
-      filterOptions: filterOptions(filters, t, types),
+      filterOptions: filterOptions(filters, t, types, context),
       rows: paged.rows.map((row) =>
         toRowView(row, { t, params, currentLocale })
       ),

@@ -79,6 +79,38 @@ export const accreditationChangesService = {
   },
 
   /**
+   * RA-659: starts a new ORS on the registration's draft (starting the draft
+   * if there is none) with `{ siteName }`. Resolves to `{ itemId, request }`.
+   * 400 for an invalid value, 409 for a reprocessor or a draft the regulator
+   * may already hold.
+   */
+  addNewSite(organisationId, registrationId, materialType, body) {
+    return apiClient.post(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites`,
+      body
+    )
+  },
+
+  /**
+   * RA-659: saves a step of a new ORS. A partial body: a field left out stays
+   * as it is, and an optional one sent blank is cleared. 400 for an invalid
+   * value, 404 for no such new ORS in the draft.
+   */
+  patchNewSite(organisationId, registrationId, materialType, itemId, body) {
+    return apiClient.patch(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}`,
+      body
+    )
+  },
+
+  /** RA-659: takes a new ORS out of the draft; 204 when that empties it. */
+  removeNewSite(organisationId, registrationId, materialType, itemId) {
+    return apiClient.delete(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}`
+    )
+  },
+
+  /**
    * RA-492: adds a registered ORS to the draft. RA-682: with
    * `CHANGE_TYPES.updateOverseasSite`, starts a change to an accredited ORS's
    * details instead. Starting one already in the draft returns the draft.

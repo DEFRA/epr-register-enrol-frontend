@@ -58,7 +58,8 @@ const update = complete({
   siteId: 900181,
   orsId: '001',
   siteName: 'Rotterdam Recycling',
-  changeType: 'update-overseas-site'
+  changeType: 'update-overseas-site',
+  selected: true
 })
 
 // The backend's charge for n sites (pence).
@@ -187,7 +188,9 @@ describe('#changeApplication (RA-659)', () => {
       mockReads({ draft: draftOf([update]) })
       const { result } = await get(PAGE)
 
-      expect(result).toMatch(/data-testid="request-type-001">ORS update</)
+      expect(result).toMatch(
+        /data-testid="request-type-001">Update approved ORS</
+      )
       expect(result).toContain(
         `href="${ITEM_BASE}/update/900181" data-testid="request-view-001"`
       )
@@ -572,6 +575,79 @@ describe('#changeApplication (RA-659)', () => {
       mockReads()
       const { headers } = await get(SUBMITTED)
       expect(headers.location).toBe(MANAGE_SITES)
+    })
+  })
+
+  // RA-659: a new ORS, free and with no ORS id until it is submitted, in the
+  // same application as accreditation items.
+  describe('new registered ORSs', () => {
+    const NEW_ITEM = 'cccccccc-0000-4000-8000-000000000001'
+    const NEW_SITE = `${MANAGE_URL}/new-overseas-site/${NEW_ITEM}`
+    const newOrs = (overrides = {}) =>
+      complete({
+        siteId: -1,
+        orsId: null,
+        siteName: 'Lisbon Plastics',
+        itemId: NEW_ITEM,
+        changeType: 'add-new-overseas-site',
+        selected: false,
+        accreditationApplicationId: null,
+        effective: { addressLine1: '1 Rua Nova', country: 'Portugal' },
+        ...overrides
+      })
+
+    test('lists it as New registered ORS, with charge "-", View and Remove, beside a charged item', async () => {
+      mockReads({ draft: draftOf([newOrs(), complete()], 1) })
+      const { result } = await get(PAGE)
+
+      expect(result).toMatch(
+        new RegExp(
+          `data-testid="request-site-name-${NEW_ITEM}"><strong>Lisbon Plastics</strong><br><span[^>]*>1 Rua Nova, Portugal<`
+        )
+      )
+      expect(result).toContain(
+        `data-testid="request-type-${NEW_ITEM}">New registered ORS<`
+      )
+      expect(result).toContain(`data-testid="request-charge-${NEW_ITEM}">-<`)
+      expect(result).toContain(
+        `href="${NEW_SITE}/check-your-answers" data-testid="request-view-${NEW_ITEM}"`
+      )
+      expect(result).toContain(`action="${NEW_SITE}/remove"`)
+      expect(result).toContain(
+        'data-testid="request-type-002">Add registered ORS to accreditation<'
+      )
+      expect(result).toContain('data-testid="request-charge-002">£328.00<')
+      expect(result).toContain('Number of overseas reprocessing sites: 1')
+    })
+
+    test('alone, it shows no charge', async () => {
+      registrationOnly({ draft: draftOf([newOrs()], 0) })
+      const { result } = await get(PAGE)
+
+      expect(result).toContain(`data-testid="request-row-${NEW_ITEM}"`)
+      expect(result).not.toContain('data-testid="charge-inset"')
+    })
+
+    test('AC03: an incomplete one is named, without an ORS id, linking to its answers', async () => {
+      registrationOnly({
+        draft: draftOf(
+          [newOrs({ isComplete: false, missingFields: ['contactName'] })],
+          0
+        )
+      })
+      const { statusCode, result } = await post(PAGE, {})
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toContain(
+        `<a href="${NEW_SITE}/check-your-answers" data-testid="error-request-${NEW_ITEM}">Lisbon Plastics is missing information</a>`
+      )
+    })
+
+    test('a complete one goes on to the declaration', async () => {
+      registrationOnly({ draft: draftOf([newOrs()], 0) })
+      const { headers } = await post(PAGE, {})
+
+      expect(headers.location).toBe(DECLARATION)
     })
   })
 })

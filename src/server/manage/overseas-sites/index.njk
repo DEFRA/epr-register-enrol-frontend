@@ -71,6 +71,10 @@
 
   <p class="govuk-body" data-testid="overseas-sites-intro">{{ t('pages.manageOverseasSites.' + ('introRegistrationOnly' if isRegistrationOnly else 'intro')) }}</p>
 
+  {% if addNewSiteUrl %}
+    <p class="govuk-body"><a href="{{ addNewSiteUrl }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-testid="add-new-site-top">{{ t('pages.manageOverseasSites.addNewSite') }}</a></p>
+  {% endif %}
+
   {% if sites.length %}
     <p class="govuk-body" data-testid="overseas-sites-count">{{ countText }}</p>
     <table class="govuk-table app-ors-table" data-testid="overseas-sites-table">
@@ -101,7 +105,8 @@
               {% endif %}
             </td>
             <td class="govuk-table__cell">
-              {% if site.isApproved %}
+              {% if site.isNew %}
+              {% elif site.isApproved %}
                 <strong class="govuk-tag govuk-tag--green" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.approved') }}</strong>
               {% else %}
                 <strong class="govuk-tag govuk-tag--grey" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.registered') }}</strong>
@@ -117,6 +122,10 @@
     {% endif %}
   {% else %}
     <p class="govuk-body" data-testid="overseas-sites-empty">{{ t('pages.manageOverseasSites.empty') }}</p>
+  {% endif %}
+
+  {% if addNewSiteUrl and sites.length %}
+    <p class="govuk-body"><a href="{{ addNewSiteUrl }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-testid="add-new-site-bottom">{{ t('pages.manageOverseasSites.addNewSite') }}</a></p>
   {% endif %}
 
   <p class="govuk-body">

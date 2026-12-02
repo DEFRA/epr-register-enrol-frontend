@@ -4,6 +4,7 @@ import { describe, test, expect } from 'vitest'
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import {
   changeTypeLabel,
+  changeTypeLabelFor,
   filterItems,
   filterOptions,
   findItem,
@@ -114,6 +115,7 @@ describe('flattenItems', () => {
       {
         itemId: 'item-1',
         changeType: 'update-overseas-site',
+        selected: false,
         status: 'Submitted',
         isTonnage: false,
         siteId: 1,
@@ -135,6 +137,7 @@ describe('flattenItems', () => {
       {
         itemId: 'item-3',
         changeType: 'upgrade-tonnage-band',
+        selected: false,
         status: 'InProgress',
         isTonnage: true,
         siteId: null,
@@ -264,15 +267,41 @@ describe('sortItems', () => {
   })
 })
 
+// RA-659: RA-681's labels, approved or registered from the item's selected flag.
 describe('changeTypeLabel', () => {
   test.each([
-    ['add-overseas-site', 'Accreditation: new ORS'],
-    ['update-overseas-site', 'ORS update'],
-    ['upgrade-tonnage-band', 'Tonnage band upgrade'],
-    ['remove-overseas-site', 'Change request'],
-    [undefined, 'Change request']
-  ])('labels %s as "%s"', (changeType, label) => {
-    expect(changeTypeLabel(changeType, t)).toBe(label)
+    ['add-overseas-site', false, 'Add registered ORS to accreditation'],
+    ['add-overseas-site', true, 'Add registered ORS to accreditation'],
+    ['update-overseas-site', true, 'Update approved ORS'],
+    ['update-overseas-site', false, 'Update registered ORS'],
+    ['update-overseas-site', undefined, 'Update registered ORS'],
+    ['add-new-overseas-site', false, 'New registered ORS'],
+    ['add-new-overseas-site', true, 'New approved ORS'],
+    ['upgrade-tonnage-band', false, 'Tonnage band upgrade'],
+    ['remove-overseas-site', false, 'Change request'],
+    [undefined, false, 'Change request']
+  ])('labels %s (selected %s) as "%s"', (changeType, selected, label) => {
+    expect(changeTypeLabel(changeType, t, selected)).toBe(label)
+  })
+})
+
+describe('changeTypeLabelFor', () => {
+  test('labels an accredited operator’s updates approved and a registration-only one’s registered', () => {
+    expect(
+      changeTypeLabelFor('update-overseas-site', t, {
+        isRegistrationOnly: false
+      })
+    ).toBe('Update approved ORS')
+    expect(
+      changeTypeLabelFor('update-overseas-site', t, {
+        isRegistrationOnly: true
+      })
+    ).toBe('Update registered ORS')
+    expect(
+      changeTypeLabelFor('add-new-overseas-site', t, {
+        isRegistrationOnly: false
+      })
+    ).toBe('New registered ORS')
   })
 })
 
@@ -415,13 +444,22 @@ describe('filterOptions', () => {
       { value: '', text: 'Select type', selected: true },
       {
         value: 'add-overseas-site',
-        text: 'Accreditation: new ORS',
+        text: 'Add registered ORS to accreditation',
         selected: false
       },
-      { value: 'update-overseas-site', text: 'ORS update', selected: false },
+      {
+        value: 'update-overseas-site',
+        text: 'Update approved ORS',
+        selected: false
+      },
       {
         value: 'upgrade-tonnage-band',
         text: 'Tonnage band upgrade',
+        selected: false
+      },
+      {
+        value: 'add-new-overseas-site',
+        text: 'New registered ORS',
         selected: false
       }
     ])

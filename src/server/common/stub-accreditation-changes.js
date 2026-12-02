@@ -98,6 +98,7 @@ function newItem(changeType, item = {}) {
 function newSiteItem(entry) {
   return {
     ...newItem(CHANGE_TYPES.addOverseasSite, entry),
+    selected: entry.selected ?? false,
     answers: entry.answers ?? {},
     besEvidenceUploads: entry.besEvidenceUploads ?? []
   }
@@ -164,6 +165,7 @@ function newUpdateItem(site) {
     changeType: CHANGE_TYPES.updateOverseasSite,
     siteId: site.siteId,
     proposed: orsUpdateDetailsOf(site),
+    selected: site.selected !== false,
     interimSiteChanges: []
   })
 }

@@ -13,10 +13,18 @@ import {
   serviceProblem
 } from '../helpers/manage-page.js'
 import {
+  NEW_SITE_STEPS,
   changeApplicationUrl,
   manageUrl,
+  newSiteStepUrl,
+  newSiteUrl,
   overseasSitesUrl
 } from '../helpers/manage-urls.js'
+import {
+  ACTIVE_ITEM_STATUSES,
+  ITEM_STATUSES,
+  isNewOrs
+} from '../../common/constants/changeRequests.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import {
   buildPagination,
@@ -170,6 +178,7 @@ async function accreditationList(request, context) {
   enterAccreditationSession(request, context)
   const changeRequests = view && changeRequestsSummary(view)
   return {
+    view,
     changeRequests,
     sites: accreditationSites(
       application.overseasSites.sites,
@@ -190,12 +199,51 @@ async function registrationOnlyList(request, context) {
   }
   const changeRequests = changeRequestsSummary(view)
   return {
+    view,
     changeRequests,
     sites: view.sites
       .map((entry) => entry.site)
       .sort(byOrsId)
       .map((site) => registeredSiteView(site, null, changeRequests))
   }
+}
+
+/**
+ * RA-659: the new ORSs the operator's requests are adding, after the existing
+ * ORSs, each with RA-814's tag: "In progress" and View (its check your
+ * answers) while in the draft, "Pending" once submitted. It has no Approved or
+ * Registered status yet, and no ORS ID until submitted.
+ */
+function newSiteRows(request, view, currentLocale) {
+  return (view?.requests ?? [])
+    .flatMap((changeRequest) => changeRequest.sites ?? [])
+    .filter((item) => isNewOrs(item) && ACTIVE_ITEM_STATUSES.has(item.status))
+    .map((item) => {
+      const inProgress = item.status === ITEM_STATUSES.inProgress
+      return {
+        siteId: `new-${item.itemId}`,
+        orsId: item.orsId ?? '',
+        siteName: item.siteName,
+        address: orsAddressLine(item.effective ?? item.answers ?? {}),
+        interimSites: [],
+        isNew: true,
+        ...withActions(
+          {},
+          {
+            pending: !inProgress,
+            inProgress,
+            viewUrl: inProgress
+              ? newSiteStepUrl(
+                  request.params,
+                  item.itemId,
+                  NEW_SITE_STEPS.checkYourAnswers,
+                  currentLocale
+                )
+              : null
+          }
+        )
+      }
+    })
 }
 
 export const manageOverseasSitesController = {
@@ -217,7 +265,11 @@ export const manageOverseasSitesController = {
     }
 
     const heading = t('pages.manageOverseasSites.heading')
-    const { sites, changeRequests } = list
+    const { changeRequests } = list
+    const sites = [
+      ...list.sites,
+      ...newSiteRows(request, list.view, currentLocale)
+    ]
     const readyForSubmissionCount = changeRequests?.readyForSubmissionCount ?? 0
     // RA-814: the list is ordered before it is paged, and the banners count
     // the whole list, so they read the same on every page. The pending count
@@ -254,7 +306,13 @@ export const manageOverseasSitesController = {
       showPendingBanner,
       isRegistrationOnly: context.isRegistrationOnly,
       readyForSubmissionCount,
-      requestsUrl: changeApplicationUrl(request.params, currentLocale)
+      requestsUrl: changeApplicationUrl(request.params, currentLocale),
+      // RA-659: any registered exporter can add a new ORS, but not while the
+      // regulator has a query open (RA-698), nor without the change requests.
+      addNewSiteUrl:
+        changeRequests && !changeRequests.hasOpenQuery
+          ? newSiteUrl(request.params, currentLocale)
+          : null
     })
   }
 }

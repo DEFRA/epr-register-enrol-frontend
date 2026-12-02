@@ -13,6 +13,7 @@ function rowFor(request, item, site) {
   return {
     itemId: item.itemId,
     changeType: item.changeType,
+    selected: item.selected === true,
     status: item.status,
     ...site,
     submittedAt: request.submittedAt ?? null,
@@ -74,19 +75,39 @@ export function sortItems(rows) {
   )
 }
 
+// RA-659: RA-681's labels. An update's and a new ORS's say whether the ORS is
+// approved or only registered, from the item's selected flag (missing reads
+// as registered); the others are fixed.
 const TYPE_LABEL_KEYS = {
-  [CHANGE_TYPES.addOverseasSite]: 'addOverseasSite',
-  [CHANGE_TYPES.updateOverseasSite]: 'updateOverseasSite',
-  [CHANGE_TYPES.upgradeTonnageBand]: 'upgradeTonnageBand'
+  [CHANGE_TYPES.addOverseasSite]: () => 'addOverseasSite',
+  [CHANGE_TYPES.updateOverseasSite]: (selected) =>
+    selected ? 'updateApprovedOrs' : 'updateRegisteredOrs',
+  [CHANGE_TYPES.addNewOverseasSite]: (selected) =>
+    selected ? 'newApprovedOrs' : 'newRegisteredOrs',
+  [CHANGE_TYPES.upgradeTonnageBand]: () => 'upgradeTonnageBand'
 }
 
 // Later journeys (such as removing an ORS) add types the pages may not know
 // yet; they still get a row.
-export function changeTypeLabel(changeType, t) {
+export function changeTypeLabel(changeType, t, selected = false) {
   const key = Object.hasOwn(TYPE_LABEL_KEYS, changeType)
-    ? TYPE_LABEL_KEYS[changeType]
+    ? TYPE_LABEL_KEYS[changeType](selected === true)
     : 'other'
   return t(`pages.manageChangeRequests.types.${key}`)
+}
+
+/**
+ * RA-659: the label of a type with no item to hand (a filter option, a
+ * dashboard row). Only an approved ORS's details can be changed in an
+ * accreditation's update, so an accredited operator's updates are approved
+ * ORSs' and a registration-only operator's are registered ORSs'.
+ */
+export function changeTypeLabelFor(changeType, t, { isRegistrationOnly }) {
+  return changeTypeLabel(
+    changeType,
+    t,
+    changeType === CHANGE_TYPES.updateOverseasSite && !isRegistrationOnly
+  )
 }
 
 const FILTER_KEYS = 'pages.manageChangeRequests.filters'
@@ -95,10 +116,12 @@ const FILTER_STATUSES = new Set(ITEM_STATUS_ORDER)
 
 /**
  * RA-697: a registration-only operator, with no accreditation, can only have
- * ORS updates.
+ * ORS updates. RA-659: and new ORSs.
  */
 export function changeTypesFor({ isRegistrationOnly }) {
-  return isRegistrationOnly ? [CHANGE_TYPES.updateOverseasSite] : TYPE_ORDER
+  return isRegistrationOnly
+    ? [CHANGE_TYPES.updateOverseasSite, CHANGE_TYPES.addNewOverseasSite]
+    : TYPE_ORDER
 }
 
 const knownOrNull = (value, known) =>
@@ -130,7 +153,13 @@ const optionsFor = (values, selected, placeholder, labelFor) => [
 ]
 
 // Status options are sentence case, as in Figma, not the upper-case tag labels.
-export function filterOptions({ status, type }, t, types = TYPE_ORDER) {
+// RA-659: `operator` ({ isRegistrationOnly }) picks the update type's label.
+export function filterOptions(
+  { status, type },
+  t,
+  types = TYPE_ORDER,
+  operator = { isRegistrationOnly: false }
+) {
   return {
     status: optionsFor(
       ITEM_STATUS_ORDER,
@@ -142,7 +171,7 @@ export function filterOptions({ status, type }, t, types = TYPE_ORDER) {
       types,
       type,
       t(`${FILTER_KEYS}.typePlaceholder`),
-      (value) => changeTypeLabel(value, t)
+      (value) => changeTypeLabelFor(value, t, operator)
     )
   }
 }

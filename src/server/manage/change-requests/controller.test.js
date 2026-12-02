@@ -57,6 +57,8 @@ const orsItem = (itemId, siteId, siteName, changeType, status) => ({
   siteName,
   itemId,
   changeType,
+  // RA-659: an accredited operator updates approved ORSs only.
+  selected: changeType === 'update-overseas-site',
   status,
   validFrom: null,
   withdrawnAt: null
@@ -299,7 +301,7 @@ describe('#manageChangeRequestsController', () => {
         /data-testid="change-request-site-address-item-queried"[^>]*>\s*1 Industrial Road, India\s*</
       )
       expect(queried).toMatch(
-        /data-testid="change-request-type-item-queried"[^>]*>\s*ORS update\s*</
+        /data-testid="change-request-type-item-queried"[^>]*>\s*Update approved ORS\s*</
       )
       expect(queried).toMatch(
         /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-request-status-item-queried"[^>]*>\s*QUERIED\s*</
@@ -309,23 +311,33 @@ describe('#manageChangeRequestsController', () => {
     test.each([
       [
         'item-in-progress',
-        'Accreditation: new ORS',
+        'Add registered ORS to accreditation',
         'govuk-tag--blue',
         'IN PROGRESS'
       ],
-      ['item-submitted', 'ORS update', 'govuk-tag--green', 'SUBMITTED'],
-      ['item-updated', 'ORS update', 'govuk-tag--turquoise', 'UPDATED'],
+      [
+        'item-submitted',
+        'Update approved ORS',
+        'govuk-tag--green',
+        'SUBMITTED'
+      ],
+      [
+        'item-updated',
+        'Update approved ORS',
+        'govuk-tag--turquoise',
+        'UPDATED'
+      ],
       [
         'item-tonnage',
         'Tonnage band upgrade',
         'govuk-tag--turquoise',
         'DULY MADE'
       ],
-      ['item-granted', 'ORS update', 'govuk-tag--green', 'GRANTED'],
+      ['item-granted', 'Update approved ORS', 'govuk-tag--green', 'GRANTED'],
       ['item-refused', 'Change request', 'govuk-tag--red', 'REFUSED'],
       [
         'item-withdrawn',
-        'Accreditation: new ORS',
+        'Add registered ORS to accreditation',
         'govuk-tag--grey',
         'WITHDRAWN'
       ]
@@ -374,7 +386,7 @@ describe('#manageChangeRequestsController', () => {
       const result = await getPage()
 
       expect(row(result, 'item-queried')).toContain(
-        '<span class="govuk-visually-hidden"> ORS update for Bharat Recycling</span>'
+        '<span class="govuk-visually-hidden"> Update approved ORS for Bharat Recycling</span>'
       )
       expect(row(result, 'item-tonnage')).toContain(
         '<span class="govuk-visually-hidden"> Tonnage band upgrade</span>'
@@ -694,20 +706,29 @@ describe('#manageChangeRequestsController', () => {
       expect(selectedValue(result, 'status')).toBe('')
     })
 
-    test('offers a placeholder and all 3 types', async () => {
+    test('offers a placeholder and all 4 types', async () => {
       const result = await getFiltered('')
 
       expect(options(result, 'type')).toEqual([
         { value: '', text: 'Select type', selected: true },
         {
           value: 'add-overseas-site',
-          text: 'Accreditation: new ORS',
+          text: 'Add registered ORS to accreditation',
           selected: false
         },
-        { value: 'update-overseas-site', text: 'ORS update', selected: false },
+        {
+          value: 'update-overseas-site',
+          text: 'Update approved ORS',
+          selected: false
+        },
         {
           value: 'upgrade-tonnage-band',
           text: 'Tonnage band upgrade',
+          selected: false
+        },
+        {
+          value: 'add-new-overseas-site',
+          text: 'New registered ORS',
           selected: false
         }
       ])
@@ -886,12 +907,21 @@ describe('#manageChangeRequestsController', () => {
         expect(countLine(result)).toBe('Showing 1-2 of 2')
       })
 
-      test('offers a placeholder and only the ORS update type', async () => {
+      test('offers a placeholder and only the ORS update and new ORS types', async () => {
         const { result } = await getRegistrationOnly()
 
         expect(options(result, 'type')).toEqual([
           { value: '', text: 'Select type', selected: true },
-          { value: 'update-overseas-site', text: 'ORS update', selected: false }
+          {
+            value: 'update-overseas-site',
+            text: 'Update registered ORS',
+            selected: false
+          },
+          {
+            value: 'add-new-overseas-site',
+            text: 'New registered ORS',
+            selected: false
+          }
         ])
         expect(options(result, 'status')).toHaveLength(9)
       })
@@ -1041,8 +1071,8 @@ describe('#manageChangeRequestsController', () => {
       expect(statuses(second.result)).toHaveLength(4)
       expect(second.result).toContain('Showing 11-14 of 14')
       expect(cellTexts(first.result, 'type').slice(2, 4)).toEqual([
-        'ORS update',
-        'ORS update'
+        'Update approved ORS',
+        'Update approved ORS'
       ])
       expect(first.result).toMatch(
         /data-testid="change-request-status-0000\d{4}-0000-0001-a000-050018000012"/
@@ -1068,7 +1098,7 @@ describe('#manageChangeRequestsController', () => {
     })
 
     // RA-697 task 011: org 50021 has a registration and no accreditation.
-    test('lists the seeded registration-only exporter’s ORS updates, with the one type option', async () => {
+    test('lists the seeded registration-only exporter’s ORS updates, with its two type options', async () => {
       const { statusCode, result } = await get(
         listUrl(
           REGISTRATION_ONLY_ORG.orgId,
@@ -1089,7 +1119,7 @@ describe('#manageChangeRequestsController', () => {
         'REFUSED'
       ])
       expect(new Set(cellTexts(result, 'type'))).toEqual(
-        new Set(['ORS update'])
+        new Set(['Update registered ORS'])
       )
       expect(result).toContain('Porto Plasticos Lda')
       expect(result).toContain('Showing 1-5 of 5')
@@ -1099,7 +1129,7 @@ describe('#manageChangeRequestsController', () => {
       )
       expect(
         [...typeSelect.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1])
-      ).toEqual(['', 'update-overseas-site'])
+      ).toEqual(['', 'update-overseas-site', 'add-new-overseas-site'])
     })
 
     // RA-697 task 014: its row on the accredited exporter's list leads to it.

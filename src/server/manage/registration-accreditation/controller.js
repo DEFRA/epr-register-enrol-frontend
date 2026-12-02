@@ -12,7 +12,7 @@ import {
   applicationOffer
 } from '../helpers/application-offer.js'
 import {
-  changeTypeLabel,
+  changeTypeLabelFor,
   flattenItems,
   summariseByType
 } from '../change-requests/change-request-items.js'
@@ -35,7 +35,7 @@ async function changeRequestsSection(request, context, t, currentLocale) {
     rows: summariseByType(flattenItems(view.requests ?? [])).map(
       ({ changeType, status }) => ({
         changeType,
-        typeLabel: changeTypeLabel(changeType, t),
+        typeLabel: changeTypeLabelFor(changeType, t, context),
         statusTag: applicationStatusTag(status, t),
         viewUrl: `${listUrl}?${new URLSearchParams({ type: changeType })}`
       })

@@ -83,6 +83,7 @@ function requestSiteView(site, entry) {
     isComplete: missingFields.length === 0,
     itemId: entry.itemId,
     changeType: entry.changeType,
+    selected: entry.selected === true,
     status: entry.status,
     validFrom: entry.validFrom,
     withdrawnAt: entry.withdrawnAt,

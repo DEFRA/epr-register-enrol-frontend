@@ -121,6 +121,8 @@ const orsItem = (itemId, status, extra = {}) => ({
   isComplete: true,
   itemId,
   changeType: 'update-overseas-site',
+  // RA-659: an accredited operator's updates are of approved ORSs.
+  selected: true,
   status,
   validFrom: null,
   withdrawnAt: null,
@@ -745,7 +747,7 @@ describe('#manageChangeRequestDetailController', () => {
       const result = await getPage(ITEM.queried)
 
       expect(valueOf(result, 'request-details-heading')).toBe('Request details')
-      expect(valueOf(result, 'request-type')).toBe('ORS update')
+      expect(valueOf(result, 'request-type')).toBe('Update approved ORS')
       expect(valueOf(result, 'request-sent')).toBe('1 Apr 2027')
       expect(valueOf(result, 'request-submitted-by')).toBe('Sam Patel')
       expect(valueOf(result, 'request-reference')).toBe('CR27R003-1')
@@ -767,7 +769,9 @@ describe('#manageChangeRequestDetailController', () => {
     test('shows "Not submitted" and no reference for an In progress item', async () => {
       const result = await getPage(ITEM.inProgress)
 
-      expect(valueOf(result, 'request-type')).toBe('Accreditation: new ORS')
+      expect(valueOf(result, 'request-type')).toBe(
+        'Add registered ORS to accreditation'
+      )
       expect(valueOf(result, 'request-sent')).toBe('Not submitted')
       expect(valueOf(result, 'request-submitted-by')).toBe('Not submitted')
       expect(valueOf(result, 'request-reference')).toBe('Not applicable')
@@ -834,6 +838,7 @@ describe('#manageChangeRequestDetailController', () => {
         orsId: PORTO.orsId,
         siteName: PORTO.siteName,
         effective: { ...orsItem().effective, country: 'Portugal' },
+        selected: false,
         ...extra
       })
     const REGISTRATION_VIEW = {
@@ -920,7 +925,7 @@ describe('#manageChangeRequestDetailController', () => {
         validTo: valueOf(result, 'request-valid-to'),
         reference: valueOf(result, 'request-reference')
       }).toEqual({
-        type: 'ORS update',
+        type: 'Update registered ORS',
         sent: '3 Feb 2027',
         submittedBy: 'Sam Patel',
         validFrom: '2 Mar 2027',

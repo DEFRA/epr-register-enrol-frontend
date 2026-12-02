@@ -50,3 +50,22 @@ export function changeApplicationSubmittedUrl(
     requestId
   )
 }
+
+// RA-659: adding a new ORS to the registration. The journey starts with the
+// site name, before the ORS exists; each later step is keyed by its item.
+export const NEW_SITE_STEPS = Object.freeze({
+  siteName: 'site-name',
+  location: 'location',
+  contactDetails: 'contact-details',
+  recyclingOperations: 'recycling-operations',
+  checkYourAnswers: 'check-your-answers',
+  remove: 'remove'
+})
+
+export function newSiteUrl(params, currentLocale) {
+  return `${manageUrl(params, currentLocale)}/new-overseas-site`
+}
+
+export function newSiteStepUrl(params, itemId, step, currentLocale) {
+  return `${newSiteUrl(params, currentLocale)}/${encodeURIComponent(itemId)}/${step}`
+}

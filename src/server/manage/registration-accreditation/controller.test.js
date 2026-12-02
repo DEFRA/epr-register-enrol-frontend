@@ -1388,14 +1388,14 @@ describe('#manageRegistrationAccreditationController', () => {
       ])
       const addRow = summaryRow(result, 'add-overseas-site')
       expect(addRow).toMatch(
-        /data-testid="change-requests-summary-type-add-overseas-site"[^>]*>\s*Accreditation: new ORS\s*</
+        /data-testid="change-requests-summary-type-add-overseas-site"[^>]*>\s*Add registered ORS to accreditation\s*</
       )
       expect(addRow).toMatch(
         /class="govuk-tag govuk-tag--green"[^>]*data-testid="change-requests-summary-status-add-overseas-site"[^>]*>\s*SUBMITTED\s*</
       )
       const updateRow = summaryRow(result, 'update-overseas-site')
       expect(updateRow).toMatch(
-        /data-testid="change-requests-summary-type-update-overseas-site"[^>]*>\s*ORS update\s*</
+        /data-testid="change-requests-summary-type-update-overseas-site"[^>]*>\s*Update approved ORS\s*</
       )
       expect(updateRow).toMatch(
         /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-requests-summary-status-update-overseas-site"[^>]*>\s*QUERIED\s*</
@@ -1416,7 +1416,7 @@ describe('#manageRegistrationAccreditationController', () => {
 
       expect(summaryRow(result, 'add-overseas-site')).toMatch(
         new RegExp(
-          `href="${LIST_PAGE_URL}\\?type=add-overseas-site"[^>]*data-testid="change-requests-summary-view-add-overseas-site"[^>]*>\\s*View<span class="govuk-visually-hidden"> Accreditation: new ORS</span>`
+          `href="${LIST_PAGE_URL}\\?type=add-overseas-site"[^>]*data-testid="change-requests-summary-view-add-overseas-site"[^>]*>\\s*View<span class="govuk-visually-hidden"> Add registered ORS to accreditation</span>`
         )
       )
       expect(summaryRow(result, 'update-overseas-site')).toMatch(

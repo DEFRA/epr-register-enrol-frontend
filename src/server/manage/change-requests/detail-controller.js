@@ -59,7 +59,7 @@ function requestDetails({ request, item, year, t, currentLocale }) {
   const notApplicable = t('pages.manageChangeRequests.notApplicable')
   const notSubmitted = text(t, 'notSubmitted')
   return {
-    type: changeTypeLabel(item.changeType, t),
+    type: changeTypeLabel(item.changeType, t, item.selected),
     sent: dateOr(request.submittedAt, notSubmitted, currentLocale),
     submittedBy: request.submittedAt
       ? (request.submittedBy?.fullName ?? notSubmitted)
@@ -346,7 +346,7 @@ function tonnageDetail({ found, year, t, currentLocale }) {
   const { item } = found
   return {
     isTonnage: true,
-    heading: changeTypeLabel(item.changeType, t),
+    heading: changeTypeLabel(item.changeType, t, item.selected),
     header: { statusTag: applicationStatusTag(item.status, t) },
     rows: [requestedBandRow(item, t)],
     ...itemDetail({ found, year, t, currentLocale })

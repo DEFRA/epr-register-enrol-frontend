@@ -2,7 +2,9 @@ import { getUser } from '../../common/helpers/auth/get-user.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import {
+  CHANGE_TYPES,
   ITEM_STATUSES,
+  isNewOrs,
   isOrsUpdate
 } from '../../common/constants/changeRequests.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
@@ -30,12 +32,15 @@ import {
   updateUrl
 } from '../../accreditation/manage-overseas-sites/urls.js'
 import { loadManagePage } from '../helpers/manage-page.js'
+import { changeTypeLabel } from '../change-requests/change-request-items.js'
 import {
   changeApplicationDeclarationUrl,
   changeApplicationPaymentUrl,
   changeApplicationSubmittedUrl,
   changeApplicationUrl,
+  NEW_SITE_STEPS,
   manageUrl,
+  newSiteStepUrl,
   overseasSitesUrl
 } from '../helpers/manage-urls.js'
 
@@ -77,7 +82,11 @@ async function readDraft(context) {
  * instead when the page must not render: the manage page's own refusals, and
  * RA-698's open query, while which the operator applies for nothing else.
  */
-async function load(request, h, { draft: withDraft = false } = {}) {
+export async function loadChangeApplication(
+  request,
+  h,
+  { draft: withDraft = false } = {}
+) {
   const page = await loadManagePage(request, h, {
     exportersOnly: true,
     allowRegistrationOnly: true
@@ -106,7 +115,15 @@ const sitesUrl = (request, currentLocale) =>
 const accreditationOf = (site, context) =>
   site.accreditationApplicationId ?? context.application?.applicationId ?? null
 
-function itemUrl(site, context) {
+function itemUrl(site, context, request, currentLocale) {
+  if (isNewOrs(site)) {
+    return newSiteStepUrl(
+      request.params,
+      site.itemId,
+      NEW_SITE_STEPS.checkYourAnswers,
+      currentLocale
+    )
+  }
   const applicationId = accreditationOf(site, context)
   if (!applicationId) {
     return null
@@ -114,6 +131,26 @@ function itemUrl(site, context) {
   return isOrsUpdate(site)
     ? updateUrl(applicationId, site.siteId)
     : addToAccreditationUrl(applicationId, site.siteId)
+}
+
+function removeUrl(site, context, request, currentLocale) {
+  if (isNewOrs(site)) {
+    return newSiteStepUrl(
+      request.params,
+      site.itemId,
+      NEW_SITE_STEPS.remove,
+      currentLocale
+    )
+  }
+  const applicationId = accreditationOf(site, context)
+  return isOrsUpdate(site) && applicationId
+    ? cancelUpdateUrl(applicationId, site.siteId)
+    : null
+}
+
+// RA-682 AC05: only adding an ORS to the accreditation is charged.
+function isChargeableItem(site) {
+  return site.changeType === CHANGE_TYPES.addOverseasSite
 }
 
 function isCharged(changeRequest) {
@@ -139,24 +176,21 @@ function renderRequests(h, request, loaded, errors) {
     cancelUrl: manageSites,
     // AC10, RA-814: "Add another request" goes to the combined ORS table.
     addAnotherUrl: manageSites,
-    requests: sites.map((site) => {
-      const isUpdate = isOrsUpdate(site)
-      const applicationId = accreditationOf(site, context)
-      return {
-        siteId: site.siteId,
-        orsId: site.orsId,
-        siteName: site.siteName,
-        address: orsAddressLine(site.effective ?? {}),
-        typeKey: isUpdate
-          ? 'pages.manageChangeRequests.types.updateOverseasSite'
-          : 'pages.manageOverseasSites.requests.newOrs',
-        viewUrl: itemUrl(site, context),
-        removeUrl:
-          isUpdate && applicationId
-            ? cancelUpdateUrl(applicationId, site.siteId)
-            : null
-      }
-    }),
+    requests: sites.map((site) => ({
+      siteId: site.siteId,
+      orsId: site.orsId,
+      // RA-659: a new ORS has no ORS id until it is submitted.
+      rowId: site.orsId ?? site.itemId,
+      siteName: site.siteName,
+      address: orsAddressLine(site.effective ?? {}),
+      typeLabel: changeTypeLabel(site.changeType, t, site.selected),
+      // Figma: an item with no charge shows "-".
+      charge: isChargeableItem(site)
+        ? draft.charge.chargePerSitePence / PENCE_PER_POUND
+        : null,
+      viewUrl: itemUrl(site, context, request, currentLocale),
+      removeUrl: removeUrl(site, context, request, currentLocale)
+    })),
     // RA-682 AC05: only adding an ORS to the accreditation is charged.
     charge: isCharged(draft) ? chargeFor(draft.charge) : null,
     errors: errors ?? []
@@ -215,7 +249,7 @@ function besRefusalErrors(t, context, draft, query) {
 
 export const changeApplicationGetController = {
   async handler(request, h) {
-    const loaded = await load(request, h, { draft: true })
+    const loaded = await loadChangeApplication(request, h, { draft: true })
     if (loaded.response) {
       return loaded.response
     }
@@ -230,7 +264,7 @@ export const changeApplicationGetController = {
 
 export const changeApplicationPostController = {
   async handler(request, h) {
-    const loaded = await load(request, h, { draft: true })
+    const loaded = await loadChangeApplication(request, h, { draft: true })
     if (loaded.response) {
       return loaded.response
     }
@@ -242,12 +276,17 @@ export const changeApplicationPostController = {
     const incomplete = sites.filter((site) => site.isComplete === false)
     if (incomplete.length > 0) {
       const errors = incomplete.map((site) => ({
-        href: itemUrl(site, context),
-        testId: `error-request-${site.orsId}`,
-        text: manageSitesText(t, 'requests.incomplete', {
-          site: site.siteName,
-          orsId: site.orsId
-        })
+        href: itemUrl(site, context, request, currentLocale),
+        testId: `error-request-${site.orsId ?? site.itemId}`,
+        // RA-659: a new ORS has no ORS id yet.
+        text: site.orsId
+          ? manageSitesText(t, 'requests.incomplete', {
+              site: site.siteName,
+              orsId: site.orsId
+            })
+          : manageSitesText(t, 'requests.incompleteNewSite', {
+              site: site.siteName
+            })
       }))
       return renderRequests(h, request, loaded, errors).code(
         statusCodes.badRequest
@@ -269,7 +308,7 @@ function declarationViewData(request, loaded, fullName, jobTitle) {
 
 export const declarationGetController = {
   async handler(request, h) {
-    const loaded = await load(request, h, { draft: true })
+    const loaded = await loadChangeApplication(request, h, { draft: true })
     if (loaded.response) {
       return loaded.response
     }
@@ -344,7 +383,7 @@ function submitFailed(request, h, loaded, err, { fullName, jobTitle }) {
 
 export const declarationPostController = {
   async handler(request, h) {
-    const loaded = await load(request, h)
+    const loaded = await loadChangeApplication(request, h)
     if (loaded.response) {
       return loaded.response
     }
@@ -393,7 +432,7 @@ export const declarationPostController = {
 // (AC03/AC04) for the request just submitted.
 export const paymentGetController = {
   async handler(request, h) {
-    const loaded = await load(request, h)
+    const loaded = await loadChangeApplication(request, h)
     if (loaded.response) {
       return loaded.response
     }
@@ -431,7 +470,7 @@ function isFreeChange(changeRequest) {
 
 export const submittedGetController = {
   async handler(request, h) {
-    const loaded = await load(request, h)
+    const loaded = await loadChangeApplication(request, h)
     if (loaded.response) {
       return loaded.response
     }

@@ -439,9 +439,10 @@ describe('#manageOverseasSitesController', () => {
     })
 
     // RA-492's "Add to accreditation" on registered ORSs and RA-682's Change on
-    // approved ones are the only actions. RA-814: the design's Add, Withdraw,
-    // Remove and a registered ORS's Change belong to later tickets.
-    test('has no Add buttons, withdraw, remove, registered Change or interim-site actions', () => {
+    // approved ones are the only site actions, beside RA-659's add a new ORS.
+    // RA-814: the design's Withdraw, Remove and a registered ORS's Change
+    // belong to later tickets.
+    test('has no withdraw, remove, registered Change or interim-site actions', () => {
       expect(result).not.toMatch(
         /change-interim-site|remove-button|add-interim-site/
       )
@@ -451,8 +452,10 @@ describe('#manageOverseasSitesController', () => {
         'data-testid="change-site-2"',
         'data-testid="change-site-3"'
       ])
-      expect(result).not.toContain('Add a new overseas reprocessing site')
-      expect(result).not.toContain('govuk-button')
+      expect(result.match(/class="govuk-button[^"]*"/g)).toEqual([
+        'class="govuk-button govuk-button--secondary"',
+        'class="govuk-button govuk-button--secondary"'
+      ])
       expect(result.match(/<form /g)).toHaveLength(
         (result.match(/data-testid="add-to-accreditation-/g) ?? []).length
       )
@@ -1380,6 +1383,138 @@ describe('#manageOverseasSitesController', () => {
       expect(spy).not.toHaveBeenCalledWith(
         expect.stringMatching(/^\/api\/v1\/accreditation-changes\//)
       )
+    })
+  })
+
+  // RA-659: any registered exporter can add a new ORS, which shows as a row of
+  // its own, tagged In progress while in the draft and Pending once submitted.
+  describe('new ORSs (RA-659)', () => {
+    const NEW_SITE_URL = `${MANAGE_URL}/new-overseas-site`
+    const DRAFT_ITEM = 'aaaaaaaa-0000-4000-8000-000000000001'
+    const SUBMITTED_ITEM = 'aaaaaaaa-0000-4000-8000-000000000002'
+    const ADD_NEW = 'Add a new overseas reprocessing site'
+    const newOrs = (itemId, status, overrides = {}) => ({
+      siteId: -1,
+      orsId: null,
+      siteName: 'Lisbon Plastics',
+      itemId,
+      changeType: 'add-new-overseas-site',
+      selected: false,
+      status,
+      answers: { addressLine1: '1 Rua Nova', country: 'Portugal' },
+      effective: { addressLine1: '1 Rua Nova', country: 'Portugal' },
+      ...overrides
+    })
+    const withNewSites = (view, items) => {
+      const drafts = items.filter((item) => item.status === 'InProgress')
+      const sent = items.filter((item) => item.status !== 'InProgress')
+      return {
+        ...view,
+        activeRequest: drafts.length
+          ? { status: 'InProgress', sites: drafts }
+          : null,
+        requests: [
+          { requestId: 'r1', status: 'InProgress', sites: drafts },
+          { requestId: 'r2', status: 'Submitted', sites: sent }
+        ]
+      }
+    }
+    const addButtons = (html) =>
+      [
+        ...html.matchAll(
+          /<a href="([^"]+)"[^>]*data-testid="add-new-site-(top|bottom)"[^>]*>\s*([^<]+?)\s*</g
+        )
+      ].map(([, href, where, text]) => ({ href, where, text }))
+
+    test('an accredited exporter is offered it above and below the list', async () => {
+      mockManageGets([makeApp()], approvedRegistration, noChangeRequests)
+      const { result } = await get(PAGE_URL)
+
+      expect(addButtons(result)).toEqual([
+        { href: NEW_SITE_URL, where: 'top', text: ADD_NEW },
+        { href: NEW_SITE_URL, where: 'bottom', text: ADD_NEW }
+      ])
+    })
+
+    test('a registration-only exporter with no ORSs is offered it too', async () => {
+      mockManageGets([], registrationOnlyExporter, {
+        ...noChangeRequests,
+        sites: []
+      })
+      const { result } = await get(PAGE_URL)
+
+      expect(addButtons(result)).toEqual([
+        { href: NEW_SITE_URL, where: 'top', text: ADD_NEW }
+      ])
+    })
+
+    test('is not offered while the regulator has a query open, nor without the change requests', async () => {
+      mockManageGets([makeApp()], approvedRegistration, {
+        ...noChangeRequests,
+        hasOpenQuery: true
+      })
+      expect(addButtons((await get(PAGE_URL)).result)).toEqual([])
+
+      mockManageGets([makeApp()], approvedRegistration, apiError(500))
+      expect(addButtons((await get(PAGE_URL)).result)).toEqual([])
+    })
+
+    test('lists a draft new ORS after the existing ORSs, In progress, with View to its answers', async () => {
+      mockManageGets(
+        [makeApp()],
+        approvedRegistration,
+        withNewSites(noChangeRequests, [newOrs(DRAFT_ITEM, 'InProgress')])
+      )
+      const { result } = await get(PAGE_URL)
+
+      const rowId = `new-${DRAFT_ITEM}`
+      const row = siteRow(result, rowId)
+      expect(result.indexOf('data-testid="site-row-1"')).toBeLessThan(
+        result.indexOf(`data-testid="site-row-${rowId}"`)
+      )
+      expect(row).toMatch(
+        /data-testid="site-name-new-[^"]+"[^>]*>Lisbon Plastics</
+      )
+      expect(row).toContain('1 Rua Nova, Portugal')
+      expect(row).not.toContain('ors-status-tag')
+      expect(row).toMatch(
+        /data-testid="site-status-tag-new-[^"]+">In progress</
+      )
+      expect(row).toContain(
+        `href="${NEW_SITE_URL}/${DRAFT_ITEM}/check-your-answers" data-testid="view-request-${rowId}"`
+      )
+      expect(result).toContain('data-testid="requests-banner"')
+    })
+
+    test('lists a submitted new ORS as Pending, with no action', async () => {
+      mockManageGets(
+        [],
+        registrationOnlyExporter,
+        withNewSites({ ...noChangeRequests, sites: [] }, [
+          newOrs(SUBMITTED_ITEM, 'Submitted', { orsId: '006' })
+        ])
+      )
+      const { result } = await get(PAGE_URL)
+
+      const row = siteRow(result, `new-${SUBMITTED_ITEM}`)
+      expect(row).toMatch(/>Pending</)
+      expect(row).toContain('>006<')
+      expect(row).not.toContain('view-request-')
+      expect(result).toContain('data-testid="pending-change-banner"')
+    })
+
+    test('leaves out a refused or withdrawn new ORS', async () => {
+      mockManageGets(
+        [makeApp()],
+        approvedRegistration,
+        withNewSites(noChangeRequests, [
+          newOrs(SUBMITTED_ITEM, 'Rejected'),
+          newOrs(DRAFT_ITEM, 'Withdrawn')
+        ])
+      )
+      const { result } = await get(PAGE_URL)
+
+      expect(result).not.toContain('site-row-new-')
     })
   })
 })

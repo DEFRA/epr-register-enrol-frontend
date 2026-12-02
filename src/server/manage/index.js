@@ -33,6 +33,11 @@ import {
   interimStepControllers,
   orsStepControllers
 } from './change-requests/respond/steps.js'
+import {
+  checkYourAnswersController as newSiteCheckYourAnswersController,
+  newSiteStepControllers,
+  removeController as newSiteRemoveController
+} from './new-overseas-site/controller.js'
 
 // RA-425: Re/Ex's material page links to MANAGE_PATH, the manage registration
 // and accreditation page. RA-739: keyed by the registration number, not ReEx's
@@ -90,6 +95,9 @@ const submittedOptions = {
 const ITEM = `${MANAGE_PATH}/change-requests/{itemId}`
 const CHANGE_APPLICATION = `${MANAGE_PATH}/change-application`
 const INTERIM = `${ITEM}/interim-sites/{interimSiteId}`
+// RA-659: a new ORS, started with its name and then keyed by its item.
+const NEW_SITE = `${MANAGE_PATH}/new-overseas-site`
+const NEW_SITE_ITEM = `${NEW_SITE}/{itemId}`
 
 // RA-698: the operator's response to a queried item: one page per field the
 // query leaves open, then the declaration.
@@ -102,6 +110,30 @@ const respond = (method, path, controller, options = itemRouteOptions) => ({
 const stepRoutes = (path, { get, post }) => [
   respond('GET', path, get),
   respond('POST', path, post)
+]
+
+const newSiteRoutes = [
+  respond(
+    'GET',
+    NEW_SITE,
+    newSiteStepControllers['site-name'].get,
+    manageRouteOptions
+  ),
+  respond(
+    'POST',
+    NEW_SITE,
+    newSiteStepControllers['site-name'].post,
+    manageRouteOptions
+  ),
+  ...Object.entries(newSiteStepControllers).flatMap(([step, controllers]) =>
+    stepRoutes(`${NEW_SITE_ITEM}/${step}`, controllers)
+  ),
+  respond(
+    'GET',
+    `${NEW_SITE_ITEM}/check-your-answers`,
+    newSiteCheckYourAnswersController
+  ),
+  respond('POST', `${NEW_SITE_ITEM}/remove`, newSiteRemoveController)
 ]
 
 const ROUTES = [
@@ -148,6 +180,7 @@ const ROUTES = [
   ),
   respond('GET', `${ITEM}/declaration`, declarationGetController),
   respond('POST', `${ITEM}/declaration`, declarationPostController),
+  ...newSiteRoutes,
   {
     path: CHANGE_APPLICATION,
     controller: changeApplicationGetController
