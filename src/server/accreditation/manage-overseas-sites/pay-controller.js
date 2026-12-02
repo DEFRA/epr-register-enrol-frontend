@@ -1,3 +1,4 @@
+import { manageCaption } from '../../manage/helpers/manage-page.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
@@ -184,7 +185,7 @@ function payViewData(t, currentLocale, ctx, extra = {}) {
     // GOV.UK Design System: a page showing an error says so in its title.
     pageTitle: extra.error ? `${t('common.error')}: ${title}` : title,
     resume: ctx.resume,
-    caption: ctx.view.organisationName,
+    caption: manageCaption(ctx.view, t),
     references,
     chargeableSites: ctx.chargeableSites,
     perSite: submitted.charge.chargePerSitePence / PENCE_PER_POUND,
@@ -232,7 +233,7 @@ function statusResponse(h, t, ctx) {
       pageTitle: t(`pages.manageOverseasSites.pay.${key}Title`),
       heading: t(`pages.manageOverseasSites.pay.${key}Title`),
       body: t(`pages.manageOverseasSites.pay.${key}`),
-      caption: ctx.view.organisationName,
+      caption: manageCaption(ctx.view, t),
       backLink: applicationUrl(applicationId, submitted.requestId),
       applicationUrl: applicationUrl(applicationId, submitted.requestId)
     })
@@ -456,7 +457,7 @@ export const paymentReturnController = {
         pageTitle: t('pages.manageOverseasSites.paymentReturn.notAppliedTitle'),
         heading: t('pages.manageOverseasSites.paymentReturn.notAppliedTitle'),
         body: t('pages.manageOverseasSites.paymentReturn.notAppliedBody'),
-        caption: view.organisationName,
+        caption: manageCaption(view, t),
         outcome: 'not-applied',
         backLink: applicationUrl(applicationId, payment.requestId),
         applicationUrl: applicationUrl(applicationId, payment.requestId)
@@ -470,7 +471,7 @@ export const paymentReturnController = {
         pageTitle: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
         heading: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
         body: t(STATUS_UNKNOWN),
-        caption: view.organisationName,
+        caption: manageCaption(view, t),
         backLink: applicationUrl(applicationId, payment.requestId),
         applicationUrl: applicationUrl(applicationId, payment.requestId)
       })
@@ -479,7 +480,7 @@ export const paymentReturnController = {
     return h.view(VIEWS.notCompleted, {
       pageTitle: t(`pages.manageOverseasSites.paymentReturn.${outcome}Title`),
       outcome,
-      caption: view.organisationName,
+      caption: manageCaption(view, t),
       payment,
       backLink: applicationUrl(applicationId, payment.requestId),
       tryAgainUrl: resumePayUrl(applicationId, payment.requestId),
@@ -546,7 +547,7 @@ export const applicationGetController = {
       pageTitle: heading,
       heading,
       backLink: manageDashboardUrl(view, currentLocale),
-      caption: view.organisationName,
+      caption: manageCaption(view, t),
       state: status.state,
       states: PAYMENT_STATES,
       rows,
@@ -587,7 +588,7 @@ export const paymentSummaryGetController = {
     return h.view(VIEWS.summary, {
       pageTitle: heading,
       heading,
-      caption: view.organisationName,
+      caption: manageCaption(view, t),
       payment,
       applicationReferences: applicationReferences(payment),
       paidTo: paidTo(t, payment),

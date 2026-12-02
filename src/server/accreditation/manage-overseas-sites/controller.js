@@ -1,3 +1,4 @@
+import { manageCaption } from '../../manage/helpers/manage-page.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import Boom from '@hapi/boom'
 
@@ -636,7 +637,7 @@ export const paymentGetController = {
     return h.view(VIEWS.bankTransfer, {
       pageTitle: heading,
       heading,
-      caption: view.organisationName,
+      caption: manageCaption(view, t),
       backLink: bankTransferBackLink(
         applicationId,
         submitted.requestId,

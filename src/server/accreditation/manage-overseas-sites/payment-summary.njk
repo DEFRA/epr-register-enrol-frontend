@@ -42,19 +42,19 @@
             <thead class="govuk-table__head">
               <tr class="govuk-table__row">
                 <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.paymentReturn.description') }}</th>
-                <th scope="col" class="govuk-table__header govuk-table__header--numeric">{{ t('pages.manageOverseasSites.pay.charge') }}</th>
+                <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.charge') }}</th>
               </tr>
             </thead>
             <tbody class="govuk-table__body">
               {% for row in rows %}
                 <tr class="govuk-table__row" data-testid="charge-row">
                   <td class="govuk-table__cell">{{ row.description }}</td>
-                  <td class="govuk-table__cell govuk-table__cell--numeric">{{ row.charge | formatCurrency }}</td>
+                  <td class="govuk-table__cell">{{ row.charge | formatPounds }}</td>
                 </tr>
               {% endfor %}
               <tr class="govuk-table__row">
                 <th scope="row" class="govuk-table__header govuk-!-font-size-24">{{ t('pages.manageOverseasSites.paymentReturn.totalPayment') }}</th>
-                <td class="govuk-table__cell govuk-table__cell--numeric govuk-!-font-size-24 govuk-!-font-weight-bold" data-testid="total-paid">{{ total | formatCurrency }}</td>
+                <td class="govuk-table__cell govuk-!-font-size-24 govuk-!-font-weight-bold" data-testid="total-paid">{{ total | formatPounds }}</td>
               </tr>
             </tbody>
           </table>

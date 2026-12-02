@@ -918,7 +918,11 @@ describe('#pay (RA-600)', () => {
       )
       expect(result).toContain('Site 1, 1 Harbour Road, France')
       expect(result).toContain('Old Site (009)')
-      expect(result).toContain('£656.00')
+      // Figma: whole pounds, and the organisation, year and material above.
+      expect(result).toMatch(/data-testid="total-paid">£656</)
+      expect(result).toMatch(
+        /data-testid="page-caption">Manage Accreditation Test Ltd \(2026, Plastic\)</
+      )
       expect(result).toContain('PR/PK/EXP/50018')
     })
 
