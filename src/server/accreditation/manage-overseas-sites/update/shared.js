@@ -10,11 +10,8 @@ import {
   conflictMessage,
   validationErrors
 } from '../../../common/helpers/accreditationChangesService.js'
-import {
-  loadView,
-  organisationIdFrom,
-  redirectToManageSites
-} from '../controller.js'
+import { loadView, redirectToManageSites } from '../controller.js'
+import { organisationIdFrom } from '../session.js'
 import { refusedFields } from '../refusals.js'
 import {
   manageSitesUrl,

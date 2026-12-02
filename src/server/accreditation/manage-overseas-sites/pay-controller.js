@@ -7,10 +7,10 @@ import { formatCurrency } from '../../../config/nunjucks/filters/format-currency
 import {
   isCharged,
   loadView,
-  organisationIdFrom,
   redirectToManageSites,
   submittedRequest
 } from './controller.js'
+import { organisationIdFrom } from './session.js'
 import {
   applicationUrl,
   manageSitesUrl,

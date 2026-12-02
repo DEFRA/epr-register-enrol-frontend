@@ -2,11 +2,11 @@ import Joi from 'joi'
 
 import { manageRouteOptions } from '../../manage/helpers/manage-page.js'
 import { manageUrl } from '../../manage/helpers/manage-urls.js'
-import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
 import { MAX_FILE_BYTES } from '../upload-bes-evidence/controller.js'
+import { manageParams } from './urls.js'
 import {
   addSiteToRequestController,
   addToAccreditationGetController,
@@ -19,6 +19,7 @@ import {
   requestsGetController,
   requestsPostController
 } from './controller.js'
+import { organisationIdFrom, organisationNumberFrom } from './session.js'
 import {
   besEvidenceStatusPre,
   besEvidenceGetController,
@@ -75,9 +76,7 @@ const MULTIPART_OVERHEAD_BYTES = 1024 * 1024
 // page. A view that cannot be read leaves the page to handle that itself, but
 // the failure is logged.
 async function redirectWhenQueryOpen(request, h) {
-  const organisationId = request.yar.get(
-    ACCREDITATION_SESSION_KEYS.organisationId
-  )
+  const organisationId = organisationIdFrom(request)
   let view
   try {
     view = await accreditationChangesService.getView(
@@ -100,11 +99,7 @@ async function redirectWhenQueryOpen(request, h) {
   return h
     .redirect(
       manageUrl(
-        {
-          organisationId: view.organisationId,
-          registrationNumber: view.registrationReference,
-          materialType: view.materialType
-        },
+        manageParams(view, organisationNumberFrom(request)),
         currentLocale
       )
     )

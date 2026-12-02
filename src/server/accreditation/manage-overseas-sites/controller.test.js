@@ -8,6 +8,7 @@ import {
   beforeEach
 } from 'vitest'
 import { createServer } from '../../server.js'
+import { seedOrganisationNumber } from '../../common/test-helpers/in-year-session.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/api-client.js'
 import { setFeatureFlag } from '../../common/test-helpers/feature-flags.js'
@@ -92,7 +93,8 @@ function makeView({ sites, active, requests } = {}) {
           tonnageBandUpgrade: null
         }
   return {
-    organisationId: '50018',
+    // ReEx's id, as the backend sends it; /manage takes the number.
+    organisationId: 'reex-org-50018',
     applicationId: APP,
     registrationId: 'aaa000000000000000050018',
     registrationReference: 'R26EX0500180001PL',
@@ -150,6 +152,7 @@ describe('#manageOverseasSites (RA-492)', () => {
 
   beforeAll(async () => {
     server = await createServer()
+    seedOrganisationNumber(server, '50018')
     await server.initialize()
   })
 
@@ -1200,9 +1203,11 @@ describe('#manageOverseasSites (RA-492)', () => {
 
 describe('while the regulator has a query open (RA-698)', () => {
   let server
+  let organisationNumberSeed
 
   beforeAll(async () => {
     server = await createServer()
+    organisationNumberSeed = seedOrganisationNumber(server, '50018')
     await server.initialize()
   })
 
@@ -1212,7 +1217,28 @@ describe('while the regulator has a query open (RA-698)', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks()
+    organisationNumberSeed.enable()
     setFeatureFlag('inYearChangesEnabled', true)
+  })
+
+  // Deployed sessions started before the number was stored have only ReEx's
+  // id, so the link still 404s until the operator comes back in through the
+  // manage page.
+  test('a session without the organisation number falls back to the view ReEx id', async () => {
+    organisationNumberSeed.disable()
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      ...makeView(),
+      hasOpenQuery: true
+    })
+
+    const response = await server.inject({
+      method: 'GET',
+      url: `${BASE}/requests`
+    })
+
+    expect(response.headers.location).toBe(
+      '/manage/reex-org-50018/R26EX0500180001PL/Plastic'
+    )
   })
 
   test('every page of the journey goes back to the manage page', async () => {
