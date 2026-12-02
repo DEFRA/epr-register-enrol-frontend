@@ -9,12 +9,8 @@ import { accreditationChangesService } from '../../common/helpers/accreditationC
 import { activeInterimSites } from '../../common/helpers/interimSites.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
-import {
-  NOTHING_TO_DO,
-  loadView,
-  organisationIdFrom,
-  redirectToManageSites
-} from './controller.js'
+import { NOTHING_TO_DO, loadView, redirectToManageSites } from './controller.js'
+import { organisationIdFrom } from './session.js'
 import { manageSitesUrl, requestsUrl, withdrawUrl } from './urls.js'
 import { findRequestSite, findSite, manageSitesText } from './view-model.js'
 import { interimLine } from './update/view-model.js'
