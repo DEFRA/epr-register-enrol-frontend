@@ -30,6 +30,7 @@
             <tr class="govuk-table__row">
               <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.requests.siteName') }}</th>
               <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.requests.type') }}</th>
+              <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.requests.charge') }}</th>
               <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.requests.status') }}</th>
               <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.requests.action') }}</th>
             </tr>
@@ -39,6 +40,7 @@
               <tr class="govuk-table__row" data-testid="request-row-{{ item.orsId }}">
                 <td class="govuk-table__cell" data-testid="request-site-name-{{ item.orsId }}"><strong>{{ item.siteName }} ({{ item.orsId }})</strong><br><span class="govuk-!-font-size-16">{{ item.address }}</span></td>
                 <td class="govuk-table__cell" data-testid="request-type-{{ item.orsId }}">{{ t(item.typeKey) }}</td>
+                <td class="govuk-table__cell" data-testid="request-charge-{{ item.orsId }}">{{ item.charge | formatCurrency }}</td>
                 <td class="govuk-table__cell"><strong class="govuk-tag govuk-tag--blue" data-testid="request-status-{{ item.orsId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong></td>
                 <td class="govuk-table__cell">
                   <a class="govuk-link" href="{{ item.viewUrl }}" data-testid="request-view-{{ item.orsId }}">{{ t('pages.manageOverseasSites.view') }}<span class="govuk-visually-hidden"> {{ item.siteName }}</span></a>

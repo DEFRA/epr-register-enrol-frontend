@@ -411,28 +411,22 @@ describe('#pay (RA-600)', () => {
     expect(result).toContain(`${BASE}/payment-summary?request=req-1`)
   })
 
-  test('return: a confirmed payment lists the application references it covered (RA-776 AC02)', async () => {
+  test('return: the success page has the Figma summary rows, without the application references (2 Dec 2026 review)', async () => {
     mockGet({ payment: CARD_PAYMENT })
     const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
     const $ = cheerio.load(result)
-    const row = $('[data-testid="application-references"]')
-    expect(row.closest('.govuk-summary-list__row').find('dt').text()).toBe(
-      'Application references'
-    )
-    expect(row.html()).toContain('IYC-ORS-2026-00001<br>IYC-ORS-2026-00002')
-  })
-
-  test('return: one application reference is labelled in the singular', async () => {
-    mockGet({
-      payment: { ...CARD_PAYMENT, applications: [CARD_PAYMENT.applications[0]] }
-    })
-    const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
-    const $ = cheerio.load(result)
-    const row = $('[data-testid="application-references"]')
-    expect(row.closest('.govuk-summary-list__row').find('dt').text()).toBe(
-      'Application reference'
-    )
-    expect(row.text().trim()).toBe('IYC-ORS-2026-00001')
+    expect($('[data-testid="application-references"]')).toHaveLength(0)
+    expect(
+      $('[data-testid="payment-summary"] dt')
+        .map((_, el) => $(el).text().trim())
+        .get()
+    ).toEqual([
+      'Description',
+      'Payment reference',
+      'Paid to',
+      'Date and time',
+      'Total payment'
+    ])
   })
 
   test.each([
@@ -846,6 +840,26 @@ describe('#pay (RA-600)', () => {
         'Application references'
       )
       expect(row.html()).toContain('IYC-ORS-2026-00001<br>IYC-ORS-2026-00002')
+    })
+
+    test('labels one application reference in the singular', async () => {
+      mockGet({
+        status: {
+          state: 'Paid',
+          items: [],
+          cardPayment: {
+            ...CARD_PAYMENT,
+            applications: [CARD_PAYMENT.applications[0]]
+          }
+        }
+      })
+      const { result } = await server.inject(`${BASE}/payment-summary`)
+      const $ = cheerio.load(result)
+      const row = $('[data-testid="application-references"]')
+      expect(row.closest('.govuk-summary-list__row').find('dt').text()).toBe(
+        'Application reference'
+      )
+      expect(row.text().trim()).toBe('IYC-ORS-2026-00001')
     })
 
     test('with no application references has no references row', async () => {

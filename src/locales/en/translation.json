@@ -1027,6 +1027,7 @@
         "title": "Accreditation requests",
         "siteName": "Site name",
         "type": "Type",
+        "charge": "Charge",
         "status": "Status",
         "action": "Action",
         "newOrs": "New ORS",

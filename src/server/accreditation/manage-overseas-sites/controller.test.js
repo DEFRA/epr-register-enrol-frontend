@@ -1,3 +1,4 @@
+import * as cheerio from 'cheerio'
 import {
   describe,
   test,
@@ -1065,6 +1066,22 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(result).toContain(`action="${BASE}/update/900181/cancel"`)
       expect(result).not.toContain('data-testid="request-remove-002"')
       expect(result).toContain('data-testid="charge-inset"')
+    })
+
+    test('each row shows its own charge: a new ORS its per-site charge, an update nothing (2 Dec 2026 review)', async () => {
+      mockGet(
+        viewWith([update, requestSite({ isComplete: true, missingFields: [] })])
+      )
+      const { result } = await server.inject(`${BASE}/requests`)
+      const $ = cheerio.load(result)
+
+      expect(
+        $('[data-testid="requests-table"] th')
+          .map((_, el) => $(el).text().trim())
+          .get()
+      ).toEqual(['Site name', 'Type', 'Charge', 'Status', 'Action'])
+      expect($('[data-testid="request-charge-001"]').text()).toBe('£0.00')
+      expect($('[data-testid="request-charge-002"]').text()).toBe('£328.00')
     })
 
     test('AC05: a request of updates only shows no charge', async () => {

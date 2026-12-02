@@ -366,7 +366,8 @@ function chargeRows(view, applications) {
   })
 }
 
-// RA-776 AC02: the application references the payment covered.
+// RA-776 AC02: the application references the payment covered, on the
+// detailed summary only (Figma's success page has none; 2 Dec 2026 review).
 function applicationReferences(payment) {
   return (payment.applications ?? [])
     .map((application) => application.applicationReference)
@@ -416,7 +417,6 @@ export const paymentReturnController = {
       return h.view(VIEWS.success, {
         pageTitle: t('pages.manageOverseasSites.paymentReturn.successTitle'),
         payment,
-        applicationReferences: applicationReferences(payment),
         total: payment.amountPence / PENCE_PER_POUND,
         paidTo: paidTo(t, payment),
         summaryUrl: paymentSummaryUrl(applicationId, payment.requestId),

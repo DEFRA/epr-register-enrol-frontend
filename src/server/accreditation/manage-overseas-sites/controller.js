@@ -298,6 +298,7 @@ function renderRequests(
   { applicationId, view, errors }
 ) {
   const sites = view.activeRequest?.sites ?? []
+  const perSitePence = view.activeRequest?.charge?.chargePerSitePence ?? 0
   const manageUrl = manageSitesUrl(view, currentLocale)
   return h.view(VIEWS.requests, {
     pageTitle: manageSitesText(t, 'requests.title'),
@@ -317,6 +318,10 @@ function renderRequests(
         typeKey: isUpdate
           ? 'pages.manageChangeRequests.types.updateOverseasSite'
           : 'pages.manageOverseasSites.requests.newOrs',
+        // RA-682 AC05: only adding an ORS is charged. Each row shows its own
+        // charge, so the count below isn't read as counting the updates
+        // (2 Dec 2026 review).
+        charge: isUpdate ? 0 : perSitePence / PENCE_PER_POUND,
         viewUrl: itemUrl(applicationId, site),
         removeUrl: isUpdate ? cancelUpdateUrl(applicationId, site.siteId) : null
       }
