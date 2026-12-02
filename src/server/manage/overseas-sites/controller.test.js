@@ -95,7 +95,16 @@ const SITES = [
     siteName: 'Registered Only Ltd',
     interimSites: [interimSite(40, { siteName: 'Registration Interim' })]
   }),
-  ors(5, { selected: false }),
+  // RA-676: a withdrawn ORS stays registered and lists the interim sites it lost.
+  ors(5, {
+    selected: false,
+    interimSites: [
+      interimSite(60, {
+        siteName: 'Lost With Withdrawal',
+        removedAt: '2027-02-01T09:00:00Z'
+      })
+    ]
+  }),
   // No selected value: only an explicit selection is accredited.
   ors(7, { selected: undefined }),
   // A new site the operator never put on the accreditation is on neither tab.
@@ -421,6 +430,10 @@ describe('#manageOverseasSitesController', () => {
       expect(disclosure(result, 1)).toContain('Shared Hub')
       expect(disclosure(result, 2)).toContain('Shared Hub')
       expect(disclosure(result, 2)).toMatch(/Interim sites \(1\)/)
+    })
+
+    test('lists a registered ORS withdrawn interim sites, but not an approved ORS', () => {
+      expect(disclosure(result, 5)).toContain('Lost With Withdrawal')
     })
 
     test('shows no disclosure for an ORS with no current interim sites', () => {
