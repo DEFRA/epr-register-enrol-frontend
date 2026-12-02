@@ -669,6 +669,23 @@ describe('#pay (RA-600)', () => {
   })
 
   describe('in year change application page (RA-777)', () => {
+    test('goes back to the dashboard, and each site links to its change request (Figma: Returning to pay later)', async () => {
+      mockGet({ requests: [submittedRequest(2)] })
+      const { result } = await server.inject(`${BASE}/application`)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="back-link"]').attr('href')).toBe(
+        '/manage/50018/R26EX0500180001PL/Plastic'
+      )
+      expect(
+        $('[data-testid="site-view-link"]')
+          .map((_, a) => $(a).attr('href'))
+          .get()
+      ).toEqual([
+        '/manage/50018/R26EX0500180001PL/Plastic/change-requests/item-1',
+        '/manage/50018/R26EX0500180001PL/Plastic/change-requests/item-2'
+      ])
+    })
+
     test('shows each site, its charge and the way to pay what is owed', async () => {
       mockGet({
         requests: [

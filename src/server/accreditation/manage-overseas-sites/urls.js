@@ -1,4 +1,8 @@
-import { overseasSitesUrl } from '../../manage/helpers/manage-urls.js'
+import {
+  changeRequestItemUrl,
+  manageUrl,
+  overseasSitesUrl
+} from '../../manage/helpers/manage-urls.js'
 
 // RA-492: in-year "add a registered ORS to a granted accreditation" journey.
 // Every page is keyed by the APPROVED application's id. The journey starts
@@ -23,6 +27,20 @@ export function manageParams(view, organisationNumber) {
     registrationNumber: view.registrationReference,
     materialType: view.materialType
   }
+}
+
+/** The Manage your registration and accreditation dashboard for `view`. */
+export function manageDashboardUrl(view, currentLocale) {
+  return manageUrl(manageParams(view, view.organisationNumber), currentLocale)
+}
+
+/** One change request item's page under /manage, for `view`'s accreditation. */
+export function changeRequestItemUrlFor(view, itemId, currentLocale) {
+  return changeRequestItemUrl(
+    manageParams(view, view.organisationNumber),
+    itemId,
+    currentLocale
+  )
 }
 
 /** RA-425's Manage overseas reprocessing sites page for `view`. */

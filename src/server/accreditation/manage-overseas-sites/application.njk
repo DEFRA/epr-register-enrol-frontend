@@ -27,7 +27,8 @@
       <tr class="govuk-table__row">
         <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.application.ors') }}</th>
         <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.applicationType') }}</th>
-        <th scope="col" class="govuk-table__header govuk-table__header--numeric">{{ t('pages.manageOverseasSites.pay.charge') }}</th>
+        <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.charge') }}</th>
+        <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.application.action') }}</th>
       </tr>
     </thead>
     <tbody class="govuk-table__body">
@@ -35,7 +36,10 @@
         <tr class="govuk-table__row" data-testid="application-site">
           <td class="govuk-table__cell"><strong>{{ row.name }}</strong><br><span class="govuk-body-s">{{ row.address }}</span></td>
           <td class="govuk-table__cell">{{ row.typeLabel }}</td>
-          <td class="govuk-table__cell govuk-table__cell--numeric" data-testid="site-charge">{{ row.charge | formatCurrency }}</td>
+          <td class="govuk-table__cell" data-testid="site-charge">{{ row.charge | formatCurrency }}</td>
+          <td class="govuk-table__cell">
+            {% if row.viewUrl %}<a class="govuk-link" href="{{ row.viewUrl }}" data-testid="site-view-link">{{ t('pages.manageChangeRequests.view') }}<span class="govuk-visually-hidden"> {{ row.name }}</span></a>{% endif %}
+          </td>
         </tr>
       {% endfor %}
     </tbody>

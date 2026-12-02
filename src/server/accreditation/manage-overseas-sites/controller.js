@@ -9,13 +9,11 @@ import {
   isOrsUpdate
 } from '../../common/constants/changeRequests.js'
 import { accreditationApiService } from '../../common/helpers/accreditationApiService.js'
-import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import {
   PENCE_PER_POUND,
   buildInYearOrsPaymentDetails,
   buildPaymentReference,
-  resolveNation,
-  resolveRegulatorContact
+  resolveNation
 } from '../../common/helpers/paymentDetails.js'
 import {
   buildViewData as buildDeclarationViewData,
@@ -38,10 +36,12 @@ import {
   addToAccreditationUrl,
   cancelUpdateUrl,
   declarationUrl,
+  manageDashboardUrl,
   manageSitesUrl,
   paymentUrl,
   payUrl,
   requestsUrl,
+  resumePayUrl,
   submittedUrl,
   updateUrl
 } from './urls.js'
@@ -51,7 +51,7 @@ const VIEWS = {
   summary: 'accreditation/manage-overseas-sites/add-to-accreditation',
   requests: 'accreditation/manage-overseas-sites/requests',
   declaration: 'accreditation/submit-declaration/index',
-  payment: 'accreditation/view-payment-details/index'
+  bankTransfer: 'accreditation/manage-overseas-sites/bank-transfer'
 }
 
 // 404 (no such application, site or draft) and 409 (not a granted exporter
@@ -605,17 +605,17 @@ export const paymentGetController = {
       nation,
       submitted.charge
     )
-    return h.view(VIEWS.payment, {
-      pageTitle: t('pages.viewPaymentDetails.title'),
-      backLink: manageSitesUrl(view, currentLocale),
-      backLinkText: manageSitesText(t, 'payment.backLink'),
-      materialDisplay: materialDisplayName(application, t),
-      submitterName: submitted.submittedBy.fullName,
-      submitterEmail: submitted.submittedBy.email ?? '',
+    // RA-722, Figma V2 "Pay by bank transfer": the regulator's bank details
+    // and the reference to quote, back to the choice of how to pay.
+    const heading = t('pages.viewPaymentDetails.payByBankTransfer')
+    return h.view(VIEWS.bankTransfer, {
+      pageTitle: heading,
+      heading,
+      caption: view.organisationName,
+      backLink: resumePayUrl(applicationId, submitted.requestId),
+      bank: paymentDetails,
       paymentReference: paymentReferenceFor(application),
-      regulatorName: paymentDetails.companyName ?? paymentDetails.accountName,
-      regulatorContact: resolveRegulatorContact(nation),
-      paymentDetails
+      homeUrl: manageDashboardUrl(view, currentLocale)
     })
   }
 }

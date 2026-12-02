@@ -1121,6 +1121,7 @@
         "payButton": "Pay application charge",
         "paidBody": "The charge for this application has been paid. Your regulator will assess your application.",
         "viewPaymentSummary": "View payment summary",
+        "action": "Action",
         "backToApplication": "Back to your in year change application",
         "cancel": "Cancel",
         "payingByBankTransfer": "Your regulator is recording your bank transfer for this application."

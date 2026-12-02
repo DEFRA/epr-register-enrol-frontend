@@ -993,10 +993,11 @@ describe('#manageOverseasSites (RA-492)', () => {
       const { statusCode, result } = await server.inject(`${BASE}/payment`)
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toMatch(/data-testid="amount-due">\s*Amount due: £656.00/)
-      expect(result).toContain('£656.00 for 2 Overseas Sites')
+      // Figma V2 "Pay by bank transfer": the regulator's bank details only.
+      expect(result).toContain('Pay by bank transfer')
+      expect(result).toMatch(/data-testid="bank-amount">£656.00/)
       expect(result).not.toMatch(/accreditation for Plastic/)
-      expect(result).toContain('jane@example.com')
+      expect(result).not.toContain('jane@example.com')
     })
 
     // RA-697: a newer submitted tonnage band upgrade is not this payment.
@@ -1022,7 +1023,7 @@ describe('#manageOverseasSites (RA-492)', () => {
       const { statusCode, result } = await server.inject(`${BASE}/payment`)
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toMatch(/data-testid="amount-due">\s*Amount due: £328.00/)
+      expect(result).toMatch(/data-testid="bank-amount">£328.00/)
     })
 
     test('the payment page redirects when nothing has been submitted', async () => {
@@ -1226,8 +1227,7 @@ describe('#manageOverseasSites (RA-492)', () => {
       }
       mockGet(makeView({ active: null, requests: [newer, mine] }))
       const { result } = await server.inject(`${BASE}/payment?request=${named}`)
-      expect(result).toContain('jane@example.com')
-      expect(result).not.toContain('sam@example.com')
+      expect(result).toContain(`pay?request=${named}`)
     })
 
     test('AC05: the payment page passes over a newer submitted request with nothing to pay', async () => {
@@ -1249,8 +1249,8 @@ describe('#manageOverseasSites (RA-492)', () => {
       }
       mockGet(makeView({ active: null, requests: [free, charged] }))
       const { result } = await server.inject(`${BASE}/payment`)
-      expect(result).toContain('jane@example.com')
-      expect(result).not.toContain('sam@example.com')
+      expect(result).toContain('pay?request=req-charged')
+      expect(result).not.toContain('pay?request=req-free')
     })
 
     test('with no charged request submitted the payment page goes back to Manage ORS', async () => {

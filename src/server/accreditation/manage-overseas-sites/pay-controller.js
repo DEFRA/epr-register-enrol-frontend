@@ -14,6 +14,8 @@ import {
 import { organisationIdFrom } from './session.js'
 import {
   applicationUrl,
+  changeRequestItemUrlFor,
+  manageDashboardUrl,
   manageSitesUrl,
   paymentSummaryUrl,
   paymentUrl,
@@ -494,13 +496,18 @@ export const applicationGetController = {
             ? 'pages.manageOverseasSites.application.updateOrs'
             : 'pages.manageOverseasSites.pay.newOrs'
         ),
-        charge: (item?.chargePence ?? 0) / PENCE_PER_POUND
+        charge: (item?.chargePence ?? 0) / PENCE_PER_POUND,
+        viewUrl: site.itemId
+          ? changeRequestItemUrlFor(view, site.itemId, currentLocale)
+          : null
       }
     })
     const heading = t('pages.manageOverseasSites.application.heading')
+    // Figma (Returning to pay later): back to the dashboard it is reached from.
     return h.view(VIEWS.application, {
       pageTitle: heading,
       heading,
+      backLink: manageDashboardUrl(view, currentLocale),
       caption: view.organisationName,
       state: status.state,
       states: PAYMENT_STATES,
