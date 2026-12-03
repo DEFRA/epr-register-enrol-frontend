@@ -233,6 +233,13 @@ describe('#manageOverseasSites (RA-492)', () => {
         /data-testid="row-bes-evidence-action">Add information/
       )
       expect(result).toContain('Ejbyvvej, Denmark')
+      // The Cancel link button inherits its font from its form.
+      expect(
+        cheerio
+          .load(result)('[data-testid="cancel-link"]')
+          .closest('form')
+          .hasClass('govuk-body')
+      ).toBe(true)
     })
 
     test('a backend failure adding a site is not hidden', async () => {

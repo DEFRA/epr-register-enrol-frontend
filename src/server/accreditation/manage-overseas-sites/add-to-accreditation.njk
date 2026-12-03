@@ -72,8 +72,9 @@
         <input type="hidden" name="crumb" value="{{ crumb }}">
         <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="continue-button">{{ t('common.continue') }}</button>
       </form>
-      {# Cancel takes the site back out of the draft request: a POST. #}
-      <form method="post" action="{{ cancelUrl }}">
+      {# Cancel takes the site back out of the draft request: a POST. The link
+         button inherits its font, so the form carries GOV.UK's body font. #}
+      <form method="post" action="{{ cancelUrl }}" class="govuk-body">
         <input type="hidden" name="crumb" value="{{ crumb }}">
         <button type="submit" class="select-overseas-sites-link-button select-overseas-sites-link-button--blue govuk-body" data-testid="cancel-link">{{ t('pages.manageOverseasSites.cancel') }}</button>
       </form>
