@@ -212,18 +212,22 @@ function stepUrl(ctx, step) {
 // Back goes to the step before, or to check your answers when the step was
 // opened from there; Cancel leaves the journey for the manage ORS page, with
 // what has been saved kept in the draft.
+function backFor(ctx, step, sitesUrl) {
+  if (!ctx.item) {
+    return sitesUrl
+  }
+  if (isFromCya(ctx.request)) {
+    return stepUrl(ctx, NEW_SITE_STEPS.checkYourAnswers)
+  }
+  return step.previous ? stepUrl(ctx, step.previous) : sitesUrl
+}
+
 function linksFor(ctx, step) {
   const sitesUrl = overseasSitesUrl(ctx.request.params, ctx.currentLocale)
-  let back = sitesUrl
-  if (ctx.item && isFromCya(ctx.request)) {
-    back = stepUrl(ctx, NEW_SITE_STEPS.checkYourAnswers)
-  } else if (ctx.item && step.previous) {
-    back = stepUrl(ctx, step.previous)
-  }
   return {
     continueButton: ctx.t('common.continue'),
     cancelLink: ctx.t('pages.manageOverseasSites.cancel'),
-    backLink: back,
+    backLink: backFor(ctx, step, sitesUrl),
     cancelUrl: sitesUrl
   }
 }
@@ -321,8 +325,8 @@ function stepControllers(name) {
     get: run((ctx, h) => step.render(h, ctx, step.read(ctx.item), {})),
     post: run(async (ctx, h) => {
       const values = step.parse(ctx.request.payload)
-      const invalid = (errors) =>
-        step.render(h, ctx, values, errors).code(statusCodes.badRequest)
+      const invalid = (stepErrors) =>
+        step.render(h, ctx, values, stepErrors).code(statusCodes.badRequest)
 
       const errors = step.validate(ctx, values)
       if (Object.keys(errors).length > 0) {

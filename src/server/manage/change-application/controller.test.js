@@ -198,6 +198,23 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).toContain(`href="${ITEM_BASE}/add/900184"`)
     })
 
+    // RA-676: a withdrawal opens its own page and is taken out by its remove.
+    test('a withdrawal opens its page and can be removed', async () => {
+      mockReads({
+        draft: draftOf([{ ...update, changeType: 'withdraw-overseas-site' }])
+      })
+      const { result } = await get(PAGE)
+
+      expect(result).toMatch(
+        /data-testid="request-type-001">Accreditation: ORS withdraw</
+      )
+      expect(result).toContain(
+        `href="${ITEM_BASE}/withdraw/900181" data-testid="request-view-001"`
+      )
+      expect(result).toContain(`action="${ITEM_BASE}/update/900181/cancel"`)
+      expect(result).toContain('data-testid="request-charge-001">-<')
+    })
+
     test('RA-682: an update opens its details, can be removed, and alone shows no charge', async () => {
       mockReads({ draft: draftOf([update]) })
       const { result } = await get(PAGE)
@@ -384,6 +401,27 @@ describe('#changeApplication (RA-659)', () => {
         jobTitle: 'Director'
       })
       expect(headers.location).toBe(`${SUBMITTED}?request=req-2`)
+    })
+
+    test('a charged request whose payment status cannot be read goes to the pay page, which says so', async () => {
+      const spy = mockReads()
+      const reads = spy.getMockImplementation()
+      const requestId = '7a1c2d0e-0000-4000-8000-000000000008'
+      spy.mockImplementation(async (url, ...rest) => {
+        if (url.includes(`/requests/${requestId}/payment-status`)) {
+          throw Object.assign(new Error('Backend down'), { status: 500 })
+        }
+        return reads(url, ...rest)
+      })
+      vi.spyOn(apiClient, 'post').mockResolvedValue({
+        requestId,
+        charge: chargeOf(1)
+      })
+      const { headers } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+      expect(headers.location).toBe(`${ITEM_BASE}/pay?request=${requestId}`)
     })
 
     test('with no request in the reply goes to the pay page, which finds it', async () => {

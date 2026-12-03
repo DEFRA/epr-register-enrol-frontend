@@ -297,6 +297,17 @@ describe('#newOverseasSite (RA-659)', () => {
   })
 
   describe('contact', () => {
+    test('shows the saved contact, back to the location', async () => {
+      registrationOnly()
+      const { result } = await get(`${ITEM}/contact-details`)
+
+      expect(inputValue(result, 'contact-name-input')).toBe('Ana Silva')
+      expect(inputValue(result, 'contact-email-input')).toBe('ana@example.com')
+      expect(result).toMatch(
+        new RegExp(`href="${ITEM}/location"[^>]*data-testid="back-link"`)
+      )
+    })
+
     test('AC03: refuses a bad email', async () => {
       registrationOnly()
       const { statusCode, result } = await post(`${ITEM}/contact-details`, {
@@ -443,6 +454,25 @@ describe('#newOverseasSite (RA-659)', () => {
 
       expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`)
       expect(headers.location).toBe(CHANGE_APPLICATION)
+    })
+
+    test.each([statusCodes.notFound, statusCodes.conflict])(
+      'returns to the change application when the backend says %s',
+      async (status) => {
+        registrationOnly()
+        vi.spyOn(apiClient, 'delete').mockRejectedValue(apiError(status))
+        const { headers } = await post(`${ITEM}/remove`)
+        expect(headers.location).toBe(CHANGE_APPLICATION)
+      }
+    )
+
+    test('passes on any other failure', async () => {
+      registrationOnly()
+      vi.spyOn(apiClient, 'delete').mockRejectedValue(
+        apiError(statusCodes.internalServerError)
+      )
+      const { statusCode } = await post(`${ITEM}/remove`)
+      expect(statusCode).toBe(statusCodes.internalServerError)
     })
   })
 })
