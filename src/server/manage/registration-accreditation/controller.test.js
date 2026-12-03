@@ -719,7 +719,7 @@ describe('#manageRegistrationAccreditationController', () => {
     const { result } = await get(PAGE_URL)
 
     expect(result).toMatch(
-      /<h2 class="govuk-heading-m"[^>]*>\s*In year change applications\s*<\/h2>/
+      /<h2 class="govuk-heading-m"[^>]*>\s*In-year change applications\s*<\/h2>/
     )
     expect(result).toMatch(
       /<h2 class="govuk-heading-m">\s*Manage accreditation\s*<\/h2>/
@@ -1272,7 +1272,7 @@ describe('#manageRegistrationAccreditationController', () => {
     })
   })
 
-  describe('In year change applications section', () => {
+  describe('In-year change applications section', () => {
     const item = (itemId, changeType, status) => ({
       siteId: 1,
       orsId: '001',
@@ -1471,7 +1471,7 @@ describe('#manageRegistrationAccreditationController', () => {
     test('keeps the Welsh path in the type links', async () => {
       const result = await getSection(ACTIVE_VIEW, { url: WELSH_PAGE_URL })
 
-      expect(result).toContain('[Welsh] In year change applications')
+      expect(result).toContain('[Welsh] In-year change applications')
       expect(summaryRow(result, 'add-overseas-site')).toContain(
         `href="/cy${LIST_PAGE_URL}?type=add-overseas-site"`
       )
@@ -1496,7 +1496,7 @@ describe('#manageRegistrationAccreditationController', () => {
         )
         expect(result).toMatch(
           new RegExp(
-            `data-testid="no-active-change-requests"[^>]*>\\s*You currently have no active change requests\\. <a href="${listUrl}" class="govuk-link" data-testid="view-change-requests-link">View your in year change applications</a>\\.\\s*<`
+            `data-testid="no-active-change-requests"[^>]*>\\s*You currently have no active change requests\\. <a href="${listUrl}" class="govuk-link" data-testid="view-change-requests-link">View your in-year change applications</a>\\.\\s*<`
           )
         )
       }

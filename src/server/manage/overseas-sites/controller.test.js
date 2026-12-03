@@ -987,7 +987,7 @@ describe('#manageOverseasSitesController', () => {
         'data-testid="add-to-accreditation-5"'
       )
       expect(result).toMatch(
-        /data-testid="requests-banner"[\s\S]*In year change request[\s\S]*You currently have 1 change request ready for submission\.[\s\S]*href="\/manage\/org-123\/R27EX0500180001PL\/Plastic\/change-application" data-testid="view-requests-link">View change request</
+        /data-testid="requests-banner"[\s\S]*In-year change request[\s\S]*You currently have 1 change request ready for submission\.[\s\S]*href="\/manage\/org-123\/R27EX0500180001PL\/Plastic\/change-application" data-testid="view-requests-link">View change request</
       )
       expect(result).toContain(REQUESTS_URL)
     })

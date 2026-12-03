@@ -155,7 +155,7 @@ describe('#changeApplication (RA-659)', () => {
   })
 
   describe('change application', () => {
-    test('AC03/AC04/AC10: lists the draft sites, the per-ORS charge and total, and Add another request', async () => {
+    test('AC03/AC04/AC10: lists the draft sites, the per-ORS charge and total, and Add to this application', async () => {
       const spy = mockReads({
         draft: draftOf([
           complete(),
@@ -174,8 +174,12 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).toContain('Number of overseas reprocessing sites: 2')
       expect(result).toMatch(/data-testid="charge-total">£656.00/)
       expect(result).toMatch(
+        /data-testid="page-heading">In-year change application</
+      )
+      expect(result).toMatch(/<th[^>]*>Application type<\/th>/)
+      expect(result).toMatch(
         new RegExp(
-          `href="${MANAGE_SITES}"[^>]*data-testid="add-another-request"`
+          `href="${MANAGE_SITES}"[^>]*data-testid="add-another-request">Add to this application<`
         )
       )
       expect(result).toMatch(
@@ -538,7 +542,7 @@ describe('#changeApplication (RA-659)', () => {
         }
       })
       const { result } = await get(SUBMITTED)
-      expect(result).toContain('In year change application submitted')
+      expect(result).toContain('In-year change application submitted')
       expect(result).toContain('IYC-ORS-2026-00007')
       expect(result).not.toContain('IYC-ORS-2026-00009')
       expect(result).toContain(

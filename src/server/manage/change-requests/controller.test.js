@@ -262,12 +262,12 @@ describe('#manageChangeRequestsController', () => {
       const result = await getPage()
 
       expect(result).toMatch(
-        /data-testid="page-heading"[^>]*>\s*In year change applications\s*</
+        /data-testid="page-heading"[^>]*>\s*In-year change applications\s*</
       )
       expect(result).toMatch(
         /data-testid="page-caption"[^>]*>\s*Acme Recycling Ltd \(2027, Plastic\)\s*</
       )
-      expect(result).toMatch(/<title>\s*In year change applications/)
+      expect(result).toMatch(/<title>\s*In-year change applications/)
     })
 
     test('has ORS, Type, Status and Action columns', async () => {
@@ -420,7 +420,7 @@ describe('#manageChangeRequestsController', () => {
           `href="/cy${PAGE_URL}/item-queried"[^>]*data-testid="change-request-view-item-queried"`
         )
       )
-      expect(result).toContain('[Welsh] In year change applications')
+      expect(result).toContain('[Welsh] In-year change applications')
     })
   })
 
