@@ -1,6 +1,7 @@
 import {
   ACTIVE_ITEM_STATUSES,
   CHANGE_TYPES,
+  ITEM_STATUSES,
   ITEM_STATUS_ORDER
 } from '../../common/constants/changeRequests.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
@@ -169,8 +170,9 @@ export function summariseByApplication(requests) {
       ).status
       return {
         requestId: request.requestId,
-        submitted: request.status === 'Submitted',
+        submitted: request.status === ITEM_STATUSES.submitted,
         hasSites: (request.sites ?? []).length > 0,
+        charged: (request.charge?.chargeableSites ?? 0) > 0,
         changeTypes: [...new Set(active.map((row) => row.changeType))].sort(
           (a, b) => typeRank(a) - typeRank(b)
         ),

@@ -478,6 +478,7 @@ describe('summariseByApplication', () => {
         ],
         status: 'Queried',
         chargePence: 32800,
+        charged: false,
         time: Date.parse('2027-03-01T11:00:00Z')
       }
     ])
@@ -508,6 +509,16 @@ describe('summariseByApplication', () => {
       hasSites: false,
       chargePence: null
     })
+  })
+
+  test('knows an application with chargeable sites is charged', () => {
+    const [row] = summariseByApplication([
+      request('r1', {
+        charge: { chargeableSites: 1, totalPence: 32800 },
+        sites: [siteItem('i1', { changeType: 'add-overseas-site' })]
+      })
+    ])
+    expect(row.charged).toBe(true)
   })
 
   test('lists the most urgent first, then the most recent', () => {

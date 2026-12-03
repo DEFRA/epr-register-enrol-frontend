@@ -15,7 +15,7 @@
     {{ govukNotificationBanner({ type: 'success', titleText: t('common.success'), text: notification, attributes: { 'data-testid': 'success-banner' } }) }}
   {% endif %}
   {# RA-777 AC01: Figma "Returning to pay later". #}
-  {% if outstandingPayments.length %}
+  {% if outstandingPayment %}
     {% set outstandingHtml %}
       <p class="govuk-body">{{ t('pages.manageRegistrationAccreditation.outstandingPayment.body') }}</p>
       <p class="govuk-body govuk-!-margin-bottom-0">{{ t('pages.manageRegistrationAccreditation.outstandingPayment.alreadyPaid') }}</p>

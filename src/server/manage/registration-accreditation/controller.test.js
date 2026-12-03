@@ -1425,6 +1425,33 @@ describe('#manageRegistrationAccreditationController', () => {
       )
     })
 
+    test('links a submitted application with nothing to pay to the list filtered to its type, not the application page', async () => {
+      const result = await getSection(ACTIVE_VIEW)
+
+      const r2 = summaryRow(result, 'r2')
+      expect(r2).toContain(`href="${LIST_PAGE_URL}?type=update-overseas-site"`)
+      expect(r2).not.toContain('/application?request=r2')
+      expect(r2).toMatch(
+        /data-testid="change-requests-summary-charge"[^>]*>\s*</
+      )
+    })
+
+    test('charges what the application page asks for, leaving out refused sites, when the payment status gives it', async () => {
+      const getSpy = mockManageGets([makeApp()], undefined, ACTIVE_VIEW)
+      const manageGets = getSpy.getMockImplementation()
+      getSpy.mockImplementation(async (url, ...rest) =>
+        url.endsWith('/app-current/payment-status')
+          ? [{ requestId: 'r3', state: 'Outstanding', chargedPence: 16400 }]
+          : manageGets(url, ...rest)
+      )
+
+      const { result } = await get(PAGE_URL)
+
+      expect(summaryRow(result, 'r3')).toMatch(
+        /data-testid="change-requests-summary-charge"[^>]*>\s*£164\s*</
+      )
+    })
+
     test('links an application not yet submitted to the list filtered to its type, keeping the Welsh path', async () => {
       const draft = {
         ...request('r9', {
@@ -1832,6 +1859,20 @@ describe('#manageRegistrationAccreditationController', () => {
     test('shows no banner when nothing is owed', async () => {
       mockStatuses([{ requestId: 'r2', state: 'Paid' }])
       const { result } = await get(PAGE_URL)
+      expect(result).not.toContain('data-testid="outstanding-payment-banner"')
+    })
+
+    test('shows no banner when the applications table, the way back to paying, cannot be read', async () => {
+      const getSpy = mockStatuses([{ requestId: 'r1', state: 'Outstanding' }])
+      const statusesAndApps = getSpy.getMockImplementation()
+      getSpy.mockImplementation(async (url, ...rest) =>
+        url === `/api/v1/accreditation-changes/${REEX_ORG_ID}/app-current`
+          ? Promise.reject(apiError(statusCodes.internalServerError))
+          : statusesAndApps(url, ...rest)
+      )
+      const { statusCode, result } = await get(PAGE_URL)
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).not.toContain('data-testid="change-requests-section"')
       expect(result).not.toContain('data-testid="outstanding-payment-banner"')
     })
 
