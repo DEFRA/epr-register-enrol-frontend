@@ -902,6 +902,62 @@ describe('#manageOverseasSitesController', () => {
       return { result: response.result, spy }
     }
 
+    // User, 2026-12-03: an application still to pay for is returned to from
+    // here, through RA-600's application page.
+    describe('an application still to pay for', () => {
+      const STATUS_URL =
+        '/api/v1/accreditation-changes/reex-org-123/app-current/payment-status'
+
+      async function getWithStatuses(statuses) {
+        const spy = mockManageGets(
+          [makeApp()],
+          approvedRegistration,
+          noChangeRequests
+        )
+        const gets = spy.getMockImplementation()
+        spy.mockImplementation(async (url, ...rest) => {
+          if (url === STATUS_URL) {
+            if (statuses instanceof Error) {
+              throw statuses
+            }
+            return statuses
+          }
+          return gets(url, ...rest)
+        })
+        const response = await get(PAGE_URL)
+        expect(response.statusCode).toBe(statusCodes.ok)
+        return response.result
+      }
+
+      test.each(['Outstanding', 'InProgress', 'Unknown'])(
+        'links a %s application to its page to pay, where the requests banner goes',
+        async (state) => {
+          const result = await getWithStatuses([
+            { requestId: 'r-paid', state: 'Paid' },
+            { requestId: 'r-owed', state }
+          ])
+          expect(result).toContain('data-testid="pay-banner"')
+          expect(result).toContain(
+            'You still need to pay for the in-year change application that you submitted.'
+          )
+          expect(result).toContain(
+            'href="/accreditation/manage-overseas-sites/app-current/application?request=r-owed" data-testid="pay-link">Pay for change application'
+          )
+          expect(result.indexOf('data-testid="pay-banner"')).toBeLessThan(
+            result.indexOf('data-testid="overseas-sites-intro"')
+          )
+        }
+      )
+
+      test.each([
+        ['nothing is owed', [{ requestId: 'r1', state: 'Paid' }]],
+        ['the statuses cannot be read', new Error('down')]
+      ])('shows no pay banner when %s', async (_, statuses) => {
+        const result = await getWithStatuses(statuses)
+        expect(result).not.toContain('data-testid="pay-banner"')
+      })
+    })
+
     test('reads the requests for the accreditation on the page', async () => {
       const { spy } = await getWithChanges(noChangeRequests)
 

@@ -89,22 +89,20 @@
           <table class="govuk-table" data-testid="change-requests-summary-table">
             <thead class="govuk-table__head">
               <tr class="govuk-table__row">
-                <th scope="col" class="govuk-table__header">{{ t('pages.manageRegistrationAccreditation.changeRequests.applicationType') }}</th>
-                <th scope="col" class="govuk-table__header">{{ t('pages.manageRegistrationAccreditation.changeRequests.charge') }}</th>
+                <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.type') }}</th>
                 <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.status') }}</th>
                 <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.action') }}</th>
               </tr>
             </thead>
             <tbody class="govuk-table__body">
               {% for row in changeRequests.rows %}
-                <tr class="govuk-table__row" data-testid="change-requests-summary-row" data-request-id="{{ row.requestId }}">
-                  <td class="govuk-table__cell" data-testid="change-requests-summary-type">{{ row.typeLabel }}</td>
-                  <td class="govuk-table__cell" data-testid="change-requests-summary-charge">{% if row.charge !== null %}{{ row.charge | formatPounds }}{% endif %}</td>
+                <tr class="govuk-table__row" data-testid="change-requests-summary-row-{{ row.kind }}">
+                  <td class="govuk-table__cell" data-testid="change-requests-summary-type-{{ row.kind }}">{{ row.typeLabel }}</td>
                   <td class="govuk-table__cell">
-                    <strong class="govuk-tag {{ row.statusTag.classes }}" data-testid="change-requests-summary-status">{{ row.statusTag.text }}</strong>
+                    <strong class="govuk-tag {{ row.statusTag.classes }}" data-testid="change-requests-summary-status-{{ row.kind }}">{{ row.statusTag.text }}</strong>
                   </td>
                   <td class="govuk-table__cell">
-                    <a class="govuk-link" href="{{ row.viewUrl }}" data-testid="change-requests-summary-view">{{ t('pages.manageChangeRequests.view') }}<span class="govuk-visually-hidden"> {{ row.typeLabel }}</span></a>
+                    <a class="govuk-link" href="{{ row.viewUrl }}" data-testid="change-requests-summary-view-{{ row.kind }}">{{ t('pages.manageChangeRequests.view') }}<span class="govuk-visually-hidden"> {{ row.typeLabel }}</span></a>
                   </td>
                 </tr>
               {% endfor %}

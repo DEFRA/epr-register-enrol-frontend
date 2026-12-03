@@ -440,15 +440,12 @@ describe('#manageRegistrationAccreditationController', () => {
       const { statusCode, result } = await get(PAGE_URL)
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(
-        [
-          ...result.matchAll(
-            /data-testid="change-requests-summary-status"[^>]*>\s*([^<]+?)\s*</g
-          )
-        ].map((m) => m[1])
-      ).toEqual(['QUERIED', 'SUBMITTED'])
-      // No accreditation, so no application page: View goes to the list.
-      expect(result).not.toContain('/accreditation/manage-overseas-sites/')
+      expect(result).toMatch(
+        /data-testid="change-requests-summary-status-update-registered-ors"[^>]*>\s*QUERIED\s*</
+      )
+      expect(result).not.toContain(
+        'data-testid="change-requests-summary-row-add-overseas-site"'
+      )
     })
 
     test('leaves the section out, and the rest of the page up, when the change requests cannot be read', async () => {
@@ -1313,30 +1310,19 @@ describe('#manageRegistrationAccreditationController', () => {
     const viewWith = (requests) => ({ ...noChangeRequests, requests })
 
     const ACTIVE_VIEW = viewWith([
-      {
-        ...request('r3', {
-          sites: [
-            item('a1', 'add-overseas-site', 'Submitted'),
-            item('u1', 'update-overseas-site', 'DulyMade')
-          ],
-          tonnage: tonnageItem('t1', 'Approved')
-        }),
-        charge: {
-          chargeableSites: 1,
-          chargePerSitePence: 32800,
-          totalPence: 32800
-        }
-      },
-      {
-        ...request('r2', {
-          sites: [
-            item('u2', 'update-overseas-site', 'Queried'),
-            item('u3', 'update-overseas-site', 'Approved')
-          ]
-        }),
-        // As the backend sends it when nothing is chargeable.
-        charge: { chargeableSites: 0, chargePerSitePence: 32800, totalPence: 0 }
-      },
+      request('r3', {
+        sites: [
+          item('a1', 'add-overseas-site', 'Submitted'),
+          item('u1', 'update-overseas-site', 'DulyMade')
+        ],
+        tonnage: tonnageItem('t1', 'Approved')
+      }),
+      request('r2', {
+        sites: [
+          item('u2', 'update-overseas-site', 'Queried'),
+          item('u3', 'update-overseas-site', 'Approved')
+        ]
+      }),
       request('r1', {
         sites: [item('a2', 'add-overseas-site', 'Rejected')],
         tonnage: tonnageItem('t2', 'Withdrawn')
@@ -1352,11 +1338,13 @@ describe('#manageRegistrationAccreditationController', () => {
       return response.result
     }
 
-    const summaryRequests = (html) =>
-      [...html.matchAll(/data-request-id="([^"]+)"/g)].map((match) => match[1])
+    const summaryTypes = (html) =>
+      [
+        ...html.matchAll(/data-testid="change-requests-summary-row-([^"]+)"/g)
+      ].map((match) => match[1])
 
-    function summaryRow(html, requestId) {
-      const marker = `data-request-id="${requestId}"`
+    function summaryRow(html, changeType) {
+      const marker = `data-testid="change-requests-summary-row-${changeType}"`
       const start = html.indexOf(marker)
       expect(start).toBeGreaterThan(-1)
       return html.slice(start, html.indexOf('</tr>', start))
@@ -1385,93 +1373,106 @@ describe('#manageRegistrationAccreditationController', () => {
       )
     })
 
-    test('shows an Application type, Charge, Status and Action table (Figma: Returning to pay later)', async () => {
+    test('shows a Type, Status and Action table', async () => {
       const result = await getSection(ACTIVE_VIEW)
 
       expect(result).toMatch(
-        /data-testid="change-requests-summary-table"[\s\S]*?<th[^>]*>\s*Application type\s*<\/th>\s*<th[^>]*>\s*Charge\s*<\/th>\s*<th[^>]*>\s*Status\s*<\/th>\s*<th[^>]*>\s*Action\s*<\/th>/
+        /data-testid="change-requests-summary-table"[\s\S]*?<th[^>]*>\s*Type\s*<\/th>\s*<th[^>]*>\s*Status\s*<\/th>\s*<th[^>]*>\s*Action\s*<\/th>/
       )
     })
 
-    test('gives one row per application with active items, most urgent first, with its types, charge and most urgent status', async () => {
+    test('gives one row per kind with active items, in kind order, each with its most urgent active status', async () => {
       const result = await getSection(ACTIVE_VIEW)
 
-      expect(summaryRequests(result)).toEqual(['r2', 'r3'])
-      const r3 = summaryRow(result, 'r3')
-      expect(r3).toMatch(
-        /data-testid="change-requests-summary-type"[^>]*>\s*Add registered ORS to accreditation, Update approved ORS\s*</
+      expect(summaryTypes(result)).toEqual([
+        'add-overseas-site',
+        'update-approved-ors'
+      ])
+      const addRow = summaryRow(result, 'add-overseas-site')
+      expect(addRow).toMatch(
+        /data-testid="change-requests-summary-type-add-overseas-site"[^>]*>\s*Add registered ORS to accreditation\s*</
       )
-      expect(r3).toMatch(
-        /data-testid="change-requests-summary-charge"[^>]*>\s*£328\s*</
+      expect(addRow).toMatch(
+        /class="govuk-tag govuk-tag--green"[^>]*data-testid="change-requests-summary-status-add-overseas-site"[^>]*>\s*SUBMITTED\s*</
       )
-      expect(r3).toMatch(
-        /class="govuk-tag govuk-tag--green"[^>]*data-testid="change-requests-summary-status"[^>]*>\s*SUBMITTED\s*</
+      const updateRow = summaryRow(result, 'update-approved-ors')
+      expect(updateRow).toMatch(
+        /data-testid="change-requests-summary-type-update-approved-ors"[^>]*>\s*Update approved ORS\s*</
       )
-      const r2 = summaryRow(result, 'r2')
-      expect(r2).toMatch(
-        /data-testid="change-requests-summary-type"[^>]*>\s*Update approved ORS\s*</
-      )
-      expect(r2).toMatch(
-        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-requests-summary-status"[^>]*>\s*QUERIED\s*</
+      expect(updateRow).toMatch(
+        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-requests-summary-status-update-approved-ors"[^>]*>\s*QUERIED\s*</
       )
     })
 
-    test('gives no row to an application with only granted, refused or withdrawn items', async () => {
+    // Agreed with Rafa (2026-12-03): one row per label, new before added and
+    // updated, registered before approved.
+    test('gives registered and approved ORSs their own rows, registered first', async () => {
+      const ors = (itemId, changeType, selected) => ({
+        ...item(itemId, changeType, 'Submitted'),
+        selected
+      })
+      const result = await getSection(
+        viewWith([
+          request('r1', {
+            sites: [
+              ors('u1', 'update-overseas-site', true),
+              ors('u2', 'update-overseas-site', false),
+              ors('a1', 'add-overseas-site', false),
+              ors('n1', 'add-new-overseas-site', true),
+              ors('n2', 'add-new-overseas-site', false)
+            ],
+            tonnage: tonnageItem('t1', 'Submitted')
+          })
+        ])
+      )
+
+      expect(summaryTypes(result)).toEqual([
+        'new-registered-ors',
+        'new-approved-ors',
+        'add-overseas-site',
+        'update-registered-ors',
+        'update-approved-ors',
+        'upgrade-tonnage-band'
+      ])
+      expect(summaryRow(result, 'new-approved-ors')).toMatch(
+        new RegExp(
+          `data-testid="change-requests-summary-type-new-approved-ors"[^>]*>\\s*New approved ORS\\s*<[\\s\\S]*href="${LIST_PAGE_URL}\\?type=new-approved-ors"`
+        )
+      )
+      expect(summaryRow(result, 'update-registered-ors')).toMatch(
+        /data-testid="change-requests-summary-type-update-registered-ors"[^>]*>\s*Update registered ORS\s*</
+      )
+    })
+
+    test('gives no row to a type with only granted, refused or withdrawn items', async () => {
       const result = await getSection(ACTIVE_VIEW)
 
-      expect(summaryRequests(result)).not.toContain('r1')
+      expect(result).not.toContain(
+        'data-testid="change-requests-summary-row-upgrade-tonnage-band"'
+      )
       expect(result).not.toContain('data-testid="no-active-change-requests"')
     })
 
-    test('links a submitted ORS application to its page, where it is paid for', async () => {
+    test('links each row to the list filtered to its type', async () => {
       const result = await getSection(ACTIVE_VIEW)
 
-      expect(summaryRow(result, 'r3')).toMatch(
-        /href="\/accreditation\/manage-overseas-sites\/app-current\/application\?request=r3"[^>]*data-testid="change-requests-summary-view"[^>]*>\s*View<span class="govuk-visually-hidden"> Add registered ORS to accreditation, Update approved ORS<\/span>/
+      expect(summaryRow(result, 'add-overseas-site')).toMatch(
+        new RegExp(
+          `href="${LIST_PAGE_URL}\\?type=add-overseas-site"[^>]*data-testid="change-requests-summary-view-add-overseas-site"[^>]*>\\s*View<span class="govuk-visually-hidden"> Add registered ORS to accreditation</span>`
+        )
+      )
+      expect(summaryRow(result, 'update-approved-ors')).toMatch(
+        new RegExp(
+          `href="${LIST_PAGE_URL}\\?type=update-approved-ors"[^>]*data-testid="change-requests-summary-view-update-approved-ors"`
+        )
       )
     })
 
-    test('links a submitted application with nothing to pay to the list filtered to its kind, not the application page', async () => {
-      const result = await getSection(ACTIVE_VIEW)
-
-      const r2 = summaryRow(result, 'r2')
-      expect(r2).toContain(`href="${LIST_PAGE_URL}?type=update-approved-ors"`)
-      expect(r2).not.toContain('/application?request=r2')
-      expect(r2).toMatch(
-        /data-testid="change-requests-summary-charge"[^>]*>\s*</
-      )
-    })
-
-    test('charges what the application page asks for, leaving out refused sites, when the payment status gives it', async () => {
-      const getSpy = mockManageGets([makeApp()], undefined, ACTIVE_VIEW)
-      const manageGets = getSpy.getMockImplementation()
-      getSpy.mockImplementation(async (url, ...rest) =>
-        url.endsWith('/app-current/payment-status')
-          ? [{ requestId: 'r3', state: 'Outstanding', chargedPence: 16400 }]
-          : manageGets(url, ...rest)
-      )
-
-      const { result } = await get(PAGE_URL)
-
-      expect(summaryRow(result, 'r3')).toMatch(
-        /data-testid="change-requests-summary-charge"[^>]*>\s*£164\s*</
-      )
-    })
-
-    test('links an application not yet submitted to the list filtered to its type, keeping the Welsh path', async () => {
-      const draft = {
-        ...request('r9', {
-          sites: [item('a9', 'add-overseas-site', 'InProgress')]
-        }),
-        status: 'InProgress',
-        submittedAt: null
-      }
-      const result = await getSection(viewWith([draft]), {
-        url: WELSH_PAGE_URL
-      })
+    test('keeps the Welsh path in the type links', async () => {
+      const result = await getSection(ACTIVE_VIEW, { url: WELSH_PAGE_URL })
 
       expect(result).toContain('[Welsh] In-year change applications')
-      expect(summaryRow(result, 'r9')).toContain(
+      expect(summaryRow(result, 'add-overseas-site')).toContain(
         `href="/cy${LIST_PAGE_URL}?type=add-overseas-site"`
       )
     })
@@ -1482,12 +1483,9 @@ describe('#manageRegistrationAccreditationController', () => {
         { apps: [reprocessorApp()] }
       )
 
-      expect(summaryRequests(result)).toEqual(['r1'])
-      expect(summaryRow(result, 'r1')).toMatch(
-        /data-testid="change-requests-summary-type"[^>]*>\s*Tonnage band upgrade\s*</
-      )
-      expect(summaryRow(result, 'r1')).toMatch(
-        /data-testid="change-requests-summary-status"[^>]*>\s*UPDATED\s*</
+      expect(summaryTypes(result)).toEqual(['upgrade-tonnage-band'])
+      expect(summaryRow(result, 'upgrade-tonnage-band')).toMatch(
+        /data-testid="change-requests-summary-status-upgrade-tonnage-band"[^>]*>\s*UPDATED\s*</
       )
     })
 
@@ -1574,13 +1572,16 @@ describe('#manageRegistrationAccreditationController', () => {
     test("summarises the seeded exporter's active change requests", async () => {
       const { result } = await get(stubExporterUrl())
 
-      const rows = [
+      const statuses = [
         ...result.matchAll(
-          /data-testid="change-requests-summary-type"[^>]*>\s*([^<]+?)\s*<[\s\S]*?data-testid="change-requests-summary-status"[^>]*>\s*([^<]+?)\s*</g
+          /data-testid="change-requests-summary-status-([^"]+)"[^>]*>\s*([^<]+?)\s*</g
         )
       ].map(([, type, status]) => [type, status])
-      expect(rows.length).toBeGreaterThan(0)
-      expect(rows.map(([, status]) => status)).toContain('QUERIED')
+      expect(statuses).toEqual([
+        ['add-overseas-site', 'IN PROGRESS'],
+        ['update-approved-ors', 'QUERIED'],
+        ['upgrade-tonnage-band', 'DULY MADE']
+      ])
     })
 
     test('shows the empty state for the stub org with no change requests', async () => {
@@ -1688,10 +1689,10 @@ describe('#manageRegistrationAccreditationController', () => {
       expect(result).toContain('data-testid="manage-overseas-sites-link"')
       const statuses = [
         ...result.matchAll(
-          /data-testid="change-requests-summary-status"[^>]*>\s*([^<]+?)\s*</g
+          /data-testid="change-requests-summary-status-([^"]+)"[^>]*>\s*([^<]+?)\s*</g
         )
-      ].map(([, status]) => status)
-      expect(statuses).toEqual(['QUERIED', 'SUBMITTED', 'DULY MADE'])
+      ].map(([, type, status]) => [type, status])
+      expect(statuses).toEqual([['update-registered-ors', 'QUERIED']])
     })
 
     // RA-765: 50018 is Approved for this year only; 50021 was never granted.

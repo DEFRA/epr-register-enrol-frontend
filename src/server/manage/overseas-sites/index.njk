@@ -82,6 +82,20 @@
     </div>
   {% endif %}
 
+  {% if payUrl %}
+    <div class="govuk-notification-banner" role="region" aria-labelledby="pay-banner-title" data-module="govuk-notification-banner" data-testid="pay-banner">
+      <div class="govuk-notification-banner__header">
+        <h2 class="govuk-notification-banner__title" id="pay-banner-title">{{ t('pages.manageOverseasSites.payBanner.title') }}</h2>
+      </div>
+      <div class="govuk-notification-banner__content">
+        <p class="govuk-body">
+          {{ t('pages.manageOverseasSites.payBanner.body') }}
+          <br><a class="govuk-notification-banner__link" href="{{ payUrl }}" data-testid="pay-link">{{ t('pages.manageOverseasSites.payBanner.link') }}</a>
+        </p>
+      </div>
+    </div>
+  {% endif %}
+
   <p class="govuk-body" data-testid="overseas-sites-intro">{{ t('pages.manageOverseasSites.' + ('introRegistrationOnly' if isRegistrationOnly else 'intro')) }}</p>
 
   {% if addNewSiteUrl %}

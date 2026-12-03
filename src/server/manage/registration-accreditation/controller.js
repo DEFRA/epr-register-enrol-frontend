@@ -1,16 +1,14 @@
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
-import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
-import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
-import { applicationUrl } from '../../accreditation/manage-overseas-sites/urls.js'
-import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
-import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
-import { enterAccreditationSession } from '../../common/helpers/accreditationSession.js'
 import {
   naturalNumberLandingUrl,
   reExBackLinkUrl
 } from '../../common/helpers/accreditationUrls.js'
 import { currentYear, endOfYear } from '../../common/helpers/currentYear.js'
 import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
+import {
+  owedApplication,
+  readPaymentStatuses
+} from '../helpers/payment-statuses.js'
 import { loadManagePage, manageCaption } from '../helpers/manage-page.js'
 import { changeRequestsUrl, overseasSitesUrl } from '../helpers/manage-urls.js'
 import {
@@ -19,87 +17,35 @@ import {
 } from '../helpers/application-offer.js'
 import {
   changeKindLabel,
-  summariseByApplication
+  flattenItems,
+  summariseByKind
 } from '../change-requests/change-request-items.js'
 
-// RA-697: null leaves the section out. Following RA-492's overseas-sites
+// RA-697: null leaves the section out.
+// RA-659: one row per kind of change, with no charge (user, 2026-12-03,
+// over RA-600's one row per application). Following RA-492's overseas-sites
 // page, an outage of the change requests never takes the dashboard down, and
 // an empty state then would wrongly say nothing is in flight.
-// RA-600 (Figma: Returning to pay later): one row per application, with its
-// charge; View on a charged, submitted ORS application opens it, where it is
-// paid for. The application page only shows charged applications.
-async function changeRequestsSection(
-  request,
-  context,
-  { t, currentLocale, chargedPence }
-) {
+async function changeRequestsSection(request, context, t, currentLocale) {
   const view = await fetchChangeRequestsView(request, context)
   if (!view) {
     return null
   }
 
   const listUrl = changeRequestsUrl(request.params, currentLocale)
-  // A registration-only operator has no accreditation, so no application page.
-  const applicationId = context.isRegistrationOnly
-    ? null
-    : context.application?.applicationId
   return {
     listUrl,
     // RA-698: while a query is open on an accreditation's ORS change, no ORS
     // can be added. A registration-only operator has nothing to add to.
     hasOpenQuery: !context.isRegistrationOnly && Boolean(view.hasOpenQuery),
-    rows: summariseByApplication(view.requests ?? []).map((row) => {
-      const opensApplication = Boolean(
-        applicationId && row.submitted && row.hasSites && row.charged
-      )
-      // The amount the application page and GOV.UK Pay ask for, which leaves
-      // out sites the regulator has refused or withdrawn.
-      const pence = chargedPence.get(row.requestId) ?? row.chargePence
-      return {
-        requestId: row.requestId,
-        // RA-659: each kind's own label (agreed with Rafa, 2026-12-03).
-        typeLabel: row.kinds.map((kind) => changeKindLabel(kind, t)).join(', '),
-        // The backend sends a £0 charge on an update-only application: no
-        // charge to show, as on the application and requests pages.
-        charge: row.charged && pence !== null ? pence / PENCE_PER_POUND : null,
-        statusTag: applicationStatusTag(row.status, t),
-        opensApplication,
-        viewUrl: opensApplication
-          ? applicationUrl(applicationId, row.requestId)
-          : `${listUrl}?${new URLSearchParams({ type: row.kinds[0] })}`
-      }
-    })
-  }
-}
-
-// RA-777 AC01: an in year change application that still owes a charge
-// includes an open card attempt, which may have been abandoned. Empty when
-// the statuses can't be read: a payment status outage never takes the
-// dashboard down.
-const OWED_STATES = new Set([
-  PAYMENT_STATES.outstanding,
-  PAYMENT_STATES.inProgress,
-  PAYMENT_STATES.unknown
-])
-
-async function readPaymentStatuses(request, context) {
-  if (!context.isExporter || context.isRegistrationOnly) {
-    return []
-  }
-  const { applicationId } = context.application
-  try {
-    return await accreditationChangesService.getPaymentStatuses(
-      context.reExOrganisationId,
-      applicationId
+    rows: summariseByKind(flattenItems(view.requests ?? [])).map(
+      ({ kind, status }) => ({
+        kind,
+        typeLabel: changeKindLabel(kind, t),
+        statusTag: applicationStatusTag(status, t),
+        viewUrl: `${listUrl}?${new URLSearchParams({ type: kind })}`
+      })
     )
-  } catch (error) {
-    logStructuredError(
-      request.logger,
-      error,
-      { applicationId },
-      'Error fetching the in year change payment statuses'
-    )
-    return []
   }
 }
 
@@ -153,21 +99,12 @@ export const manageRegistrationAccreditationController = {
 
     const heading = t('pages.manageRegistrationAccreditation.heading')
     const statuses = await readPaymentStatuses(request, context)
-    const changeRequests = await changeRequestsSection(request, context, {
+    const changeRequests = await changeRequestsSection(
+      request,
+      context,
       t,
-      currentLocale,
-      chargedPence: new Map(
-        statuses
-          .filter((status) => status.chargedPence !== undefined)
-          .map((status) => [status.requestId, status.chargedPence])
-      )
-    })
-    // The in year change application pages the table opens read the
-    // accreditation from the session, as when entered from the overseas-sites
-    // page.
-    if (changeRequests?.rows.some((row) => row.opensApplication)) {
-      enterAccreditationSession(request, context)
-    }
+      currentLocale
+    )
 
     return h.view('manage/registration-accreditation/index', {
       pageTitle: heading,
@@ -193,8 +130,7 @@ export const manageRegistrationAccreditationController = {
       // RA-777 AC01: the banner points at the applications table, the way
       // back to paying, so it is left out when the table couldn't be read.
       outstandingPayment:
-        Boolean(changeRequests) &&
-        statuses.some((status) => OWED_STATES.has(status.state)),
+        Boolean(changeRequests) && owedApplication(statuses) !== null,
       overseasSitesUrl: overseasSitesUrl(request.params, currentLocale)
     })
   }

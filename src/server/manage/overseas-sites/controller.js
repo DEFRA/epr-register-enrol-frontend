@@ -11,6 +11,11 @@ import {
 } from '../../accreditation/manage-overseas-sites/view-model.js'
 import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
 import {
+  owedApplication,
+  readPaymentStatuses
+} from '../helpers/payment-statuses.js'
+import { applicationUrl } from '../../accreditation/manage-overseas-sites/urls.js'
+import {
   loadManagePage,
   manageCaption,
   serviceProblem
@@ -266,7 +271,16 @@ export const manageOverseasSitesController = {
     // additions.
     const pendingCount = sites.filter((site) => site.pending).length
     // User, 2026-11-27: the pending banner gives way to the requests banner.
-    const showPendingBanner = pendingCount > 0 && readyForSubmissionCount === 0
+    // User, 2026-12-03: an application still to pay for is returned to from
+    // here, beside the requests banner, through RA-600's application page.
+    const owed =
+      changeRequests &&
+      owedApplication(await readPaymentStatuses(request, context))
+    const payUrl = owed
+      ? applicationUrl(context.application.applicationId, owed.requestId)
+      : null
+    const showPendingBanner =
+      pendingCount > 0 && readyForSubmissionCount === 0 && !payUrl
     const paged = paginate(sites, request.query.page)
     const pageUrl = overseasSitesUrl(request.params, currentLocale)
 
@@ -296,6 +310,7 @@ export const manageOverseasSitesController = {
       isRegistrationOnly: context.isRegistrationOnly,
       readyForSubmissionCount,
       requestsUrl,
+      payUrl,
       // RA-659: any registered exporter can add a new ORS, but not while the
       // regulator has a query open (RA-698), nor without the change requests.
       addNewSiteUrl:
