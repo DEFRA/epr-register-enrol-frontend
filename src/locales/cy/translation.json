@@ -968,15 +968,11 @@
         "actions": "[Welsh] Actions"
       },
       "interimDisclosure": "[Welsh] Interim sites",
-      "viewChangeRequests": "[Welsh] View change requests",
       "returnToHome": "[Welsh] Return to home",
       "requestsBanner": {
-        "title": "[Welsh] In-year change request",
-        "body": {
-          "one": "[Welsh] You currently have 1 change request ready for submission.",
-          "other": "[Welsh] You currently have {{count}} change requests ready for submission."
-        },
-        "link": "[Welsh] View change request"
+        "title": "[Welsh] In-year change application",
+        "body": "[Welsh] There’s currently a change application ready to submit.",
+        "link": "[Welsh] View change application"
       },
       "pendingBanner": {
         "title": "[Welsh] Change in review",

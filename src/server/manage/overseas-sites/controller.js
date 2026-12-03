@@ -266,10 +266,17 @@ export const manageOverseasSitesController = {
 
     const heading = t('pages.manageOverseasSites.heading')
     const { changeRequests } = list
+    const requestsUrl = changeApplicationUrl(request.params, currentLocale)
+    // User, 2026-12-03: an In progress row's View goes where the requests
+    // banner's link does, the change application, for every kind of change.
     const sites = [
       ...list.sites,
       ...newSiteRows(request, list.view, currentLocale)
-    ]
+    ].map((site) =>
+      site.inProgress
+        ? { ...site, viewUrl: requestsUrl, hasActions: true }
+        : site
+    )
     const readyForSubmissionCount = changeRequests?.readyForSubmissionCount ?? 0
     // RA-814: the list is ordered before it is paged, and the banners count
     // the whole list, so they read the same on every page. The pending count
@@ -306,7 +313,7 @@ export const manageOverseasSitesController = {
       showPendingBanner,
       isRegistrationOnly: context.isRegistrationOnly,
       readyForSubmissionCount,
-      requestsUrl: changeApplicationUrl(request.params, currentLocale),
+      requestsUrl,
       // RA-659: any registered exporter can add a new ORS, but not while the
       // regulator has a query open (RA-698), nor without the change requests.
       addNewSiteUrl:

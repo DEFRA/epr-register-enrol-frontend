@@ -756,7 +756,7 @@ describe('#manageOverseasSitesController', () => {
         const { result } = await getListPage(query, { changes })
 
         expect(result).toContain(
-          'You currently have 1 change request ready for submission.'
+          'There’s currently a change application ready to submit.'
         )
       }
     )
@@ -950,7 +950,9 @@ describe('#manageOverseasSitesController', () => {
       expect(actions(result, 2)).toContain('data-testid="change-site-2"')
     })
 
-    test('RA-682: an approved ORS whose change is in the draft shows In progress and View, to its details, with no Change', async () => {
+    // User, 2026-12-03: an In progress row's View goes where the requests
+    // banner's link does, the change application.
+    test('RA-682: an approved ORS whose change is in the draft shows In progress and View, to the change application, with no Change', async () => {
       const { result } = await getWithChanges(
         changes({ 1: 'InProgress' }, [{ siteId: 1 }])
       )
@@ -959,7 +961,7 @@ describe('#manageOverseasSitesController', () => {
         /data-testid="site-status-tag-1"[^>]*>\s*In progress\s*</
       )
       expect(actions(result, 1)).toContain(
-        'href="/accreditation/manage-overseas-sites/app-current/update/1" data-testid="view-request-1"'
+        `href="${MANAGE_URL}/change-application" data-testid="view-request-1"`
       )
       expect(actions(result, 1)).not.toContain('data-testid="change-site-1"')
     })
@@ -980,28 +982,30 @@ describe('#manageOverseasSitesController', () => {
         /data-testid="site-status-tag-4"[^>]*>\s*In progress\s*</
       )
       expect(registered).toContain(
-        'href="/accreditation/manage-overseas-sites/app-current/add/4" data-testid="view-request-4">View change requests<span class="govuk-visually-hidden"> Registered Only Ltd</span></a>'
+        `href="${MANAGE_URL}/change-application" data-testid="view-request-4">View change application<span class="govuk-visually-hidden"> Registered Only Ltd</span></a>`
       )
       expect(registered).not.toContain('add-to-accreditation-4')
       expect(actions(result, 5)).toContain(
         'data-testid="add-to-accreditation-5"'
       )
       expect(result).toMatch(
-        /data-testid="requests-banner"[\s\S]*In-year change request[\s\S]*You currently have 1 change request ready for submission\.[\s\S]*href="\/manage\/org-123\/R27EX0500180001PL\/Plastic\/change-application" data-testid="view-requests-link">View change request</
+        /data-testid="requests-banner"[\s\S]*In-year change application[\s\S]*There’s currently a change application ready to submit\.[\s\S]*href="\/manage\/org-123\/R27EX0500180001PL\/Plastic\/change-application" data-testid="view-requests-link">View change application</
       )
       expect(result).toContain(REQUESTS_URL)
     })
 
-    // RA-697: e.g. a registration-only draft, which the accreditation's
-    // journey can't open, so there's nothing to View.
-    test('a site in progress in another draft shows In progress, with no View or Add to accreditation', async () => {
+    // RA-697: e.g. a registration-only draft. RA-659: the registration has
+    // one draft, which the change application shows, so View goes there.
+    test('a site in progress in another draft shows In progress, with View to the change application and no Add to accreditation', async () => {
       const { result } = await getWithChanges(changes({ 4: 'InProgress' }))
       const registered = actions(result, 4)
 
       expect(registered).toMatch(
         /data-testid="site-status-tag-4"[^>]*>\s*In progress\s*</
       )
-      expect(registered).not.toContain('view-request-4')
+      expect(registered).toContain(
+        `href="${MANAGE_URL}/change-application" data-testid="view-request-4"`
+      )
       expect(registered).not.toContain('add-to-accreditation-4')
     })
 
@@ -1026,7 +1030,9 @@ describe('#manageOverseasSitesController', () => {
 
     // User, 2026-11-27: the requests banner replaces the pending banner when
     // both apply, so the page shows one.
-    test('shows the requests banner in the plural, and not the pending banner as well', async () => {
+    // Figma 1405:36504: one sentence, as the draft is one change application
+    // however many changes it holds.
+    test('shows the requests banner for several changes, and not the pending banner as well', async () => {
       const { result } = await getWithChanges(
         changes({ 4: 'Submitted', 5: 'Submitted', 7: 'InProgress' }, [
           { siteId: 7 },
@@ -1035,7 +1041,7 @@ describe('#manageOverseasSitesController', () => {
       )
 
       expect(result).toContain(
-        'You currently have 2 change requests ready for submission.'
+        'There’s currently a change application ready to submit.'
       )
       expect(result).not.toContain('data-testid="pending-change-banner"')
       expect(actions(result, 4)).toMatch(
@@ -1291,7 +1297,7 @@ describe('#manageOverseasSitesController', () => {
 
     // RA-492's View link has no registration-only page yet. RA-659: the
     // change application is on the manage path, so the banner links to it.
-    test('shows an in-progress ORS as In progress, without View, and links the requests banner to the change application', async () => {
+    test('shows an in-progress ORS as In progress, with View and the requests banner both linking to the change application', async () => {
       const { result } = await getRegistrationOnly({
         ...registrationView(
           REGISTERED_SITES.map((site) => ({
@@ -1309,7 +1315,10 @@ describe('#manageOverseasSitesController', () => {
       expect(result).toContain(
         `href="${MANAGE_URL}/change-application" data-testid="view-requests-link"`
       )
-      expect(result).not.toMatch(/view-request-|manage-overseas-sites\/null/)
+      expect(actions(result, 3)).toContain(
+        `href="${MANAGE_URL}/change-application" data-testid="view-request-3"`
+      )
+      expect(result).not.toMatch(/manage-overseas-sites\/null/)
     })
 
     test('shows only the requests banner when a site is pending and a request is ready', async () => {
@@ -1459,7 +1468,7 @@ describe('#manageOverseasSitesController', () => {
       expect(addButtons((await get(PAGE_URL)).result)).toEqual([])
     })
 
-    test('lists a draft new ORS after the existing ORSs, In progress, with View to its answers', async () => {
+    test('lists a draft new ORS after the existing ORSs, In progress in the Status column, with View to the change application', async () => {
       mockManageGets(
         [makeApp()],
         approvedRegistration,
@@ -1477,16 +1486,19 @@ describe('#manageOverseasSitesController', () => {
       )
       expect(row).toContain('1 Rua Nova, Portugal')
       expect(row).not.toContain('ors-status-tag')
-      expect(row).toMatch(
+      expect(cells(row)[1]).toMatch(
         /data-testid="site-status-tag-new-[^"]+">In progress</
       )
+      expect(cells(row)[2]).not.toContain('site-status-tag')
       expect(row).toContain(
-        `href="${NEW_SITE_URL}/${DRAFT_ITEM}/check-your-answers" data-testid="view-request-${rowId}"`
+        `href="${MANAGE_URL}/change-application" data-testid="view-request-${rowId}"`
       )
       expect(result).toContain('data-testid="requests-banner"')
     })
 
-    test('lists a submitted new ORS as Pending, with no action', async () => {
+    // Figma 1405:36504: a new ORS has no Approved or Registered status, so its
+    // application's tag stands in the Status column.
+    test('lists a submitted new ORS as Pending in the Status column, with no action', async () => {
       mockManageGets(
         [],
         registrationOnlyExporter,
@@ -1497,7 +1509,10 @@ describe('#manageOverseasSitesController', () => {
       const { result } = await get(PAGE_URL)
 
       const row = siteRow(result, `new-${SUBMITTED_ITEM}`)
-      expect(row).toMatch(/>Pending</)
+      expect(cells(row)[1]).toMatch(
+        /data-testid="site-status-tag-new-[^"]+"[^>]*>s*Pendings*</
+      )
+      expect(cells(row)[2]).not.toContain('site-status-tag')
       expect(row).toContain('>006<')
       expect(row).not.toContain('view-request-')
       expect(result).toContain('data-testid="pending-change-banner"')

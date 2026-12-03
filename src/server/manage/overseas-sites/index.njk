@@ -6,16 +6,25 @@
 {# RA-492 and RA-682: where an ORS stands in the operator's in-year change
    requests. RA-814: each link is rendered on its own, so later flows can add
    theirs to a row beside these. #}
+{% macro applicationTag(site) %}
+  {% if site.pending %}
+    <strong class="govuk-tag govuk-tag--yellow" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.pending') }}</strong>
+  {% elif site.inProgress %}
+    <strong class="govuk-tag govuk-tag--blue" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
+  {% endif %}
+{% endmacro %}
+
 {% macro siteActions(site) %}
   {% if site.hasActions %}
     <div class="app-ors-table__actions">
-      {% if site.pending %}
+      {% if site.isNew %}
+      {% elif site.pending %}
         <strong class="govuk-tag govuk-tag--yellow" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.pending') }}</strong>
       {% elif site.inProgress %}
         <strong class="govuk-tag govuk-tag--blue" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
       {% endif %}
       {% if site.viewUrl %}
-        <a class="govuk-link" href="{{ site.viewUrl }}" data-testid="view-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.viewChangeRequests') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
+        <a class="govuk-link" href="{{ site.viewUrl }}" data-testid="view-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.requestsBanner.link') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
       {% endif %}
       {% if site.changeUrl %}
         <a class="govuk-link" href="{{ site.changeUrl }}" data-testid="change-site-{{ site.siteId }}">{{ t('pages.manageOverseasSites.change') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
@@ -62,7 +71,7 @@
       </div>
       <div class="govuk-notification-banner__content">
         <p class="govuk-body">
-          {{ t('pages.manageOverseasSites.requestsBanner.body', { count: readyForSubmissionCount }) }}
+          {{ t('pages.manageOverseasSites.requestsBanner.body') }}
           {% if requestsUrl %}<br><a class="govuk-notification-banner__link" href="{{ requestsUrl }}" data-testid="view-requests-link">{{ t('pages.manageOverseasSites.requestsBanner.link') }}</a>{% endif %}
         </p>
       </div>
@@ -105,7 +114,10 @@
               {% endif %}
             </td>
             <td class="govuk-table__cell">
+              {# Figma 1405:36504: a new ORS has no Approved or Registered status
+                 until it is granted, so its application's tag stands here. #}
               {% if site.isNew %}
+                {{ applicationTag(site) }}
               {% elif site.isApproved %}
                 <strong class="govuk-tag govuk-tag--green" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.approved') }}</strong>
               {% else %}
