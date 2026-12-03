@@ -780,7 +780,10 @@ describe('#manageOverseasSites (RA-492)', () => {
   })
 })
 
-describe('while the regulator has a query open (RA-698)', () => {
+// RA-698 (user, 2026-12-03): an open query holds only the queried ORS, by the
+// one-active-change rule; every other ORS can still be added to the
+// accreditation.
+describe('while the regulator has a query open on another ORS (RA-698)', () => {
   let server
   let organisationNumberSeed
 
@@ -800,51 +803,85 @@ describe('while the regulator has a query open (RA-698)', () => {
     setFeatureFlag('inYearChangesEnabled', true)
   })
 
+  // ORS 004 is queried in a submitted request; 002 is in the draft.
+  function queriedView() {
+    const queried = {
+      requestId: 'req-0',
+      changeType: 'add-overseas-site',
+      status: 'Submitted',
+      sites: [
+        requestSite({
+          siteId: 900184,
+          orsId: '004',
+          siteName: 'Bergen factory',
+          itemId: '6f1c2d0e-0000-4000-8000-000000900184',
+          status: 'Queried'
+        })
+      ]
+    }
+    const view = makeView()
+    return {
+      ...view,
+      sites: view.sites.map((site) =>
+        site.siteId === 900184
+          ? {
+              ...site,
+              pendingRequestId: 'req-0',
+              pendingRequestStatus: 'Submitted'
+            }
+          : site
+      ),
+      requests: [...view.requests, queried],
+      pendingOrsIds: ['002', '004'],
+      hasOpenQuery: true
+    }
+  }
+
+  test('the Add to accreditation summary of another ORS renders', async () => {
+    mockGet(queriedView())
+    const { statusCode, result } = await server.inject(`${BASE}/add/900182`)
+
+    expect(statusCode).toBe(statusCodes.ok)
+    expect(result).toContain('Add to accreditation: Denmark PR (002)')
+    expect(result).toContain('data-testid="cancel-link"')
+  })
+
+  test('another registered ORS can be added to the draft', async () => {
+    mockGet(queriedView())
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+    const { statusCode, headers } = await server.inject({
+      method: 'POST',
+      url: `${BASE}/sites/900182`
+    })
+
+    expect(post).toHaveBeenCalled()
+    expect(statusCode).toBe(statusCodes.redirect)
+    expect(headers.location).toBe(`${BASE}/add/900182`)
+  })
+
+  test('the moved change application page still redirects to the manage path', async () => {
+    mockGet(queriedView())
+    const { statusCode, headers } = await server.inject(`${BASE}/requests`)
+
+    expect(statusCode).toBe(statusCodes.redirect)
+    expect(headers.location).toBe(CHANGE_APPLICATION)
+  })
+
   // Deployed sessions started before the number was stored have only ReEx's
   // id, so the link still 404s until the operator comes back in through the
   // manage page.
   test('a session without the organisation number falls back to the view ReEx id', async () => {
     organisationNumberSeed.disable()
-    vi.spyOn(apiClient, 'get').mockResolvedValue({
-      ...makeView(),
-      hasOpenQuery: true
+    mockGet(queriedView())
+    vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(409))
+
+    const { headers } = await server.inject({
+      method: 'POST',
+      url: `${BASE}/sites/900182`
     })
 
-    const response = await server.inject({
-      method: 'GET',
-      url: `${BASE}/requests`
-    })
-
-    expect(response.headers.location).toBe(
-      '/manage/reex-org-50018/R26EX0500180001PL/Plastic'
+    expect(headers.location).toBe(
+      '/manage/reex-org-50018/R26EX0500180001PL/Plastic/overseas-sites'
     )
-  })
-
-  test('every page of the journey goes back to the manage page', async () => {
-    vi.spyOn(apiClient, 'get').mockResolvedValue({
-      ...makeView(),
-      hasOpenQuery: true
-    })
-
-    const response = await server.inject({
-      method: 'GET',
-      url: `${BASE}/requests`
-    })
-
-    expect(response.statusCode).toBe(statusCodes.redirect)
-    expect(response.headers.location).toBe(
-      '/manage/50018/R26EX0500180001PL/Plastic'
-    )
-  })
-
-  test('lets the page through when the view cannot be read', async () => {
-    vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('down'))
-
-    const response = await server.inject({
-      method: 'GET',
-      url: `${BASE}/requests`
-    })
-
-    expect(response.statusCode).not.toBe(statusCodes.redirect)
   })
 })

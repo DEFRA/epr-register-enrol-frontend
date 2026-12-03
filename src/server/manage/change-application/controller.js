@@ -40,7 +40,6 @@ import {
   changeApplicationUrl,
   changeRequestsUrl,
   NEW_SITE_STEPS,
-  manageUrl,
   newSiteStepUrl,
   overseasSitesUrl,
   submittedApplicationBankTransferUrl,
@@ -81,8 +80,9 @@ async function readDraft(context) {
 /**
  * The manage context, URL params and the registration's change requests view;
  * with `draft`, its draft too (null when there is none). Returns { response }
- * instead when the page must not render: the manage page's own refusals, and
- * RA-698's open query, while which the operator applies for nothing else.
+ * instead when the page must not render: the manage page's own refusals.
+ * RA-698's open query holds only the queried ORS (the one-active-change rule),
+ * so it does not stop the change application.
  */
 export async function loadChangeApplication(
   request,
@@ -96,16 +96,13 @@ export async function loadChangeApplication(
   if (page.response) {
     return page
   }
-  const { context, currentLocale } = page
+  const { context } = page
   const [view, draft] = await Promise.all([
     accreditationChangesService.getRegistrationView(
       ...registrationKey(context)
     ),
     withDraft ? readDraft(context) : null
   ])
-  if (view?.hasOpenQuery) {
-    return { response: h.redirect(manageUrl(request.params, currentLocale)) }
-  }
   return { ...page, view, draft }
 }
 

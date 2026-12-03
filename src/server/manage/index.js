@@ -105,8 +105,7 @@ const submittedOptions = {
 
 // RA-659 / 95r: a submitted change application and RA-600's payment pages
 // for it, keyed by its change request. A malformed request id or GOV.UK Pay
-// return token is a bad request. RA-698's open query stops new changes, not
-// paying for ones already submitted, so these pages don't check for one.
+// return token is a bad request.
 const submittedApplicationOptions = {
   ...manageRouteOptions,
   validate: {

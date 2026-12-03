@@ -125,11 +125,13 @@ describe('#newOverseasSite (RA-659)', () => {
     expect(statusCode).toBe(statusCodes.notFound)
   })
 
-  test('RA-698: goes back to the manage page while the regulator has a query open', async () => {
+  // RA-698 (user, 2026-12-03): an open query holds only the queried ORS, so a
+  // new ORS can still be added.
+  test('RA-698: starts while the regulator has a query open on another ORS', async () => {
     mockReads({ view: { hasOpenQuery: true } })
-    const { statusCode, headers } = await get(START)
-    expect(statusCode).toBe(statusCodes.redirect)
-    expect(headers.location).toBe(MANAGE_URL)
+    const { statusCode, result } = await get(START)
+    expect(statusCode).toBe(statusCodes.ok)
+    expect(result).toContain('data-testid="site-name-input"')
   })
 
   describe('site name', () => {

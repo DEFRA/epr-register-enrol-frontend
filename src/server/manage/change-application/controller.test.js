@@ -148,11 +148,47 @@ describe('#changeApplication (RA-659)', () => {
     expect(statusCode).toBe(statusCodes.notFound)
   })
 
-  test('RA-698: goes back to the manage page while the regulator has a query open', async () => {
-    mockReads({ draft: draftOf([complete()]), view: { hasOpenQuery: true } })
-    const { statusCode, headers } = await get(PAGE)
-    expect(statusCode).toBe(statusCodes.redirect)
-    expect(headers.location).toBe(MANAGE_URL)
+  // RA-698 (user, 2026-12-03): an open query holds only the queried ORS, so
+  // the change application, its declaration and submitted pages still render.
+  describe('while the regulator has a query open on another ORS (RA-698)', () => {
+    const queriedRequest = {
+      requestId: 'req-0',
+      status: 'Submitted',
+      submissionReference: 'SUB-2026-0007',
+      sites: [
+        complete({
+          siteId: 900184,
+          orsId: '004',
+          siteName: 'Bergen factory',
+          status: 'Queried'
+        })
+      ],
+      charge: { chargeableSites: 0 }
+    }
+    const view = { hasOpenQuery: true, requests: [queriedRequest] }
+
+    test('the change application renders', async () => {
+      mockReads({ draft: draftOf([complete()]), view })
+      const { statusCode, result } = await get(PAGE)
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toMatch(
+        /data-testid="page-heading">In-year change application</
+      )
+    })
+
+    test('the declaration renders', async () => {
+      mockReads({ draft: draftOf([complete()]), view })
+      const { statusCode, result } = await get(DECLARATION)
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('data-testid="declaration-bullets"')
+    })
+
+    test('the submitted page renders', async () => {
+      mockReads({ view })
+      const { statusCode, result } = await get(SUBMITTED)
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('data-testid="submitted-reference"')
+    })
   })
 
   describe('change application', () => {

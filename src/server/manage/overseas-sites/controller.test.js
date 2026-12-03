@@ -1029,17 +1029,74 @@ describe('#manageOverseasSitesController', () => {
       expect(actions(result, 2)).toContain('data-testid="change-site-2"')
     })
 
-    // RA-698 AC09 (user, 2026-12-03): an open query stops the queried ORS
-    // being changed; the others still can be.
-    test('RA-698: a Queried ORS offers no Change while the query is open; the others still do', async () => {
-      const { result } = await getWithChanges({
-        ...changes({ 1: 'Submitted' }),
-        hasOpenQuery: true
-      })
+    // RA-698 AC09 (user, 2026-12-03): an open query holds only the queried
+    // ORS (Pending, by the one-active-change rule); every other ORS can still
+    // be added, changed or withdrawn.
+    test.each([
+      ['an approved', 1],
+      ['a registered', 4]
+    ])(
+      'RA-698: %s Queried ORS shows Pending with no action while the query is open; the others keep theirs',
+      async (_, queried) => {
+        const { result } = await getWithChanges({
+          ...changes({ [queried]: 'Submitted' }),
+          hasOpenQuery: true
+        })
 
-      expect(actions(result, 1)).not.toContain('data-testid="change-site-1"')
-      expect(actions(result, 2)).toContain('data-testid="change-site-2"')
-    })
+        expect(actions(result, queried)).toMatch(
+          new RegExp(
+            `data-testid="site-status-tag-${queried}"[^>]*>\\s*Pending\\s*<`
+          )
+        )
+        for (const action of [
+          'add-to-accreditation',
+          'change-site',
+          'withdraw-site'
+        ]) {
+          expect(actions(result, queried)).not.toContain(
+            `data-testid="${action}-${queried}"`
+          )
+        }
+        expect(actions(result, 2)).toContain('data-testid="change-site-2"')
+        expect(actions(result, 2)).toContain('data-testid="withdraw-site-2"')
+        expect(actions(result, 5)).toContain(
+          'data-testid="add-to-accreditation-5"'
+        )
+        if (queried !== 4) {
+          expect(actions(result, 4)).toContain(
+            'data-testid="add-to-accreditation-4"'
+          )
+        }
+      }
+    )
+
+    // The one-active-change rule, with or without a query open: a draft add
+    // (4), a submitted add (5), and an approved ORS's update (1) or withdrawal
+    // (2) awaiting a decision hold their ORS.
+    test.each([false, true])(
+      'an ORS with an active change offers no Add, Change or Withdraw (open query: %s)',
+      async (hasOpenQuery) => {
+        const { result } = await getWithChanges({
+          ...changes(
+            { 1: 'Submitted', 2: 'Submitted', 4: 'InProgress', 5: 'Submitted' },
+            [{ siteId: 4 }]
+          ),
+          hasOpenQuery
+        })
+
+        for (const id of [1, 2, 4, 5]) {
+          for (const action of [
+            'add-to-accreditation',
+            'change-site',
+            'withdraw-site'
+          ]) {
+            expect(actions(result, id)).not.toContain(
+              `data-testid="${action}-${id}"`
+            )
+          }
+        }
+      }
+    )
 
     // User, 2026-12-03: an In progress row's View goes where the requests
     // banner's link does, the change application.

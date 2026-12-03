@@ -64,8 +64,6 @@ export function changeRequestsSummary(view) {
     // RA-676: the draft's item for the ORS withdraws it.
     isWithdrawalInDraft: (siteId) =>
       isOrsWithdrawal(findRequestSite(view, siteId)),
-    // RA-698: no ORS can be added while the regulator has a query open.
-    hasOpenQuery: Boolean(view.hasOpenQuery),
     readyForSubmissionCount: view.activeRequest?.sites?.length ?? 0
   }
 }

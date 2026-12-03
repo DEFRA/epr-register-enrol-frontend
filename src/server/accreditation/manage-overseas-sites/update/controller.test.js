@@ -169,6 +169,58 @@ describe('#updateOverseasSite (RA-682)', () => {
     expect(statusCode).toBe(statusCodes.notFound)
   })
 
+  describe('while the regulator has a query open on another ORS (RA-698)', () => {
+    // RA-698 (user, 2026-12-03): an open query holds only the queried ORS (here
+    // 009, in a submitted request), so this ORS can still be managed.
+    function withQueryOnAnotherOrs(view) {
+      const queried = {
+        requestId: 'req-0',
+        status: 'Submitted',
+        sites: [
+          {
+            siteId: 902509,
+            orsId: '009',
+            siteName: 'Krakow Recykling',
+            changeType: 'update-overseas-site',
+            status: 'Queried'
+          }
+        ]
+      }
+      return {
+        ...view,
+        sites: [
+          ...view.sites.filter((site) => site.siteId !== 902509),
+          {
+            siteId: 902509,
+            orsId: '009',
+            accreditationStatus: 'Accredited',
+            pendingRequestId: 'req-0',
+            pendingRequestStatus: 'Submitted',
+            lockedFields: [],
+            site: {
+              siteId: 902509,
+              siteName: 'Krakow Recykling',
+              country: 'Poland'
+            }
+          }
+        ],
+        requests: [...view.requests, queried],
+        hasOpenQuery: true
+      }
+    }
+
+    test('the site details page renders, with its change links', async () => {
+      mockGet(withQueryOnAnotherOrs(makeView()))
+      const { statusCode, result } = await server.inject(UPDATE)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('Gdansk Recykling (001)')
+      expect(result).toContain(
+        `href="${UPDATE}/details/site-name" data-testid="row-site-name-action"`
+      )
+    })
+  })
+
   describe('Site details', () => {
     test('AC02: editable rows link to their steps and locked rows have none', async () => {
       mockGet(makeView())
@@ -517,8 +569,6 @@ describe('#updateOverseasSite (RA-682)', () => {
 
     test('a failed first save takes the empty update back out of the draft', async () => {
       vi.spyOn(apiClient, 'get')
-        // the open-query check reads the view before the controller does
-        .mockResolvedValueOnce(makeView())
         .mockResolvedValueOnce(makeView())
         .mockResolvedValue(
           makeView({
@@ -543,8 +593,6 @@ describe('#updateOverseasSite (RA-682)', () => {
 
     test('an update another tab started and changed is left in the draft when this save fails', async () => {
       vi.spyOn(apiClient, 'get')
-        // the open-query check reads the view before the controller does
-        .mockResolvedValueOnce(makeView())
         .mockResolvedValueOnce(makeView())
         .mockResolvedValue(makeView({ item: updateItem() }))
       vi.spyOn(apiClient, 'post').mockResolvedValue({})
@@ -560,8 +608,6 @@ describe('#updateOverseasSite (RA-682)', () => {
 
     test("a failure taking the empty update back out still leaves the save's own failure to the error page", async () => {
       vi.spyOn(apiClient, 'get')
-        // the open-query check reads the view before the controller does
-        .mockResolvedValueOnce(makeView())
         .mockResolvedValueOnce(makeView())
         .mockResolvedValue(
           makeView({

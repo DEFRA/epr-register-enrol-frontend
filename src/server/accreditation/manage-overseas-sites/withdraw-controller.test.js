@@ -126,6 +126,64 @@ describe('#withdrawOverseasSite (RA-676)', () => {
     expect(get).not.toHaveBeenCalled()
   })
 
+  describe('while the regulator has a query open on another ORS (RA-698)', () => {
+    // RA-698 (user, 2026-12-03): an open query holds only the queried ORS (here
+    // 009, in a submitted request), so this ORS can still be managed.
+    function withQueryOnAnotherOrs(view) {
+      const queried = {
+        requestId: 'req-0',
+        status: 'Submitted',
+        sites: [
+          {
+            siteId: 902509,
+            orsId: '009',
+            siteName: 'Krakow Recykling',
+            changeType: 'update-overseas-site',
+            status: 'Queried'
+          }
+        ]
+      }
+      return {
+        ...view,
+        sites: [
+          ...view.sites.filter((site) => site.siteId !== 902509),
+          {
+            siteId: 902509,
+            orsId: '009',
+            accreditationStatus: 'Accredited',
+            pendingRequestId: 'req-0',
+            pendingRequestStatus: 'Submitted',
+            lockedFields: [],
+            site: {
+              siteId: 902509,
+              siteName: 'Krakow Recykling',
+              country: 'Poland'
+            }
+          }
+        ],
+        requests: [...view.requests, queried],
+        hasOpenQuery: true
+      }
+    }
+
+    test('the confirmation page renders', async () => {
+      mockGet(withQueryOnAnotherOrs(makeView()))
+      const { statusCode, result } = await server.inject(WITHDRAW)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('data-testid="withdraw-button"')
+    })
+
+    test('the withdrawal is added to the draft', async () => {
+      mockGet(withQueryOnAnotherOrs(makeView()))
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+      const { headers } = await server.inject({ method: 'POST', url: WITHDRAW })
+
+      expect(post).toHaveBeenCalled()
+      expect(headers.location).toBe(CHANGE_APPLICATION)
+    })
+  })
+
   describe('the confirmation page (AC01, AC02)', () => {
     test('asks the operator to confirm, with the warning, the interim sites that go too, and a way back', async () => {
       mockGet(makeView())

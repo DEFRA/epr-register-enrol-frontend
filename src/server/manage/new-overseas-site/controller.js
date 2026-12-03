@@ -243,8 +243,8 @@ const findNewSite = (draft, itemId) =>
 /**
  * The page's context: the manage page's, and with an itemId the draft's new
  * ORS. Returns { response } instead when the page must not render: the
- * change application's refusals (including RA-698's open query), or, for an
- * item no longer in the draft, the change application.
+ * change application's refusals, or, for an item no longer in the draft, the
+ * change application.
  */
 async function load(request, h) {
   const { itemId } = request.params
