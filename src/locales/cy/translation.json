@@ -1033,7 +1033,7 @@
         "chargePerOrs": "[Welsh] Charge per overseas reprocessing site: {{amount}}",
         "totalAmount": "[Welsh] Total amount",
         "addAnother": "[Welsh] Add to this application",
-        "none": "[Welsh] You have no accreditation requests in progress.",
+        "none": "[Welsh] You have no in-year change requests in progress.",
         "incomplete": "[Welsh] {{site}} ({{orsId}}) is missing information",
         "incompleteNewSite": "[Welsh] {{site}} is missing information",
         "remove": "[Welsh] Remove"

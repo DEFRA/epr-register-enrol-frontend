@@ -1034,7 +1034,7 @@
         "chargePerOrs": "Charge per overseas reprocessing site: {{amount}}",
         "totalAmount": "Total amount",
         "addAnother": "Add to this application",
-        "none": "You have no accreditation requests in progress.",
+        "none": "You have no in-year change requests in progress.",
         "incomplete": "{{site}} ({{orsId}}) is missing information",
         "incompleteNewSite": "{{site}} is missing information",
         "remove": "Remove"

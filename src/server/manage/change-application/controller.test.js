@@ -216,7 +216,9 @@ describe('#changeApplication (RA-659)', () => {
       mockReads()
       const { statusCode, result } = await get(PAGE)
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('data-testid="no-requests"')
+      expect(result).toMatch(
+        /data-testid="no-requests">You have no in-year change requests in progress\.</
+      )
       expect(result).not.toContain('data-testid="continue-button"')
     })
 
