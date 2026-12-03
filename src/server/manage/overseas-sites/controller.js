@@ -20,10 +20,8 @@ import {
   serviceProblem
 } from '../helpers/manage-page.js'
 import {
-  NEW_SITE_STEPS,
   changeApplicationUrl,
   manageUrl,
-  newSiteStepUrl,
   newSiteUrl,
   overseasSitesUrl,
   submittedApplicationUrl
@@ -196,11 +194,12 @@ async function registrationOnlyList(request, context) {
 
 /**
  * RA-659: the new ORSs the operator's requests are adding, after the existing
- * ORSs, each with RA-814's tag: "In progress" and View (its check your
- * answers) while in the draft, "Pending" once submitted. It has no Approved or
- * Registered status yet, and no ORS ID until submitted.
+ * ORSs, each with RA-814's tag: "In progress" while in the draft, "Pending"
+ * once submitted. Its View, like every In progress row's, goes to the change
+ * application (set by the handler). It has no Approved or Registered status
+ * yet, and no ORS ID until submitted.
  */
-function newSiteRows(request, view, currentLocale) {
+function newSiteRows(view) {
   return (view?.requests ?? [])
     .flatMap((changeRequest) => changeRequest.sites ?? [])
     .filter((item) => isNewOrs(item) && ACTIVE_ITEM_STATUSES.has(item.status))
@@ -217,15 +216,7 @@ function newSiteRows(request, view, currentLocale) {
           {},
           {
             pending: !inProgress,
-            inProgress,
-            viewUrl: inProgress
-              ? newSiteStepUrl(
-                  request.params,
-                  item.itemId,
-                  NEW_SITE_STEPS.checkYourAnswers,
-                  currentLocale
-                )
-              : null
+            inProgress
           }
         )
       }
@@ -255,10 +246,7 @@ export const manageOverseasSitesController = {
     const requestsUrl = changeApplicationUrl(request.params, currentLocale)
     // User, 2026-12-03: an In progress row's View goes where the requests
     // banner's link does, the change application, for every kind of change.
-    const sites = [
-      ...list.sites,
-      ...newSiteRows(request, list.view, currentLocale)
-    ].map((site) =>
+    const sites = [...list.sites, ...newSiteRows(list.view)].map((site) =>
       site.inProgress
         ? { ...site, viewUrl: requestsUrl, hasActions: true }
         : site

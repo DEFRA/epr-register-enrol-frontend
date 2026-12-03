@@ -124,8 +124,11 @@ export const manageRegistrationAccreditationController = {
       ),
       changeRequests,
       notification: request.yar.flash('notification')[0] ?? null,
-      // RA-777 AC01: the banner points at the applications table, the way
-      // back to paying, so it is left out when the table couldn't be read.
+      // RA-777 AC01: the banner has no link. RA-659: the summary table's rows
+      // are kinds of change, each viewed at change-requests?type=<kind>, so
+      // paying starts from the manage overseas sites page's pay banner. The
+      // banner reads the table's change requests, so it is left out when
+      // they couldn't be read.
       outstandingPayment:
         Boolean(changeRequests) && owedApplication(statuses) !== null,
       overseasSitesUrl: overseasSitesUrl(request.params, currentLocale)
