@@ -4,7 +4,6 @@ export const CHANGE_TYPES = {
   addOverseasSite: 'add-overseas-site',
   updateOverseasSite: 'update-overseas-site',
   upgradeTonnageBand: 'upgrade-tonnage-band',
-  // RA-659: a brand-new ORS added to the registration (RA-681's typeId).
   addNewOverseasSite: 'add-new-overseas-site'
 }
 
@@ -75,7 +74,6 @@ export function isOrsUpdate(item) {
   return item?.changeType === CHANGE_TYPES.updateOverseasSite
 }
 
-// RA-659: an item adding a brand-new ORS, which has no ORS id until submitted.
 export function isNewOrs(item) {
   return item?.changeType === CHANGE_TYPES.addNewOverseasSite
 }

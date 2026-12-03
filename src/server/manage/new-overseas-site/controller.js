@@ -84,7 +84,6 @@ function apiErrorFor(errors, field) {
 
 // --- The steps ----------------------------------------------------------------
 
-// `fields` maps each form field to the backend's. `next` is the step after it.
 const STEPS = {
   [NEW_SITE_STEPS.siteName]: {
     fields: { siteName: 'siteName' },
@@ -288,8 +287,6 @@ const bodyFor = (step, values) =>
     ])
   )
 
-// Saves the step: starts the ORS on its first step, otherwise changes it.
-// Resolves to the item id, or throws the backend's refusal.
 async function save(ctx, step, values) {
   const body = bodyFor(step, values)
   if (!ctx.item) {
