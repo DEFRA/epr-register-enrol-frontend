@@ -84,13 +84,13 @@
             </thead>
             <tbody class="govuk-table__body">
               {% for row in changeRequests.rows %}
-                <tr class="govuk-table__row" data-testid="change-requests-summary-row-{{ row.changeType }}">
-                  <td class="govuk-table__cell" data-testid="change-requests-summary-type-{{ row.changeType }}">{{ row.typeLabel }}</td>
+                <tr class="govuk-table__row" data-testid="change-requests-summary-row-{{ row.kind }}">
+                  <td class="govuk-table__cell" data-testid="change-requests-summary-type-{{ row.kind }}">{{ row.typeLabel }}</td>
                   <td class="govuk-table__cell">
-                    <strong class="govuk-tag {{ row.statusTag.classes }}" data-testid="change-requests-summary-status-{{ row.changeType }}">{{ row.statusTag.text }}</strong>
+                    <strong class="govuk-tag {{ row.statusTag.classes }}" data-testid="change-requests-summary-status-{{ row.kind }}">{{ row.statusTag.text }}</strong>
                   </td>
                   <td class="govuk-table__cell">
-                    <a class="govuk-link" href="{{ row.viewUrl }}" data-testid="change-requests-summary-view-{{ row.changeType }}">{{ t('pages.manageChangeRequests.view') }}<span class="govuk-visually-hidden"> {{ row.typeLabel }}</span></a>
+                    <a class="govuk-link" href="{{ row.viewUrl }}" data-testid="change-requests-summary-view-{{ row.kind }}">{{ t('pages.manageChangeRequests.view') }}<span class="govuk-visually-hidden"> {{ row.typeLabel }}</span></a>
                   </td>
                 </tr>
               {% endfor %}

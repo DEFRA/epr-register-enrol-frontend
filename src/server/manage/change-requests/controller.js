@@ -18,7 +18,7 @@ import {
 } from '../helpers/manage-urls.js'
 import {
   changeTypeLabel,
-  changeTypesFor,
+  changeKindsFor,
   filterItems,
   filterOptions,
   flattenItems,
@@ -65,8 +65,8 @@ export const manageChangeRequestsController = {
     const { params } = request
     const heading = t('pages.manageChangeRequests.heading')
     const listUrl = changeRequestsUrl(params, currentLocale)
-    const types = changeTypesFor(context)
-    const filters = readFilters(request.query, types)
+    const kinds = changeKindsFor(context)
+    const filters = readFilters(request.query, kinds)
     const paged = paginate(
       filterItems(
         sortItems(flattenItems(view.requests ?? [], view.sites ?? [])),
@@ -86,7 +86,7 @@ export const manageChangeRequestsController = {
         context.registrationId
       ),
       listUrl,
-      filterOptions: filterOptions(filters, t, types, context),
+      filterOptions: filterOptions(filters, t, kinds),
       rows: paged.rows.map((row) =>
         toRowView(row, { t, params, currentLocale })
       ),

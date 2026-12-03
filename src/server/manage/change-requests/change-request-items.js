@@ -77,51 +77,89 @@ export function sortItems(rows) {
 
 // RA-659: RA-681's labels. An update's and a new ORS's say whether the ORS is
 // approved or only registered, from the item's selected flag (missing reads
-// as registered); the others are fixed.
-const TYPE_LABEL_KEYS = {
-  [CHANGE_TYPES.addOverseasSite]: () => 'addOverseasSite',
-  [CHANGE_TYPES.updateOverseasSite]: (selected) =>
-    selected ? 'updateApprovedOrs' : 'updateRegisteredOrs',
-  [CHANGE_TYPES.addNewOverseasSite]: (selected) =>
-    selected ? 'newApprovedOrs' : 'newRegisteredOrs',
-  [CHANGE_TYPES.upgradeTonnageBand]: () => 'upgradeTonnageBand'
-}
+// as registered), and each label is its own kind of change: the manage page
+// has a row, and the list a filter option, per kind, never one for both
+// (agreed with Rafa, 2026-12-03). Their order: new, added to the
+// accreditation, updated, then withdrawn (RA-813's, still to come), each
+// registered before approved; the tonnage band last.
+const CHANGE_KINDS = [
+  {
+    id: 'new-registered-ors',
+    changeType: CHANGE_TYPES.addNewOverseasSite,
+    selected: false,
+    labelKey: 'newRegisteredOrs'
+  },
+  {
+    id: 'new-approved-ors',
+    changeType: CHANGE_TYPES.addNewOverseasSite,
+    selected: true,
+    labelKey: 'newApprovedOrs'
+  },
+  {
+    id: 'add-overseas-site',
+    changeType: CHANGE_TYPES.addOverseasSite,
+    labelKey: 'addOverseasSite'
+  },
+  {
+    id: 'update-registered-ors',
+    changeType: CHANGE_TYPES.updateOverseasSite,
+    selected: false,
+    labelKey: 'updateRegisteredOrs'
+  },
+  {
+    id: 'update-approved-ors',
+    changeType: CHANGE_TYPES.updateOverseasSite,
+    selected: true,
+    labelKey: 'updateApprovedOrs'
+  },
+  {
+    id: 'upgrade-tonnage-band',
+    changeType: CHANGE_TYPES.upgradeTonnageBand,
+    labelKey: 'upgradeTonnageBand'
+  }
+]
+
+const KIND_ORDER = CHANGE_KINDS.map(({ id }) => id)
 
 // Later journeys (such as removing an ORS) add types the pages may not know
-// yet; they still get a row.
-export function changeTypeLabel(changeType, t, selected = false) {
-  const key = Object.hasOwn(TYPE_LABEL_KEYS, changeType)
-    ? TYPE_LABEL_KEYS[changeType](selected === true)
-    : 'other'
-  return t(`pages.manageChangeRequests.types.${key}`)
-}
-
-/**
- * RA-659: the label of a type with no item to hand (a filter option, a
- * dashboard row). Only an approved ORS's details can be changed in an
- * accreditation's update, so an accredited operator's updates are approved
- * ORSs' and a registration-only operator's are registered ORSs'.
- */
-export function changeTypeLabelFor(changeType, t, { isRegistrationOnly }) {
-  return changeTypeLabel(
-    changeType,
-    t,
-    changeType === CHANGE_TYPES.updateOverseasSite && !isRegistrationOnly
+// yet; they still get a row, of their own kind.
+function kindOf(changeType, selected) {
+  return (
+    CHANGE_KINDS.find(
+      (kind) =>
+        kind.changeType === changeType &&
+        (kind.selected === undefined || kind.selected === (selected === true))
+    ) ?? { id: changeType, labelKey: 'other' }
   )
 }
 
+const labelOf = (kind, t) =>
+  t(`pages.manageChangeRequests.types.${kind.labelKey}`)
+
+export function changeTypeLabel(changeType, t, selected = false) {
+  return labelOf(kindOf(changeType, selected), t)
+}
+
+export function changeKindLabel(kindId, t) {
+  const kind = CHANGE_KINDS.find(({ id }) => id === kindId) ?? {
+    labelKey: 'other'
+  }
+  return labelOf(kind, t)
+}
+
+const kindIdOf = (row) => kindOf(row.changeType, row.selected).id
+
 const FILTER_KEYS = 'pages.manageChangeRequests.filters'
-const TYPE_ORDER = Object.values(CHANGE_TYPES)
 const FILTER_STATUSES = new Set(ITEM_STATUS_ORDER)
 
 /**
  * RA-697: a registration-only operator, with no accreditation, can only have
- * ORS updates. RA-659: and new ORSs.
+ * ORS updates. RA-659: and new ORSs. Neither is of an approved ORS.
  */
-export function changeTypesFor({ isRegistrationOnly }) {
+export function changeKindsFor({ isRegistrationOnly }) {
   return isRegistrationOnly
-    ? [CHANGE_TYPES.updateOverseasSite, CHANGE_TYPES.addNewOverseasSite]
-    : TYPE_ORDER
+    ? ['new-registered-ors', 'update-registered-ors']
+    : KIND_ORDER
 }
 
 const knownOrNull = (value, known) =>
@@ -129,17 +167,17 @@ const knownOrNull = (value, known) =>
 
 // `?status=` and `?type=` aren't validated by the route, so an unknown value,
 // or the placeholder's empty one, just means no filter.
-export function readFilters(query = {}, types = TYPE_ORDER) {
+export function readFilters(query = {}, kinds = KIND_ORDER) {
   return {
     status: knownOrNull(query.status, FILTER_STATUSES),
-    type: knownOrNull(query.type, new Set(types))
+    type: knownOrNull(query.type, new Set(kinds))
   }
 }
 
 export function filterItems(rows, { status, type }) {
   return rows.filter(
     (row) =>
-      (!status || row.status === status) && (!type || row.changeType === type)
+      (!status || row.status === status) && (!type || kindIdOf(row) === type)
   )
 }
 
@@ -153,13 +191,7 @@ const optionsFor = (values, selected, placeholder, labelFor) => [
 ]
 
 // Status options are sentence case, as in Figma, not the upper-case tag labels.
-// RA-659: `operator` ({ isRegistrationOnly }) picks the update type's label.
-export function filterOptions(
-  { status, type },
-  t,
-  types = TYPE_ORDER,
-  operator = { isRegistrationOnly: false }
-) {
+export function filterOptions({ status, type }, t, kinds = KIND_ORDER) {
   return {
     status: optionsFor(
       ITEM_STATUS_ORDER,
@@ -168,32 +200,33 @@ export function filterOptions(
       (value) => t(`${FILTER_KEYS}.statuses.${value}`)
     ),
     type: optionsFor(
-      types,
+      kinds,
       type,
       t(`${FILTER_KEYS}.typePlaceholder`),
-      (value) => changeTypeLabelFor(value, t, operator)
+      (value) => changeKindLabel(value, t)
     )
   }
 }
 
-const typeRank = rankIn(TYPE_ORDER)
+const kindRank = rankIn(KIND_ORDER)
 
 // RA-697: the dashboard shows only work in progress, so final items count for
-// nothing, and a type with only final items gets no entry.
-export function summariseByType(rows) {
-  const byType = new Map()
+// nothing, and a kind with only final items gets no entry.
+export function summariseByKind(rows) {
+  const byKind = new Map()
   for (const row of rows) {
     if (!ACTIVE_ITEM_STATUSES.has(row.status)) {
       continue
     }
-    const current = byType.get(row.changeType)
+    const kind = kindIdOf(row)
+    const current = byKind.get(kind)
     if (!current || statusRank(row.status) < statusRank(current)) {
-      byType.set(row.changeType, row.status)
+      byKind.set(kind, row.status)
     }
   }
-  return [...byType]
-    .map(([changeType, status]) => ({ changeType, status }))
-    .sort((a, b) => typeRank(a.changeType) - typeRank(b.changeType))
+  return [...byKind]
+    .map(([kind, status]) => ({ kind, status }))
+    .sort((a, b) => kindRank(a.kind) - kindRank(b.kind))
 }
 
 /**

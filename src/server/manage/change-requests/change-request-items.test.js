@@ -3,15 +3,16 @@ import { describe, test, expect } from 'vitest'
 
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import {
+  changeKindLabel,
+  changeKindsFor,
   changeTypeLabel,
-  changeTypeLabelFor,
   filterItems,
   filterOptions,
   findItem,
   flattenItems,
   readFilters,
   sortItems,
-  summariseByType
+  summariseByKind
 } from './change-request-items.js'
 
 const english = JSON.parse(
@@ -285,23 +286,37 @@ describe('changeTypeLabel', () => {
   })
 })
 
-describe('changeTypeLabelFor', () => {
-  test('labels an accredited operator’s updates approved and a registration-only one’s registered', () => {
-    expect(
-      changeTypeLabelFor('update-overseas-site', t, {
-        isRegistrationOnly: false
-      })
-    ).toBe('Update approved ORS')
-    expect(
-      changeTypeLabelFor('update-overseas-site', t, {
-        isRegistrationOnly: true
-      })
-    ).toBe('Update registered ORS')
-    expect(
-      changeTypeLabelFor('add-new-overseas-site', t, {
-        isRegistrationOnly: false
-      })
-    ).toBe('New registered ORS')
+describe('changeKindLabel', () => {
+  test.each([
+    ['new-registered-ors', 'New registered ORS'],
+    ['new-approved-ors', 'New approved ORS'],
+    ['add-overseas-site', 'Add registered ORS to accreditation'],
+    ['update-registered-ors', 'Update registered ORS'],
+    ['update-approved-ors', 'Update approved ORS'],
+    ['upgrade-tonnage-band', 'Tonnage band upgrade'],
+    ['remove-overseas-site', 'Change request']
+  ])('labels %s "%s"', (kind, label) => {
+    expect(changeKindLabel(kind, t)).toBe(label)
+  })
+})
+
+describe('changeKindsFor', () => {
+  test('gives an accredited operator every kind, new before added, updated and the tonnage band, registered before approved', () => {
+    expect(changeKindsFor({ isRegistrationOnly: false })).toEqual([
+      'new-registered-ors',
+      'new-approved-ors',
+      'add-overseas-site',
+      'update-registered-ors',
+      'update-approved-ors',
+      'upgrade-tonnage-band'
+    ])
+  })
+
+  test('gives a registration-only operator only the registered ORS kinds', () => {
+    expect(changeKindsFor({ isRegistrationOnly: true })).toEqual([
+      'new-registered-ors',
+      'update-registered-ors'
+    ])
   })
 })
 
@@ -365,9 +380,24 @@ describe('filterItems', () => {
       itemId: 'granted-tonnage',
       status: 'Approved',
       changeType: 'upgrade-tonnage-band'
+    },
+    {
+      itemId: 'submitted-approved-update',
+      status: 'Submitted',
+      changeType: 'update-overseas-site',
+      selected: true
     }
   ]
   const ids = (filtered) => filtered.map((row) => row.itemId)
+
+  test('keeps a registered and an approved ORS update apart', () => {
+    expect(
+      ids(filterItems(rows, { status: null, type: 'update-registered-ors' }))
+    ).toEqual(['queried-update'])
+    expect(
+      ids(filterItems(rows, { status: null, type: 'update-approved-ors' }))
+    ).toEqual(['submitted-approved-update'])
+  })
 
   test('keeps every row with no filters', () => {
     expect(ids(filterItems(rows, { status: null, type: null }))).toEqual(
@@ -437,18 +467,29 @@ describe('filterOptions', () => {
     ])
   })
 
-  test('offers a placeholder then every type', () => {
+  test('offers a placeholder then every kind, in kind order', () => {
     const { type } = filterOptions({ status: null, type: null }, t)
 
     expect(type).toEqual([
       { value: '', text: 'Select type', selected: true },
+      {
+        value: 'new-registered-ors',
+        text: 'New registered ORS',
+        selected: false
+      },
+      { value: 'new-approved-ors', text: 'New approved ORS', selected: false },
       {
         value: 'add-overseas-site',
         text: 'Add registered ORS to accreditation',
         selected: false
       },
       {
-        value: 'update-overseas-site',
+        value: 'update-registered-ors',
+        text: 'Update registered ORS',
+        selected: false
+      },
+      {
+        value: 'update-approved-ors',
         text: 'Update approved ORS',
         selected: false
       },
@@ -456,75 +497,92 @@ describe('filterOptions', () => {
         value: 'upgrade-tonnage-band',
         text: 'Tonnage band upgrade',
         selected: false
-      },
-      {
-        value: 'add-new-overseas-site',
-        text: 'New registered ORS',
-        selected: false
       }
     ])
   })
 
   test('selects the active filters', () => {
     const { status, type } = filterOptions(
-      { status: 'DulyMade', type: 'update-overseas-site' },
+      { status: 'DulyMade', type: 'update-approved-ors' },
       t
     )
     const selected = (options) =>
       options.filter((option) => option.selected).map((option) => option.value)
 
     expect(selected(status)).toEqual(['DulyMade'])
-    expect(selected(type)).toEqual(['update-overseas-site'])
+    expect(selected(type)).toEqual(['update-approved-ors'])
   })
 })
 
-describe('summariseByType', () => {
-  const row = (changeType, status) => ({ changeType, status })
+describe('summariseByKind', () => {
+  const row = (changeType, status, selected) => ({
+    changeType,
+    status,
+    selected
+  })
 
-  test('gives each type its highest-priority active status, in type order', () => {
+  test('gives each kind its highest-priority active status, in kind order', () => {
     expect(
-      summariseByType([
+      summariseByKind([
         row('upgrade-tonnage-band', 'DulyMade'),
-        row('update-overseas-site', 'Submitted'),
-        row('update-overseas-site', 'Updated'),
-        row('update-overseas-site', 'Queried'),
+        row('update-overseas-site', 'Submitted', true),
+        row('update-overseas-site', 'Updated', true),
+        row('update-overseas-site', 'Queried', true),
         row('add-overseas-site', 'Submitted'),
         row('add-overseas-site', 'InProgress'),
+        row('add-new-overseas-site', 'Submitted', false),
         row('upgrade-tonnage-band', 'Updated')
       ])
     ).toEqual([
-      { changeType: 'add-overseas-site', status: 'InProgress' },
-      { changeType: 'update-overseas-site', status: 'Queried' },
-      { changeType: 'upgrade-tonnage-band', status: 'Updated' }
+      { kind: 'new-registered-ors', status: 'Submitted' },
+      { kind: 'add-overseas-site', status: 'InProgress' },
+      { kind: 'update-approved-ors', status: 'Queried' },
+      { kind: 'upgrade-tonnage-band', status: 'Updated' }
+    ])
+  })
+
+  test('gives a registered and an approved ORS their own entries, registered first', () => {
+    expect(
+      summariseByKind([
+        row('add-new-overseas-site', 'Submitted', true),
+        row('update-overseas-site', 'Queried', true),
+        row('update-overseas-site', 'Submitted'),
+        row('add-new-overseas-site', 'InProgress', false)
+      ])
+    ).toEqual([
+      { kind: 'new-registered-ors', status: 'InProgress' },
+      { kind: 'new-approved-ors', status: 'Submitted' },
+      { kind: 'update-registered-ors', status: 'Submitted' },
+      { kind: 'update-approved-ors', status: 'Queried' }
     ])
   })
 
   test('ignores final items, even when they outnumber the active ones', () => {
     expect(
-      summariseByType([
-        row('update-overseas-site', 'Approved'),
-        row('update-overseas-site', 'Rejected'),
-        row('update-overseas-site', 'DulyMade'),
-        row('update-overseas-site', 'Withdrawn')
+      summariseByKind([
+        row('update-overseas-site', 'Approved', true),
+        row('update-overseas-site', 'Rejected', true),
+        row('update-overseas-site', 'DulyMade', true),
+        row('update-overseas-site', 'Withdrawn', true)
       ])
-    ).toEqual([{ changeType: 'update-overseas-site', status: 'DulyMade' }])
+    ).toEqual([{ kind: 'update-approved-ors', status: 'DulyMade' }])
   })
 
-  test('gives no entry to a type whose items are all final', () => {
+  test('gives no entry to a kind whose items are all final', () => {
     expect(
-      summariseByType([
+      summariseByKind([
         row('add-overseas-site', 'Approved'),
         row('add-overseas-site', 'Rejected'),
         row('upgrade-tonnage-band', 'Withdrawn'),
-        row('update-overseas-site', 'Submitted')
+        row('update-overseas-site', 'Submitted', true)
       ])
-    ).toEqual([{ changeType: 'update-overseas-site', status: 'Submitted' }])
+    ).toEqual([{ kind: 'update-approved-ors', status: 'Submitted' }])
   })
 
   test('is empty with no items, or only final ones', () => {
-    expect(summariseByType([])).toEqual([])
+    expect(summariseByKind([])).toEqual([])
     expect(
-      summariseByType([
+      summariseByKind([
         row('add-overseas-site', 'Approved'),
         row('upgrade-tonnage-band', 'Rejected')
       ])
@@ -533,13 +591,13 @@ describe('summariseByType', () => {
 
   test('lists a type it does not know after the known ones', () => {
     expect(
-      summariseByType([
+      summariseByKind([
         row('remove-overseas-site', 'Submitted'),
         row('upgrade-tonnage-band', 'Submitted')
       ])
     ).toEqual([
-      { changeType: 'upgrade-tonnage-band', status: 'Submitted' },
-      { changeType: 'remove-overseas-site', status: 'Submitted' }
+      { kind: 'upgrade-tonnage-band', status: 'Submitted' },
+      { kind: 'remove-overseas-site', status: 'Submitted' }
     ])
   })
 })

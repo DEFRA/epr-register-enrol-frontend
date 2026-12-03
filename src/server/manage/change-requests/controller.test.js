@@ -585,10 +585,10 @@ describe('#manageChangeRequestsController', () => {
         ]
       }
       const result = await getListPage(
-        '?status=Submitted&type=update-overseas-site&page=2',
+        '?status=Submitted&type=update-approved-ors&page=2',
         filteredView
       )
-      const filtered = `${PAGE_URL}?status=Submitted&type=update-overseas-site`
+      const filtered = `${PAGE_URL}?status=Submitted&type=update-approved-ors`
 
       expect(rowIds(result)).toEqual(itemIds(11, 20))
       expect(countLine(result)).toBe('Showing 11-20 of 23')
@@ -706,31 +706,19 @@ describe('#manageChangeRequestsController', () => {
       expect(selectedValue(result, 'status')).toBe('')
     })
 
-    test('offers a placeholder and all 4 types', async () => {
+    test('offers a placeholder and every kind, registered before approved', async () => {
       const result = await getFiltered('')
 
-      expect(options(result, 'type')).toEqual([
-        { value: '', text: 'Select type', selected: true },
-        {
-          value: 'add-overseas-site',
-          text: 'Add registered ORS to accreditation',
-          selected: false
-        },
-        {
-          value: 'update-overseas-site',
-          text: 'Update approved ORS',
-          selected: false
-        },
-        {
-          value: 'upgrade-tonnage-band',
-          text: 'Tonnage band upgrade',
-          selected: false
-        },
-        {
-          value: 'add-new-overseas-site',
-          text: 'New registered ORS',
-          selected: false
-        }
+      expect(
+        options(result, 'type').map(({ value, text }) => [value, text])
+      ).toEqual([
+        ['', 'Select type'],
+        ['new-registered-ors', 'New registered ORS'],
+        ['new-approved-ors', 'New approved ORS'],
+        ['add-overseas-site', 'Add registered ORS to accreditation'],
+        ['update-registered-ors', 'Update registered ORS'],
+        ['update-approved-ors', 'Update approved ORS'],
+        ['upgrade-tonnage-band', 'Tonnage band upgrade']
       ])
     })
 
@@ -768,7 +756,7 @@ describe('#manageChangeRequestsController', () => {
     })
 
     test('filters by type', async () => {
-      const result = await getFiltered('?type=update-overseas-site')
+      const result = await getFiltered('?type=update-approved-ors')
 
       expect(rowIds(result)).toEqual([
         'item-queried',
@@ -776,18 +764,18 @@ describe('#manageChangeRequestsController', () => {
         'item-updated',
         'item-granted'
       ])
-      expect(selectedValue(result, 'type')).toBe('update-overseas-site')
+      expect(selectedValue(result, 'type')).toBe('update-approved-ors')
       expect(countLine(result)).toBe('Showing 1-4 of 4')
     })
 
     test('filters by status and type together', async () => {
       const result = await getFiltered(
-        '?status=Submitted&type=update-overseas-site'
+        '?status=Submitted&type=update-approved-ors'
       )
 
       expect(rowIds(result)).toEqual(['item-submitted'])
       expect(selectedValue(result, 'status')).toBe('Submitted')
-      expect(selectedValue(result, 'type')).toBe('update-overseas-site')
+      expect(selectedValue(result, 'type')).toBe('update-approved-ors')
     })
 
     test('treats a placeholder as no filter for that select only', async () => {
@@ -809,7 +797,7 @@ describe('#manageChangeRequestsController', () => {
 
     test('shows the no-results message with the filters still set when nothing matches', async () => {
       const result = await getFiltered(
-        '?status=Withdrawn&type=update-overseas-site'
+        '?status=Withdrawn&type=update-approved-ors'
       )
 
       expect(result).not.toContain('data-testid="change-requests-table"')
@@ -817,7 +805,7 @@ describe('#manageChangeRequestsController', () => {
         /data-testid="no-results-title"[^>]*>\s*There are no matching results\s*</
       )
       expect(selectedValue(result, 'status')).toBe('Withdrawn')
-      expect(selectedValue(result, 'type')).toBe('update-overseas-site')
+      expect(selectedValue(result, 'type')).toBe('update-approved-ors')
       expect(result).toContain('data-testid="clear-filters-link"')
       expect(result).not.toContain('data-testid="change-requests-count"')
       expect(result).not.toContain('govuk-pagination')
@@ -859,24 +847,30 @@ describe('#manageChangeRequestsController', () => {
         requests: [
           submittedRequest('r2', '2027-03-01T09:00:00Z', {
             sites: [
-              orsItem(
-                'item-queried',
-                1,
-                'Bharat Recycling',
-                'update-overseas-site',
-                'Queried'
-              )
+              {
+                ...orsItem(
+                  'item-queried',
+                  1,
+                  'Bharat Recycling',
+                  'update-overseas-site',
+                  'Queried'
+                ),
+                selected: false
+              }
             ]
           }),
           submittedRequest('r1', '2027-02-01T09:00:00Z', {
             sites: [
-              orsItem(
-                'item-granted',
-                2,
-                'Paris Paper',
-                'update-overseas-site',
-                'Approved'
-              )
+              {
+                ...orsItem(
+                  'item-granted',
+                  2,
+                  'Paris Paper',
+                  'update-overseas-site',
+                  'Approved'
+                ),
+                selected: false
+              }
             ]
           })
         ]
@@ -907,19 +901,19 @@ describe('#manageChangeRequestsController', () => {
         expect(countLine(result)).toBe('Showing 1-2 of 2')
       })
 
-      test('offers a placeholder and only the ORS update and new ORS types', async () => {
+      test('offers a placeholder and only the new and updated registered ORS types', async () => {
         const { result } = await getRegistrationOnly()
 
         expect(options(result, 'type')).toEqual([
           { value: '', text: 'Select type', selected: true },
           {
-            value: 'update-overseas-site',
-            text: 'Update registered ORS',
+            value: 'new-registered-ors',
+            text: 'New registered ORS',
             selected: false
           },
           {
-            value: 'add-new-overseas-site',
-            text: 'New registered ORS',
+            value: 'update-registered-ors',
+            text: 'Update registered ORS',
             selected: false
           }
         ])
@@ -928,22 +922,23 @@ describe('#manageChangeRequestsController', () => {
 
       test('filters by ORS update and status', async () => {
         const { result } = await getRegistrationOnly(
-          '?status=Approved&type=update-overseas-site'
+          '?status=Approved&type=update-registered-ors'
         )
 
         expect(rowIds(result)).toEqual(['item-granted'])
-        expect(selectedValue(result, 'type')).toBe('update-overseas-site')
+        expect(selectedValue(result, 'type')).toBe('update-registered-ors')
       })
 
-      test.each(['add-overseas-site', 'upgrade-tonnage-band'])(
-        'treats type %s like an unknown filter value',
-        async (type) => {
-          const { result } = await getRegistrationOnly(`?type=${type}`)
+      test.each([
+        'add-overseas-site',
+        'update-approved-ors',
+        'upgrade-tonnage-band'
+      ])('treats type %s like an unknown filter value', async (type) => {
+        const { result } = await getRegistrationOnly(`?type=${type}`)
 
-          expect(rowIds(result)).toEqual(['item-queried', 'item-granted'])
-          expect(selectedValue(result, 'type')).toBe('')
-        }
-      )
+        expect(rowIds(result)).toEqual(['item-queried', 'item-granted'])
+        expect(selectedValue(result, 'type')).toBe('')
+      })
 
       test('shows the no-results message with no change requests', async () => {
         mockManageGets([], registrationOnlyExporter, noChangeRequests)
@@ -1129,7 +1124,7 @@ describe('#manageChangeRequestsController', () => {
       )
       expect(
         [...typeSelect.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1])
-      ).toEqual(['', 'update-overseas-site', 'add-new-overseas-site'])
+      ).toEqual(['', 'new-registered-ors', 'update-registered-ors'])
     })
 
     // RA-697 task 014: its row on the accredited exporter's list leads to it.

@@ -441,7 +441,7 @@ describe('#manageRegistrationAccreditationController', () => {
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(result).toMatch(
-        /data-testid="change-requests-summary-status-update-overseas-site"[^>]*>\s*QUERIED\s*</
+        /data-testid="change-requests-summary-status-update-registered-ors"[^>]*>\s*QUERIED\s*</
       )
       expect(result).not.toContain(
         'data-testid="change-requests-summary-row-add-overseas-site"'
@@ -1279,6 +1279,8 @@ describe('#manageRegistrationAccreditationController', () => {
       siteName: 'Bharat Recycling',
       itemId,
       changeType,
+      // RA-659: an accredited operator updates approved ORSs only.
+      selected: changeType === 'update-overseas-site',
       status,
       validFrom: null,
       withdrawnAt: null
@@ -1379,12 +1381,12 @@ describe('#manageRegistrationAccreditationController', () => {
       )
     })
 
-    test('gives one row per type with active items, in type order, each with its most urgent active status', async () => {
+    test('gives one row per kind with active items, in kind order, each with its most urgent active status', async () => {
       const result = await getSection(ACTIVE_VIEW)
 
       expect(summaryTypes(result)).toEqual([
         'add-overseas-site',
-        'update-overseas-site'
+        'update-approved-ors'
       ])
       const addRow = summaryRow(result, 'add-overseas-site')
       expect(addRow).toMatch(
@@ -1393,12 +1395,52 @@ describe('#manageRegistrationAccreditationController', () => {
       expect(addRow).toMatch(
         /class="govuk-tag govuk-tag--green"[^>]*data-testid="change-requests-summary-status-add-overseas-site"[^>]*>\s*SUBMITTED\s*</
       )
-      const updateRow = summaryRow(result, 'update-overseas-site')
+      const updateRow = summaryRow(result, 'update-approved-ors')
       expect(updateRow).toMatch(
-        /data-testid="change-requests-summary-type-update-overseas-site"[^>]*>\s*Update approved ORS\s*</
+        /data-testid="change-requests-summary-type-update-approved-ors"[^>]*>\s*Update approved ORS\s*</
       )
       expect(updateRow).toMatch(
-        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-requests-summary-status-update-overseas-site"[^>]*>\s*QUERIED\s*</
+        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-requests-summary-status-update-approved-ors"[^>]*>\s*QUERIED\s*</
+      )
+    })
+
+    // Agreed with Rafa (2026-12-03): one row per label, new before added and
+    // updated, registered before approved.
+    test('gives registered and approved ORSs their own rows, registered first', async () => {
+      const ors = (itemId, changeType, selected) => ({
+        ...item(itemId, changeType, 'Submitted'),
+        selected
+      })
+      const result = await getSection(
+        viewWith([
+          request('r1', {
+            sites: [
+              ors('u1', 'update-overseas-site', true),
+              ors('u2', 'update-overseas-site', false),
+              ors('a1', 'add-overseas-site', false),
+              ors('n1', 'add-new-overseas-site', true),
+              ors('n2', 'add-new-overseas-site', false)
+            ],
+            tonnage: tonnageItem('t1', 'Submitted')
+          })
+        ])
+      )
+
+      expect(summaryTypes(result)).toEqual([
+        'new-registered-ors',
+        'new-approved-ors',
+        'add-overseas-site',
+        'update-registered-ors',
+        'update-approved-ors',
+        'upgrade-tonnage-band'
+      ])
+      expect(summaryRow(result, 'new-approved-ors')).toMatch(
+        new RegExp(
+          `data-testid="change-requests-summary-type-new-approved-ors"[^>]*>\\s*New approved ORS\\s*<[\\s\\S]*href="${LIST_PAGE_URL}\\?type=new-approved-ors"`
+        )
+      )
+      expect(summaryRow(result, 'update-registered-ors')).toMatch(
+        /data-testid="change-requests-summary-type-update-registered-ors"[^>]*>\s*Update registered ORS\s*</
       )
     })
 
@@ -1419,9 +1461,9 @@ describe('#manageRegistrationAccreditationController', () => {
           `href="${LIST_PAGE_URL}\\?type=add-overseas-site"[^>]*data-testid="change-requests-summary-view-add-overseas-site"[^>]*>\\s*View<span class="govuk-visually-hidden"> Add registered ORS to accreditation</span>`
         )
       )
-      expect(summaryRow(result, 'update-overseas-site')).toMatch(
+      expect(summaryRow(result, 'update-approved-ors')).toMatch(
         new RegExp(
-          `href="${LIST_PAGE_URL}\\?type=update-overseas-site"[^>]*data-testid="change-requests-summary-view-update-overseas-site"`
+          `href="${LIST_PAGE_URL}\\?type=update-approved-ors"[^>]*data-testid="change-requests-summary-view-update-approved-ors"`
         )
       )
     })
@@ -1537,7 +1579,7 @@ describe('#manageRegistrationAccreditationController', () => {
       ].map(([, type, status]) => [type, status])
       expect(statuses).toEqual([
         ['add-overseas-site', 'IN PROGRESS'],
-        ['update-overseas-site', 'QUERIED'],
+        ['update-approved-ors', 'QUERIED'],
         ['upgrade-tonnage-band', 'DULY MADE']
       ])
     })
@@ -1650,7 +1692,7 @@ describe('#manageRegistrationAccreditationController', () => {
           /data-testid="change-requests-summary-status-([^"]+)"[^>]*>\s*([^<]+?)\s*</g
         )
       ].map(([, type, status]) => [type, status])
-      expect(statuses).toEqual([['update-overseas-site', 'QUERIED']])
+      expect(statuses).toEqual([['update-registered-ors', 'QUERIED']])
     })
 
     // RA-765: 50018 is Approved for this year only; 50021 was never granted.

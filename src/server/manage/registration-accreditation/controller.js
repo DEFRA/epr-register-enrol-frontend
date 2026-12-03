@@ -12,9 +12,9 @@ import {
   applicationOffer
 } from '../helpers/application-offer.js'
 import {
-  changeTypeLabelFor,
+  changeKindLabel,
   flattenItems,
-  summariseByType
+  summariseByKind
 } from '../change-requests/change-request-items.js'
 
 // RA-697: null leaves the section out. Following RA-492's overseas-sites
@@ -32,12 +32,12 @@ async function changeRequestsSection(request, context, t, currentLocale) {
     // RA-698: while a query is open on an accreditation's ORS change, no ORS
     // can be added. A registration-only operator has nothing to add to.
     hasOpenQuery: !context.isRegistrationOnly && Boolean(view.hasOpenQuery),
-    rows: summariseByType(flattenItems(view.requests ?? [])).map(
-      ({ changeType, status }) => ({
-        changeType,
-        typeLabel: changeTypeLabelFor(changeType, t, context),
+    rows: summariseByKind(flattenItems(view.requests ?? [])).map(
+      ({ kind, status }) => ({
+        kind,
+        typeLabel: changeKindLabel(kind, t),
         statusTag: applicationStatusTag(status, t),
-        viewUrl: `${listUrl}?${new URLSearchParams({ type: changeType })}`
+        viewUrl: `${listUrl}?${new URLSearchParams({ type: kind })}`
       })
     )
   }
