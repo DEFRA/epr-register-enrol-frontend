@@ -137,11 +137,10 @@
         description: t('pages.manageRegistrationAccreditation.manageOverseasSites.description'),
         columnClass: 'govuk-grid-column-full' if isRegistrationOnly else 'govuk-grid-column-one-half'
       }) %}
-        {% if not (changeRequests and changeRequests.hasOpenQuery) %}
-          <p class="govuk-body">
-            <a href="{{ overseasSitesUrl }}" class="govuk-link" data-testid="manage-overseas-sites-link">{{ t('pages.manageRegistrationAccreditation.manageOverseasSites.link') }}</a>
-          </p>
-        {% endif %}
+        {# RA-698 AC09 (user, 2026-12-03): an open query stops the queried ORS being changed, which the manage ORS page enforces, not managing ORSs, so the link always shows. #}
+        <p class="govuk-body">
+          <a href="{{ overseasSitesUrl }}" class="govuk-link" data-testid="manage-overseas-sites-link">{{ t('pages.manageRegistrationAccreditation.manageOverseasSites.link') }}</a>
+        </p>
       {% endcall %}
     {% endif %}
   </div>

@@ -35,9 +35,6 @@ async function changeRequestsSection(request, context, t, currentLocale) {
   const listUrl = changeRequestsUrl(request.params, currentLocale)
   return {
     listUrl,
-    // RA-698: while a query is open on an accreditation's ORS change, no ORS
-    // can be added. A registration-only operator has nothing to add to.
-    hasOpenQuery: !context.isRegistrationOnly && Boolean(view.hasOpenQuery),
     rows: summariseByKind(flattenItems(view.requests ?? [])).map(
       ({ kind, status }) => ({
         kind,

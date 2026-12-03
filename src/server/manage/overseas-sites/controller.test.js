@@ -1029,6 +1029,18 @@ describe('#manageOverseasSitesController', () => {
       expect(actions(result, 2)).toContain('data-testid="change-site-2"')
     })
 
+    // RA-698 AC09 (user, 2026-12-03): an open query stops the queried ORS
+    // being changed; the others still can be.
+    test('RA-698: a Queried ORS offers no Change while the query is open; the others still do', async () => {
+      const { result } = await getWithChanges({
+        ...changes({ 1: 'Submitted' }),
+        hasOpenQuery: true
+      })
+
+      expect(actions(result, 1)).not.toContain('data-testid="change-site-1"')
+      expect(actions(result, 2)).toContain('data-testid="change-site-2"')
+    })
+
     // User, 2026-12-03: an In progress row's View goes where the requests
     // banner's link does, the change application.
     test('RA-682: an approved ORS whose change is in the draft shows In progress and View, to the change application, with no Change', async () => {
@@ -1536,13 +1548,20 @@ describe('#manageOverseasSitesController', () => {
       ])
     })
 
-    test('is not offered while the regulator has a query open, nor without the change requests', async () => {
+    // User, 2026-12-03: RA-698 AC05 hides adding an ORS within the query
+    // response only; an open query stops just the queried ORS being changed.
+    test('is offered while the regulator has a query open', async () => {
       mockManageGets([makeApp()], approvedRegistration, {
         ...noChangeRequests,
         hasOpenQuery: true
       })
-      expect(addButtons((await get(PAGE_URL)).result)).toEqual([])
+      expect(addButtons((await get(PAGE_URL)).result)).toEqual([
+        { href: NEW_SITE_URL, where: 'top', text: ADD_NEW },
+        { href: NEW_SITE_URL, where: 'bottom', text: ADD_NEW }
+      ])
+    })
 
+    test('is not offered without the change requests', async () => {
       mockManageGets([makeApp()], approvedRegistration, apiError(500))
       expect(addButtons((await get(PAGE_URL)).result)).toEqual([])
     })

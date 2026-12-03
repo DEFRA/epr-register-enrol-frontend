@@ -311,12 +311,13 @@ export const manageOverseasSitesController = {
       readyForSubmissionCount,
       requestsUrl,
       payUrl,
-      // RA-659: any registered exporter can add a new ORS, but not while the
-      // regulator has a query open (RA-698), nor without the change requests.
-      addNewSiteUrl:
-        changeRequests && !changeRequests.hasOpenQuery
-          ? newSiteUrl(request.params, currentLocale)
-          : null
+      // RA-659: any registered exporter can add a new ORS, given the change
+      // requests. An open query (RA-698) stops only the queried ORS being
+      // changed (AC05 hides adding one within the query response alone; user,
+      // 2026-12-03).
+      addNewSiteUrl: changeRequests
+        ? newSiteUrl(request.params, currentLocale)
+        : null
     })
   }
 }

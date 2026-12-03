@@ -1602,8 +1602,9 @@ describe('#manageRegistrationAccreditationController', () => {
       const { statusCode, result } = await get(stubExporterUrl())
 
       expect(statusCode).toBe(statusCodes.ok)
-      // RA-698: the stub exporter has a Queried item, so ORSs cannot be added.
-      expect(result).not.toContain('data-testid="manage-overseas-sites-link"')
+      // RA-698 AC09 (user, 2026-12-03): the stub exporter has a Queried item,
+      // which stops only that ORS being changed, so the link still shows.
+      expect(result).toContain('data-testid="manage-overseas-sites-link"')
       expect(result).toMatch(
         new RegExp(
           `data-testid="accreditation-number"[^>]*>\\s*A${yearSuffix(currentYear())}EX0500180001PL\\s*<`
