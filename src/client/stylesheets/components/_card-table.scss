@@ -1,7 +1,13 @@
 // RA-600: a table inside a GOV.UK summary card. The card has its own border,
 // so the line under the table's last row doubles it; summary lists in a card
 // drop theirs the same way.
-.app-card-table .govuk-table__body .govuk-table__row:last-child > .govuk-table__header,
-.app-card-table .govuk-table__body .govuk-table__row:last-child > .govuk-table__cell {
+.app-card-table
+  .govuk-table__body
+  .govuk-table__row:last-child
+  > .govuk-table__header,
+.app-card-table
+  .govuk-table__body
+  .govuk-table__row:last-child
+  > .govuk-table__cell {
   border-bottom: 0;
 }
