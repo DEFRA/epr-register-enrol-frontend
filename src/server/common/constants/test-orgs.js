@@ -237,7 +237,26 @@ export const PAYMENT_SCENARIO_ORGS = [
     scenario:
       'L: Northern Ireland (NIEA), 2 paid and 1 free change, bank transfer only',
     agency: 'N'
-  }
+  },
+  // Nothing raised: for general exploratory testing, across all four
+  // regulators.
+  ...[
+    [50045, 'Explore Test M England Ltd', 'M: England (EA)', 'E'],
+    [50046, 'Explore Test N England Ltd', 'N: England (EA)', 'E'],
+    [50047, 'Explore Test O Wales Ltd', 'O: Wales (NRW)', 'W'],
+    [50048, 'Explore Test P Scotland Ltd', 'P: Scotland (SEPA)', 'S'],
+    [
+      50049,
+      'Explore Test Q Northern Ireland Ltd',
+      'Q: Northern Ireland (NIEA)',
+      'N'
+    ]
+  ].map(([orgId, orgName, scenario, agency]) => ({
+    orgId,
+    orgName,
+    scenario: `${scenario}, exploratory: 5 accredited and 5 registered ORSs, nothing raised`,
+    agency
+  }))
 ].map((org) => ({
   agency: 'E',
   ...org,
