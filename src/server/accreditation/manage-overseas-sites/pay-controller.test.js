@@ -170,6 +170,10 @@ describe('#pay (RA-600)', () => {
     expect($('[data-testid="charge"]').text()).toBe('£656')
     expect($('[data-testid="charge"] strong')).toHaveLength(0)
     expect($('[data-testid="total"]').text()).toBe('£656')
+    // In its card, with no line under the Total row doubling the card's own.
+    expect($('[data-testid="charges"] table').hasClass('app-card-table')).toBe(
+      true
+    )
     expect($('[data-testid="pay-later-button"]').text().trim()).toBe(
       'Save and come back later'
     )
@@ -963,6 +967,11 @@ describe('#pay (RA-600)', () => {
       )
       expect(result).toContain('Site 1, 1 Harbour Road, France')
       expect(result).toContain('Old Site (009)')
+      expect(
+        cheerio
+          .load(result)('[data-testid="charges-included"] table')
+          .hasClass('app-card-table')
+      ).toBe(true)
       // Figma: whole pounds, and the organisation, year and material above.
       expect(result).toMatch(/data-testid="total-paid">£656</)
       expect(result).toMatch(
