@@ -952,7 +952,7 @@
         "viewAll": "[Welsh] View your in-year change applications"
       },
       "outstandingPayment": {
-        "body": "[Welsh] You still need to pay for the in year change application that you submitted.",
+        "body": "[Welsh] You still need to pay for the in-year change application that you submitted.",
         "alreadyPaid": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage."
       },
       "applyBanner": {
@@ -1066,8 +1066,8 @@
         "remove": "[Welsh] Remove"
       },
       "pay": {
-        "title": "[Welsh] In year change application submitted",
-        "panelTitle": "[Welsh] In year change application submitted",
+        "title": "[Welsh] In-year change application submitted",
+        "panelTitle": "[Welsh] In-year change application submitted",
         "panelReference": "[Welsh] Your reference number:",
         "furtherActionHeading": "[Welsh] Further action needed",
         "furtherActionBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
@@ -1075,7 +1075,7 @@
         "applicationType": "[Welsh] Application type",
         "charge": "[Welsh] Charge",
         "details": "[Welsh] Details",
-        "newOrs": "[Welsh] Accreditation: new ORS",
+        "newOrs": "[Welsh] Add registered ORS to accreditation",
         "chargeDetails": {
           "one": "[Welsh] Add 1 new overseas reprocessing site to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}}.",
           "other": "[Welsh] Add {{count}} new overseas reprocessing sites to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}} each."
@@ -1109,7 +1109,7 @@
         "dateAndTime": "[Welsh] Date and time",
         "totalPayment": "[Welsh] Total payment",
         "whatNextHeading": "[Welsh] What happens next?",
-        "whatNextBody": "[Welsh] Your in year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
+        "whatNextBody": "[Welsh] Your in-year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
         "returnToHome": "[Welsh] Return to home page",
         "tryAgain": "[Welsh] Try the payment again",
         "regulators": {
@@ -1128,14 +1128,14 @@
         "notAppliedBody": "[Welsh] Your card payment was taken but could not be applied to this application. We will refund it. If you have any questions, contact your regulator."
       },
       "application": {
-        "heading": "[Welsh] In year change application",
+        "heading": "[Welsh] In-year change application",
         "status": "[Welsh] Status:",
         "submitted": "[Welsh] Submitted",
         "paid": "[Welsh] Paid",
         "paymentInProgress": "[Welsh] Payment in progress",
         "paymentUnknown": "[Welsh] Payment status unknown",
         "ors": "[Welsh] ORS",
-        "updateOrs": "[Welsh] ORS update",
+        "updateOrs": "[Welsh] Update approved ORS",
         "payBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
         "alreadyPaidBody": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage.",
         "totalCharge": "[Welsh] Total charge",
@@ -1143,7 +1143,7 @@
         "paidBody": "[Welsh] The charge for this application has been paid. Your regulator will assess your application.",
         "viewPaymentSummary": "[Welsh] View payment summary",
         "action": "[Welsh] Action",
-        "backToApplication": "[Welsh] Back to your in year change application",
+        "backToApplication": "[Welsh] Back to your in-year change application",
         "cancel": "[Welsh] Cancel",
         "payingByBankTransfer": "[Welsh] Your regulator is recording your bank transfer for this application."
       },

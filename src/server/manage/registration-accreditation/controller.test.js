@@ -1855,7 +1855,7 @@ describe('#manageRegistrationAccreditationController', () => {
       const { result } = await get(PAGE_URL)
       expect(result).toContain('data-testid="outstanding-payment-banner"')
       expect(result).toContain(
-        'You still need to pay for the in year change application'
+        'You still need to pay for the in-year change application'
       )
       expect(result).not.toContain('data-testid="outstanding-payment-link"')
       expect(result).not.toContain('SUB-2026-0136')

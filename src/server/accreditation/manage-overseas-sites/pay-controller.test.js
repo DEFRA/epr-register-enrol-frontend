@@ -163,7 +163,7 @@ describe('#pay (RA-600)', () => {
     mockGet({ requests: [submittedRequest(2)] })
     const { statusCode, result } = await server.inject(`${BASE}/pay`)
     expect(statusCode).toBe(statusCodes.ok)
-    expect(result).toContain('In year change application submitted')
+    expect(result).toContain('In-year change application submitted')
     expect(result).toContain('IYC-ORS-2026-00001')
     const $ = cheerio.load(result)
     // RA-717 (Figma): whole pounds, and the charge not in bold.
@@ -387,7 +387,7 @@ describe('#pay (RA-600)', () => {
     expect(statusCode).toBe(statusCodes.badRequest)
     expect(result).toContain('Select how you would like to pay')
     expect(result).toMatch(
-      /<title>\s*Error: In year change application submitted \|/
+      /<title>\s*Error: In-year change application submitted \|/
     )
   })
 
@@ -407,7 +407,7 @@ describe('#pay (RA-600)', () => {
   test('the title has no error prefix when there is no error', async () => {
     mockGet()
     const { result } = await server.inject(`${BASE}/pay`)
-    expect(result).toMatch(/<title>\s*In year change application submitted \|/)
+    expect(result).toMatch(/<title>\s*In-year change application submitted \|/)
   })
 
   test.each([
@@ -825,10 +825,10 @@ describe('#pay (RA-600)', () => {
       const { statusCode, result } = await server.inject(`${BASE}/application`)
       expect(result).not.toContain('IYC-ORS-2026-00001')
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('In year change application')
+      expect(result).toContain('In-year change application')
       expect(result).toContain('Site 1 (002)')
       expect(result).toContain('1 Harbour Road, France')
-      expect(result).toContain('ORS update')
+      expect(result).toContain('Update approved ORS')
       expect(result).toMatch(/data-testid="outstanding-total">£656</)
       expect(result).toContain(`${BASE}/pay?request=req-1&amp;resume=1`)
       expect(result).not.toContain('data-testid="payment-summary-link"')

@@ -718,7 +718,7 @@ describe('#manageChangeRequestsController', () => {
         ['add-overseas-site', 'Add registered ORS to accreditation'],
         ['update-registered-ors', 'Update registered ORS'],
         ['update-approved-ors', 'Update approved ORS'],
-        ['withdraw-overseas-site', 'Accreditation: ORS withdraw'],
+        ['withdraw-overseas-site', 'Withdraw approved ORS'],
         ['upgrade-tonnage-band', 'Tonnage band upgrade']
       ])
     })

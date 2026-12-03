@@ -206,7 +206,7 @@ describe('#changeApplication (RA-659)', () => {
       const { result } = await get(PAGE)
 
       expect(result).toMatch(
-        /data-testid="request-type-001">Accreditation: ORS withdraw</
+        /data-testid="request-type-001">Withdraw approved ORS</
       )
       expect(result).toContain(
         `href="${ITEM_BASE}/withdraw/900181" data-testid="request-view-001"`

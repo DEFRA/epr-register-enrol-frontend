@@ -278,7 +278,7 @@ describe('changeTypeLabel', () => {
     ['update-overseas-site', undefined, 'Update registered ORS'],
     ['add-new-overseas-site', false, 'New registered ORS'],
     ['add-new-overseas-site', true, 'New approved ORS'],
-    ['withdraw-overseas-site', true, 'Accreditation: ORS withdraw'],
+    ['withdraw-overseas-site', true, 'Withdraw approved ORS'],
     ['upgrade-tonnage-band', false, 'Tonnage band upgrade'],
     ['remove-overseas-site', false, 'Change request'],
     [undefined, false, 'Change request']
@@ -294,7 +294,7 @@ describe('changeKindLabel', () => {
     ['add-overseas-site', 'Add registered ORS to accreditation'],
     ['update-registered-ors', 'Update registered ORS'],
     ['update-approved-ors', 'Update approved ORS'],
-    ['withdraw-overseas-site', 'Accreditation: ORS withdraw'],
+    ['withdraw-overseas-site', 'Withdraw approved ORS'],
     ['upgrade-tonnage-band', 'Tonnage band upgrade'],
     ['remove-overseas-site', 'Change request']
   ])('labels %s "%s"', (kind, label) => {
@@ -498,7 +498,7 @@ describe('filterOptions', () => {
       },
       {
         value: 'withdraw-overseas-site',
-        text: 'Accreditation: ORS withdraw',
+        text: 'Withdraw approved ORS',
         selected: false
       },
       {
