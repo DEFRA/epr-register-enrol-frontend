@@ -2,12 +2,18 @@ import Boom from '@hapi/boom'
 
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
-import { ITEM_STATUSES } from '../../common/constants/changeRequests.js'
+import {
+  ITEM_STATUSES,
+  isOrsWithdrawal
+} from '../../common/constants/changeRequests.js'
 import { TONNAGE_OPTIONS } from '../../common/constants/tonnageBands.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { endOfYear } from '../../common/helpers/currentYear.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
-import { activeInterimSites } from '../../common/helpers/interimSites.js'
+import {
+  activeInterimSites,
+  allInterimSites
+} from '../../common/helpers/interimSites.js'
 import { orsFullAddressLine } from '../../common/helpers/orsAddress.js'
 import {
   buildSiteDetailRows,
@@ -42,6 +48,14 @@ function dateOr(value, fallback, currentLocale) {
  * not in effect, whatever dates it carries.
  */
 function validity(item, year, notApplicable, currentLocale) {
+  // RA-676 AC03: a granted withdrawal starts nothing; the ORS is accredited until
+  // the date the caseworker entered, which the backend keeps as the item's validFrom.
+  if (isOrsWithdrawal(item) && item.status === ITEM_STATUSES.approved) {
+    return {
+      validFrom: notApplicable,
+      validTo: dateOr(item.validFrom, notApplicable, currentLocale)
+    }
+  }
   const until = {
     [ITEM_STATUSES.approved]: endOfYear(year),
     [ITEM_STATUSES.withdrawn]: item.withdrawnAt
@@ -311,7 +325,7 @@ function orsDetail({ view, found, year, t, currentLocale, respond }) {
       files,
       respond
     }),
-    interimSites: activeInterimSites(entry.site)
+    interimSites: detailInterimSites(entry.site, item)
       .map((interimSite) => withInterimValues(interimSite, item))
       .map((interimSite) => ({
         siteId: interimSite.siteId,
@@ -328,6 +342,26 @@ function orsDetail({ view, found, year, t, currentLocale, respond }) {
       })),
     ...itemDetail({ found, year, t, currentLocale })
   }
+}
+
+// RA-676: a granted withdrawal still lists the interim sites it withdrew, which are
+// no longer active, as of the withdrawal date.
+function detailInterimSites(site, item) {
+  if (!isOrsWithdrawal(item) || item.status !== ITEM_STATUSES.approved) {
+    return activeInterimSites(site)
+  }
+  const recorded = item.withdrawnInterimSiteIds
+  if (Array.isArray(recorded)) {
+    return allInterimSites(site).filter((interim) =>
+      recorded.includes(interim.siteId)
+    )
+  }
+  // An item granted before the grant recorded them: the date is all there is.
+  const effective = Date.parse(item.validFrom)
+  return allInterimSites(site).filter(
+    (interim) =>
+      interim.removedAt && Date.parse(interim.removedAt) === effective
+  )
 }
 
 // RA-697: the bands and their labels are the accreditation journey's.

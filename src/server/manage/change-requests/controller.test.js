@@ -694,7 +694,7 @@ describe('#manageChangeRequestsController', () => {
       expect(selectedValue(result, 'status')).toBe('')
     })
 
-    test('offers a placeholder and all 3 types', async () => {
+    test('offers a placeholder and all 4 types', async () => {
       const result = await getFiltered('')
 
       expect(options(result, 'type')).toEqual([
@@ -705,6 +705,11 @@ describe('#manageChangeRequestsController', () => {
           selected: false
         },
         { value: 'update-overseas-site', text: 'ORS update', selected: false },
+        {
+          value: 'withdraw-overseas-site',
+          text: 'Accreditation: ORS withdraw',
+          selected: false
+        },
         {
           value: 'upgrade-tonnage-band',
           text: 'Tonnage band upgrade',
@@ -1035,11 +1040,12 @@ describe('#manageChangeRequestsController', () => {
         'REFUSED',
         'REFUSED',
         'REFUSED',
+        'REFUSED',
         'WITHDRAWN',
         'WITHDRAWN'
       ])
-      expect(statuses(second.result)).toHaveLength(4)
-      expect(second.result).toContain('Showing 11-14 of 14')
+      expect(statuses(second.result)).toHaveLength(5)
+      expect(second.result).toContain('Showing 11-15 of 15')
       expect(cellTexts(first.result, 'type').slice(2, 4)).toEqual([
         'ORS update',
         'ORS update'

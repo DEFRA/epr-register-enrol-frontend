@@ -157,7 +157,8 @@ const INTERIM_TAGS = {
   remove: { key: 'interim.toBeRemoved', colour: 'red' }
 }
 
-function interimLine(details) {
+/** An interim site on one line: its name, country and operation codes. */
+export function interimLine(details) {
   return [details.siteName, details.country, ...(details.operationCodes ?? [])]
     .filter(Boolean)
     .join(', ')

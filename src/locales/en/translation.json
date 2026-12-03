@@ -1010,6 +1010,27 @@
       "summary": {
         "headingPrefix": "Add to accreditation:"
       },
+      "withdraw": {
+        "link": "Withdraw",
+        "title": "Are you sure you want to withdraw {{siteName}} from your accreditation?",
+        "summary": {
+          "site": "Overseas reprocessing site",
+          "address": "Address",
+          "interimSites": "Interim sites"
+        },
+        "warningLabel": "Warning",
+        "warning": "If you withdraw this overseas reprocessing site (ORS), you will not be able to issue PERNs for any packaging waste that you export to it.",
+        "whatElseHeading": "What else will happen if you withdraw this ORS",
+        "orsLead": "The ORS:",
+        "withdrawnFromAccreditation": "will be withdrawn from your {{year}} accreditation for {{material}}",
+        "withdrawnWithInterimSites": {
+          "one": "will be withdrawn from your {{year}} accreditation for {{material}}, along with the {{count}} interim site",
+          "other": "will be withdrawn from your {{year}} accreditation for {{material}}, along with the {{count}} interim sites"
+        },
+        "staysOnRegistration": "will stay on your registration so that you can still export to it",
+        "addBackLater": "You can apply to add it back to your accreditation at a later date if you need to.",
+        "button": "Withdraw site from accreditation"
+      },
       "rows": {
         "siteName": "Site name",
         "location": "Location",
@@ -1217,6 +1238,7 @@
       "types": {
         "addOverseasSite": "Accreditation: new ORS",
         "updateOverseasSite": "ORS update",
+        "withdrawOverseasSite": "Accreditation: ORS withdraw",
         "upgradeTonnageBand": "Tonnage band upgrade",
         "other": "Change request"
       },
@@ -1390,6 +1412,7 @@
         "title": "In year change application submitted",
         "references": "Your references",
         "next": "Your regulator must approve your application for the changes to take effect. There is no charge for changing an overseas reprocessing site's details.",
+        "nextWithdrawal": "A regulator will assess your application and email you when they've made their determination.",
         "backLink": "Back to manage overseas reprocessing sites"
       }
     }

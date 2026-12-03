@@ -1,7 +1,10 @@
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
-import { isOrsUpdate } from '../../common/constants/changeRequests.js'
+import {
+  isOrsUpdate,
+  isOrsWithdrawal
+} from '../../common/constants/changeRequests.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { besRefusalErrors } from './bes-refusals.js'
@@ -17,15 +20,29 @@ import {
   cancelUpdateUrl,
   declarationUrl,
   manageSitesUrl,
-  updateUrl
+  updateUrl,
+  withdrawUrl
 } from './urls.js'
 
 const REQUESTS_VIEW = 'accreditation/manage-overseas-sites/requests'
 
 function itemUrl(applicationId, site) {
+  if (isOrsWithdrawal(site)) {
+    return withdrawUrl(applicationId, site.siteId)
+  }
   return isOrsUpdate(site)
     ? updateUrl(applicationId, site.siteId)
     : addToAccreditationUrl(applicationId, site.siteId)
+}
+
+// RA-676: what the requests page calls each type of item.
+function typeKeyFor(site) {
+  if (isOrsWithdrawal(site)) {
+    return 'pages.manageChangeRequests.types.withdrawOverseasSite'
+  }
+  return isOrsUpdate(site)
+    ? 'pages.manageChangeRequests.types.updateOverseasSite'
+    : 'pages.manageOverseasSites.requests.newOrs'
 }
 
 function renderRequests(
@@ -45,21 +62,22 @@ function renderRequests(
     addAnotherUrl: manageUrl,
     requests: sites.map((site) => {
       const entry = findSite(view, site.siteId)
-      const isUpdate = isOrsUpdate(site)
+      // An update or a withdrawal is taken back out of the draft by its own
+      // remove; an add leaves through its summary page's Cancel, and only an
+      // add is charged.
+      const isAdd = !isOrsUpdate(site) && !isOrsWithdrawal(site)
       return {
         siteId: site.siteId,
         orsId: site.orsId,
         siteName: site.siteName,
         address: orsAddressLine(entry.site),
-        typeKey: isUpdate
-          ? 'pages.manageChangeRequests.types.updateOverseasSite'
-          : 'pages.manageOverseasSites.requests.newOrs',
+        typeKey: typeKeyFor(site),
         // RA-682 AC05: only adding an ORS is charged. Each row shows its own
         // charge, so the count below isn't read as counting the updates
         // (2 Dec 2026 review).
-        charge: isUpdate ? 0 : perSitePence / PENCE_PER_POUND,
+        charge: isAdd ? perSitePence / PENCE_PER_POUND : 0,
         viewUrl: itemUrl(applicationId, site),
-        removeUrl: isUpdate ? cancelUpdateUrl(applicationId, site.siteId) : null
+        removeUrl: isAdd ? null : cancelUpdateUrl(applicationId, site.siteId)
       }
     }),
     // RA-682 AC05: only adding an ORS is charged.

@@ -20,6 +20,10 @@
       {% if site.changeUrl %}
         <a class="govuk-link" href="{{ site.changeUrl }}" data-testid="change-site-{{ site.siteId }}">{{ t('pages.manageOverseasSites.change') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
       {% endif %}
+      {% if site.withdrawUrl %}
+        {# RA-676: withdrawing an approved ORS is destructive, so the link is red. #}
+        <a class="govuk-link select-overseas-sites-link-button select-overseas-sites-link-button--red" href="{{ site.withdrawUrl }}" data-testid="withdraw-site-{{ site.siteId }}">{{ t('pages.manageOverseasSites.withdraw.link') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
+      {% endif %}
       {% if site.addUrl %}
         {# Adding a site changes the draft request, so this is a crumb-protected
            POST styled as a link. #}

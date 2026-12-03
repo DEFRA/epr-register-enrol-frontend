@@ -78,6 +78,7 @@ export function sortItems(rows) {
 const TYPE_LABEL_KEYS = {
   [CHANGE_TYPES.addOverseasSite]: 'addOverseasSite',
   [CHANGE_TYPES.updateOverseasSite]: 'updateOverseasSite',
+  [CHANGE_TYPES.withdrawOverseasSite]: 'withdrawOverseasSite',
   [CHANGE_TYPES.upgradeTonnageBand]: 'upgradeTonnageBand'
 }
 

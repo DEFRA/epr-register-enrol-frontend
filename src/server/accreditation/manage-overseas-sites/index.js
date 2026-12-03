@@ -59,6 +59,10 @@ import {
   besEvidenceStatusPre as updateBesStatusPre
 } from './update/bes-controller.js'
 import { STEP_NAMES, UPDATED_KEYS } from './update/steps.js'
+import {
+  withdrawGetController,
+  withdrawPostController
+} from './withdraw-controller.js'
 import { payGetController, payPostController } from './pay-controller.js'
 import {
   applicationGetController,
@@ -69,6 +73,7 @@ import {
 const BASE = '/accreditation/manage-overseas-sites/{applicationId}'
 const SITE = `${BASE}/add/{siteId}`
 const UPDATE = `${BASE}/update/{siteId}`
+const WITHDRAW = `${BASE}/withdraw/{siteId}`
 
 const MULTIPART_OVERHEAD_BYTES = 1024 * 1024
 
@@ -242,6 +247,9 @@ const ROUTES = [
     paymentReturnOptions
   ),
   route('GET', `${BASE}/submitted`, submittedGetController, submittedOptions),
+  // RA-676: withdrawing an approved ORS.
+  route('GET', WITHDRAW, withdrawGetController),
+  route('POST', WITHDRAW, withdrawPostController),
   route(
     'GET',
     `${BASE}/application`,

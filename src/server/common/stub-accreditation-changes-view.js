@@ -9,6 +9,7 @@ import {
   ORS_UPDATE_DETAIL_FIELDS,
   SITE_ACCREDITATION_STATUSES,
   isOrsUpdate,
+  isOrsWithdrawal,
   orsUpdateDetailsOf
 } from './constants/changeRequests.js'
 import { isItemForSite } from './helpers/changeRequestSite.js'
@@ -25,6 +26,9 @@ function besRequired(site, effective) {
 }
 
 export const isUpdate = isOrsUpdate
+
+// RA-676: no longer selected, with the date it was withdrawn.
+const isWithdrawn = (site) => site.selected === false && hasValue(site.validTo)
 
 // Blank and missing are treated as the same answer. The backend stores a blank
 // optional line as missing, so for what the forms send this matches it.
@@ -66,8 +70,11 @@ function requestSiteView(site, entry) {
       entry.answers[field] ?? site[field] ?? null
     ])
   )
-  const required = besRequired(site, effective)
-  const missingFields = LOCKABLE.filter((field) => !hasValue(effective[field]))
+  // RA-676: a withdrawal needs no answers or evidence, as an update needs none.
+  const required = !isOrsWithdrawal(entry) && besRequired(site, effective)
+  const missingFields = isOrsWithdrawal(entry)
+    ? []
+    : LOCKABLE.filter((field) => !hasValue(effective[field]))
   if (required && entry.besEvidenceUploads.length === 0) {
     missingFields.push('besEvidence')
   }
@@ -94,6 +101,20 @@ function requestSiteView(site, entry) {
 
 const siteFor = (sites, item) => sites.find((site) => isItemForSite(item, site))
 
+// As the backend's RequestChangeType: withdrawals only is a withdrawal request,
+// withdrawals and updates only an update request; any add keeps the stored type.
+function requestChangeType(request) {
+  if (request.sites.length === 0) {
+    return request.changeType
+  }
+  if (request.sites.every(isOrsWithdrawal)) {
+    return CHANGE_TYPES.withdrawOverseasSite
+  }
+  return request.sites.every((site) => isUpdate(site) || isOrsWithdrawal(site))
+    ? CHANGE_TYPES.updateOverseasSite
+    : request.changeType
+}
+
 function requestView(request, siteList) {
   const sites = request.sites.map((entry) =>
     requestSiteView(siteFor(siteList, entry) ?? {}, entry)
@@ -101,12 +122,9 @@ function requestView(request, siteList) {
   const chargeableSites = request.sites.filter(
     (entry) => entry.changeType === CHANGE_TYPES.addOverseasSite
   ).length
-  const updatesOnly = request.sites.length > 0 && request.sites.every(isUpdate)
   return {
     requestId: request.requestId,
-    changeType: updatesOnly
-      ? CHANGE_TYPES.updateOverseasSite
-      : request.changeType,
+    changeType: requestChangeType(request),
     status: request.status,
     createdAt: request.createdAt,
     updatedAt: request.updatedAt,
@@ -159,7 +177,11 @@ export function buildView(
           : SITE_ACCREDITATION_STATUSES.accredited,
       pendingRequestId: pending?.requestId ?? null,
       pendingRequestStatus: pending?.status ?? null,
-      lockedFields: LOCKABLE.filter((field) => hasValue(site[field])),
+      // RA-676 Q9: an ORS withdrawn from the accreditation locks nothing when
+      // it is added again: its old answers are only defaults.
+      lockedFields: isWithdrawn(site)
+        ? []
+        : LOCKABLE.filter((field) => hasValue(site[field])),
       site
     }
   }

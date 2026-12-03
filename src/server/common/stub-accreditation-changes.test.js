@@ -294,6 +294,154 @@ describe('stubAccreditationChanges ORS updates (RA-682)', () => {
   })
 })
 
+// RA-676: withdrawing an accredited ORS, as the backend does.
+describe('stubAccreditationChanges ORS withdrawals (RA-676)', () => {
+  let base
+  let d
+  const WITHDRAW = 'withdraw-overseas-site'
+  const UPDATE = 'update-overseas-site'
+  const SITE = '/requests/current/sites/1'
+
+  beforeEach(() => {
+    appSeq += 1
+    base = `${BASE}/app-${appSeq}`
+    d = deps(
+      application({
+        year: 2026,
+        overseasSites: {
+          sites: [
+            {
+              siteId: 1,
+              orsId: '001',
+              selected: true,
+              siteName: 'Berlin Recycling',
+              country: 'Germany',
+              coordinates: '52.5, 13.4',
+              operationCodes: ['R3'],
+              conditionsOfExport: true
+            },
+            { siteId: 2, orsId: '002', selected: false },
+            {
+              // Withdrawn from the accreditation earlier, with its answers kept.
+              siteId: 3,
+              orsId: '003',
+              selected: false,
+              validTo: '2026-03-01T00:00:00.000Z',
+              country: 'France',
+              coordinates: '48.8, 2.3',
+              operationCodes: ['R4'],
+              conditionsOfExport: false
+            }
+          ]
+        }
+      })
+    )
+  })
+
+  const call = (method, rest, body) =>
+    stubAccreditationChanges(method, `${base}${rest}`, body, d)
+  const withdraw = (siteId = 1) =>
+    call('post', '/requests/current/sites', { siteId, changeType: WITHDRAW })
+
+  test('an accredited ORS can be withdrawn, a registered one cannot', async () => {
+    await expect(withdraw(2)).rejects.toMatchObject({ status: 409 })
+    await expect(withdraw(99)).rejects.toMatchObject({ status: 404 })
+
+    const draft = await withdraw()
+    expect(draft.sites[0]).toMatchObject({
+      changeType: WITHDRAW,
+      status: 'InProgress',
+      missingFields: [],
+      isComplete: true,
+      besEvidenceRequired: false
+    })
+    expect(draft.changeType).toBe(WITHDRAW)
+    expect(draft.charge).toMatchObject({ chargeableSites: 0, totalPence: 0 })
+    expect(draft.isComplete).toBe(true)
+  })
+
+  test('withdrawing the same ORS again keeps one item', async () => {
+    await withdraw()
+    const again = await withdraw()
+    expect(again.sites).toHaveLength(1)
+  })
+
+  test('an ORS with another change in the draft cannot be withdrawn, nor changed while withdrawn (Q8)', async () => {
+    await call('post', '/requests/current/sites', {
+      siteId: 1,
+      changeType: UPDATE
+    })
+    await expect(withdraw()).rejects.toMatchObject({ status: 409 })
+    await call('delete', SITE)
+
+    await withdraw()
+    await expect(
+      call('post', '/requests/current/sites', { siteId: 1, changeType: UPDATE })
+    ).rejects.toMatchObject({ status: 409 })
+  })
+
+  test('a withdrawal holds nothing to patch', async () => {
+    await withdraw()
+    await expect(
+      call('patch', SITE, { siteName: 'Other' })
+    ).rejects.toMatchObject({ status: 409 })
+  })
+
+  test('a withdrawal with an add is an add request, charged for the add alone', async () => {
+    await withdraw()
+    const draft = await call('post', '/requests/current/sites', { siteId: 2 })
+
+    expect(draft.changeType).toBe('add-overseas-site')
+    expect(draft.charge.chargeableSites).toBe(1)
+  })
+
+  test('submitting a withdrawal needs no payment, gives it a reference, and holds the ORS', async () => {
+    await withdraw()
+    const submitted = await call('post', '/requests/current/submit', {
+      fullName: 'Jane Smith',
+      jobTitle: 'Director'
+    })
+
+    expect(submitted).toMatchObject({
+      changeType: WITHDRAW,
+      status: 'Submitted',
+      charge: { chargeableSites: 0, totalPence: 0 }
+    })
+    expect(submitted.sites[0]).toMatchObject({
+      status: 'Submitted',
+      caseManagementReference: expect.stringMatching(/^IYC-ORS-/)
+    })
+    // The ORS stays approved, and is now pending.
+    const view = await call('get', '')
+    expect(view.sites.find((s) => s.siteId === 1)).toMatchObject({
+      accreditationStatus: 'Accredited',
+      pendingRequestStatus: 'Submitted'
+    })
+    await expect(withdraw()).rejects.toMatchObject({ status: 409 })
+  })
+
+  test('a withdrawn ORS locks no answers, so it is added again with them editable (Q9)', async () => {
+    const view = await call('get', '')
+    const byId = (id) => view.sites.find((s) => s.siteId === id)
+
+    expect(byId(3).accreditationStatus).toBe('Registered')
+    expect(byId(3).lockedFields).toEqual([])
+    // An ORS that was never withdrawn still locks what it holds.
+    expect(byId(1).lockedFields).toEqual([
+      'country',
+      'coordinates',
+      'operationCodes',
+      'conditionsOfExport'
+    ])
+
+    const draft = await call('post', '/requests/current/sites', { siteId: 3 })
+    expect(draft.sites[0].effective).toMatchObject({
+      country: 'France',
+      coordinates: '48.8, 2.3'
+    })
+  })
+})
+
 // RA-697: mirrors the backend so the journey behaves the same in stub mode.
 describe('stubAccreditationChanges items (RA-697)', () => {
   let base
@@ -749,6 +897,7 @@ describe('seeded stub change requests (RA-697)', () => {
       new Set([
         'add-overseas-site',
         'update-overseas-site',
+        'withdraw-overseas-site',
         'upgrade-tonnage-band'
       ])
     )
@@ -757,7 +906,7 @@ describe('seeded stub change requests (RA-697)', () => {
   test("the exporter's ids, references and dates match the backend seed", async () => {
     const { requests } = await changesFor(50018, exporterApp)
 
-    expect(requests).toHaveLength(12)
+    expect(requests).toHaveLength(13)
     const first = requests.at(-1)
     expect(first).toMatchObject({
       requestId: `0000${year}-0000-0000-a000-050018000001`,
@@ -849,10 +998,10 @@ describe('seeded stub change requests (RA-697)', () => {
   // RA-697 task 014: as the backend's seed, numbered after the exporter's
   // requests, keyed by the ORS id's integer value as every registration-only
   // item is, and Refused, as Dragon's draft is its one active item.
-  test("the exporter's registration-only ORS update on Dragon is merged in, 14 items", async () => {
+  test("the exporter's registration-only ORS update on Dragon is merged in, with the refused withdrawal, 15 items", async () => {
     const view = await changesFor(50018, exporterApp)
 
-    expect(itemsOf(view.requests)).toHaveLength(14)
+    expect(itemsOf(view.requests)).toHaveLength(15)
     const registrationOnly = view.requests.find(
       (r) => r.requestId === `0000${year}-0000-0000-a000-050018000012`
     )

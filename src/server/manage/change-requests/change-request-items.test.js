@@ -268,6 +268,7 @@ describe('changeTypeLabel', () => {
   test.each([
     ['add-overseas-site', 'Accreditation: new ORS'],
     ['update-overseas-site', 'ORS update'],
+    ['withdraw-overseas-site', 'Accreditation: ORS withdraw'],
     ['upgrade-tonnage-band', 'Tonnage band upgrade'],
     ['remove-overseas-site', 'Change request'],
     [undefined, 'Change request']
@@ -419,6 +420,11 @@ describe('filterOptions', () => {
         selected: false
       },
       { value: 'update-overseas-site', text: 'ORS update', selected: false },
+      {
+        value: 'withdraw-overseas-site',
+        text: 'Accreditation: ORS withdraw',
+        selected: false
+      },
       {
         value: 'upgrade-tonnage-band',
         text: 'Tonnage band upgrade',

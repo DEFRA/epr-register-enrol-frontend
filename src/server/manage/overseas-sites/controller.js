@@ -1,4 +1,7 @@
-import { activeInterimSites } from '../../common/helpers/interimSites.js'
+import {
+  activeInterimSites,
+  allInterimSites
+} from '../../common/helpers/interimSites.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { enterAccreditationSession } from '../../common/helpers/accreditationSession.js'
 import {
@@ -32,7 +35,7 @@ function toOrsView(site, isApproved) {
     orsId: site.orsId,
     siteName: site.siteName,
     address: orsAddressLine(site),
-    interimSites: activeInterimSites(site),
+    interimSites: isApproved ? activeInterimSites(site) : allInterimSites(site),
     isApproved
   }
 }
@@ -60,7 +63,8 @@ function approvedSiteView(site, applicationId, changeRequests) {
       applicationId,
       site.siteId,
       changeRequests.pendingRequestStatus(site.siteId),
-      changeRequests.isInDraftRequest(site.siteId)
+      changeRequests.isInDraftRequest(site.siteId),
+      changeRequests.isWithdrawalInDraft(site.siteId)
     )
   )
 }

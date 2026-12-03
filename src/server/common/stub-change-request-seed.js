@@ -20,6 +20,7 @@ import {
 const {
   addOverseasSite: ADD,
   updateOverseasSite: UPDATE,
+  withdrawOverseasSite: WITHDRAW,
   upgradeTonnageBand: TONNAGE
 } = CHANGE_TYPES
 const {
@@ -105,6 +106,13 @@ const REGISTRATION_ONLY_REQUESTS = [
 const DRAGON = { siteId: 4, orsId: '004', siteName: 'Dragon Recyclers' }
 const ACCREDITED_EXPORTER_REGISTRATION_ONLY_REQUESTS = [
   [UPDATE, '09-15', [ors('004', REJECTED)]]
+]
+
+// RA-676: the exporter accreditation's refused ORS withdrawal, on ORS 003. A
+// refusal leaves the ORS approved. Numbered after the registration-only
+// request above, so the ids of the requests before it don't move.
+const ACCREDITED_EXPORTER_WITHDRAWAL_REQUESTS = [
+  [WITHDRAW, '04-20', [ors('003', REJECTED)]]
 ]
 
 const pad = (value, digits) => String(value).padStart(digits, '0')
@@ -201,7 +209,16 @@ export function seededStubChangeRequests(orgId, appId, application) {
   const seeds = {
     [seededApplicationId('a', application.year, orgId)]: [
       'a',
-      EXPORTER_REQUESTS
+      EXPORTER_REQUESTS,
+      // After the registration-only request (also numbered after the
+      // exporter's), as the backend's seed numbers them.
+      {
+        requests: ACCREDITED_EXPORTER_WITHDRAWAL_REQUESTS,
+        firstNumber:
+          EXPORTER_REQUESTS.length +
+          ACCREDITED_EXPORTER_REGISTRATION_ONLY_REQUESTS.length +
+          1
+      }
     ],
     [seededApplicationId('b', application.year, orgId)]: [
       'b',
@@ -211,15 +228,20 @@ export function seededStubChangeRequests(orgId, appId, application) {
   if (!seeds) {
     return []
   }
-  const [side, requests] = seeds
+  const [side, requests, later] = seeds
   const target = {
     year: application.year,
     orgId: MANAGE_EXPORTER_ORG.orgId,
     sites: application.overseasSites?.sites ?? []
   }
-  return requests.map((request, index) =>
-    buildRequest(target, side, index + 1, request)
-  )
+  return [
+    ...requests.map((request, index) =>
+      buildRequest(target, side, index + 1, request)
+    ),
+    ...(later?.requests ?? []).map((request, index) =>
+      buildRequest(target, side, later.firstNumber + index, request)
+    )
+  ]
 }
 
 /**

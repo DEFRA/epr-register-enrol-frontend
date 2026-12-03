@@ -95,7 +95,16 @@ const SITES = [
     siteName: 'Registered Only Ltd',
     interimSites: [interimSite(40, { siteName: 'Registration Interim' })]
   }),
-  ors(5, { selected: false }),
+  // RA-676: a withdrawn ORS stays registered and lists the interim sites it lost.
+  ors(5, {
+    selected: false,
+    interimSites: [
+      interimSite(60, {
+        siteName: 'Lost With Withdrawal',
+        removedAt: '2027-02-01T09:00:00Z'
+      })
+    ]
+  }),
   // No selected value: only an explicit selection is accredited.
   ors(7, { selected: undefined }),
   // A new site the operator never put on the accreditation is on neither tab.
@@ -423,6 +432,10 @@ describe('#manageOverseasSitesController', () => {
       expect(disclosure(result, 2)).toMatch(/Interim sites \(1\)/)
     })
 
+    test('lists a registered ORS withdrawn interim sites, but not an approved ORS', () => {
+      expect(disclosure(result, 5)).toContain('Lost With Withdrawal')
+    })
+
     test('shows no disclosure for an ORS with no current interim sites', () => {
       expect(result).not.toContain('interim-sites-disclosure-3"')
     })
@@ -439,18 +452,28 @@ describe('#manageOverseasSitesController', () => {
     })
 
     // RA-492's "Add to accreditation" on registered ORSs and RA-682's Change on
-    // approved ones are the only actions. RA-814: the design's Add, Withdraw,
-    // Remove and a registered ORS's Change belong to later tickets.
-    test('has no Add buttons, withdraw, remove, registered Change or interim-site actions', () => {
+    // approved ones are the only actions, with RA-676's Withdraw. RA-814: the
+    // design's Add, Remove and a registered ORS's Change belong to later tickets.
+    test('has no Add buttons, remove, registered Change or interim-site actions', () => {
       expect(result).not.toMatch(
         /change-interim-site|remove-button|add-interim-site/
       )
-      expect(result).not.toMatch(/>\s*(Withdraw|Remove)\s*</)
+      expect(result).not.toMatch(/>\s*Remove\s*</)
       expect(result.match(/data-testid="change-site-\d+"/g)).toEqual([
         'data-testid="change-site-1"',
         'data-testid="change-site-2"',
         'data-testid="change-site-3"'
       ])
+      // RA-676: a red Withdraw link on each approved ORS with no active item,
+      // and only on those.
+      expect(result.match(/data-testid="withdraw-site-\d+"/g)).toEqual([
+        'data-testid="withdraw-site-1"',
+        'data-testid="withdraw-site-2"',
+        'data-testid="withdraw-site-3"'
+      ])
+      expect(result).toMatch(
+        /select-overseas-sites-link-button--red"\s+href="\/accreditation\/manage-overseas-sites\/[^/"]+\/withdraw\/1"/
+      )
       expect(result).not.toContain('Add a new overseas reprocessing site')
       expect(result).not.toContain('govuk-button')
       expect(result.match(/<form /g)).toHaveLength(

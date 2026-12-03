@@ -1,5 +1,6 @@
 import { getLocaleAndTranslator } from '../../../common/helpers/get-locale-translator.js'
 import { statusCodes } from '../../../common/constants/status-codes.js'
+import { isOrsWithdrawal } from '../../../common/constants/changeRequests.js'
 import { accreditationChangesService } from '../../../common/helpers/accreditationChangesService.js'
 import { buildTextareaInput } from '../../add-overseas-site/repatriated-loads/controller.js'
 import {
@@ -174,6 +175,10 @@ export const submittedGetController = {
       references: submitted.sites
         .map((site) => site.caseManagementReference)
         .filter(Boolean),
+      // RA-676: a request of withdrawals only says so, and that a regulator
+      // will assess it (nextWithdrawal).
+      withdrawalOnly:
+        submitted.sites.length > 0 && submitted.sites.every(isOrsWithdrawal),
       manageSitesUrl: manageSitesUrl(view, currentLocale)
     })
   }
