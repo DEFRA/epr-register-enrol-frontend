@@ -8,6 +8,7 @@ import {
   MANAGE_EXPORTER_ORG_REPROCESSOR,
   NO_CHANGE_REQUESTS_ORG,
   NO_OVERSEAS_SITES_ORG,
+  PAYMENT_SCENARIO_ORGS,
   REAPPLY_CURRENT_YEAR_ORG,
   REFUSED_NEXT_YEAR_ORG,
   REGISTRATION_ONLY_ORG,
@@ -59,6 +60,19 @@ function manageLinks() {
   }
 }
 
+// RA-600: the GOV.UK Pay manual test orgs, seeded and cleared by the mono
+// repo's scripts/payment-test-data.sh.
+function paymentScenarioLinks() {
+  return PAYMENT_SCENARIO_ORGS.map((org) => ({
+    ...manageLink(
+      org,
+      exporterRegistrationNumber(currentYear(), org.orgId, org.agency)
+    ),
+    orgId: org.orgId,
+    scenario: org.scenario
+  }))
+}
+
 export const operatorController = {
   handler(request, h) {
     const { t } = getLocaleAndTranslator(request)
@@ -69,7 +83,8 @@ export const operatorController = {
       heading: t('pages.operator.heading'),
       notification,
       inYearChangesEnabled,
-      manageLinks: inYearChangesEnabled ? manageLinks() : null
+      manageLinks: inYearChangesEnabled ? manageLinks() : null,
+      paymentScenarios: inYearChangesEnabled ? paymentScenarioLinks() : null
     })
   }
 }

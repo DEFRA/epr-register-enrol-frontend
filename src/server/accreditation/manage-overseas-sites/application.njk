@@ -1,0 +1,73 @@
+{% extends 'layouts/page.njk' %}
+{# RA-777, RA-776: Figma "In year change application" (Returning to pay later). #}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <span class="govuk-caption-l" data-testid="page-caption">{{ caption }}</span>
+      <h1 class="govuk-heading-xl" data-testid="page-heading">{{ heading }}</h1>
+    </div>
+  </div>
+  <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
+
+  <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">{{ t('pages.manageOverseasSites.application.status') }}</p>
+  <p class="govuk-body">
+    {% if state == states.paid %}
+      <strong class="govuk-tag govuk-tag--green" data-testid="payment-state">{{ t('pages.manageOverseasSites.application.paid') }}</strong>
+    {% elif state == states.inProgress %}
+      <strong class="govuk-tag govuk-tag--blue" data-testid="payment-state">{{ t('pages.manageOverseasSites.application.paymentInProgress') }}</strong>
+    {% elif state == states.unknown %}
+      <strong class="govuk-tag govuk-tag--grey" data-testid="payment-state">{{ t('pages.manageOverseasSites.application.paymentUnknown') }}</strong>
+    {% else %}
+      <strong class="govuk-tag govuk-tag--blue" data-testid="payment-state">{{ t('pages.manageOverseasSites.application.submitted') }}</strong>
+    {% endif %}
+  </p>
+
+  <table class="govuk-table" data-testid="application-sites">
+    <thead class="govuk-table__head">
+      <tr class="govuk-table__row">
+        <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.application.ors') }}</th>
+        <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.applicationType') }}</th>
+        <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.charge') }}</th>
+        <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.application.action') }}</th>
+      </tr>
+    </thead>
+    <tbody class="govuk-table__body">
+      {% for row in rows %}
+        <tr class="govuk-table__row" data-testid="application-site">
+          <td class="govuk-table__cell"><strong>{{ row.name }}</strong><br><span class="govuk-body-s">{{ row.address }}</span></td>
+          <td class="govuk-table__cell">{{ row.typeLabel }}</td>
+          <td class="govuk-table__cell" data-testid="site-charge">{% if row.charge !== null %}{{ row.charge | formatPounds }}{% else %}-{% endif %}</td>
+          <td class="govuk-table__cell">
+            {% if row.viewUrl %}<a class="govuk-link" href="{{ row.viewUrl }}" data-testid="site-view-link">{{ t('pages.manageChangeRequests.view') }}<span class="govuk-visually-hidden"> {{ row.name }}</span></a>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if state == states.outstanding %}
+        <div class="govuk-inset-text" data-testid="outstanding-charge">
+          <p class="govuk-body">{{ t('pages.manageOverseasSites.application.payBody') }}</p>
+          <p class="govuk-body">{{ t('pages.manageOverseasSites.application.alreadyPaidBody') }}</p>
+          <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">{{ t('pages.manageOverseasSites.application.totalCharge') }}</p>
+          <p class="govuk-heading-m govuk-!-margin-bottom-0" data-testid="outstanding-total">{{ total | formatPounds }}</p>
+        </div>
+        <a href="{{ payUrl }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button" data-testid="pay-application-charge">{{ t('pages.manageOverseasSites.application.payButton') }}</a>
+      {% elif state == states.inProgress %}
+        <div class="govuk-inset-text" data-testid="payment-in-progress">{{ t('pages.manageOverseasSites.pay.inProgress') }}</div>
+      {% elif state == states.unknown %}
+        <div class="govuk-inset-text" data-testid="payment-status-unknown">{{ t('pages.manageOverseasSites.pay.statusUnknown') }}</div>
+      {% elif state == states.payingByBankTransfer %}
+        <div class="govuk-inset-text" data-testid="paying-by-bank-transfer">{{ t('pages.manageOverseasSites.application.payingByBankTransfer') }}</div>
+      {% elif state == states.paid %}
+        <div class="govuk-inset-text" data-testid="paid">{{ t('pages.manageOverseasSites.application.paidBody') }}</div>
+      {% endif %}
+      {% if summaryUrl %}
+        <p class="govuk-body"><a href="{{ summaryUrl }}" class="govuk-link" data-testid="payment-summary-link">{{ t('pages.manageOverseasSites.application.viewPaymentSummary') }}</a></p>
+      {% endif %}
+      <p class="govuk-body"><a href="{{ homeUrl }}" class="govuk-link" data-testid="return-home">{{ t('pages.manageOverseasSites.application.cancel') }}</a></p>
+    </div>
+  </div>
+{% endblock %}

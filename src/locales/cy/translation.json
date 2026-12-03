@@ -346,7 +346,10 @@
       "amountDue": "[Welsh] Amount due",
       "description": "[Welsh] Description",
       "descriptionTonnageLine": "[Welsh] {amount} for {tonnage} accreditation for {material}",
-      "descriptionOrsLine": "[Welsh] {amount} for {count} Overseas Sites",
+      "descriptionOrsLine": {
+        "one": "[Welsh] {{amount}} for 1 Overseas Site",
+        "other": "[Welsh] {{amount}} for {{count}} Overseas Sites"
+      },
       "payByBankTransfer": "[Welsh] Pay by bank transfer",
       "bankTransferInstruction": "[Welsh] You need to visit your bank\u0027s website, app or branch and use the regulator\u0027s banking details to pay by bank transfer.",
       "howLongDoPaymentsTakeBody": "[Welsh] Bank transfers can take 3 to 5 working days to be received.",
@@ -946,7 +949,13 @@
       "changeRequests": {
         "title": "[Welsh] In year change applications",
         "noActive": "[Welsh] You currently have no active change requests.",
-        "viewAll": "[Welsh] View your in year change applications"
+        "viewAll": "[Welsh] View your in year change applications",
+        "applicationType": "[Welsh] Application type",
+        "charge": "[Welsh] Charge"
+      },
+      "outstandingPayment": {
+        "body": "[Welsh] You still need to pay for the in year change application that you submitted.",
+        "alreadyPaid": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage."
       },
       "applyBanner": {
         "title": "[Welsh] Important",
@@ -1021,23 +1030,113 @@
         "besEvidence": "[Welsh] Upload evidence of broadly equivalent standards"
       },
       "requests": {
-        "title": "[Welsh] Accreditation requests",
-        "siteName": "[Welsh] Site name",
-        "type": "[Welsh] Type",
-        "status": "[Welsh] Status",
+        "title": "[Welsh] In year change application",
+        "siteName": "[Welsh] ORS",
+        "type": "[Welsh] Application type",
+        "charge": "[Welsh] Charge",
         "action": "[Welsh] Action",
-        "newOrs": "[Welsh] New ORS",
-        "chargeIntro": "[Welsh] There will be a charge for this request and it will need to be approved by your regulator.",
-        "chargeCount": "[Welsh] Number of overseas reprocessing sites: {{count}}",
-        "chargePerOrs": "[Welsh] Charge per overseas reprocessing site: {{amount}}",
-        "totalAmount": "[Welsh] Total amount",
-        "addAnother": "[Welsh] Add another request",
+        "newOrs": "[Welsh] Accreditation: new ORS",
+        "chargeEach": "[Welsh] Each new overseas reprocessing site that you add to your {{year}} accreditation for {{material}} ({{accreditationNumber}}) is charged at {{perSite}}.",
+        "paymentDetailsLater": "[Welsh] Payment details will be given after the application is submitted to the regulator.",
+        "totalAmount": "[Welsh] Total charge",
+        "addAnother": "[Welsh] Add to this application",
         "none": "[Welsh] You have no accreditation requests in progress.",
         "incomplete": "[Welsh] {{site}} ({{orsId}}) is missing information",
         "remove": "[Welsh] Remove"
       },
-      "payment": {
-        "backLink": "[Welsh] Back to manage overseas reprocessing sites"
+      "pay": {
+        "title": "[Welsh] In year change application submitted",
+        "panelTitle": "[Welsh] In year change application submitted",
+        "panelReference": "[Welsh] Your reference number:",
+        "furtherActionHeading": "[Welsh] Further action needed",
+        "furtherActionBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
+        "chargesHeading": "[Welsh] Charges",
+        "applicationType": "[Welsh] Application type",
+        "charge": "[Welsh] Charge",
+        "details": "[Welsh] Details",
+        "newOrs": "[Welsh] Accreditation: new ORS",
+        "chargeDetails": {
+          "one": "[Welsh] Add 1 new overseas reprocessing site to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}}.",
+          "other": "[Welsh] Add {{count}} new overseas reprocessing sites to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}} each."
+        },
+        "total": "[Welsh] Total",
+        "howToPay": "[Welsh] How would you like to pay?",
+        "howToPayHint": "[Welsh] If you choose to pay by card, we accept Visa debit, Mastercard debit, Visa credit, Mastercard credit and American Express payments.",
+        "payByCard": "[Welsh] Pay by card",
+        "payByBankTransfer": "[Welsh] Pay by bank transfer",
+        "overLimit": "[Welsh] Your total charge amount is more than the card payment limit of {{limit}}, so you’ll need to pay by bank transfer.",
+        "cardNotAvailable": "[Welsh] Card payment is not available for your regulator, so you’ll need to pay by bank transfer.",
+        "continue": "[Welsh] Continue",
+        "payLater": "[Welsh] Save and come back later",
+        "chooseMethod": "[Welsh] Select how you would like to pay",
+        "couldNotStart": "[Welsh] Your payment could not be started. Try again, or pay by bank transfer.",
+        "alreadyPaid": "[Welsh] This application has already been paid.",
+        "inProgress": "[Welsh] A payment for this application is already in progress. Wait a few minutes, then try again.",
+        "inProgressTitle": "[Welsh] Your payment is in progress",
+        "statusUnknown": "[Welsh] We cannot confirm the status of your payment right now. Try again later.",
+        "statusUnknownTitle": "[Welsh] We cannot confirm your payment right now",
+        "payingByBankTransfer": "[Welsh] Your regulator is recording your bank transfer for this application, so it cannot be paid by card."
+      },
+      "paymentReturn": {
+        "successTitle": "[Welsh] Your payment was successful",
+        "successReference": "[Welsh] Your payment reference number is",
+        "successEmail": "[Welsh] You will receive a confirmation email in the next hour.",
+        "summaryHeading": "[Welsh] Payment summary",
+        "description": "[Welsh] Description",
+        "paymentReference": "[Welsh] Payment reference",
+        "paidTo": "[Welsh] Paid to",
+        "dateAndTime": "[Welsh] Date and time",
+        "totalPayment": "[Welsh] Total payment",
+        "whatNextHeading": "[Welsh] What happens next?",
+        "whatNextBody": "[Welsh] Your in year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
+        "returnToHome": "[Welsh] Return to home page",
+        "tryAgain": "[Welsh] Try the payment again",
+        "regulators": {
+          "EA": "[Welsh] Environment Agency",
+          "NRW": "[Welsh] Natural Resources Wales"
+        },
+        "viewDetailedSummary": "[Welsh] View detailed payment summary",
+        "declinedTitle": "[Welsh] Your payment has been declined",
+        "declinedBody": "[Welsh] Contact your bank for more details. No money has been taken from your account.",
+        "cancelledTitle": "[Welsh] Your payment has been cancelled",
+        "cancelledBody": "[Welsh] Your application charge transaction was not processed. No money has been taken from your account.",
+        "failedTitle": "[Welsh] Your payment has failed",
+        "failedBody": "[Welsh] We’re experiencing technical problems. No money has been taken from your account. You can go back to try the payment again or change to pay by bank transfer if you prefer.",
+        "payByBankTransferInstead": "[Welsh] Pay by bank transfer instead",
+        "notAppliedTitle": "[Welsh] Your payment could not be applied to this application",
+        "notAppliedBody": "[Welsh] Your card payment was taken but could not be applied to this application. We will refund it. If you have any questions, contact your regulator."
+      },
+      "application": {
+        "heading": "[Welsh] In year change application",
+        "status": "[Welsh] Status:",
+        "submitted": "[Welsh] Submitted",
+        "paid": "[Welsh] Paid",
+        "paymentInProgress": "[Welsh] Payment in progress",
+        "paymentUnknown": "[Welsh] Payment status unknown",
+        "ors": "[Welsh] ORS",
+        "updateOrs": "[Welsh] ORS update",
+        "payBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
+        "alreadyPaidBody": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage.",
+        "totalCharge": "[Welsh] Total charge",
+        "payButton": "[Welsh] Pay application charge",
+        "paidBody": "[Welsh] The charge for this application has been paid. Your regulator will assess your application.",
+        "viewPaymentSummary": "[Welsh] View payment summary",
+        "action": "[Welsh] Action",
+        "backToApplication": "[Welsh] Back to your in year change application",
+        "cancel": "[Welsh] Cancel",
+        "payingByBankTransfer": "[Welsh] Your regulator is recording your bank transfer for this application."
+      },
+      "bankTransfer": {
+        "intro": "[Welsh] You need to visit your bank’s website, app or branch and use the regulator’s bank details to pay by bank transfer.",
+        "howLong": "[Welsh] Bank transfers can take 3 to 5 working days.",
+        "bankDetailsHeading": "[Welsh] Regulator’s bank details",
+        "contactRegulator": "[Welsh] Contact your regulator",
+        "email": "[Welsh] Email: {{email}}",
+        "returnToHome": "[Welsh] Return to home page"
+      },
+      "paymentSummary": {
+        "heading": "[Welsh] Payment summary",
+        "chargesHeading": "[Welsh] Assessment charges included in this transaction"
       }
     },
     "manageChangeRequests": {

@@ -4,28 +4,18 @@ import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translat
 import { getUser } from '../../common/helpers/auth/get-user.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
-import {
-  ITEM_STATUSES,
-  isOrsUpdate
-} from '../../common/constants/changeRequests.js'
+import { ITEM_STATUSES } from '../../common/constants/changeRequests.js'
 import { accreditationApiService } from '../../common/helpers/accreditationApiService.js'
-import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import {
   PENCE_PER_POUND,
-  buildInYearOrsPaymentDetails,
   buildPaymentReference,
-  resolveNation,
-  resolveRegulatorContact
+  resolveNation
 } from '../../common/helpers/paymentDetails.js'
 import {
   buildViewData as buildDeclarationViewData,
   validateDeclaration
 } from '../submit-declaration/controller.js'
-import { orsAddressLine } from '../../common/helpers/orsAddress.js'
-import {
-  accreditationChangesService,
-  validationErrors
-} from '../../common/helpers/accreditationChangesService.js'
+import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { uploadRejectionErrorFromQuery } from '../upload-bes-evidence/controller.js'
 import {
   buildMissingFieldErrors,
@@ -36,21 +26,18 @@ import {
 } from './view-model.js'
 import {
   addToAccreditationUrl,
-  cancelUpdateUrl,
-  declarationUrl,
   manageSitesUrl,
   paymentUrl,
+  payUrl,
   requestsUrl,
-  submittedUrl,
-  updateUrl
+  submittedUrl
 } from './urls.js'
 import { organisationIdFrom, organisationNumberFrom } from './session.js'
+import { besRefusalQuery } from './bes-refusals.js'
 
 const VIEWS = {
   summary: 'accreditation/manage-overseas-sites/add-to-accreditation',
-  requests: 'accreditation/manage-overseas-sites/requests',
-  declaration: 'accreditation/submit-declaration/index',
-  payment: 'accreditation/view-payment-details/index'
+  declaration: 'accreditation/submit-declaration/index'
 }
 
 // 404 (no such application, site or draft) and 409 (not a granted exporter
@@ -118,7 +105,7 @@ export function resolveDraftSite(view, siteId) {
 }
 
 // AC03/AC04: the charge as the backend calculated it (pence -> pounds).
-function chargeFor(charge) {
+export function chargeFor(charge) {
   return {
     count: charge.chargeableSites,
     perSite: charge.chargePerSitePence / PENCE_PER_POUND,
@@ -285,140 +272,6 @@ export const cancelAddToAccreditationController = {
   }
 }
 
-function itemUrl(applicationId, site) {
-  return isOrsUpdate(site)
-    ? updateUrl(applicationId, site.siteId)
-    : addToAccreditationUrl(applicationId, site.siteId)
-}
-
-function renderRequests(
-  h,
-  { t, currentLocale },
-  { applicationId, view, errors }
-) {
-  const sites = view.activeRequest?.sites ?? []
-  const manageUrl = manageSitesUrl(view, currentLocale)
-  return h.view(VIEWS.requests, {
-    pageTitle: manageSitesText(t, 'requests.title'),
-    heading: manageSitesText(t, 'requests.title'),
-    backLink: manageUrl,
-    cancelUrl: manageUrl,
-    // AC10, RA-814: "Add another request" goes to the combined ORS table.
-    addAnotherUrl: manageUrl,
-    requests: sites.map((site) => {
-      const entry = findSite(view, site.siteId)
-      const isUpdate = isOrsUpdate(site)
-      return {
-        siteId: site.siteId,
-        orsId: site.orsId,
-        siteName: site.siteName,
-        address: orsAddressLine(entry.site),
-        typeKey: isUpdate
-          ? 'pages.manageChangeRequests.types.updateOverseasSite'
-          : 'pages.manageOverseasSites.requests.newOrs',
-        viewUrl: itemUrl(applicationId, site),
-        removeUrl: isUpdate ? cancelUpdateUrl(applicationId, site.siteId) : null
-      }
-    }),
-    // RA-682 AC05: only adding an ORS is charged.
-    charge: isCharged(view.activeRequest)
-      ? chargeFor(view.activeRequest.charge)
-      : null,
-    errors: errors ?? []
-  })
-}
-
-// 3bb.49: the backend's submit refusals for a site's BES files, by its
-// ValidationProblem key suffix, as the requests page's query parameter (also
-// the summary page's reason). The message is the BES upload page's own, as in
-// the accreditation application journey (user, 2026-11-18).
-const BES_SUBMIT_REFUSALS = [
-  {
-    key: 'besEvidenceMaxFiles',
-    reason: 'maxFiles',
-    text: 'pages.uploadBesEvidence.validation.maxFiles'
-  },
-  {
-    key: 'besEvidenceDuplicateFilename',
-    reason: 'duplicateFilename',
-    text: 'pages.uploadBesEvidence.validation.duplicateFilename'
-  }
-]
-
-const SITE_ERROR_KEY = /^sites\[(\d+)\]\.(\w+)$/
-
-function besRefusalQuery(err) {
-  const siteIds = Object.keys(validationErrors(err))
-    .map((key) => SITE_ERROR_KEY.exec(key))
-    .filter(Boolean)
-  const params = new URLSearchParams()
-  for (const refusal of BES_SUBMIT_REFUSALS) {
-    const ids = siteIds
-      .filter(([, , suffix]) => suffix === refusal.key)
-      .map(([, id]) => id)
-    if (ids.length > 0) {
-      params.set(refusal.reason, ids.join(','))
-    }
-  }
-  return params.toString()
-}
-
-function besRefusalErrors(t, applicationId, view, query) {
-  const sites = view.activeRequest?.sites ?? []
-  return BES_SUBMIT_REFUSALS.flatMap((refusal) => {
-    const ids = new Set(String(query?.[refusal.reason] ?? '').split(','))
-    return sites
-      .filter((site) => ids.has(String(site.siteId)))
-      .map((site) => ({
-        href: `${addToAccreditationUrl(applicationId, site.siteId)}?reason=${refusal.reason}`,
-        // A site refused for both reasons has two entries, so the reason keeps each id unique.
-        testId: `error-request-${site.orsId}-${refusal.reason}`,
-        text: t(refusal.text)
-      }))
-  })
-}
-
-export const requestsGetController = {
-  async handler(request, h) {
-    const locale = getLocaleAndTranslator(request)
-    const { applicationId } = request.params
-    const view = await loadView(request)
-    return renderRequests(h, locale, {
-      applicationId,
-      view,
-      errors: besRefusalErrors(locale.t, applicationId, view, request.query)
-    })
-  }
-}
-
-export const requestsPostController = {
-  async handler(request, h) {
-    const locale = getLocaleAndTranslator(request)
-    const { t } = locale
-    const { applicationId } = request.params
-    const view = await loadView(request)
-    const sites = view.activeRequest?.sites ?? []
-    if (sites.length === 0) {
-      return redirectToManageSites(request, h, view)
-    }
-    const incomplete = sites.filter((site) => site.isComplete === false)
-    if (incomplete.length > 0) {
-      const errors = incomplete.map((site) => ({
-        href: itemUrl(applicationId, site),
-        testId: `error-request-${site.orsId}`,
-        text: manageSitesText(t, 'requests.incomplete', {
-          site: site.siteName,
-          orsId: site.orsId
-        })
-      }))
-      return renderRequests(h, locale, { applicationId, view, errors }).code(
-        statusCodes.badRequest
-      )
-    }
-    return h.redirect(declarationUrl(applicationId))
-  }
-}
-
 function declarationViewData(t, applicationId, fullName, jobTitle) {
   return {
     ...buildDeclarationViewData(t, applicationId, fullName, jobTitle),
@@ -445,7 +298,7 @@ export const declarationGetController = {
 // RA-503: the bank payment reference the payment page shows. Sent with the
 // submission, as the application declaration sends it, so the regulator sees
 // the reference the operator was told to quote.
-function paymentReferenceFor(application) {
+export function paymentReferenceFor(application) {
   return buildPaymentReference(
     resolveNation(application),
     application.organisationNumber,
@@ -453,7 +306,7 @@ function paymentReferenceFor(application) {
   )
 }
 
-function isCharged(changeRequest) {
+export function isCharged(changeRequest) {
   return (changeRequest?.charge?.chargeableSites ?? 0) > 0
 }
 
@@ -516,8 +369,41 @@ export const declarationPostController = {
     // RA-682 AC05: a request that only changes ORS details has nothing to pay.
     // With no request in the reply, the payment page finds the charged one, if
     // any, rather than the operator missing it.
-    const next = !submitted || isCharged(submitted) ? paymentUrl : submittedUrl
-    return h.redirect(next(applicationId, submitted?.requestId))
+    // RA-718: a charged request goes on to choose how to pay.
+    if (submitted && !isCharged(submitted)) {
+      return h.redirect(submittedUrl(applicationId, submitted.requestId))
+    }
+    if (await cardNotAvailable(request, submitted?.requestId)) {
+      return h.redirect(
+        paymentUrl(applicationId, submitted.requestId, { submitted: true })
+      )
+    }
+    return h.redirect(payUrl(applicationId, submitted?.requestId))
+  }
+}
+
+// RA-718 AC07: an operator whose regulator takes no card payments (SEPA,
+// NIEA) pays by bank transfer only, on the Pay by bank transfer page, so is
+// not asked how to pay. When the backend can't say, the pay page does.
+async function cardNotAvailable(request, requestId) {
+  if (!requestId) {
+    return false
+  }
+  try {
+    const status = await accreditationChangesService.getRequestPaymentStatus(
+      organisationIdFrom(request),
+      request.params.applicationId,
+      requestId
+    )
+    return status?.cardAvailable === false
+  } catch (err) {
+    logStructuredError(
+      request.logger,
+      err,
+      { applicationId: request.params.applicationId, requestId },
+      'Error reading the payment status after submitting'
+    )
+    return false
   }
 }
 
@@ -548,42 +434,4 @@ function submitFailed(request, h, t, err, { fullName, jobTitle }) {
       error: t('pages.submitDeclaration.validation.submitError')
     })
     .code(statusCodes.internalServerError)
-}
-
-// f07: the existing bank-transfer payment page, charged per ORS only
-// (AC03/AC04) for the request just submitted.
-export const paymentGetController = {
-  async handler(request, h) {
-    const { t, currentLocale } = getLocaleAndTranslator(request)
-    const { applicationId } = request.params
-    const organisationId = organisationIdFrom(request)
-    const view = await loadView(request)
-    const submitted = submittedRequest(view, request.query?.request, isCharged)
-    if (!submitted) {
-      return redirectToManageSites(request, h, view)
-    }
-    const application = await accreditationApiService.getApplication(
-      organisationId,
-      applicationId
-    )
-    const nation = resolveNation(application)
-    const paymentDetails = buildInYearOrsPaymentDetails(
-      application,
-      t,
-      nation,
-      submitted.charge
-    )
-    return h.view(VIEWS.payment, {
-      pageTitle: t('pages.viewPaymentDetails.title'),
-      backLink: manageSitesUrl(view, currentLocale),
-      backLinkText: manageSitesText(t, 'payment.backLink'),
-      materialDisplay: materialDisplayName(application, t),
-      submitterName: submitted.submittedBy.fullName,
-      submitterEmail: submitted.submittedBy.email ?? '',
-      paymentReference: paymentReferenceFor(application),
-      regulatorName: paymentDetails.companyName ?? paymentDetails.accountName,
-      regulatorContact: resolveRegulatorContact(nation),
-      paymentDetails
-    })
-  }
 }

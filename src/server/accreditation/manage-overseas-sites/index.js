@@ -6,7 +6,7 @@ import { accreditationChangesService } from '../../common/helpers/accreditationC
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
 import { MAX_FILE_BYTES } from '../upload-bes-evidence/controller.js'
-import { manageParams } from './urls.js'
+import { PAYMENT_RETURN_TOKEN, manageParams } from './urls.js'
 import {
   addSiteToRequestController,
   addToAccreditationGetController,
@@ -14,11 +14,13 @@ import {
   cancelAddToAccreditationController,
   removeBesEvidenceFileController,
   declarationGetController,
-  declarationPostController,
-  paymentGetController,
+  declarationPostController
+} from './controller.js'
+import { paymentGetController } from './bank-transfer-controller.js'
+import {
   requestsGetController,
   requestsPostController
-} from './controller.js'
+} from './requests-controller.js'
 import { organisationIdFrom, organisationNumberFrom } from './session.js'
 import {
   besEvidenceStatusPre,
@@ -57,6 +59,12 @@ import {
   besEvidenceStatusPre as updateBesStatusPre
 } from './update/bes-controller.js'
 import { STEP_NAMES, UPDATED_KEYS } from './update/steps.js'
+import { payGetController, payPostController } from './pay-controller.js'
+import {
+  applicationGetController,
+  paymentReturnController,
+  paymentSummaryGetController
+} from './payment-outcome-controller.js'
 
 const BASE = '/accreditation/manage-overseas-sites/{applicationId}'
 const SITE = `${BASE}/add/{siteId}`
@@ -156,11 +164,25 @@ const updateStatusOptions = {
 
 // The request the declaration just submitted. A value that is not an id is
 // refused; an id that matches no submitted request falls back to the newest.
+// RA-698's open-query redirect stops ORSs being added, not paying for ones
+// already submitted, so these pages and GOV.UK Pay's return skip it.
 const submittedOptions = {
   ...routeOptions,
+  pre: [],
   validate: {
     ...routeOptions.validate,
     query: Joi.object({ request: Joi.string().guid() }).unknown()
+  }
+}
+
+// RA-719: GOV.UK Pay's return to us carries only our own opaque token.
+const paymentReturnOptions = {
+  ...submittedOptions,
+  validate: {
+    ...routeOptions.validate,
+    params: routeOptions.validate.params.keys({
+      token: Joi.string().pattern(PAYMENT_RETURN_TOKEN).required()
+    })
   }
 }
 
@@ -211,7 +233,27 @@ const ROUTES = [
   route('GET', `${BASE}/declaration`, declarationGetController),
   route('POST', `${BASE}/declaration`, declarationPostController),
   route('GET', `${BASE}/payment`, paymentGetController, submittedOptions),
+  route('GET', `${BASE}/pay`, payGetController, submittedOptions),
+  route('POST', `${BASE}/pay`, payPostController, submittedOptions),
+  route(
+    'GET',
+    `${BASE}/payment/return/{token}`,
+    paymentReturnController,
+    paymentReturnOptions
+  ),
   route('GET', `${BASE}/submitted`, submittedGetController, submittedOptions),
+  route(
+    'GET',
+    `${BASE}/application`,
+    applicationGetController,
+    submittedOptions
+  ),
+  route(
+    'GET',
+    `${BASE}/payment-summary`,
+    paymentSummaryGetController,
+    submittedOptions
+  ),
   route('GET', UPDATE, detailsGetController, updateOptions),
   route('POST', `${UPDATE}/cancel`, cancelUpdateController, updateOptions),
   route('GET', `${UPDATE}/details/{step}`, stepGetController, updateOptions),

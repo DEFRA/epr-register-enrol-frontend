@@ -1,6 +1,7 @@
 import {
   ACTIVE_ITEM_STATUSES,
   CHANGE_TYPES,
+  ITEM_STATUSES,
   ITEM_STATUS_ORDER
 } from '../../common/constants/changeRequests.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
@@ -149,22 +150,41 @@ export function filterOptions({ status, type }, t, types = TYPE_ORDER) {
 
 const typeRank = rankIn(TYPE_ORDER)
 
-// RA-697: the dashboard shows only work in progress, so final items count for
-// nothing, and a type with only final items gets no entry.
-export function summariseByType(rows) {
-  const byType = new Map()
-  for (const row of rows) {
-    if (!ACTIVE_ITEM_STATUSES.has(row.status)) {
-      continue
-    }
-    const current = byType.get(row.changeType)
-    if (!current || statusRank(row.status) < statusRank(current)) {
-      byType.set(row.changeType, row.status)
-    }
-  }
-  return [...byType]
-    .map(([changeType, status]) => ({ changeType, status }))
-    .sort((a, b) => typeRank(a.changeType) - typeRank(b.changeType))
+/**
+ * RA-600 (Figma: Returning to pay later): one row per in year change
+ * application with anything still active, with the types it holds (in the
+ * usual order), its most urgent active status and its charge. Most urgent
+ * first, then the most recent.
+ */
+export function summariseByApplication(requests) {
+  return requests
+    .map((request) => {
+      const active = flattenItems([request]).filter((row) =>
+        ACTIVE_ITEM_STATUSES.has(row.status)
+      )
+      if (!active.length) {
+        return null
+      }
+      const status = active.reduce((best, row) =>
+        statusRank(row.status) < statusRank(best.status) ? row : best
+      ).status
+      return {
+        requestId: request.requestId,
+        submitted: request.status === ITEM_STATUSES.submitted,
+        hasSites: (request.sites ?? []).length > 0,
+        charged: (request.charge?.chargeableSites ?? 0) > 0,
+        changeTypes: [...new Set(active.map((row) => row.changeType))].sort(
+          (a, b) => typeRank(a) - typeRank(b)
+        ),
+        status,
+        chargePence: request.charge?.totalPence ?? null,
+        time: sortTime(active[0])
+      }
+    })
+    .filter(Boolean)
+    .sort(
+      (a, b) => statusRank(a.status) - statusRank(b.status) || b.time - a.time
+    )
 }
 
 /**

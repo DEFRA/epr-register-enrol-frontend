@@ -136,6 +136,150 @@ export const REAPPLY_ORGS = [
   LAPSED_ACCREDITATION_ORG
 ]
 
+// RA-600: a mixed in-year change, paid adds and free updates in one
+// request. The backend's DevExporterOrg.InYearMixed defines the same org.
+export const IN_YEAR_MIXED_ORG = {
+  orgId: 50042,
+  orgName: 'In-Year Mixed Exports Ltd',
+  registrationId: 'aaa000000000000000050042',
+  material: 'plastic'
+}
+
+// RA-600: sixteen registered ORSs, more than a card payment can cover.
+// The backend's DevExporterOrg.OverCardLimit defines the same org.
+export const OVER_CARD_LIMIT_ORG = {
+  orgId: 50043,
+  orgName: 'Over Limit Exports Ltd',
+  registrationId: 'aaa000000000000000050043',
+  material: 'plastic'
+}
+
+// RA-600: twenty registered ORSs to run the payment journeys again and again.
+// The backend's DevExporterOrg.PaymentJourneys defines the same org.
+export const PAYMENT_JOURNEYS_ORG = {
+  orgId: 50044,
+  orgName: 'Payment Journeys Exports Ltd',
+  registrationId: 'aaa000000000000000050044',
+  material: 'plastic'
+}
+
+const EXPLORATORY =
+  'exploratory: 5 accredited and 5 registered ORSs, nothing raised'
+
+// RA-600: manual test orgs, one per payment scenario. The backend's
+// DevExporterOrg.PaymentScenarios defines the same orgs.
+export const PAYMENT_SCENARIO_ORGS = [
+  {
+    orgId: 50030,
+    orgName: 'Pay Test A One Paid Card Ltd',
+    scenario: 'A: 1 paid change, to pay by card'
+  },
+  {
+    orgId: 50031,
+    orgName: 'Pay Test B One Paid Bank Ltd',
+    scenario: 'B: 1 paid change, to pay by bank transfer'
+  },
+  {
+    orgId: 50032,
+    orgName: 'Pay Test C One Free Ltd',
+    scenario:
+      'C: 1 free change, made but not submitted: submit it and see there is no payment step'
+  },
+  {
+    orgId: 50033,
+    orgName: 'Pay Test D Mixed Card Ltd',
+    scenario: 'D: 5 paid and 3 free changes, to pay by card'
+  },
+  {
+    orgId: 50034,
+    orgName: 'Pay Test E Mixed Bank Ltd',
+    scenario: 'E: 5 paid and 3 free changes, to pay by bank transfer'
+  },
+  {
+    orgId: 50035,
+    orgName: 'Pay Test F Over Limit Ltd',
+    scenario: 'F: 20 paid changes, over the £5,000 card limit'
+  },
+  {
+    orgId: 50036,
+    orgName: 'Pay Test G Direct Card Ltd',
+    scenario:
+      'G: nothing raised yet, 5 accredited and 5 registered ORSs, to pay by card'
+  },
+  {
+    orgId: 50037,
+    orgName: 'Pay Test H Direct Bank Ltd',
+    scenario:
+      'H: nothing raised yet, 5 accredited and 5 registered ORSs, to pay by bank transfer'
+  },
+  // One per regulator: GOV.UK Pay takes cards for the EA and NRW only, so
+  // SEPA and NIEA are bank transfer only.
+  {
+    orgId: 50038,
+    orgName: 'Pay Test I England Ltd',
+    scenario:
+      'I: England (EA), 2 paid and 1 free change, card or bank transfer',
+    agency: 'E'
+  },
+  {
+    orgId: 50039,
+    orgName: 'Pay Test J Wales Ltd',
+    scenario: 'J: Wales (NRW), 2 paid and 1 free change, card or bank transfer',
+    agency: 'W'
+  },
+  {
+    orgId: 50040,
+    orgName: 'Pay Test K Scotland Ltd',
+    scenario:
+      'K: Scotland (SEPA), 2 paid and 1 free change, bank transfer only',
+    agency: 'S'
+  },
+  {
+    orgId: 50041,
+    orgName: 'Pay Test L Northern Ireland Ltd',
+    scenario:
+      'L: Northern Ireland (NIEA), 2 paid and 1 free change, bank transfer only',
+    agency: 'N'
+  },
+  // Nothing raised: for general exploratory testing, across all four
+  // regulators.
+  {
+    orgId: 50045,
+    orgName: 'Explore Test M England Ltd',
+    scenario: `M: England (EA), ${EXPLORATORY}`,
+    agency: 'E'
+  },
+  {
+    orgId: 50046,
+    orgName: 'Explore Test N England Ltd',
+    scenario: `N: England (EA), ${EXPLORATORY}`,
+    agency: 'E'
+  },
+  {
+    orgId: 50047,
+    orgName: 'Explore Test O Wales Ltd',
+    scenario: `O: Wales (NRW), ${EXPLORATORY}`,
+    agency: 'W'
+  },
+  {
+    orgId: 50048,
+    orgName: 'Explore Test P Scotland Ltd',
+    scenario: `P: Scotland (SEPA), ${EXPLORATORY}`,
+    agency: 'S'
+  },
+  {
+    orgId: 50049,
+    orgName: 'Explore Test Q Northern Ireland Ltd',
+    scenario: `Q: Northern Ireland (NIEA), ${EXPLORATORY}`,
+    agency: 'N'
+  }
+].map((org) => ({
+  agency: 'E',
+  ...org,
+  registrationId: `aaa0000000000000000${org.orgId}`,
+  material: 'plastic'
+}))
+
 // The backend dev seed's accreditation application id for the year: "a" for
 // an exporter or "b" for org 50018's reprocessor, the year, then the org id
 // padded to 19 digits (DevExporterAccreditationSeedService.ApplicationIdFor).
@@ -148,11 +292,13 @@ export function seededApplicationId(prefix, year, orgId) {
 // RA-739: the registration numbers in these orgs' /manage URLs. They follow
 // the clock, as the backend's dev seed numbers (DevExporterOrg's
 // RegistrationNumberFor) and the fe-tests fixtures do: keep the three in step.
+// `agency` is the regulator's letter: E, W, S or N.
 export function exporterRegistrationNumber(
   year,
-  orgId = MANAGE_EXPORTER_ORG.orgId
+  orgId = MANAGE_EXPORTER_ORG.orgId,
+  agency = 'E'
 ) {
-  return `R${yearSuffix(year)}EX0${orgId}0001PL`
+  return `R${yearSuffix(year)}${agency}X0${orgId}0001PL`
 }
 
 export function reprocessorRegistrationNumber(year) {

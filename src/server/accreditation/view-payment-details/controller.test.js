@@ -186,6 +186,23 @@ describe('#viewPaymentDetailsController', () => {
       expect(result).toContain('£1,202.00')
     })
 
+    test('describes a single overseas site in the singular', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        makeApplication({
+          prns: { plannedTonnageBand: 'UpTo500' },
+          overseasSites: { sites: [{ siteId: 1 }] }
+        })
+      )
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/accreditation/view-payment-details/${APPLICATION_ID}`
+      })
+
+      expect(result).toMatch(/£328.00 for 1 Overseas Site\s/)
+      expect(result).not.toContain('1 Overseas Sites')
+    })
+
     test('counts only selected !== false sites when calculating the ORS fee', async () => {
       // 3 sites total; 1 deselected → only 2 should count toward the fee
       vi.spyOn(apiClient, 'get').mockResolvedValue(

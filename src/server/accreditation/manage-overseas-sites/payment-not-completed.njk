@@ -1,0 +1,13 @@
+{% extends 'layouts/page.njk' %}
+{# RA-721: Figma V2 "submit-confirmation-declined", "-cancelled" and the failed variant. #}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <span class="govuk-caption-l" data-testid="page-caption">{{ caption }}</span>
+      <h1 class="govuk-heading-xl" data-testid="page-heading" data-outcome="{{ outcome }}">{{ t('pages.manageOverseasSites.paymentReturn.' + outcome + 'Title') }}</h1>
+      <p class="govuk-body" data-testid="outcome-body">{{ t('pages.manageOverseasSites.paymentReturn.' + outcome + 'Body') }}</p>
+      <p class="govuk-body"><a href="{{ tryAgainUrl }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-testid="try-again">{{ t('pages.manageOverseasSites.paymentReturn.tryAgain') }}</a></p>
+      <p class="govuk-body"><a href="{{ bankTransferUrl }}" class="govuk-link" data-testid="pay-by-bank-transfer-instead">{{ t('pages.manageOverseasSites.paymentReturn.payByBankTransferInstead') }}</a></p>
+    </div>
+  </div>
+{% endblock %}

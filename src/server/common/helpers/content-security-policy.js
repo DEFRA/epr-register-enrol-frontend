@@ -35,10 +35,14 @@ export const cspOptions = ({ allowAnalytics, apiBaseUrl }) => ({
   frameSrc: ['self', 'data:'],
   objectSrc: ['none'],
   frameAncestors: ['none'],
-  formAction: ['self', apiBaseUrl],
+  // RA-719: the pay form's POST answers with a redirect to GOV.UK Pay's card
+  // pages, which form-action must allow or the browser blocks it.
+  formAction: ['self', apiBaseUrl, GOV_UK_PAY_CARD_ORIGIN],
   manifestSrc: ['self'],
   generateNonces: false
 })
+
+export const GOV_UK_PAY_CARD_ORIGIN = 'https://card.payments.service.gov.uk'
 
 /**
  * Manage content security policies.

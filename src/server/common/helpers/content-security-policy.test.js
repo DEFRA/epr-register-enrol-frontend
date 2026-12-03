@@ -49,7 +49,7 @@ describe('#cspOptions', () => {
       frameSrc: ['self', 'data:'],
       objectSrc: ['none'],
       frameAncestors: ['none'],
-      formAction: ['self', apiBaseUrl],
+      formAction: ['self', apiBaseUrl, 'https://card.payments.service.gov.uk'],
       manifestSrc: ['self'],
       generateNonces: false
     })
