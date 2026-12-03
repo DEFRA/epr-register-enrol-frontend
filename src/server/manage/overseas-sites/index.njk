@@ -6,19 +6,10 @@
 {# RA-492 and RA-682: where an ORS stands in the operator's in-year change
    requests. RA-814: each link is rendered on its own, so later flows can add
    theirs to a row beside these. #}
-{% macro applicationTag(site) %}
-  {% if site.pending %}
-    <strong class="govuk-tag govuk-tag--yellow" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.pending') }}</strong>
-  {% elif site.inProgress %}
-    <strong class="govuk-tag govuk-tag--blue" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
-  {% endif %}
-{% endmacro %}
-
 {% macro siteActions(site) %}
   {% if site.hasActions %}
     <div class="app-ors-table__actions">
-      {% if site.isNew %}
-      {% elif site.pending %}
+      {% if site.pending %}
         <strong class="govuk-tag govuk-tag--yellow" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.pending') }}</strong>
       {% elif site.inProgress %}
         <strong class="govuk-tag govuk-tag--blue" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
@@ -132,10 +123,12 @@
               {% endif %}
             </td>
             <td class="govuk-table__cell">
-              {# Figma 1405:36504: a new ORS has no Approved or Registered status
-                 until it is granted, so its application's tag stands here. #}
+              {# User, 2026-12-03: Status is the ORS's own status and Actions its
+                 change's, on every row. A new ORS is neither Approved nor
+                 Registered until it is granted, so its Status is empty ("-")
+                 and its In progress / Pending tag is in Actions. #}
               {% if site.isNew %}
-                {{ applicationTag(site) }}
+                <span data-testid="ors-status-empty-{{ site.siteId }}">-</span>
               {% elif site.isApproved %}
                 <strong class="govuk-tag govuk-tag--green" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.approved') }}</strong>
               {% else %}

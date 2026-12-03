@@ -1623,7 +1623,7 @@ describe('#manageOverseasSitesController', () => {
       expect(addButtons((await get(PAGE_URL)).result)).toEqual([])
     })
 
-    test('lists a draft new ORS after the existing ORSs, In progress in the Status column, with View to the change application', async () => {
+    test('lists a draft new ORS after the existing ORSs, with no status and In progress in Actions, with View to the change application', async () => {
       mockManageGets(
         [makeApp()],
         approvedRegistration,
@@ -1642,18 +1642,21 @@ describe('#manageOverseasSitesController', () => {
       expect(row).toContain('1 Rua Nova, Portugal')
       expect(row).not.toContain('ors-status-tag')
       expect(cells(row)[1]).toMatch(
+        /data-testid="ors-status-empty-new-[^"]+">-</
+      )
+      expect(cells(row)[1]).not.toContain('site-status-tag')
+      expect(cells(row)[2]).toMatch(
         /data-testid="site-status-tag-new-[^"]+">In progress</
       )
-      expect(cells(row)[2]).not.toContain('site-status-tag')
       expect(row).toContain(
         `href="${MANAGE_URL}/change-application" data-testid="view-request-${rowId}"`
       )
       expect(result).toContain('data-testid="requests-banner"')
     })
 
-    // Figma 1405:36504: a new ORS has no Approved or Registered status, so its
-    // application's tag stands in the Status column.
-    test('lists a submitted new ORS as Pending in the Status column, with no action', async () => {
+    // User, 2026-12-03: a new ORS has no Approved or Registered status, so its
+    // Status is "-"; its Pending tag is in Actions, as on every other row.
+    test('lists a submitted new ORS with no status and Pending in Actions, with no link', async () => {
       mockManageGets(
         [],
         registrationOnlyExporter,
@@ -1665,9 +1668,12 @@ describe('#manageOverseasSitesController', () => {
 
       const row = siteRow(result, `new-${SUBMITTED_ITEM}`)
       expect(cells(row)[1]).toMatch(
-        /data-testid="site-status-tag-new-[^"]+"[^>]*>s*Pendings*</
+        /data-testid="ors-status-empty-new-[^"]+">-</
       )
-      expect(cells(row)[2]).not.toContain('site-status-tag')
+      expect(cells(row)[1]).not.toContain('site-status-tag')
+      expect(cells(row)[2]).toMatch(
+        /data-testid="site-status-tag-new-[^"]+"[^>]*>\s*Pending\s*</
+      )
       expect(row).toContain('>006<')
       expect(row).not.toContain('view-request-')
       expect(result).toContain('data-testid="pending-change-banner"')
