@@ -4,6 +4,8 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
+import { isOrsUpdate } from '../../common/constants/changeRequests.js'
+import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import {
   isCharged,
   loadView,
@@ -27,6 +29,11 @@ import { STATUS_UNKNOWN, VIEWS, paymentStatus } from './pay-controller.js'
 // After the card payment: GOV.UK Pay's return (RA-719, RA-721), the in year
 // change application page (RA-777) and the detailed payment summary (RA-776).
 
+/**
+ * RA-776: a site's charge row for the payment summary: its name, address
+ * line 1 and country from the change view, falling back to the payment's own
+ * label.
+ */
 function chargeRows(view, applications) {
   const sites = new Map(
     (view.requests ?? [])
@@ -182,28 +189,40 @@ export const applicationGetController = {
       submitted.requestId,
       true
     )
-    const paidItems = new Map(
+    const chargedItems = new Map(
       (status.items ?? []).map((item) => [item.itemId, item])
     )
+    // As the pay page: the backend's charge, which leaves out refused or
+    // withdrawn sites, and the submitted charge only when the status
+    // couldn't be read.
+    const knowsCharge = status.chargedPence !== undefined
+    const siteChargePence = (site) => {
+      if (isOrsUpdate(site)) {
+        return null
+      }
+      return knowsCharge
+        ? (chargedItems.get(site.itemId)?.chargePence ?? null)
+        : (submitted.charge?.chargePerSitePence ?? null)
+    }
     const rows = (submitted.sites ?? []).map((site) => {
-      const effective = site.effective ?? {}
-      const item = paidItems.get(site.itemId)
+      const pence = siteChargePence(site)
       return {
         name: site.orsId ? `${site.siteName} (${site.orsId})` : site.siteName,
-        address: [effective.addressLine1, effective.country]
-          .filter(Boolean)
-          .join(', '),
+        address: orsAddressLine(site.effective ?? {}),
         typeLabel: t(
-          site.changeType === 'update-overseas-site'
+          isOrsUpdate(site)
             ? 'pages.manageOverseasSites.application.updateOrs'
             : 'pages.manageOverseasSites.pay.newOrs'
         ),
-        charge: (item?.chargePence ?? 0) / PENCE_PER_POUND,
+        charge: pence === null ? null : pence / PENCE_PER_POUND,
         viewUrl: site.itemId
           ? changeRequestItemUrlFor(view, site.itemId, currentLocale)
           : null
       }
     })
+    const totalPence = knowsCharge
+      ? status.chargedPence
+      : (submitted.charge?.totalPence ?? 0)
     const heading = t('pages.manageOverseasSites.application.heading')
     // Figma (Returning to pay later): back to the dashboard it is reached from.
     return h.view(VIEWS.application, {
@@ -214,7 +233,7 @@ export const applicationGetController = {
       state: status.state,
       states: PAYMENT_STATES,
       rows,
-      total: (status.chargedPence ?? 0) / PENCE_PER_POUND,
+      total: totalPence / PENCE_PER_POUND,
       payUrl: resumePayUrl(applicationId, submitted.requestId),
       summaryUrl: status.cardPayment
         ? paymentSummaryUrl(applicationId, submitted.requestId)

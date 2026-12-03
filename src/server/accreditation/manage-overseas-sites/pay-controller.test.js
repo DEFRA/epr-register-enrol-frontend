@@ -18,7 +18,7 @@ import { setFeatureFlag } from '../../common/test-helpers/feature-flags.js'
 const APP = 'a26000000000000000050018'
 const BASE = `/accreditation/manage-overseas-sites/${APP}`
 const MANAGE = '/manage/50018/R26EX0500180001PL/Plastic/overseas-sites'
-const TOKEN = 'FeP7_pgmZ2EYqzcGO4wyN84ryAP-vd6pdNGFKAbliCs'
+const TOKEN = 'test-return-token-0000000000000000000000'
 const RETURN = `${BASE}/payment/return/${TOKEN}`
 const backLink = (html) =>
   cheerio.load(html)('[data-testid="back-link"]').attr('href')
@@ -453,7 +453,7 @@ describe('#pay (RA-600)', () => {
       'PR/PK/EXP/50018'
     )
     expect(result).toContain('Environment Agency')
-    expect(result).toContain('£656.00')
+    expect($('[data-testid="total-paid"]').text().trim()).toBe('£656')
     expect(result).toContain(`${BASE}/payment-summary?request=req-1`)
   })
 
@@ -828,6 +828,51 @@ describe('#pay (RA-600)', () => {
       expect(result).toMatch(/data-testid="outstanding-total">£656</)
       expect(result).toContain(`${BASE}/pay?request=req-1&amp;resume=1`)
       expect(result).not.toContain('data-testid="payment-summary-link"')
+    })
+
+    const siteCharges = (html) => {
+      const $ = cheerio.load(html)
+      return $('[data-testid="site-charge"]')
+        .map((_, cell) => $(cell).text().trim())
+        .get()
+    }
+
+    test('shows "-" for an ORS update and for a site no longer charged, as the requests page does (Figma)', async () => {
+      mockGet({
+        requests: [
+          {
+            ...submittedRequest(2),
+            sites: [
+              ...submittedRequest(2).sites,
+              {
+                itemId: 'item-update',
+                siteName: 'Updated Site',
+                changeType: 'update-overseas-site'
+              }
+            ]
+          }
+        ],
+        status: {
+          state: 'Outstanding',
+          chargedPence: 32800,
+          items: [{ itemId: 'item-1', paid: false, chargePence: 32800 }]
+        }
+      })
+      const { result } = await server.inject(`${BASE}/application`)
+      expect(siteCharges(result)).toEqual(['£328', '-', '-'])
+      expect(result).toMatch(/data-testid="outstanding-total">£328</)
+    })
+
+    test('shows the submitted charges, not £0, when the payment status cannot be read', async () => {
+      mockGet({
+        requests: [submittedRequest(2)],
+        status: apiError(statusCodes.internalServerError)
+      })
+      const { statusCode, result } = await server.inject(`${BASE}/application`)
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('data-testid="payment-status-unknown"')
+      expect(siteCharges(result)).toEqual(['£328', '£328'])
+      expect(result).not.toContain('£0')
     })
 
     test.each([
