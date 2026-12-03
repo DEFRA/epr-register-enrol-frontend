@@ -163,6 +163,9 @@ export const PAYMENT_JOURNEYS_ORG = {
   material: 'plastic'
 }
 
+const EXPLORATORY =
+  'exploratory: 5 accredited and 5 registered ORSs, nothing raised'
+
 // RA-600: manual test orgs, one per payment scenario. The backend's
 // DevExporterOrg.PaymentScenarios defines the same orgs.
 export const PAYMENT_SCENARIO_ORGS = [
@@ -240,23 +243,36 @@ export const PAYMENT_SCENARIO_ORGS = [
   },
   // Nothing raised: for general exploratory testing, across all four
   // regulators.
-  ...[
-    [50045, 'Explore Test M England Ltd', 'M: England (EA)', 'E'],
-    [50046, 'Explore Test N England Ltd', 'N: England (EA)', 'E'],
-    [50047, 'Explore Test O Wales Ltd', 'O: Wales (NRW)', 'W'],
-    [50048, 'Explore Test P Scotland Ltd', 'P: Scotland (SEPA)', 'S'],
-    [
-      50049,
-      'Explore Test Q Northern Ireland Ltd',
-      'Q: Northern Ireland (NIEA)',
-      'N'
-    ]
-  ].map(([orgId, orgName, scenario, agency]) => ({
-    orgId,
-    orgName,
-    scenario: `${scenario}, exploratory: 5 accredited and 5 registered ORSs, nothing raised`,
-    agency
-  }))
+  {
+    orgId: 50045,
+    orgName: 'Explore Test M England Ltd',
+    scenario: `M: England (EA), ${EXPLORATORY}`,
+    agency: 'E'
+  },
+  {
+    orgId: 50046,
+    orgName: 'Explore Test N England Ltd',
+    scenario: `N: England (EA), ${EXPLORATORY}`,
+    agency: 'E'
+  },
+  {
+    orgId: 50047,
+    orgName: 'Explore Test O Wales Ltd',
+    scenario: `O: Wales (NRW), ${EXPLORATORY}`,
+    agency: 'W'
+  },
+  {
+    orgId: 50048,
+    orgName: 'Explore Test P Scotland Ltd',
+    scenario: `P: Scotland (SEPA), ${EXPLORATORY}`,
+    agency: 'S'
+  },
+  {
+    orgId: 50049,
+    orgName: 'Explore Test Q Northern Ireland Ltd',
+    scenario: `Q: Northern Ireland (NIEA), ${EXPLORATORY}`,
+    agency: 'N'
+  }
 ].map((org) => ({
   agency: 'E',
   ...org,
