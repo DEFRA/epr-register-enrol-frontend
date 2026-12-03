@@ -38,6 +38,12 @@ function pkceChallenge(verifier) {
     .replaceAll('/', '_')
 }
 
+// RA-857: leeway for Defra ID's clock running behind ours when comparing
+// auth_time with reauthRequiredAt. Safe because a silent SSO re-sign-in
+// carries an auth_time at least the 20-minute idle timeout old, so a
+// 5-minute leeway can't let one through.
+const AUTH_TIME_CLOCK_SKEW_MS = 5 * 60 * 1000
+
 function logWarn(request, msg, data) {
   request.logger?.warn?.(data ?? {}, msg)
 }
@@ -177,7 +183,10 @@ export async function operatorCallbackController(request, h) {
         request,
         'oauth callback: re-authentication required but id_token has no auth_time; allowing sign-in'
       )
-    } else if (claims.auth_time * 1000 < reauthRequiredAt) {
+    } else if (
+      claims.auth_time * 1000 <
+      reauthRequiredAt - AUTH_TIME_CLOCK_SKEW_MS
+    ) {
       logWarn(
         request,
         'oauth callback: id_token auth_time predates the idle timeout; refusing sign-in',

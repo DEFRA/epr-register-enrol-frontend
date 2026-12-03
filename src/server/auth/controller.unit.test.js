@@ -280,10 +280,10 @@ describe('#operatorCallbackController', () => {
       })
     }
 
-    test('refuses a sign-in whose auth_time predates the timeout, without looping back to login', async () => {
+    test('refuses a sign-in whose auth_time is more than 5 minutes before the timeout, without looping back to login', async () => {
       const h = mockH()
       const request = flaggedRequest()
-      signInWith({ auth_time: REAUTH_AT / 1000 - 60 })
+      signInWith({ auth_time: REAUTH_AT / 1000 - 5 * 60 - 1 })
 
       await operatorCallbackController(request, h)
 
@@ -316,6 +316,22 @@ describe('#operatorCallbackController', () => {
       } finally {
         vi.useRealTimers()
       }
+    })
+
+    // RA-857: tolerate Defra ID's clock running a little behind ours.
+    test('allows a sign-in whose auth_time is a few seconds before the timeout (clock skew)', async () => {
+      const h = mockH()
+      const request = flaggedRequest()
+      signInWith({ auth_time: REAUTH_AT / 1000 - 5 })
+
+      await operatorCallbackController(request, h)
+
+      expect(h.redirect).toHaveBeenCalledWith('/')
+      expect(h.view).not.toHaveBeenCalled()
+      expect(request.yar.get('user')).toEqual(
+        expect.objectContaining({ id: 'op-1' })
+      )
+      expect(request.yar.get('reauthRequiredAt')).toBeUndefined()
     })
 
     test('allows the sign-in with a warning when the id_token has no auth_time', async () => {
