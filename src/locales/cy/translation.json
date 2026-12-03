@@ -953,7 +953,8 @@
       },
       "outstandingPayment": {
         "body": "[Welsh] You still need to pay for the in-year change application that you submitted.",
-        "alreadyPaid": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage."
+        "alreadyPaid": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage.",
+        "payLink": "[Welsh] Pay for change application"
       },
       "applyBanner": {
         "title": "[Welsh] Important",
@@ -980,11 +981,6 @@
         "title": "[Welsh] In-year change application",
         "body": "[Welsh] There’s currently a change application ready to submit.",
         "link": "[Welsh] View change application"
-      },
-      "payBanner": {
-        "title": "[Welsh] In-year change application",
-        "body": "[Welsh] You still need to pay for the in-year change application that you submitted.",
-        "link": "[Welsh] Pay for change application"
       },
       "pendingBanner": {
         "title": "[Welsh] Change in review",

@@ -954,7 +954,8 @@
       },
       "outstandingPayment": {
         "body": "You still need to pay for the in-year change application that you submitted.",
-        "alreadyPaid": "If you’ve already paid then you do not need to do anything else at this stage."
+        "alreadyPaid": "If you’ve already paid then you do not need to do anything else at this stage.",
+        "payLink": "Pay for change application"
       },
       "applyBanner": {
         "title": "Important",
@@ -981,11 +982,6 @@
         "title": "In-year change application",
         "body": "There’s currently a change application ready to submit.",
         "link": "View change application"
-      },
-      "payBanner": {
-        "title": "In-year change application",
-        "body": "You still need to pay for the in-year change application that you submitted.",
-        "link": "Pay for change application"
       },
       "pendingBanner": {
         "title": "Change in review",

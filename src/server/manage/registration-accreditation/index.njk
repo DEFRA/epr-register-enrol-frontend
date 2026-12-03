@@ -2,6 +2,7 @@
 
 {% from "task-card/macro.njk" import appTaskCard, appInactiveLink %}
 {% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+{% from "outstanding-payment-banner/macro.njk" import outstandingPaymentBanner %}
 
 {% macro summaryItem(label, testId) %}
   <div class="govuk-grid-column-one-quarter">
@@ -49,15 +50,17 @@
   {# RA-777 AC01: Figma "Returning to pay later" has the notice here, under the
      summary. The designs have no page with it and RA-765's apply notice
      together, so the two are stacked, the payment first. #}
-  {% if outstandingPayment or applyBanner %}
+  {% if payUrl or applyBanner %}
     <div class="govuk-grid-row">
       <div class="govuk-grid-column-two-thirds">
-        {% if outstandingPayment %}
-          {% set outstandingHtml %}
-            <p class="govuk-body">{{ t('pages.manageRegistrationAccreditation.outstandingPayment.body') }}</p>
-            <p class="govuk-body govuk-!-margin-bottom-0">{{ t('pages.manageRegistrationAccreditation.outstandingPayment.alreadyPaid') }}</p>
-          {% endset %}
-          {{ govukNotificationBanner({ html: outstandingHtml, attributes: { 'data-testid': 'outstanding-payment-banner' } }) }}
+        {% if payUrl %}
+          {{ outstandingPaymentBanner({
+            body: t('pages.manageRegistrationAccreditation.outstandingPayment.body'),
+            alreadyPaid: t('pages.manageRegistrationAccreditation.outstandingPayment.alreadyPaid'),
+            linkText: t('pages.manageRegistrationAccreditation.outstandingPayment.payLink'),
+            payUrl: payUrl,
+            testId: 'outstanding-payment-banner'
+          }) }}
         {% endif %}
         {# RA-765: Figma 1226:84274. The deadline is left out once it has passed. #}
         {% if applyBanner %}

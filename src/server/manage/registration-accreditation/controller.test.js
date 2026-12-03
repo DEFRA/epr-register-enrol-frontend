@@ -1844,7 +1844,7 @@ describe('#manageRegistrationAccreditationController', () => {
       expect(apply).toBeGreaterThan(owed)
     })
 
-    test('tells the operator they still need to pay, pointing them at the applications table', async () => {
+    test('tells the operator they still need to pay, linking to the owed application', async () => {
       mockStatuses([
         {
           requestId: 'r1',
@@ -1858,7 +1858,13 @@ describe('#manageRegistrationAccreditationController', () => {
       expect(result).toContain(
         'You still need to pay for the in-year change application'
       )
-      expect(result).not.toContain('data-testid="outstanding-payment-link"')
+      expect(result).toContain(
+        'If you’ve already paid then you do not need to do anything else at this stage.'
+      )
+      // RA-659: the same link to pay as the manage overseas sites page's.
+      expect(result).toMatch(
+        /href="[^"]*\/change-applications\/r1" data-testid="pay-link">Pay for change application</
+      )
       expect(result).not.toContain('SUB-2026-0136')
       expect(result).not.toContain('SUB-2026-0135')
     })

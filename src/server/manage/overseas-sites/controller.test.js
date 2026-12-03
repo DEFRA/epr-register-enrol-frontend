@@ -937,8 +937,18 @@ describe('#manageOverseasSitesController', () => {
             { requestId: 'r-owed', state }
           ])
           expect(result).toContain('data-testid="pay-banner"')
-          expect(result).toContain(
+          // RA-659: the manage page's RA-777 banner, with its default title.
+          const banner = result.slice(
+            result.indexOf('data-testid="pay-banner"'),
+            result.indexOf('data-testid="overseas-sites-intro"')
+          )
+          expect(banner).toContain('Important')
+          expect(banner).not.toContain('In-year change application')
+          expect(banner).toContain(
             'You still need to pay for the in-year change application that you submitted.'
+          )
+          expect(banner).toContain(
+            'If you’ve already paid then you do not need to do anything else at this stage.'
           )
           expect(result).toContain(
             `href="${MANAGE_URL}/change-applications/r-owed" data-testid="pay-link">Pay for change application`
