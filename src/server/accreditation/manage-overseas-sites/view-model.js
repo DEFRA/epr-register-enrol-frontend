@@ -271,17 +271,25 @@ export function buildSummaryRows({ t, applicationId, entry, requestSite }) {
         siteId: entry.siteId,
         field: 'besEvidence',
         label: label('besEvidence'),
-        value: added.map((file) => file.filename).join(', ')
+        value: (entry.site?.validTo ? [...held, ...added] : added)
+          .map((file) => file.filename)
+          .join(', ')
       }),
-      missing: requestSite.besEvidenceRequired && added.length === 0,
+      // A withdrawn ORS's held files may count (the backend decides); any other ORS's do not.
+      missing: entry.site?.validTo
+        ? requestSite.missingFields.includes('besEvidence')
+        : requestSite.besEvidenceRequired && added.length === 0,
       // The site's own files count towards the cap and unique names but are
       // the accreditation's, not the request's, so only the request's can be
-      // removed, as on the reaccreditation journey's evidence page.
+      // removed, as on the reaccreditation journey's evidence page. RA-676: the
+      // files a withdrawn ORS holds can be removed from it too.
       files: [
         ...held.map((file) => ({
           fileId: file.fileId,
           filename: file.filename,
-          deleteUrl: null
+          deleteUrl: entry.site?.validTo
+            ? besEvidenceFileDeleteUrl(applicationId, entry.siteId, file.fileId)
+            : null
         })),
         ...added.map((file) => ({
           fileId: file.fileId,
