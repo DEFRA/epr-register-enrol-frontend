@@ -1035,8 +1035,8 @@ describe('#manageOverseasSites (RA-492)', () => {
       ],
       [
         'the page GOV.UK Pay returned to',
-        'from=return&token=FeP7_pgmZ2EYqzcGO4wyN84ryAP-vd6pdNGFKAbliCs',
-        `${BASE}/payment/return/FeP7_pgmZ2EYqzcGO4wyN84ryAP-vd6pdNGFKAbliCs`
+        'from=return&token=test-return-token-0000000000000000000000',
+        `${BASE}/payment/return/test-return-token-0000000000000000000000`
       ],
       ['the resumed choice', '', `${BASE}/pay?request=req-1&resume=1`],
       [
@@ -1064,6 +1064,29 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(
         cheerio.load(result)('[data-testid="back-link"]').attr('href')
       ).toBe(back)
+    })
+
+    test('the bank transfer page goes back to the dashboard when sent straight from the declaration, with no choice to go back to', async () => {
+      mockGet(
+        makeView({
+          active: null,
+          requests: [
+            {
+              requestId: 'req-1',
+              changeType: 'add-overseas-site',
+              status: 'Submitted',
+              submittedBy: { fullName: 'Jane Smith' },
+              sites: [requestSite()],
+              charge: chargeOf(1)
+            }
+          ]
+        })
+      )
+      const { result } = await server.inject(`${BASE}/payment?from=submitted`)
+      const $ = cheerio.load(result)
+      const back = $('[data-testid="back-link"]').attr('href')
+      expect(back).toBe($('[data-testid="return-home"]').attr('href'))
+      expect(back).toMatch(/^\/manage\/[^/]+\/R26EX0500180001PL\/Plastic$/)
     })
 
     // RA-697: a newer submitted tonnage band upgrade is not this payment.
@@ -1222,13 +1245,18 @@ describe('#manageOverseasSites (RA-492)', () => {
     })
 
     // RA-718 AC07: SEPA and NIEA take no card payments, so their operators go
-    // straight to the existing bank transfer journey.
+    // straight to the Pay by bank transfer page.
     test.each([
-      ['a regulator that takes no card payments', false, 'payment'],
-      ['a regulator that takes card payments', true, 'pay']
+      [
+        'a regulator that takes no card payments',
+        false,
+        'payment',
+        '&from=submitted'
+      ],
+      ['a regulator that takes card payments', true, 'pay', '']
     ])(
       'a charged request for %s (cardAvailable %s) goes to the %s page',
-      async (_, cardAvailable, page) => {
+      async (_, cardAvailable, page, from) => {
         const requestId = '7a1c2d0e-0000-4000-8000-000000000006'
         const get = vi
           .spyOn(apiClient, 'get')
@@ -1252,7 +1280,9 @@ describe('#manageOverseasSites (RA-492)', () => {
           ),
           { timeout: 20000 }
         )
-        expect(headers.location).toBe(`${BASE}/${page}?request=${requestId}`)
+        expect(headers.location).toBe(
+          `${BASE}/${page}?request=${requestId}${from}`
+        )
       }
     )
 

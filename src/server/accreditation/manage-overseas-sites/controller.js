@@ -373,16 +373,18 @@ export const declarationPostController = {
     if (submitted && !isCharged(submitted)) {
       return h.redirect(submittedUrl(applicationId, submitted.requestId))
     }
-    const next = (await cardNotAvailable(request, submitted?.requestId))
-      ? paymentUrl
-      : payUrl
-    return h.redirect(next(applicationId, submitted?.requestId))
+    if (await cardNotAvailable(request, submitted?.requestId)) {
+      return h.redirect(
+        paymentUrl(applicationId, submitted.requestId, { submitted: true })
+      )
+    }
+    return h.redirect(payUrl(applicationId, submitted?.requestId))
   }
 }
 
 // RA-718 AC07: an operator whose regulator takes no card payments (SEPA,
-// NIEA) pays by bank transfer only, through the existing payment journey, so
-// is not asked how to pay. When the backend can't say, the pay page does.
+// NIEA) pays by bank transfer only, on the Pay by bank transfer page, so is
+// not asked how to pay. When the backend can't say, the pay page does.
 async function cardNotAvailable(request, requestId) {
   if (!requestId) {
     return false
@@ -433,6 +435,3 @@ function submitFailed(request, h, t, err, { fullName, jobTitle }) {
     })
     .code(statusCodes.internalServerError)
 }
-
-// f07: the existing bank-transfer payment page, charged per ORS only
-// (AC03/AC04) for the request just submitted.

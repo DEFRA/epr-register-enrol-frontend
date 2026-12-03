@@ -92,13 +92,18 @@ export function paymentReturnUrl(applicationId, token) {
 
 // A payment page reached from more than one place is told which, so its Back
 // link goes there: the first "How would you like to pay?" straight after the
-// declaration (`pay`), or the page GOV.UK Pay returned to (its token). Only
-// these two are read back, never a URL.
+// declaration (`pay`), the page GOV.UK Pay returned to (its token), or the
+// declaration itself when card isn't offered (`submitted`). Only these are
+// read back, never a URL.
+const CAME_FROM = ['pay', 'submitted']
+
 function withCameFrom(url, cameFrom) {
+  const separator = url.includes('?') ? '&' : '?'
   if (cameFrom?.returnToken) {
-    return `${url}&from=return&token=${encodeURIComponent(cameFrom.returnToken)}`
+    return `${url}${separator}from=return&token=${encodeURIComponent(cameFrom.returnToken)}`
   }
-  return cameFrom?.pay ? `${url}&from=pay` : url
+  const from = CAME_FROM.find((origin) => cameFrom?.[origin])
+  return from ? `${url}${separator}from=${from}` : url
 }
 
 export function cameFromQuery(query = {}) {
@@ -109,7 +114,7 @@ export function cameFromQuery(query = {}) {
   ) {
     return { returnToken: query.token }
   }
-  return query.from === 'pay' ? { pay: true } : {}
+  return CAME_FROM.includes(query.from) ? { [query.from]: true } : {}
 }
 
 export function paymentUrl(applicationId, requestId, cameFrom) {

@@ -21,9 +21,10 @@ import {
   paymentUrl
 } from './urls.js'
 
-// RA-718: after the declaration the request is already with the regulator; this page asks how to pay (Figma: "In year change application
-// submitted" / "Further action needed"). Card goes to GOV.UK Pay through the
-// backend; bank transfer goes to the existing bank details page.
+// RA-718: after the declaration the request is already with the regulator;
+// this page asks how to pay (Figma: "In year change application submitted" /
+// "Further action needed"). Card goes to GOV.UK Pay through the backend; bank
+// transfer goes to the Pay by bank transfer page.
 
 export const VIEWS = {
   pay: 'accreditation/manage-overseas-sites/pay',
@@ -358,9 +359,3 @@ async function startCardPayment(request, h, t, ctx, data) {
       .code(err.status ?? statusCodes.internalServerError)
   }
 }
-
-/**
- * RA-776: a site's charge row for the payment summaries: its name, address
- * line 1 and country from the change view, falling back to the payment's own
- * label.
- */

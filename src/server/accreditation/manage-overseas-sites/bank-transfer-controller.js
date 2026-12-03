@@ -26,8 +26,12 @@ const BANK_TRANSFER_VIEW = 'accreditation/manage-overseas-sites/bank-transfer'
 
 // Back to where the operator chose bank transfer: the first "How would you
 // like to pay?", the page GOV.UK Pay returned to, or (from the application
-// page, and by default) the resumed choice.
-function bankTransferBackLink(applicationId, requestId, cameFrom) {
+// page, and by default) the resumed choice. Sent here straight from the
+// declaration, there is no choice to go back to, so the dashboard.
+function bankTransferBackLink(applicationId, requestId, cameFrom, homeUrl) {
+  if (cameFrom.submitted) {
+    return homeUrl
+  }
   if (cameFrom.returnToken) {
     return paymentReturnUrl(applicationId, cameFrom.returnToken)
   }
@@ -60,6 +64,7 @@ export const paymentGetController = {
     // RA-722, Figma V2 "Pay by bank transfer": the regulator's bank details
     // and the reference to quote, back to the choice of how to pay.
     const heading = t('pages.viewPaymentDetails.payByBankTransfer')
+    const homeUrl = manageDashboardUrl(view, currentLocale)
     return h.view(BANK_TRANSFER_VIEW, {
       pageTitle: heading,
       heading,
@@ -67,12 +72,13 @@ export const paymentGetController = {
       backLink: bankTransferBackLink(
         applicationId,
         submitted.requestId,
-        cameFromQuery(request.query)
+        cameFromQuery(request.query),
+        homeUrl
       ),
       bank: paymentDetails,
       regulatorContact: resolveRegulatorContact(nation),
       paymentReference: paymentReferenceFor(application),
-      homeUrl: manageDashboardUrl(view, currentLocale)
+      homeUrl
     })
   }
 }
