@@ -1228,6 +1228,7 @@
       },
       "table": {
         "siteName": "ORS",
+        "charge": "Charge",
         "type": "Type",
         "status": "Status",
         "action": "Action"

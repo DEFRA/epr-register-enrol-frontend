@@ -1,5 +1,7 @@
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
+import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
+import { formatPounds } from '../../../config/nunjucks/filters/format-currency.js'
 import {
   buildPagination,
   countText,
@@ -26,12 +28,23 @@ import {
   sortItems
 } from './change-request-items.js'
 
+// Figma 800:37654: the ORS is named with its ORS ID, as "Name (007)". A new
+// ORS has none until submitted, nor does an older registered ORS.
+const orsLabel = (row) =>
+  row.orsId ? `${row.siteName} (${row.orsId})` : row.siteName
+
 function toRowView(row, { t, params, currentLocale }) {
   const typeLabel = changeTypeLabel(row.changeType, t, row.selected)
   return {
     itemId: row.itemId,
     isTonnage: row.isTonnage,
     siteName: row.siteName,
+    orsLabel: orsLabel(row),
+    // User, 2026-12-03: an empty value is "-", as a change with no charge.
+    charge:
+      row.chargePence == null
+        ? '-'
+        : formatPounds(row.chargePence / PENCE_PER_POUND),
     siteAddress: row.siteAddress,
     typeLabel,
     statusTag: applicationStatusTag(row.status, t),

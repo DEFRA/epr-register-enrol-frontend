@@ -10,9 +10,19 @@ import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 // RA-697: screens read each item's own type and status, never the request's,
 // because one request's ORS items are decided separately.
 
+// RA-682 AC05: only adding a registered ORS to the accreditation is charged.
+// The request's per-site price is the one submitted at, or today's while a
+// draft.
+function chargeOf(request, item) {
+  return item.changeType === CHANGE_TYPES.addOverseasSite
+    ? (request.charge?.chargePerSitePence ?? null)
+    : null
+}
+
 function rowFor(request, item, site) {
   return {
     itemId: item.itemId,
+    chargePence: chargeOf(request, item),
     changeType: item.changeType,
     selected: item.selected === true,
     status: item.status,
@@ -27,6 +37,7 @@ function rowFor(request, item, site) {
 const TONNAGE_ROW_SITE = {
   isTonnage: true,
   siteId: null,
+  orsId: null,
   siteName: null,
   siteAddress: null
 }
@@ -52,6 +63,7 @@ export function flattenItems(requests, accreditationSites = []) {
   const orsRowSite = (item) => ({
     isTonnage: false,
     siteId: item.siteId,
+    orsId: item.orsId ?? null,
     siteName: item.siteName,
     siteAddress: addressOf(item)
   })

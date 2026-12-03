@@ -106,6 +106,11 @@ const CURRENT_VIEW = {
           )
         ]
       }),
+      charge: {
+        chargeableSites: 1,
+        chargePerSitePence: 32800,
+        totalPence: 32800
+      },
       status: 'InProgress',
       createdAt: '2027-05-01T09:00:00Z',
       updatedAt: '2027-05-02T09:00:00Z',
@@ -270,7 +275,7 @@ describe('#manageChangeRequestsController', () => {
       expect(result).toMatch(/<title>\s*In-year change applications/)
     })
 
-    test('has ORS, Type, Status and Action columns', async () => {
+    test('has ORS, Type, Charge, Status and Action columns', async () => {
       const result = await getPage()
 
       const head = result.slice(
@@ -281,7 +286,7 @@ describe('#manageChangeRequestsController', () => {
         [
           ...head.matchAll(/class="govuk-table__header"[^>]*>\s*([^<]+?)\s*</g)
         ].map((m) => m[1])
-      ).toEqual(['ORS', 'Type', 'Status', 'Action'])
+      ).toEqual(['ORS', 'Type', 'Charge', 'Status', 'Action'])
     })
 
     test('lists every item, final ones included, most urgent status first', async () => {
@@ -295,7 +300,7 @@ describe('#manageChangeRequestsController', () => {
 
       const queried = row(result, 'item-queried')
       expect(queried).toMatch(
-        /<strong[^>]*data-testid="change-request-site-name-item-queried"[^>]*>\s*Bharat Recycling\s*</
+        /<strong[^>]*data-testid="change-request-site-name-item-queried"[^>]*>\s*Bharat Recycling \(001\)\s*</
       )
       expect(queried).toMatch(
         /data-testid="change-request-site-address-item-queried"[^>]*>\s*1 Industrial Road, India\s*</
@@ -305,6 +310,48 @@ describe('#manageChangeRequestsController', () => {
       )
       expect(queried).toMatch(
         /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-request-status-item-queried"[^>]*>\s*QUERIED\s*</
+      )
+    })
+
+    // Figma 800:37654, RA-682 AC05: only adding a registered ORS to the
+    // accreditation is charged; every other row's charge is "-".
+    test.each([
+      ['item-in-progress', '£328'],
+      ['item-queried', '-'],
+      ['item-tonnage', '-']
+    ])('shows %s’s charge as %s', async (itemId, charge) => {
+      const result = await getPage()
+
+      expect(row(result, itemId)).toMatch(
+        new RegExp(
+          `data-testid="change-request-charge-${itemId}"[^>]*>\\s*${charge}\\s*<`
+        )
+      )
+    })
+
+    test('names an ORS by its name alone when it has no ORS ID yet', async () => {
+      const result = await getPage({
+        ...CURRENT_VIEW,
+        requests: [
+          submittedRequest('r9', '2027-04-01T09:00:00Z', {
+            sites: [
+              {
+                ...orsItem(
+                  'item-new',
+                  null,
+                  'Lisbon Plastics',
+                  'add-new-overseas-site',
+                  'InProgress'
+                ),
+                orsId: null
+              }
+            ]
+          })
+        ]
+      })
+
+      expect(row(result, 'item-new')).toMatch(
+        /data-testid="change-request-site-name-item-new"[^>]*>\s*Lisbon Plastics\s*</
       )
     })
 

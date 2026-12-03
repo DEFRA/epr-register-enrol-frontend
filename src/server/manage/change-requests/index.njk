@@ -48,6 +48,7 @@
         <tr class="govuk-table__row">
           <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.siteName') }}</th>
           <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.type') }}</th>
+          <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.charge') }}</th>
           <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.status') }}</th>
           <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.action') }}</th>
         </tr>
@@ -59,13 +60,14 @@
               {% if row.isTonnage %}
                 <span data-testid="change-request-site-name-{{ row.itemId }}">{{ t('pages.manageChangeRequests.notApplicable') }}</span>
               {% else %}
-                <strong class="govuk-!-font-weight-bold" data-testid="change-request-site-name-{{ row.itemId }}">{{ row.siteName }}</strong>
+                <strong class="govuk-!-font-weight-bold" data-testid="change-request-site-name-{{ row.itemId }}">{{ row.orsLabel }}</strong>
                 {% if row.siteAddress %}
                   <br><span data-testid="change-request-site-address-{{ row.itemId }}">{{ row.siteAddress }}</span>
                 {% endif %}
               {% endif %}
             </td>
             <td class="govuk-table__cell" data-testid="change-request-type-{{ row.itemId }}">{{ row.typeLabel }}</td>
+            <td class="govuk-table__cell" data-testid="change-request-charge-{{ row.itemId }}">{{ row.charge }}</td>
             <td class="govuk-table__cell">
               <strong class="govuk-tag {{ row.statusTag.classes }}" data-testid="change-request-status-{{ row.itemId }}">{{ row.statusTag.text }}</strong>
             </td>

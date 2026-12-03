@@ -1227,6 +1227,7 @@
       },
       "table": {
         "siteName": "[Welsh] ORS",
+        "charge": "[Welsh] Charge",
         "type": "[Welsh] Type",
         "status": "[Welsh] Status",
         "action": "[Welsh] Action"
