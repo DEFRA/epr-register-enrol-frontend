@@ -18,6 +18,7 @@ import {
   REAUTH_REQUIRED_KEY,
   touchLastActivity
 } from '../common/helpers/auth/session-idle-timeout.js'
+import { statusCodes } from '../common/constants/status-codes.js'
 
 function randomToken(bytes = 32) {
   return randomBytes(bytes)
@@ -173,11 +174,9 @@ export async function operatorCallbackController(request, h) {
   }
 
   // RA-857: after an idle timeout the sign-in must be a fresh one. An ID token
-  // authenticated before the timeout means Defra ID ignored prompt=login and
-  // reused its own session. Refuse it by signing out: with no idToken in the
-  // session, /auth/logout hands off to the Re/Ex logout, which ends the Defra
-  // ID session (RA-460), so the next sign-in asks for credentials and this
-  // can't loop.
+  // authenticated before the timeout means Defra ID ignored prompt=login, so
+  // refuse it - showing an error rather than redirecting to login, which would
+  // loop. The flag stays set, so the next attempt asks for prompt=login again.
   const hasAuthTime = typeof claims.auth_time === 'number'
 
   if (reauthRequiredAt && !hasAuthTime) {
@@ -197,7 +196,13 @@ export async function operatorCallbackController(request, h) {
       'oauth callback: id_token auth_time predates the idle timeout; refusing sign-in',
       { authTime: claims.auth_time, reauthRequiredAt }
     )
-    return h.redirect('/auth/logout')
+    return h
+      .view('error/index', {
+        pageTitle: 'Unauthorized',
+        heading: statusCodes.unauthorized,
+        message: 'Unauthorized'
+      })
+      .code(statusCodes.unauthorized)
   }
 
   const user = {

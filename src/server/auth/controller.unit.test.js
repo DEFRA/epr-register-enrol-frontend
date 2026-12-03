@@ -280,15 +280,19 @@ describe('#operatorCallbackController', () => {
       })
     }
 
-    test('refuses a sign-in whose auth_time is more than 5 minutes before the timeout by signing out, not looping back to login', async () => {
+    test('refuses a sign-in whose auth_time is more than 5 minutes before the timeout, without looping back to login', async () => {
       const h = mockH()
       const request = flaggedRequest()
       signInWith({ auth_time: REAUTH_AT / 1000 - 5 * 60 - 1 })
 
       await operatorCallbackController(request, h)
 
-      expect(h.redirect).toHaveBeenCalledWith('/auth/logout')
-      expect(h.redirect).not.toHaveBeenCalledWith('/auth/operator/login')
+      expect(h.redirect).not.toHaveBeenCalled()
+      expect(h.view).toHaveBeenCalledWith(
+        'error/index',
+        expect.objectContaining({ heading: 401 })
+      )
+      expect(h.view.mock.results[0].value.code).toHaveBeenCalledWith(401)
       expect(request.yar.get('user')).toBeUndefined()
       expect(request.yar.get('idToken')).toBeUndefined()
       expect(request.logger.warn).toHaveBeenCalled()
