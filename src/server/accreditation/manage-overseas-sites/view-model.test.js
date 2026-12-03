@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest'
 
 import {
   approvedSiteActions,
-  buildSummaryRows,
   changeRequestsSummary,
   findRequestSite
 } from './view-model.js'
@@ -108,43 +107,5 @@ describe('approvedSiteActions (RA-682, RA-676)', () => {
 
   test('a draft held for a site in another request shows no View', () => {
     expect(approvedSiteActions(APP, 7, 'InProgress', false).viewUrl).toBeNull()
-  })
-})
-
-describe('buildSummaryRows: BES evidence a withdrawn ORS holds (RA-676)', () => {
-  const t = (key) => key
-  const file = { fileId: 'f1', filename: 'held.pdf' }
-  const rows = (validTo, missingFields) =>
-    buildSummaryRows({
-      t,
-      applicationId: 'a1',
-      entry: {
-        siteId: 7,
-        lockedFields: [],
-        site: { validTo, besEvidence: { besEvidenceUploads: [file] } }
-      },
-      requestSite: {
-        effective: {},
-        besEvidenceRequired: true,
-        missingFields,
-        besEvidence: { besEvidenceUploads: [file] }
-      }
-    }).find((row) => row.files)
-
-  test('lists the held files with a remove link, and is not missing when they count', () => {
-    const row = rows('2026-01-01', [])
-    expect(row.missing).toBe(false)
-    expect(row.files[0].deleteUrl).toBeTruthy()
-    expect(row.value).toBe('held.pdf')
-  })
-
-  test('is missing when the backend says the held files no longer count', () => {
-    expect(rows('2026-01-01', ['besEvidence']).missing).toBe(true)
-  })
-
-  test('an ORS that was never withdrawn keeps its files without a remove link', () => {
-    const row = rows(undefined, [])
-    expect(row.files[0].deleteUrl).toBeNull()
-    expect(row.missing).toBe(true)
   })
 })
