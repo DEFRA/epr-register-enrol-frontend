@@ -115,54 +115,72 @@ export const paymentReturnController = onSubmittedApplication(
         homeUrl
       })
     }
-    // GOV.UK Pay took the money but the backend couldn't record it against
-    // this application (already paid by bank transfer, or an amount that
-    // doesn't match): refunded, never "no money has been taken".
-    if (payment.moneyTaken) {
-      return h.view(VIEWS.notice, {
-        pageTitle: t('pages.manageOverseasSites.paymentReturn.notAppliedTitle'),
-        heading: t('pages.manageOverseasSites.paymentReturn.notAppliedTitle'),
-        body: t('pages.manageOverseasSites.paymentReturn.notAppliedBody'),
-        caption: manageCaption(view, t),
-        outcome: 'not-applied',
-        backLink: applicationUrl,
-        applicationUrl
-      })
-    }
-    // RA-720 AC09, RA-777 AC08: an attempt GOV.UK Pay couldn't be asked about,
-    // or whose state it can't say, may have taken the money, so it is never
-    // shown as failed.
-    if (!payment.finished || payment.status === PAYMENT_STATES.unknown) {
-      return h.view(VIEWS.notice, {
-        pageTitle: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
-        heading: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
-        body: t(STATUS_UNKNOWN),
-        caption: manageCaption(view, t),
-        backLink: applicationUrl,
-        applicationUrl
-      })
-    }
-    const outcome = FAILED_OUTCOMES[payment.status] ?? 'failed'
-    return h.view(VIEWS.notCompleted, {
-      pageTitle: t(`pages.manageOverseasSites.paymentReturn.${outcome}Title`),
-      outcome,
-      caption: manageCaption(view, t),
+    return unpaidPaymentView(h, t, {
       payment,
-      backLink: applicationUrl,
-      tryAgainUrl: submittedApplicationResumePayUrl(
-        params,
-        requestId,
-        currentLocale
-      ),
-      bankTransferUrl: submittedApplicationBankTransferUrl(
-        params,
-        requestId,
-        currentLocale,
-        { returnToken: token }
-      )
+      view,
+      params,
+      currentLocale,
+      requestId,
+      token,
+      applicationUrl
     })
   }
 )
+
+// Not paid: the money may have been taken but not recorded, the outcome may
+// be unknown, or the attempt failed.
+function unpaidPaymentView(
+  h,
+  t,
+  { payment, view, params, currentLocale, requestId, token, applicationUrl }
+) {
+  // GOV.UK Pay took the money but the backend couldn't record it against
+  // this application (already paid by bank transfer, or an amount that
+  // doesn't match): refunded, never "no money has been taken".
+  if (payment.moneyTaken) {
+    return h.view(VIEWS.notice, {
+      pageTitle: t('pages.manageOverseasSites.paymentReturn.notAppliedTitle'),
+      heading: t('pages.manageOverseasSites.paymentReturn.notAppliedTitle'),
+      body: t('pages.manageOverseasSites.paymentReturn.notAppliedBody'),
+      caption: manageCaption(view, t),
+      outcome: 'not-applied',
+      backLink: applicationUrl,
+      applicationUrl
+    })
+  }
+  // RA-720 AC09, RA-777 AC08: an attempt GOV.UK Pay couldn't be asked about,
+  // or whose state it can't say, may have taken the money, so it is never
+  // shown as failed.
+  if (!payment.finished || payment.status === PAYMENT_STATES.unknown) {
+    return h.view(VIEWS.notice, {
+      pageTitle: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
+      heading: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
+      body: t(STATUS_UNKNOWN),
+      caption: manageCaption(view, t),
+      backLink: applicationUrl,
+      applicationUrl
+    })
+  }
+  const outcome = FAILED_OUTCOMES[payment.status] ?? 'failed'
+  return h.view(VIEWS.notCompleted, {
+    pageTitle: t(`pages.manageOverseasSites.paymentReturn.${outcome}Title`),
+    outcome,
+    caption: manageCaption(view, t),
+    payment,
+    backLink: applicationUrl,
+    tryAgainUrl: submittedApplicationResumePayUrl(
+      params,
+      requestId,
+      currentLocale
+    ),
+    bankTransferUrl: submittedApplicationBankTransferUrl(
+      params,
+      requestId,
+      currentLocale,
+      { returnToken: token }
+    )
+  })
+}
 
 async function loadSubmitted(keys) {
   const view = await loadViewFor(keys.organisationId, keys.applicationId)

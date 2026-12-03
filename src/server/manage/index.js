@@ -239,16 +239,28 @@ const ROUTES = [
     options: submittedOptions
   },
   ...[
-    ['GET', '', applicationGetController],
-    ['GET', '/pay', payGetController],
-    ['POST', '/pay', payPostController],
-    ['GET', '/bank-transfer', bankTransferGetController],
-    ['GET', '/payment/return/{token}', paymentReturnController],
-    ['GET', '/payment-summary', paymentSummaryGetController]
-  ].map(([method, path, controller]) =>
+    { method: 'GET', suffix: '', controller: applicationGetController },
+    { method: 'GET', suffix: '/pay', controller: payGetController },
+    { method: 'POST', suffix: '/pay', controller: payPostController },
+    {
+      method: 'GET',
+      suffix: '/bank-transfer',
+      controller: bankTransferGetController
+    },
+    {
+      method: 'GET',
+      suffix: '/payment/return/{token}',
+      controller: paymentReturnController
+    },
+    {
+      method: 'GET',
+      suffix: '/payment-summary',
+      controller: paymentSummaryGetController
+    }
+  ].map(({ method, suffix, controller }) =>
     respond(
       method,
-      `${SUBMITTED_APPLICATION}${path}`,
+      SUBMITTED_APPLICATION + suffix,
       controller,
       submittedApplicationOptions
     )

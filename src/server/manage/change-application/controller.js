@@ -431,26 +431,29 @@ export const declarationPostController = {
     } catch (err) {
       return submitFailed(request, h, loaded, err, { fullName, jobTitle })
     }
-    // RA-682 AC05: a request with nothing charged has nothing to pay.
-    if (submitted && !isCharged(submitted)) {
-      return h.redirect(
-        changeApplicationSubmittedUrl(
-          request.params,
-          currentLocale,
-          submitted.requestId
-        )
-      )
-    }
     return h.redirect(
-      await paymentPageFor(
-        request,
-        context,
-        submitted?.requestId ??
-          (await newestChargedRequestId(context, request.logger)),
-        currentLocale
-      )
+      await afterSubmitUrl(request, context, submitted, currentLocale)
     )
   }
+}
+
+// Where the operator goes once the request is submitted.
+async function afterSubmitUrl(request, context, submitted, currentLocale) {
+  // RA-682 AC05: a request with nothing charged has nothing to pay.
+  if (submitted && !isCharged(submitted)) {
+    return changeApplicationSubmittedUrl(
+      request.params,
+      currentLocale,
+      submitted.requestId
+    )
+  }
+  return paymentPageFor(
+    request,
+    context,
+    submitted?.requestId ??
+      (await newestChargedRequestId(context, request.logger)),
+    currentLocale
+  )
 }
 
 // With no request in the submit's reply, the newest charged one, if any,
