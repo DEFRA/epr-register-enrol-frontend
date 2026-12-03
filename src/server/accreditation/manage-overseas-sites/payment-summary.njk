@@ -15,14 +15,6 @@
           <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.paymentReference') }}</dt>
           <dd class="govuk-summary-list__value" data-testid="payment-reference">{{ payment.paymentReference }}</dd>
         </div>
-        {% if applicationReferences.length %}
-          <div class="govuk-summary-list__row">
-            <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.applicationReferences' if applicationReferences.length > 1 else 'pages.manageOverseasSites.paymentReturn.applicationReference') }}</dt>
-            <dd class="govuk-summary-list__value" data-testid="application-references">
-              {% for reference in applicationReferences %}{{ reference }}{% if not loop.last %}<br>{% endif %}{% endfor %}
-            </dd>
-          </div>
-        {% endif %}
         <div class="govuk-summary-list__row">
           <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.paidTo') }}</dt>
           <dd class="govuk-summary-list__value">{{ paidTo }}</dd>

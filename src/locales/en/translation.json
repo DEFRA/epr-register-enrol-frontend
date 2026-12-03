@@ -1085,8 +1085,6 @@
         "summaryHeading": "Payment summary",
         "description": "Description",
         "paymentReference": "Payment reference",
-        "applicationReference": "Application reference",
-        "applicationReferences": "Application references",
         "paidTo": "Paid to",
         "dateAndTime": "Date and time",
         "totalPayment": "Total payment",

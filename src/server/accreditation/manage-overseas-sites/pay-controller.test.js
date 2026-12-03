@@ -971,54 +971,13 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain('PR/PK/EXP/50018')
     })
 
-    test('lists the application references the payment covered (RA-776 AC02)', async () => {
+    test('has no application references, as in Figma', async () => {
       mockGet({
         status: { state: 'Paid', items: [], cardPayment: CARD_PAYMENT }
       })
       const { result } = await server.inject(`${BASE}/payment-summary`)
-      const $ = cheerio.load(result)
-      const row = $('[data-testid="application-references"]')
-      expect(row.closest('.govuk-summary-list__row').find('dt').text()).toBe(
-        'Application references'
-      )
-      expect(row.html()).toContain('IYC-ORS-2026-00001<br>IYC-ORS-2026-00002')
-    })
-
-    test('labels one application reference in the singular', async () => {
-      mockGet({
-        status: {
-          state: 'Paid',
-          items: [],
-          cardPayment: {
-            ...CARD_PAYMENT,
-            applications: [CARD_PAYMENT.applications[0]]
-          }
-        }
-      })
-      const { result } = await server.inject(`${BASE}/payment-summary`)
-      const $ = cheerio.load(result)
-      const row = $('[data-testid="application-references"]')
-      expect(row.closest('.govuk-summary-list__row').find('dt').text()).toBe(
-        'Application reference'
-      )
-      expect(row.text().trim()).toBe('IYC-ORS-2026-00001')
-    })
-
-    test('with no application references has no references row', async () => {
-      mockGet({
-        status: {
-          state: 'Paid',
-          items: [],
-          cardPayment: {
-            ...CARD_PAYMENT,
-            applications: [
-              { ...CARD_PAYMENT.applications[0], applicationReference: null }
-            ]
-          }
-        }
-      })
-      const { result } = await server.inject(`${BASE}/payment-summary`)
-      expect(result).not.toContain('data-testid="application-references"')
+      expect(result).not.toContain('Application reference')
+      expect(result).not.toContain('IYC-ORS-2026-00001')
     })
 
     test('a site with only its name still has a row', async () => {

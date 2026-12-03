@@ -59,14 +59,6 @@ function chargeRows(view, applications) {
   })
 }
 
-// RA-776 AC02: the application references the payment covered, on the
-// detailed summary only (Figma's success page has none; 2 Dec 2026 review).
-function applicationReferences(payment) {
-  return (payment.applications ?? [])
-    .map((application) => application.applicationReference)
-    .filter(Boolean)
-}
-
 function paidTo(t, payment) {
   return t(
     `pages.manageOverseasSites.paymentReturn.regulators.${payment.regulatorCode}`
@@ -272,7 +264,6 @@ export const paymentSummaryGetController = {
       heading,
       caption: manageCaption(view, t),
       payment,
-      applicationReferences: applicationReferences(payment),
       paidTo: paidTo(t, payment),
       rows: chargeRows(view, payment.applications),
       total: payment.amountPence / PENCE_PER_POUND,
