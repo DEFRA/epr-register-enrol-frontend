@@ -1044,9 +1044,6 @@
         "incomplete": "[Welsh] {{site}} ({{orsId}}) is missing information",
         "remove": "[Welsh] Remove"
       },
-      "payment": {
-        "backLink": "[Welsh] Back to manage overseas reprocessing sites"
-      },
       "pay": {
         "title": "[Welsh] In year change application submitted",
         "panelTitle": "[Welsh] In year change application submitted",
@@ -1071,7 +1068,6 @@
         "cardNotAvailable": "[Welsh] Card payment is not available for your regulator, so you’ll need to pay by bank transfer.",
         "continue": "[Welsh] Continue",
         "payLater": "[Welsh] Save and come back later",
-        "returnToHome": "[Welsh] Return to home",
         "chooseMethod": "[Welsh] Select how you would like to pay",
         "couldNotStart": "[Welsh] Your payment could not be started. Try again, or pay by bank transfer.",
         "alreadyPaid": "[Welsh] This application has already been paid.",

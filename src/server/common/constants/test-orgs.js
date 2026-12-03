@@ -141,7 +141,7 @@ export const REAPPLY_ORGS = [
 export const IN_YEAR_MIXED_ORG = {
   orgId: 50042,
   orgName: 'In-Year Mixed Exports Ltd',
-  registrationId: 'aaa000000000000000050026',
+  registrationId: 'aaa000000000000000050042',
   material: 'plastic'
 }
 
@@ -150,7 +150,7 @@ export const IN_YEAR_MIXED_ORG = {
 export const OVER_CARD_LIMIT_ORG = {
   orgId: 50043,
   orgName: 'Over Limit Exports Ltd',
-  registrationId: 'aaa000000000000000050027',
+  registrationId: 'aaa000000000000000050043',
   material: 'plastic'
 }
 
@@ -159,7 +159,7 @@ export const OVER_CARD_LIMIT_ORG = {
 export const PAYMENT_JOURNEYS_ORG = {
   orgId: 50044,
   orgName: 'Payment Journeys Exports Ltd',
-  registrationId: 'aaa000000000000000050028',
+  registrationId: 'aaa000000000000000050044',
   material: 'plastic'
 }
 

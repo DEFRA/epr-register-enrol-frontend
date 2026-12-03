@@ -1045,9 +1045,6 @@
         "incomplete": "{{site}} ({{orsId}}) is missing information",
         "remove": "Remove"
       },
-      "payment": {
-        "backLink": "Back to manage overseas reprocessing sites"
-      },
       "pay": {
         "title": "In year change application submitted",
         "panelTitle": "In year change application submitted",
@@ -1072,7 +1069,6 @@
         "cardNotAvailable": "Card payment is not available for your regulator, so you’ll need to pay by bank transfer.",
         "continue": "Continue",
         "payLater": "Save and come back later",
-        "returnToHome": "Return to home",
         "chooseMethod": "Select how you would like to pay",
         "couldNotStart": "Your payment could not be started. Try again, or pay by bank transfer.",
         "alreadyPaid": "This application has already been paid.",
