@@ -1,0 +1,57 @@
+{% extends 'layouts/page.njk' %}
+{# RA-776: Figma "Payment summary". Operators print it or save it as a PDF. #}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <span class="govuk-caption-l" data-testid="page-caption">{{ caption }}</span>
+      <h1 class="govuk-heading-xl" data-testid="page-heading">{{ heading }}</h1>
+
+      <dl class="govuk-summary-list" data-testid="payment-summary">
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.description') }}</dt>
+          <dd class="govuk-summary-list__value">{{ payment.description }}</dd>
+        </div>
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.paymentReference') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="payment-reference">{{ payment.paymentReference }}</dd>
+        </div>
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.paidTo') }}</dt>
+          <dd class="govuk-summary-list__value">{{ paidTo }}</dd>
+        </div>
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.dateAndTime') }}</dt>
+          <dd class="govuk-summary-list__value">{{ payment.paidAt | formatDate('d MMM yyyy, HH:mm:ss', currentLocale) }}</dd>
+        </div>
+      </dl>
+
+      <div class="govuk-summary-card" data-testid="charges-included">
+        <div class="govuk-summary-card__title-wrapper">
+          <h2 class="govuk-summary-card__title">{{ t('pages.manageOverseasSites.paymentSummary.chargesHeading') }}</h2>
+        </div>
+        <div class="govuk-summary-card__content">
+          <table class="govuk-table app-card-table govuk-!-margin-bottom-0">
+            <thead class="govuk-table__head">
+              <tr class="govuk-table__row">
+                <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.paymentReturn.description') }}</th>
+                <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.charge') }}</th>
+              </tr>
+            </thead>
+            <tbody class="govuk-table__body">
+              {% for row in rows %}
+                <tr class="govuk-table__row" data-testid="charge-row">
+                  <td class="govuk-table__cell">{{ row.description }}</td>
+                  <td class="govuk-table__cell">{{ row.charge | formatPounds }}</td>
+                </tr>
+              {% endfor %}
+              <tr class="govuk-table__row">
+                <th scope="row" class="govuk-table__header govuk-!-font-size-24">{{ t('pages.manageOverseasSites.paymentReturn.totalPayment') }}</th>
+                <td class="govuk-table__cell govuk-!-font-size-24 govuk-!-font-weight-bold" data-testid="total-paid">{{ total | formatPounds }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

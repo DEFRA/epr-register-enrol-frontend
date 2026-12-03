@@ -6,7 +6,7 @@ import { accreditationChangesService } from '../../common/helpers/accreditationC
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
 import { MAX_FILE_BYTES } from '../upload-bes-evidence/controller.js'
-import { manageParams } from './urls.js'
+import { PAYMENT_RETURN_TOKEN, manageParams } from './urls.js'
 import {
   addSiteToRequestController,
   addToAccreditationGetController,
@@ -14,10 +14,10 @@ import {
   cancelAddToAccreditationController,
   removeBesEvidenceFileController,
   declarationRedirectController,
-  paymentRedirectController,
   requestsRedirectController,
   submittedRedirectController
 } from './controller.js'
+import { paymentGetController } from './bank-transfer-controller.js'
 import { organisationIdFrom, organisationNumberFrom } from './session.js'
 import {
   besEvidenceStatusPre,
@@ -55,10 +55,21 @@ import {
   besEvidenceStatusPre as updateBesStatusPre
 } from './update/bes-controller.js'
 import { STEP_NAMES, UPDATED_KEYS } from './update/steps.js'
+import {
+  withdrawGetController,
+  withdrawPostController
+} from './withdraw-controller.js'
+import { payGetController, payPostController } from './pay-controller.js'
+import {
+  applicationGetController,
+  paymentReturnController,
+  paymentSummaryGetController
+} from './payment-outcome-controller.js'
 
 const BASE = '/accreditation/manage-overseas-sites/{applicationId}'
 const SITE = `${BASE}/add/{siteId}`
 const UPDATE = `${BASE}/update/{siteId}`
+const WITHDRAW = `${BASE}/withdraw/{siteId}`
 
 const MULTIPART_OVERHEAD_BYTES = 1024 * 1024
 
@@ -152,6 +163,30 @@ const updateStatusOptions = {
   pre: [...updateBesStatusPre, ...routeOptions.pre]
 }
 
+// The request the declaration just submitted. A value that is not an id is
+// refused; an id that matches no submitted request falls back to the newest.
+// RA-698's open-query redirect stops ORSs being added, not paying for ones
+// already submitted, so these pages and GOV.UK Pay's return skip it.
+const submittedOptions = {
+  ...routeOptions,
+  pre: [],
+  validate: {
+    ...routeOptions.validate,
+    query: Joi.object({ request: Joi.string().guid() }).unknown()
+  }
+}
+
+// RA-719: GOV.UK Pay's return to us carries only our own opaque token.
+const paymentReturnOptions = {
+  ...submittedOptions,
+  validate: {
+    ...routeOptions.validate,
+    params: routeOptions.validate.params.keys({
+      token: Joi.string().pattern(PAYMENT_RETURN_TOKEN).required()
+    })
+  }
+}
+
 // RA-492: in-year request to add registered ORSs to a granted accreditation.
 function route(method, path, controller, options = routeOptions) {
   return { method, path, options, ...controller }
@@ -194,13 +229,42 @@ const ROUTES = [
     besEvidenceStatusController,
     statusOptions
   ),
-  // RA-659: moved to the manage path.
+  // RA-659: the change application and its declaration moved to the manage
+  // path; RA-600's payment pages stay here, keyed by the accreditation.
   route('GET', `${BASE}/requests`, requestsRedirectController),
   route('POST', `${BASE}/requests`, requestsRedirectController),
   route('GET', `${BASE}/declaration`, declarationRedirectController),
   route('POST', `${BASE}/declaration`, declarationRedirectController),
-  route('GET', `${BASE}/payment`, paymentRedirectController),
-  route('GET', `${BASE}/submitted`, submittedRedirectController),
+  route('GET', `${BASE}/payment`, paymentGetController, submittedOptions),
+  route('GET', `${BASE}/pay`, payGetController, submittedOptions),
+  route('POST', `${BASE}/pay`, payPostController, submittedOptions),
+  route(
+    'GET',
+    `${BASE}/payment/return/{token}`,
+    paymentReturnController,
+    paymentReturnOptions
+  ),
+  route(
+    'GET',
+    `${BASE}/submitted`,
+    submittedRedirectController,
+    submittedOptions
+  ),
+  // RA-676: withdrawing an approved ORS.
+  route('GET', WITHDRAW, withdrawGetController),
+  route('POST', WITHDRAW, withdrawPostController),
+  route(
+    'GET',
+    `${BASE}/application`,
+    applicationGetController,
+    submittedOptions
+  ),
+  route(
+    'GET',
+    `${BASE}/payment-summary`,
+    paymentSummaryGetController,
+    submittedOptions
+  ),
   route('GET', UPDATE, detailsGetController, updateOptions),
   route('POST', `${UPDATE}/cancel`, cancelUpdateController, updateOptions),
   route('GET', `${UPDATE}/details/{step}`, stepGetController, updateOptions),

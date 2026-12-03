@@ -718,6 +718,7 @@ describe('#manageChangeRequestsController', () => {
         ['add-overseas-site', 'Add registered ORS to accreditation'],
         ['update-registered-ors', 'Update registered ORS'],
         ['update-approved-ors', 'Update approved ORS'],
+        ['withdraw-overseas-site', 'Accreditation: ORS withdraw'],
         ['upgrade-tonnage-band', 'Tonnage band upgrade']
       ])
     })
@@ -1060,11 +1061,12 @@ describe('#manageChangeRequestsController', () => {
         'REFUSED',
         'REFUSED',
         'REFUSED',
+        'REFUSED',
         'WITHDRAWN',
         'WITHDRAWN'
       ])
-      expect(statuses(second.result)).toHaveLength(4)
-      expect(second.result).toContain('Showing 11-14 of 14')
+      expect(statuses(second.result)).toHaveLength(5)
+      expect(second.result).toContain('Showing 11-15 of 15')
       expect(cellTexts(first.result, 'type').slice(2, 4)).toEqual([
         'Update approved ORS',
         'Update approved ORS'

@@ -171,8 +171,18 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).toMatch(
         /data-testid="request-site-name-002">[\s\S]*?<span[^>]*>Ejbyvvej, Denmark<\/span>/
       )
-      expect(result).toContain('Number of overseas reprocessing sites: 2')
-      expect(result).toMatch(/data-testid="charge-total">£656.00/)
+      // RA-717 (Figma "Request"): one In progress status for the application,
+      // each row's charge and the charge per new ORS, in whole pounds.
+      expect(result).toMatch(/data-testid="request-status">In progress</)
+      expect(result).not.toContain('data-testid="request-status-002"')
+      expect(result).toMatch(/data-testid="request-charge-002">£328</)
+      expect(result).toContain(
+        'Each new overseas reprocessing site that you add to your 2027 accreditation for plastic (A27EX0500180001PL) is charged at £328.'
+      )
+      expect(result).toContain(
+        'Payment details will be given after the application is submitted to the regulator.'
+      )
+      expect(result).toMatch(/data-testid="charge-total">£656</)
       expect(result).toMatch(
         /data-testid="page-heading">In-year change application</
       )
@@ -316,7 +326,7 @@ describe('#changeApplication (RA-659)', () => {
       expect(headers.location).toBe(MANAGE_SITES)
     })
 
-    test('AC07: submits the registration’s draft and, with a charge, shows the payment page for it', async () => {
+    test('AC07: submits the registration’s draft and, with a charge, goes on to choose how to pay for it (RA-718)', async () => {
       mockReads()
       const requestId = '7a1c2d0e-0000-4000-8000-000000000004'
       const submit = vi
@@ -337,7 +347,30 @@ describe('#changeApplication (RA-659)', () => {
         }),
         { timeout: 20000 }
       )
-      expect(headers.location).toBe(`${PAYMENT}?request=${requestId}`)
+      expect(headers.location).toBe(`${ITEM_BASE}/pay?request=${requestId}`)
+    })
+
+    // RA-718 AC07: a regulator that takes no card payments (SEPA, NIEA).
+    test('with a charge and no card payments goes straight to Pay by bank transfer', async () => {
+      const spy = mockReads()
+      const reads = spy.getMockImplementation()
+      const requestId = '7a1c2d0e-0000-4000-8000-000000000007'
+      spy.mockImplementation(async (url, ...rest) =>
+        url.includes(`/requests/${requestId}/payment-status`)
+          ? { cardAvailable: false }
+          : reads(url, ...rest)
+      )
+      vi.spyOn(apiClient, 'post').mockResolvedValue({
+        requestId,
+        charge: chargeOf(1)
+      })
+      const { headers } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+      expect(headers.location).toBe(
+        `${ITEM_BASE}/payment?request=${requestId}&from=submitted`
+      )
     })
 
     test('AC05/AC06: with nothing to pay goes to the confirmation', async () => {
@@ -353,14 +386,14 @@ describe('#changeApplication (RA-659)', () => {
       expect(headers.location).toBe(`${SUBMITTED}?request=req-2`)
     })
 
-    test('with no request in the reply goes to the payment page', async () => {
+    test('with no request in the reply goes to the pay page, which finds it', async () => {
       mockReads()
       vi.spyOn(apiClient, 'post').mockResolvedValue(undefined)
       const { headers } = await post(DECLARATION, {
         fullName: 'Jane Smith',
         jobTitle: 'Director'
       })
-      expect(headers.location).toBe(PAYMENT)
+      expect(headers.location).toBe(`${ITEM_BASE}/pay`)
     })
 
     test('a registration-only operator submits with no payment reference', async () => {
@@ -434,82 +467,24 @@ describe('#changeApplication (RA-659)', () => {
     })
   })
 
+  // RA-600: Pay by bank transfer is GOV.UK Pay's page, keyed by the
+  // accreditation (its own tests are in manage-overseas-sites).
   describe('payment', () => {
-    const submitted = (overrides = {}) => ({
-      requestId: 'req-1',
-      status: 'Submitted',
-      submittedBy: { fullName: 'Jane Smith', email: 'jane@example.com' },
-      sites: [requestSite()],
-      charge: chargeOf(1),
-      ...overrides
-    })
-
-    test('AC03/AC04: charges £328 per submitted ORS, back to Manage ORS', async () => {
-      mockReads({
-        view: {
-          requests: [
-            submitted({
-              sites: [requestSite(), requestSite({ siteId: 900184 })],
-              charge: chargeOf(2)
-            })
-          ]
-        }
-      })
-      const { statusCode, result } = await get(PAYMENT)
-
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toMatch(/data-testid="amount-due">\s*Amount due: £656.00/)
-      expect(result).toContain('jane@example.com')
-      expect(result).toContain('PR/PK/EXP/50018')
-      expect(result).toContain(`href="${MANAGE_SITES}"`)
-    })
-
-    test('shows the request the declaration names, not the newest', async () => {
+    test('goes to Pay by bank transfer for the request named', async () => {
       const named = '7a1c2d0e-0000-4000-8000-000000000005'
-      mockReads({
-        view: {
-          requests: [
-            submitted({
-              requestId: '7a1c2d0e-0000-4000-8000-000000000006',
-              submittedBy: { fullName: 'Sam Lee', email: 'sam@example.com' }
-            }),
-            submitted({ requestId: named })
-          ]
-        }
-      })
-      const { result } = await get(`${PAYMENT}?request=${named}`)
-      expect(result).toContain('jane@example.com')
-      expect(result).not.toContain('sam@example.com')
+      mockReads()
+      const { headers } = await get(`${PAYMENT}?request=${named}`)
+      expect(headers.location).toBe(`${ITEM_BASE}/payment?request=${named}`)
     })
 
-    test('AC05: passes over a newer submitted request with nothing to pay', async () => {
-      mockReads({
-        view: {
-          requests: [
-            submitted({
-              requestId: 'req-free',
-              submittedBy: { fullName: 'Sam Lee', email: 'sam@example.com' },
-              charge: chargeOf(0)
-            }),
-            submitted()
-          ]
-        }
-      })
-      const { result } = await get(PAYMENT)
-      expect(result).toContain('jane@example.com')
-      expect(result).not.toContain('sam@example.com')
-    })
-
-    test('with no charged request submitted goes back to Manage ORS', async () => {
-      mockReads({
-        view: { requests: [submitted({ charge: chargeOf(0) })] }
-      })
+    test('with no request named lets Pay by bank transfer find it', async () => {
+      mockReads()
       const { headers } = await get(PAYMENT)
-      expect(headers.location).toBe(MANAGE_SITES)
+      expect(headers.location).toBe(`${ITEM_BASE}/payment`)
     })
 
     test('a registration-only operator has nothing to pay', async () => {
-      registrationOnly({ view: { requests: [submitted()] } })
+      registrationOnly()
       const { headers } = await get(PAYMENT)
       expect(headers.location).toBe(MANAGE_SITES)
     })
@@ -620,6 +595,27 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).not.toContain('SUB-2026-0011')
     })
 
+    // RA-676: a request of withdrawals only says a regulator will assess it.
+    test('a withdrawal-only request says a regulator will assess it', async () => {
+      mockReads({
+        view: {
+          requests: [
+            {
+              status: 'Submitted',
+              submissionReference: 'SUB-2026-0020',
+              sites: [{ changeType: 'withdraw-overseas-site' }],
+              charge: { chargeableSites: 0 }
+            }
+          ]
+        }
+      })
+      const { result } = await get(SUBMITTED)
+      expect(result).toContain('SUB-2026-0020')
+      expect(/data-testid="submitted-next">([^<]*)</.exec(result)?.[1]).toBe(
+        'A regulator will assess your application and email you when they&#39;ve made their determination.'
+      )
+    })
+
     test('with nothing submitted goes back to Manage ORS', async () => {
       mockReads()
       const { headers } = await get(SUBMITTED)
@@ -665,8 +661,8 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).toContain(
         'data-testid="request-type-002">Add registered ORS to accreditation<'
       )
-      expect(result).toContain('data-testid="request-charge-002">£328.00<')
-      expect(result).toContain('Number of overseas reprocessing sites: 1')
+      expect(result).toContain('data-testid="request-charge-002">£328<')
+      expect(result).toMatch(/data-testid="charge-total">£328</)
     })
 
     test('alone, it shows no charge', async () => {

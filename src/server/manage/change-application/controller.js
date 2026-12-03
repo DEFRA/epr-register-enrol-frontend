@@ -5,16 +5,15 @@ import {
   CHANGE_TYPES,
   ITEM_STATUSES,
   isNewOrs,
-  isOrsUpdate
+  isOrsUpdate,
+  isOrsWithdrawal
 } from '../../common/constants/changeRequests.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import {
   PENCE_PER_POUND,
-  buildInYearOrsPaymentDetails,
   buildPaymentReference,
-  resolveNation,
-  resolveRegulatorContact
+  resolveNation
 } from '../../common/helpers/paymentDetails.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import {
@@ -30,13 +29,15 @@ import { NOTHING_TO_DO } from '../../accreditation/manage-overseas-sites/control
 import {
   addToAccreditationUrl,
   cancelUpdateUrl,
-  updateUrl
+  paymentUrl,
+  payUrl,
+  updateUrl,
+  withdrawUrl
 } from '../../accreditation/manage-overseas-sites/urls.js'
 import { loadManagePage } from '../helpers/manage-page.js'
 import { changeTypeLabel } from '../change-requests/change-request-items.js'
 import {
   changeApplicationDeclarationUrl,
-  changeApplicationPaymentUrl,
   changeApplicationSubmittedUrl,
   changeApplicationUrl,
   changeRequestsUrl,
@@ -55,7 +56,6 @@ import {
 const VIEWS = {
   requests: 'accreditation/manage-overseas-sites/requests',
   declaration: 'accreditation/submit-declaration/index',
-  payment: 'accreditation/view-payment-details/index',
   submitted: 'accreditation/manage-overseas-sites/update/submitted'
 }
 
@@ -130,6 +130,9 @@ function itemUrl(site, context, request, currentLocale) {
   if (!applicationId) {
     return null
   }
+  if (isOrsWithdrawal(site)) {
+    return withdrawUrl(applicationId, site.siteId)
+  }
   return isOrsUpdate(site)
     ? updateUrl(applicationId, site.siteId)
     : addToAccreditationUrl(applicationId, site.siteId)
@@ -145,7 +148,7 @@ function removeUrl(site, context, request, currentLocale) {
     )
   }
   const applicationId = accreditationOf(site, context)
-  return isOrsUpdate(site) && applicationId
+  return (isOrsUpdate(site) || isOrsWithdrawal(site)) && applicationId
     ? cancelUpdateUrl(applicationId, site.siteId)
     : null
 }
@@ -165,6 +168,17 @@ function chargeFor(charge) {
     perSite: charge.chargePerSitePence / PENCE_PER_POUND,
     total: charge.totalPence / PENCE_PER_POUND
   }
+}
+
+// RA-717 (Figma "Request"): the accreditation each new ORS is charged against.
+function accreditationFor(application, t) {
+  return application
+    ? {
+        year: application.year,
+        material: materialDisplayName(application, t).toLowerCase(),
+        number: application.accreditationNumber
+      }
+    : null
 }
 
 function renderRequests(h, request, loaded, errors) {
@@ -195,6 +209,7 @@ function renderRequests(h, request, loaded, errors) {
     })),
     // RA-682 AC05: only adding an ORS to the accreditation is charged.
     charge: isCharged(draft) ? chargeFor(draft.charge) : null,
+    accreditation: accreditationFor(context.application, t),
     errors: errors ?? []
   })
 }
@@ -419,50 +434,78 @@ export const declarationPostController = {
     } catch (err) {
       return submitFailed(request, h, loaded, err, { fullName, jobTitle })
     }
-    // RA-682 AC05: a request with nothing charged has nothing to pay. With no
-    // request in the reply, the payment page finds the charged one, if any,
-    // rather than the operator missing it.
-    const next =
-      !submitted || isCharged(submitted)
-        ? changeApplicationPaymentUrl
-        : changeApplicationSubmittedUrl
-    return h.redirect(next(request.params, currentLocale, submitted?.requestId))
+    // RA-682 AC05: a request with nothing charged has nothing to pay.
+    if (submitted && !isCharged(submitted)) {
+      return h.redirect(
+        changeApplicationSubmittedUrl(
+          request.params,
+          currentLocale,
+          submitted.requestId
+        )
+      )
+    }
+    return h.redirect(
+      await paymentPageFor(
+        request,
+        context,
+        submitted?.requestId,
+        currentLocale
+      )
+    )
   }
 }
 
-// f07: the existing bank-transfer payment page, charged per ORS only
-// (AC03/AC04) for the request just submitted.
+// RA-718: choose how to pay, or straight to Pay by bank transfer when the
+// regulator takes no card payments (AC07). With no request in the reply, the
+// pay pages find the charged one, if any, rather than the operator missing it.
+async function paymentPageFor(request, context, requestId, currentLocale) {
+  const applicationId = context.application?.applicationId
+  if (!applicationId) {
+    return sitesUrl(request, currentLocale)
+  }
+  if (await cardNotAvailable(request, context, applicationId, requestId)) {
+    return paymentUrl(applicationId, requestId, { submitted: true })
+  }
+  return payUrl(applicationId, requestId)
+}
+
+// RA-718 AC07. When the backend can't say, the pay page does.
+async function cardNotAvailable(request, context, applicationId, requestId) {
+  if (!requestId) {
+    return false
+  }
+  try {
+    const status = await accreditationChangesService.getRequestPaymentStatus(
+      context.reExOrganisationId,
+      applicationId,
+      requestId
+    )
+    return status?.cardAvailable === false
+  } catch (err) {
+    logStructuredError(
+      request.logger,
+      err,
+      { applicationId, requestId },
+      'Error reading the payment status after submitting'
+    )
+    return false
+  }
+}
+
+// RA-600: Pay by bank transfer is GOV.UK Pay's page, keyed by the
+// accreditation; this old manage path address goes there.
 export const paymentGetController = {
   async handler(request, h) {
     const loaded = await loadChangeApplication(request, h)
     if (loaded.response) {
       return loaded.response
     }
-    const { t, currentLocale, context, view } = loaded
-    const application = context.application
-    const submitted = submittedRequest(view, request.query?.request, isCharged)
-    if (!submitted || !application) {
+    const { currentLocale, context } = loaded
+    const applicationId = context.application?.applicationId
+    if (!applicationId) {
       return h.redirect(sitesUrl(request, currentLocale))
     }
-    const nation = resolveNation(application)
-    const paymentDetails = buildInYearOrsPaymentDetails(
-      application,
-      t,
-      nation,
-      submitted.charge
-    )
-    return h.view(VIEWS.payment, {
-      pageTitle: t('pages.viewPaymentDetails.title'),
-      backLink: sitesUrl(request, currentLocale),
-      backLinkText: manageSitesText(t, 'payment.backLink'),
-      materialDisplay: materialDisplayName(application, t),
-      submitterName: submitted.submittedBy.fullName,
-      submitterEmail: submitted.submittedBy.email ?? '',
-      paymentReference: paymentReferenceFor(application),
-      regulatorName: paymentDetails.companyName ?? paymentDetails.accountName,
-      regulatorContact: resolveRegulatorContact(nation),
-      paymentDetails
-    })
+    return h.redirect(paymentUrl(applicationId, request.query?.request))
   }
 }
 
@@ -489,6 +532,9 @@ export const submittedGetController = {
       pageTitle: t('pages.updateOverseasSite.submitted.title'),
       // RA-739/767: one reference for the submission, shared by its sites.
       reference: submitted.submissionReference ?? null,
+      // RA-676: a request of withdrawals only says a regulator will assess it.
+      withdrawalOnly:
+        submitted.sites.length > 0 && submitted.sites.every(isOrsWithdrawal),
       statusUrl: changeRequestsUrl(request.params, currentLocale),
       manageSitesUrl: sitesUrl(request, currentLocale),
       // RA-425: "home" is the Re/Ex material page.

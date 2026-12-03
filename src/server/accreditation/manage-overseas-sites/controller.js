@@ -4,11 +4,14 @@ import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translat
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { ITEM_STATUSES } from '../../common/constants/changeRequests.js'
+import {
+  buildPaymentReference,
+  resolveNation
+} from '../../common/helpers/paymentDetails.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { uploadRejectionErrorFromQuery } from '../upload-bes-evidence/controller.js'
 import {
   changeApplicationDeclarationUrl,
-  changeApplicationPaymentUrl,
   changeApplicationSubmittedUrl,
   changeApplicationUrl
 } from '../../manage/helpers/manage-urls.js'
@@ -281,9 +284,38 @@ export const requestsRedirectController =
 export const declarationRedirectController = redirectToManagePath(
   changeApplicationDeclarationUrl
 )
-export const paymentRedirectController = redirectToManagePath(
-  changeApplicationPaymentUrl
-)
 export const submittedRedirectController = redirectToManagePath(
   changeApplicationSubmittedUrl
 )
+
+// RA-503: the bank payment reference the payment page shows. Sent with the
+// submission, as the application declaration sends it, so the regulator sees
+// the reference the operator was told to quote.
+export function paymentReferenceFor(application) {
+  return buildPaymentReference(
+    resolveNation(application),
+    application.organisationNumber,
+    application.isExporter
+  )
+}
+
+export function isCharged(changeRequest) {
+  return (changeRequest?.charge?.chargeableSites ?? 0) > 0
+}
+
+/**
+ * The submitted request a page after the declaration shows: the one just
+ * submitted when the redirect names it, otherwise the most recently created
+ * one that `matches` (the page opened directly, or with Back). Null when there
+ * is none.
+ */
+export function submittedRequest(view, requestId, matches) {
+  return (
+    view.requests?.find(
+      (changeRequest) =>
+        changeRequest.status === ITEM_STATUSES.submitted &&
+        (!requestId || changeRequest.requestId === requestId) &&
+        matches(changeRequest)
+    ) ?? null
+  )
+}

@@ -1,6 +1,9 @@
-import { activeInterimSites } from '../../common/helpers/interimSites.js'
+import {
+  activeInterimSites,
+  allInterimSites
+} from '../../common/helpers/interimSites.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
-import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
+import { enterAccreditationSession } from '../../common/helpers/accreditationSession.js'
 import {
   approvedSiteActions,
   changeRequestsSummary,
@@ -43,7 +46,7 @@ function toOrsView(site, isApproved) {
     orsId: site.orsId,
     siteName: site.siteName,
     address: orsAddressLine(site),
-    interimSites: activeInterimSites(site),
+    interimSites: isApproved ? activeInterimSites(site) : allInterimSites(site),
     isApproved
   }
 }
@@ -71,7 +74,8 @@ function approvedSiteView(site, applicationId, changeRequests) {
       applicationId,
       site.siteId,
       changeRequests.pendingRequestStatus(site.siteId),
-      changeRequests.isInDraftRequest(site.siteId)
+      changeRequests.isInDraftRequest(site.siteId),
+      changeRequests.isWithdrawalInDraft(site.siteId)
     )
   )
 }
@@ -134,28 +138,6 @@ function accreditationSites(sites, applicationId, changeRequests) {
         ? approvedSiteView(site, applicationId, changeRequests)
         : registeredSiteView(site, applicationId, changeRequests)
     )
-}
-
-// RA-492: the in-year change pages under /accreditation/ read the
-// accreditation from the session, as they do after the operator-accreditation
-// landing page, which this page's journey does not pass through. The
-// accreditation's own material, not the URL's: the journey looks it up by our
-// material names (Steel), in that case.
-function enterAccreditationSession(request, context) {
-  const { application, registrationId, materialType, reExOrganisationId } =
-    context
-  request.yar.set(
-    ACCREDITATION_SESSION_KEYS.accreditationId,
-    application.applicationId
-  )
-  request.yar.set(ACCREDITATION_SESSION_KEYS.organisationId, reExOrganisationId)
-  request.yar.set(
-    ACCREDITATION_SESSION_KEYS.organisationNumber,
-    request.params.organisationId
-  )
-  request.yar.set(ACCREDITATION_SESSION_KEYS.registrationId, registrationId)
-  request.yar.set(ACCREDITATION_SESSION_KEYS.materialType, materialType)
-  request.yar.set(ACCREDITATION_SESSION_KEYS.year, application.year)
 }
 
 // RA-492: without the change requests the page shows RA-425's view without

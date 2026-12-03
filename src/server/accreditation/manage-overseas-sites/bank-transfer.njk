@@ -1,0 +1,66 @@
+{% extends 'layouts/page.njk' %}
+{# RA-722: Figma V2 "Pay by bank transfer" (payment-bank-transfer, and Returning to pay later's submit-confirmation). #}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <span class="govuk-caption-l" data-testid="page-caption">{{ caption }}</span>
+      <h1 class="govuk-heading-xl" data-testid="page-heading">{{ heading }}</h1>
+      <p class="govuk-body">{{ t('pages.manageOverseasSites.bankTransfer.intro') }}</p>
+      <p class="govuk-body" data-testid="how-long-payments-take">{{ t('pages.manageOverseasSites.bankTransfer.howLong') }}</p>
+
+      <h2 class="govuk-heading-m" data-testid="bank-details-heading">{{ t('pages.manageOverseasSites.bankTransfer.bankDetailsHeading') }}</h2>
+      <dl class="govuk-summary-list" data-testid="bank-details-list">
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.viewPaymentDetails.amount') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="bank-amount">{{ bank.amount | formatPounds }}</dd>
+        </div>
+        {% if bank.sortCode %}
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.viewPaymentDetails.sortCode') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="bank-sort-code">{{ bank.sortCode }}</dd>
+        </div>
+        {% endif %}
+        {% if bank.accountNumber %}
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.viewPaymentDetails.accountNumber') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="bank-account-number">{{ bank.accountNumber }}</dd>
+        </div>
+        {% endif %}
+        {% if bank.accountName %}
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.viewPaymentDetails.accountName') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="bank-account-name">{{ bank.accountName }}</dd>
+        </div>
+        {% endif %}
+        {% if bank.companyName %}
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.viewPaymentDetails.companyName') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="bank-company-name">{{ bank.companyName }}</dd>
+        </div>
+        {% endif %}
+        {% if bank.bank %}
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.viewPaymentDetails.bank') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="bank-name">{{ bank.bank }}</dd>
+        </div>
+        {% endif %}
+        {% if bank.companyAddress %}
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.viewPaymentDetails.companyAddress') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="bank-company-address">{{ bank.companyAddress }}</dd>
+        </div>
+        {% endif %}
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.viewPaymentDetails.paymentReference') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="bank-payment-reference">{{ paymentReference }}</dd>
+        </div>
+      </dl>
+      {% if regulatorContact %}
+        <h2 class="govuk-heading-s" data-testid="contact-regulator-heading">{{ t('pages.manageOverseasSites.bankTransfer.contactRegulator') }}</h2>
+        <p class="govuk-body" data-testid="contact-regulator-name">{{ regulatorContact.name }}</p>
+        <p class="govuk-body" data-testid="contact-regulator-email">{{ t('pages.manageOverseasSites.bankTransfer.email', { email: regulatorContact.email }) }}</p>
+      {% endif %}
+      <p class="govuk-body"><a class="govuk-link" href="{{ homeUrl }}" data-testid="return-home">{{ t('pages.manageOverseasSites.bankTransfer.returnToHome') }}</a></p>
+    </div>
+  </div>
+{% endblock %}

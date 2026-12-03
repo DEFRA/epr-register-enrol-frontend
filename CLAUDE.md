@@ -71,7 +71,7 @@ Auth uses scope helpers from `src/server/common/helpers/auth/auth-scopes.js`.
 ## Conventions & Patterns
 
 - Tests use Vitest; server integration tests use `server.inject()` with mock apiClient via `vi.spyOn`
-- GDS tag classes: grey=Saved, blue=Started, turquoise=Sent, green=Approved, red=Rejected
+- GDS tag classes: grey=Saved, blue=Started, turquoise=Sent, green=Approved, red=Rejected. In year change application payment status (Figma "In year change application"): blue=Submitted (as Figma shows it), blue=Payment in progress, green=Paid, grey=Payment status unknown
 - Translations live in `src/locales/{en,cy}/translation.json` under `pages.<routeName>`
 - `data-testid` attributes on all interactive/testable elements for e2e and unit tests
 - No comments that explain what code does; only non-obvious why

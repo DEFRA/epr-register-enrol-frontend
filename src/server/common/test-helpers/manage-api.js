@@ -103,6 +103,10 @@ export function mockManageGets(
       return responseOrThrow(registration)
     }
     if (url.startsWith('/api/v1/accreditation-changes/')) {
+      // RA-777: the dashboard's in year change payment statuses.
+      if (url.endsWith('/payment-status')) {
+        return []
+      }
       const applicationId = decodeURIComponent(url.split('/').pop())
       return responseOrThrow(
         typeof changes === 'function' ? changes(applicationId) : changes

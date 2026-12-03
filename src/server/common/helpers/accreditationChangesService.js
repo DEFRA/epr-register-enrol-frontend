@@ -224,6 +224,61 @@ export const accreditationChangesService = {
     )
   },
 
+  /**
+   * RA-719: starts a GOV.UK Pay card payment for a submitted, charged request.
+   * Answers { paymentId, nextUrl }: send the operator's browser to nextUrl.
+   * 409 when already paid, paying by bank transfer, nothing to pay or a
+   * payment is in progress; 422 when card payment isn't allowed (regulator,
+   * or over the card limit); 503 when GOV.UK Pay can't say how an earlier
+   * attempt ended or the payment couldn't be started; 404 for no such request.
+   */
+  createPayment(organisationId, applicationId, requestId, language = 'en') {
+    return apiClient.post(
+      `${base(organisationId, applicationId)}/requests/${encodeURIComponent(requestId)}/payments?language=${language === 'cy' ? 'cy' : 'en'}`,
+      {},
+      { timeout: 20000 }
+    )
+  },
+
+  /**
+   * RA-721: the payment the return URL's token names, after the backend has
+   * asked GOV.UK Pay for its outcome. When GOV.UK Pay can't be asked, it is
+   * the payment as last recorded, still unfinished. 404 for an unknown token.
+   */
+  getPayment(organisationId, applicationId, token) {
+    return apiClient.get(
+      `${base(organisationId, applicationId)}/payments/${encodeURIComponent(token)}`,
+      { timeout: 20000 }
+    )
+  },
+
+  /**
+   * RA-777: where each submitted request's charge stands (NotCharged,
+   * Outstanding, InProgress, PayingByBankTransfer or Paid), without asking
+   * GOV.UK Pay.
+   */
+  getPaymentStatuses(organisationId, applicationId) {
+    return apiClient.get(
+      `${base(organisationId, applicationId)}/payment-status`
+    )
+  },
+
+  /**
+   * RA-777 AC07: one request's payment status. With verify, the backend asks
+   * GOV.UK Pay about any open card attempt first.
+   */
+  getRequestPaymentStatus(
+    organisationId,
+    applicationId,
+    requestId,
+    { verify = false } = {}
+  ) {
+    return apiClient.get(
+      `${base(organisationId, applicationId)}/requests/${encodeURIComponent(requestId)}/payment-status?verify=${verify}`,
+      { timeout: 20000 }
+    )
+  },
+
   itemBesEvidenceInitiateUrl(organisationId, applicationId, itemId) {
     return `${item(organisationId, applicationId, itemId)}/bes-evidence/initiate`
   },

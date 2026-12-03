@@ -1,3 +1,4 @@
+import * as cheerio from 'cheerio'
 import {
   describe,
   test,
@@ -102,6 +103,7 @@ function makeView({ sites, active, requests } = {}) {
     registrationId: 'aaa000000000000000050018',
     registrationReference: 'R26EX0500180001PL',
     materialType: 'Plastic',
+    accreditationReference: 'A26EX0500180001PL',
     year: 2026,
     sites: sites ?? [
       siteEntry({
@@ -234,6 +236,13 @@ describe('#manageOverseasSites (RA-492)', () => {
         /data-testid="row-bes-evidence-action">Add information/
       )
       expect(result).toContain('Ejbyvvej, Denmark')
+      // The Cancel link button inherits its font from its form.
+      expect(
+        cheerio
+          .load(result)('[data-testid="cancel-link"]')
+          .closest('form')
+          .hasClass('govuk-body')
+      ).toBe(true)
     })
 
     test('a backend failure adding a site is not hidden', async () => {
@@ -716,7 +725,6 @@ describe('#manageOverseasSites (RA-492)', () => {
     test.each([
       ['requests', CHANGE_APPLICATION],
       ['declaration', `${CHANGE_APPLICATION}/declaration`],
-      ['payment', `${CHANGE_APPLICATION}/payment`],
       ['submitted', `${CHANGE_APPLICATION}/submitted`]
     ])('GET %s redirects to the manage path', async (page, target) => {
       mockGet(makeView())
@@ -754,9 +762,13 @@ describe('#manageOverseasSites (RA-492)', () => {
 
     test('keeps the Welsh locale', async () => {
       mockGet(makeView())
-      const { headers } = await server.inject(`/cy${BASE}/submitted?request=r1`)
+      // RA-600's submitted pages take only a request id.
+      const id = '7a1c2d0e-0000-4000-8000-000000000001'
+      const { headers } = await server.inject(
+        `/cy${BASE}/submitted?request=${id}`
+      )
       expect(headers.location).toBe(
-        `/cy${CHANGE_APPLICATION}/submitted?request=r1`
+        `/cy${CHANGE_APPLICATION}/submitted?request=${id}`
       )
     })
 
@@ -764,6 +776,205 @@ describe('#manageOverseasSites (RA-492)', () => {
       vi.spyOn(apiClient, 'get').mockRejectedValue(apiError(409))
       const { statusCode } = await server.inject(`${BASE}/requests`)
       expect(statusCode).toBe(statusCodes.notFound)
+    })
+  })
+
+  // RA-600: the Pay by bank transfer page stays on the accreditation path, as
+  // GOV.UK Pay's other pages do; the change application sends a charged
+  // request on to them.
+  describe('Pay by bank transfer', () => {
+    const update = requestSite({
+      siteId: 900181,
+      orsId: '001',
+      siteName: 'Rotterdam Recycling',
+      changeType: 'update-overseas-site',
+      missingFields: [],
+      isComplete: true
+    })
+
+    test('AC03/AC04: the payment page charges £328 per submitted ORS and no tonnage fee', async () => {
+      const submitted = {
+        requestId: 'req-1',
+        changeType: 'add-overseas-site',
+        status: 'Submitted',
+        submittedBy: { fullName: 'Jane Smith', email: 'jane@example.com' },
+        sites: [requestSite(), requestSite({ siteId: 900184, orsId: '004' })],
+        charge: chargeOf(2)
+      }
+      mockGet(makeView({ active: null, requests: [submitted] }))
+      const { statusCode, result } = await server.inject(`${BASE}/payment`)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      // Figma V2 "Pay by bank transfer": the regulator's bank details only.
+      expect(result).toContain('Pay by bank transfer')
+      expect(result).toMatch(/data-testid="bank-amount">£656</)
+      // Figma: the regulator's details, how long transfers take, and who to contact.
+      expect(result).toContain('Regulator’s bank details')
+      expect(result).toContain('Bank transfers can take 3 to 5 working days.')
+      expect(result).toMatch(
+        /data-testid="contact-regulator-name">Environment Agency</
+      )
+      expect(result).toContain(
+        'Email: packagingnotifications@environment-agency.gov.uk'
+      )
+      expect(result).toMatch(/data-testid="return-home">Return to home page</)
+      expect(result).not.toMatch(/accreditation for Plastic/)
+      expect(result).not.toContain('jane@example.com')
+    })
+
+    test.each([
+      [
+        'the first choice of how to pay',
+        'from=pay',
+        `${BASE}/pay?request=req-1`
+      ],
+      [
+        'the page GOV.UK Pay returned to',
+        'from=return&token=test-return-token-0000000000000000000000',
+        `${BASE}/payment/return/test-return-token-0000000000000000000000`
+      ],
+      ['the resumed choice', '', `${BASE}/pay?request=req-1&resume=1`],
+      [
+        'somewhere it does not know',
+        'from=return&token=x',
+        `${BASE}/pay?request=req-1&resume=1`
+      ]
+    ])('the bank transfer page goes back to %s', async (_, query, back) => {
+      mockGet(
+        makeView({
+          active: null,
+          requests: [
+            {
+              requestId: 'req-1',
+              changeType: 'add-overseas-site',
+              status: 'Submitted',
+              submittedBy: { fullName: 'Jane Smith' },
+              sites: [requestSite()],
+              charge: chargeOf(1)
+            }
+          ]
+        })
+      )
+      const { result } = await server.inject(`${BASE}/payment?${query}`)
+      expect(
+        cheerio.load(result)('[data-testid="back-link"]').attr('href')
+      ).toBe(back)
+    })
+
+    test('the bank transfer page goes back to the dashboard when sent straight from the declaration, with no choice to go back to', async () => {
+      mockGet(
+        makeView({
+          active: null,
+          requests: [
+            {
+              requestId: 'req-1',
+              changeType: 'add-overseas-site',
+              status: 'Submitted',
+              submittedBy: { fullName: 'Jane Smith' },
+              sites: [requestSite()],
+              charge: chargeOf(1)
+            }
+          ]
+        })
+      )
+      const { result } = await server.inject(`${BASE}/payment?from=submitted`)
+      const $ = cheerio.load(result)
+      const back = $('[data-testid="back-link"]').attr('href')
+      expect(back).toBe($('[data-testid="return-home"]').attr('href'))
+      expect(back).toMatch(/^\/manage\/[^/]+\/R26EX0500180001PL\/Plastic$/)
+    })
+
+    test('the payment page charges the latest submitted ORS request, not a tonnage one', async () => {
+      const tonnage = {
+        requestId: 'req-tonnage',
+        changeType: 'upgrade-tonnage-band',
+        status: 'Submitted',
+        sites: [],
+        charge: chargeOf(0),
+        tonnageBandUpgrade: { status: 'Submitted', requestedBand: 'UpTo5000' }
+      }
+      const ors = {
+        requestId: 'req-1',
+        changeType: 'add-overseas-site',
+        status: 'Submitted',
+        submittedBy: { fullName: 'Jane Smith' },
+        sites: [requestSite()],
+        charge: chargeOf(1),
+        tonnageBandUpgrade: null
+      }
+      mockGet(makeView({ active: null, requests: [tonnage, ors] }))
+      const { statusCode, result } = await server.inject(`${BASE}/payment`)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toMatch(/data-testid="bank-amount">£328</)
+    })
+
+    test('the payment page redirects when nothing has been submitted', async () => {
+      mockGet(makeView())
+      const { headers } = await server.inject(`${BASE}/payment`)
+      expect(headers.location).toBe(MANAGE)
+    })
+
+    test('the payment page shows the request the declaration names, not the newest', async () => {
+      const named = '7a1c2d0e-0000-4000-8000-000000000005'
+      const newer = {
+        requestId: '7a1c2d0e-0000-4000-8000-000000000006',
+        status: 'Submitted',
+        submittedBy: { fullName: 'Sam Lee', email: 'sam@example.com' },
+        sites: [requestSite()],
+        charge: chargeOf(1)
+      }
+      const mine = {
+        requestId: named,
+        status: 'Submitted',
+        submittedBy: { fullName: 'Jane Smith', email: 'jane@example.com' },
+        sites: [requestSite()],
+        charge: chargeOf(1)
+      }
+      mockGet(makeView({ active: null, requests: [newer, mine] }))
+      const { result } = await server.inject(`${BASE}/payment?request=${named}`)
+      expect(result).toContain(`pay?request=${named}`)
+    })
+
+    test('AC05: the payment page passes over a newer submitted request with nothing to pay', async () => {
+      const free = {
+        requestId: 'req-free',
+        changeType: 'add-overseas-site',
+        status: 'Submitted',
+        submittedBy: { fullName: 'Sam Lee', email: 'sam@example.com' },
+        sites: [update],
+        charge: chargeOf(0)
+      }
+      const charged = {
+        requestId: 'req-charged',
+        changeType: 'add-overseas-site',
+        status: 'Submitted',
+        submittedBy: { fullName: 'Jane Smith', email: 'jane@example.com' },
+        sites: [requestSite()],
+        charge: chargeOf(1)
+      }
+      mockGet(makeView({ active: null, requests: [free, charged] }))
+      const { result } = await server.inject(`${BASE}/payment`)
+      expect(result).toContain('pay?request=req-charged')
+      expect(result).not.toContain('pay?request=req-free')
+    })
+
+    test('with no charged request submitted the payment page goes back to Manage ORS', async () => {
+      mockGet(
+        makeView({
+          active: null,
+          requests: [
+            {
+              requestId: 'req-free',
+              status: 'Submitted',
+              sites: [update],
+              charge: chargeOf(0)
+            }
+          ]
+        })
+      )
+      const { headers } = await server.inject(`${BASE}/payment`)
+      expect(headers.location).toBe(MANAGE)
     })
   })
 })
