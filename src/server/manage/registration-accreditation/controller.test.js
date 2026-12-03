@@ -1325,12 +1325,16 @@ describe('#manageRegistrationAccreditationController', () => {
           totalPence: 32800
         }
       },
-      request('r2', {
-        sites: [
-          item('u2', 'update-overseas-site', 'Queried'),
-          item('u3', 'update-overseas-site', 'Approved')
-        ]
-      }),
+      {
+        ...request('r2', {
+          sites: [
+            item('u2', 'update-overseas-site', 'Queried'),
+            item('u3', 'update-overseas-site', 'Approved')
+          ]
+        }),
+        // As the backend sends it when nothing is chargeable.
+        charge: { chargeableSites: 0, chargePerSitePence: 32800, totalPence: 0 }
+      },
       request('r1', {
         sites: [item('a2', 'add-overseas-site', 'Rejected')],
         tonnage: tonnageItem('t2', 'Withdrawn')

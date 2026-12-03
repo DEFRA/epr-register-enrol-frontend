@@ -60,7 +60,9 @@ async function changeRequestsSection(
         typeLabel: row.changeTypes
           .map((type) => changeTypeLabel(type, t))
           .join(', '),
-        charge: pence === null ? null : pence / PENCE_PER_POUND,
+        // The backend sends a £0 charge on an update-only application: no
+        // charge to show, as on the application and requests pages.
+        charge: row.charged && pence !== null ? pence / PENCE_PER_POUND : null,
         statusTag: applicationStatusTag(row.status, t),
         opensApplication,
         viewUrl: opensApplication
