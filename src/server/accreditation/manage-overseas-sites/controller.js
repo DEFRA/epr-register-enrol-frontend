@@ -13,7 +13,12 @@ import { uploadRejectionErrorFromQuery } from '../upload-bes-evidence/controller
 import {
   changeApplicationDeclarationUrl,
   changeApplicationSubmittedUrl,
-  changeApplicationUrl
+  changeApplicationUrl,
+  submittedApplicationBankTransferUrl,
+  submittedApplicationPaymentReturnUrl,
+  submittedApplicationPaymentSummaryUrl,
+  submittedApplicationPayUrl,
+  submittedApplicationUrl
 } from '../../manage/helpers/manage-urls.js'
 import {
   buildMissingFieldErrors,
@@ -50,11 +55,22 @@ export const NOTHING_TO_DO = new Set([
  * granted reprocessor, which has no overseas sites to add.
  */
 export async function loadView(request) {
+  return {
+    ...(await loadViewFor(
+      organisationIdFrom(request),
+      request.params.applicationId
+    )),
+    organisationNumber: organisationNumberFrom(request)
+  }
+}
+
+/** loadView for the given ReEx organisation id and accreditation. */
+export async function loadViewFor(organisationId, applicationId) {
   let view
   try {
     view = await accreditationChangesService.getView(
-      organisationIdFrom(request),
-      request.params.applicationId
+      organisationId,
+      applicationId
     )
   } catch (err) {
     if (NOTHING_TO_DO.has(err.status)) {
@@ -65,7 +81,7 @@ export async function loadView(request) {
   if (!view.sites?.length) {
     throw Boom.notFound()
   }
-  return { ...view, organisationNumber: organisationNumberFrom(request) }
+  return view
 }
 
 /**
@@ -287,6 +303,84 @@ export const declarationRedirectController = redirectToManagePath(
 export const submittedRedirectController = redirectToManagePath(
   changeApplicationSubmittedUrl
 )
+
+// RA-659 / 95r: RA-600's payment pages moved to the manage path too, keyed by
+// the change request instead of ?request=: the one named, otherwise the
+// newest charged one, as the old pages found it. The rest of the query (where
+// the page was reached from, resuming) goes with it, and a form left open on
+// the old pay page still posts there.
+function redirectToRequestPath(target) {
+  return {
+    async handler(request, h) {
+      const { currentLocale } = getLocaleAndTranslator(request)
+      const view = await loadView(request)
+      const submitted = submittedRequest(
+        view,
+        request.query?.request,
+        isCharged
+      )
+      if (!submitted) {
+        return redirectToManageSites(request, h, view)
+      }
+      const url = target(
+        manageParams(view, view.organisationNumber),
+        submitted.requestId,
+        currentLocale
+      )
+      const query = new URLSearchParams(request.query)
+      query.delete('request')
+      const response = h.redirect(query.size ? `${url}?${query}` : url)
+      return request.method === 'post'
+        ? response.code(statusCodes.temporaryRedirect)
+        : response
+    }
+  }
+}
+
+export const payRedirectController = redirectToRequestPath(
+  submittedApplicationPayUrl
+)
+export const bankTransferRedirectController = redirectToRequestPath(
+  submittedApplicationBankTransferUrl
+)
+export const applicationRedirectController = redirectToRequestPath(
+  submittedApplicationUrl
+)
+export const paymentSummaryRedirectController = redirectToRequestPath(
+  submittedApplicationPaymentSummaryUrl
+)
+
+// GOV.UK Pay returns a card payment started before the move to the URL it was
+// created with. The payment names its request, so the operator goes on to the
+// manage path's return page, which asks the backend for the outcome.
+export const paymentReturnRedirectController = {
+  async handler(request, h) {
+    const { currentLocale } = getLocaleAndTranslator(request)
+    const { applicationId, token } = request.params
+    let payment
+    try {
+      payment = await accreditationChangesService.getPayment(
+        organisationIdFrom(request),
+        applicationId,
+        token
+      )
+    } catch (err) {
+      if (err.status === statusCodes.notFound) {
+        return redirectToManageSites(request, h)
+      }
+      throw err
+    }
+    const view = await loadView(request)
+    return h.redirect(
+      submittedApplicationPaymentReturnUrl(
+        manageParams(view, view.organisationNumber),
+        payment.requestId,
+        token,
+        currentLocale
+      )
+    )
+  }
+}
 
 // RA-503: the bank payment reference the payment page shows. Sent with the
 // submission, as the application declaration sends it, so the regulator sees

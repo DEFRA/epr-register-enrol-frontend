@@ -11,13 +11,17 @@ import {
   addSiteToRequestController,
   addToAccreditationGetController,
   addToAccreditationPostController,
+  applicationRedirectController,
+  bankTransferRedirectController,
   cancelAddToAccreditationController,
   removeBesEvidenceFileController,
   declarationRedirectController,
+  paymentReturnRedirectController,
+  paymentSummaryRedirectController,
+  payRedirectController,
   requestsRedirectController,
   submittedRedirectController
 } from './controller.js'
-import { paymentGetController } from './bank-transfer-controller.js'
 import { organisationIdFrom, organisationNumberFrom } from './session.js'
 import {
   besEvidenceStatusPre,
@@ -59,12 +63,6 @@ import {
   withdrawGetController,
   withdrawPostController
 } from './withdraw-controller.js'
-import { payGetController, payPostController } from './pay-controller.js'
-import {
-  applicationGetController,
-  paymentReturnController,
-  paymentSummaryGetController
-} from './payment-outcome-controller.js'
 
 const BASE = '/accreditation/manage-overseas-sites/{applicationId}'
 const SITE = `${BASE}/add/{siteId}`
@@ -229,19 +227,24 @@ const ROUTES = [
     besEvidenceStatusController,
     statusOptions
   ),
-  // RA-659: the change application and its declaration moved to the manage
-  // path; RA-600's payment pages stay here, keyed by the accreditation.
+  // RA-659: the change application, its declaration and (95r) RA-600's
+  // payment pages moved to the manage path; the old addresses redirect there.
   route('GET', `${BASE}/requests`, requestsRedirectController),
   route('POST', `${BASE}/requests`, requestsRedirectController),
   route('GET', `${BASE}/declaration`, declarationRedirectController),
   route('POST', `${BASE}/declaration`, declarationRedirectController),
-  route('GET', `${BASE}/payment`, paymentGetController, submittedOptions),
-  route('GET', `${BASE}/pay`, payGetController, submittedOptions),
-  route('POST', `${BASE}/pay`, payPostController, submittedOptions),
+  route(
+    'GET',
+    `${BASE}/payment`,
+    bankTransferRedirectController,
+    submittedOptions
+  ),
+  route('GET', `${BASE}/pay`, payRedirectController, submittedOptions),
+  route('POST', `${BASE}/pay`, payRedirectController, submittedOptions),
   route(
     'GET',
     `${BASE}/payment/return/{token}`,
-    paymentReturnController,
+    paymentReturnRedirectController,
     paymentReturnOptions
   ),
   route(
@@ -256,13 +259,13 @@ const ROUTES = [
   route(
     'GET',
     `${BASE}/application`,
-    applicationGetController,
+    applicationRedirectController,
     submittedOptions
   ),
   route(
     'GET',
     `${BASE}/payment-summary`,
-    paymentSummaryGetController,
+    paymentSummaryRedirectController,
     submittedOptions
   ),
   route('GET', UPDATE, detailsGetController, updateOptions),

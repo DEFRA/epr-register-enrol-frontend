@@ -24,6 +24,7 @@ const DECLARATION = `${PAGE}/declaration`
 const PAYMENT = `${PAGE}/payment`
 const SUBMITTED = `${PAGE}/submitted`
 const MANAGE_SITES = `${MANAGE_URL}/overseas-sites`
+const SUBMITTED_APPLICATIONS = `${MANAGE_URL}/change-applications`
 const APP = 'app-current'
 const ITEM_BASE = `/accreditation/manage-overseas-sites/${APP}`
 const REGISTRATION_API = `/api/v1/accreditation-changes/reex-org-123/registrations/${REGISTRATION_ID}/${MATERIAL}`
@@ -364,7 +365,9 @@ describe('#changeApplication (RA-659)', () => {
         }),
         { timeout: 20000 }
       )
-      expect(headers.location).toBe(`${ITEM_BASE}/pay?request=${requestId}`)
+      expect(headers.location).toBe(
+        `${SUBMITTED_APPLICATIONS}/${requestId}/pay`
+      )
     })
 
     // RA-718 AC07: a regulator that takes no card payments (SEPA, NIEA).
@@ -386,7 +389,7 @@ describe('#changeApplication (RA-659)', () => {
         jobTitle: 'Director'
       })
       expect(headers.location).toBe(
-        `${ITEM_BASE}/payment?request=${requestId}&from=submitted`
+        `${SUBMITTED_APPLICATIONS}/${requestId}/bank-transfer?from=submitted`
       )
     })
 
@@ -421,17 +424,39 @@ describe('#changeApplication (RA-659)', () => {
         fullName: 'Jane Smith',
         jobTitle: 'Director'
       })
-      expect(headers.location).toBe(`${ITEM_BASE}/pay?request=${requestId}`)
+      expect(headers.location).toBe(
+        `${SUBMITTED_APPLICATIONS}/${requestId}/pay`
+      )
     })
 
-    test('with no request in the reply goes to the pay page, which finds it', async () => {
+    test('with no request in the reply goes to the pay page for the newest charged one', async () => {
+      const requestId = '7a1c2d0e-0000-4000-8000-00000000000a'
+      mockReads({
+        view: {
+          requests: [
+            { requestId: 'free', status: 'Submitted', charge: chargeOf(0) },
+            { requestId, status: 'Submitted', charge: chargeOf(1) }
+          ]
+        }
+      })
+      vi.spyOn(apiClient, 'post').mockResolvedValue(undefined)
+      const { headers } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+      expect(headers.location).toBe(
+        `${SUBMITTED_APPLICATIONS}/${requestId}/pay`
+      )
+    })
+
+    test('with no request in the reply and none charged found goes back to Manage ORS', async () => {
       mockReads()
       vi.spyOn(apiClient, 'post').mockResolvedValue(undefined)
       const { headers } = await post(DECLARATION, {
         fullName: 'Jane Smith',
         jobTitle: 'Director'
       })
-      expect(headers.location).toBe(`${ITEM_BASE}/pay`)
+      expect(headers.location).toBe(MANAGE_SITES)
     })
 
     test('a registration-only operator submits with no payment reference', async () => {
@@ -505,20 +530,44 @@ describe('#changeApplication (RA-659)', () => {
     })
   })
 
-  // RA-600: Pay by bank transfer is GOV.UK Pay's page, keyed by the
-  // accreditation (its own tests are in manage-overseas-sites).
+  // RA-600 / 95r: this old address goes on to Pay by bank transfer, under the
+  // change request (its own tests are in manage-overseas-sites).
   describe('payment', () => {
-    test('goes to Pay by bank transfer for the request named', async () => {
-      const named = '7a1c2d0e-0000-4000-8000-000000000005'
-      mockReads()
-      const { headers } = await get(`${PAYMENT}?request=${named}`)
-      expect(headers.location).toBe(`${ITEM_BASE}/payment?request=${named}`)
+    const named = '7a1c2d0e-0000-4000-8000-000000000005'
+    const newest = '7a1c2d0e-0000-4000-8000-000000000006'
+    const charged = (requestId) => ({
+      requestId,
+      status: 'Submitted',
+      charge: chargeOf(1)
     })
 
-    test('with no request named lets Pay by bank transfer find it', async () => {
+    test('goes to Pay by bank transfer for the request named', async () => {
+      mockReads({ view: { requests: [charged(newest), charged(named)] } })
+      const { headers } = await get(`${PAYMENT}?request=${named}`)
+      expect(headers.location).toBe(
+        `${SUBMITTED_APPLICATIONS}/${named}/bank-transfer`
+      )
+    })
+
+    test('with no request named goes to the newest charged one', async () => {
+      mockReads({
+        view: {
+          requests: [
+            { requestId: 'free', status: 'Submitted', charge: chargeOf(0) },
+            charged(newest)
+          ]
+        }
+      })
+      const { headers } = await get(PAYMENT)
+      expect(headers.location).toBe(
+        `${SUBMITTED_APPLICATIONS}/${newest}/bank-transfer`
+      )
+    })
+
+    test('with no charged request goes back to Manage ORS', async () => {
       mockReads()
       const { headers } = await get(PAYMENT)
-      expect(headers.location).toBe(`${ITEM_BASE}/payment`)
+      expect(headers.location).toBe(MANAGE_SITES)
     })
 
     test('a registration-only operator has nothing to pay', async () => {

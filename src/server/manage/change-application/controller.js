@@ -29,8 +29,6 @@ import { NOTHING_TO_DO } from '../../accreditation/manage-overseas-sites/control
 import {
   addToAccreditationUrl,
   cancelUpdateUrl,
-  paymentUrl,
-  payUrl,
   updateUrl,
   withdrawUrl
 } from '../../accreditation/manage-overseas-sites/urls.js'
@@ -44,7 +42,9 @@ import {
   NEW_SITE_STEPS,
   manageUrl,
   newSiteStepUrl,
-  overseasSitesUrl
+  overseasSitesUrl,
+  submittedApplicationBankTransferUrl,
+  submittedApplicationPayUrl
 } from '../helpers/manage-urls.js'
 
 // RA-659: the in-year change application (the registration's draft), its
@@ -448,32 +448,54 @@ export const declarationPostController = {
       await paymentPageFor(
         request,
         context,
-        submitted?.requestId,
+        submitted?.requestId ??
+          (await newestChargedRequestId(context, request.logger)),
         currentLocale
       )
     )
   }
 }
 
+// With no request in the submit's reply, the newest charged one, if any,
+// rather than the operator missing it.
+async function newestChargedRequestId(context, logger) {
+  try {
+    const view = await accreditationChangesService.getRegistrationView(
+      ...registrationKey(context)
+    )
+    return submittedRequest(view, null, isCharged)?.requestId ?? null
+  } catch (err) {
+    logStructuredError(
+      logger,
+      err,
+      { registrationId: context.registrationId },
+      'Error reading the submitted change application'
+    )
+    return null
+  }
+}
+
 // RA-718: choose how to pay, or straight to Pay by bank transfer when the
-// regulator takes no card payments (AC07). With no request in the reply, the
-// pay pages find the charged one, if any, rather than the operator missing it.
+// regulator takes no card payments (AC07). RA-659 / 95r: on the manage path,
+// under the submitted change request.
 async function paymentPageFor(request, context, requestId, currentLocale) {
   const applicationId = context.application?.applicationId
-  if (!applicationId) {
+  if (!applicationId || !requestId) {
     return sitesUrl(request, currentLocale)
   }
   if (await cardNotAvailable(request, context, applicationId, requestId)) {
-    return paymentUrl(applicationId, requestId, { submitted: true })
+    return submittedApplicationBankTransferUrl(
+      request.params,
+      requestId,
+      currentLocale,
+      { submitted: true }
+    )
   }
-  return payUrl(applicationId, requestId)
+  return submittedApplicationPayUrl(request.params, requestId, currentLocale)
 }
 
 // RA-718 AC07. When the backend can't say, the pay page does.
 async function cardNotAvailable(request, context, applicationId, requestId) {
-  if (!requestId) {
-    return false
-  }
   try {
     const status = await accreditationChangesService.getRequestPaymentStatus(
       context.reExOrganisationId,
@@ -492,20 +514,26 @@ async function cardNotAvailable(request, context, applicationId, requestId) {
   }
 }
 
-// RA-600: Pay by bank transfer is GOV.UK Pay's page, keyed by the
-// accreditation; this old manage path address goes there.
+// RA-600: this old manage path address goes to Pay by bank transfer, under
+// the request named, otherwise the newest charged one (95r).
 export const paymentGetController = {
   async handler(request, h) {
     const loaded = await loadChangeApplication(request, h)
     if (loaded.response) {
       return loaded.response
     }
-    const { currentLocale, context } = loaded
-    const applicationId = context.application?.applicationId
-    if (!applicationId) {
+    const { currentLocale, context, view } = loaded
+    const submitted = submittedRequest(view, request.query?.request, isCharged)
+    if (!context.application?.applicationId || !submitted) {
       return h.redirect(sitesUrl(request, currentLocale))
     }
-    return h.redirect(paymentUrl(applicationId, request.query?.request))
+    return h.redirect(
+      submittedApplicationBankTransferUrl(
+        request.params,
+        submitted.requestId,
+        currentLocale
+      )
+    )
   }
 }
 

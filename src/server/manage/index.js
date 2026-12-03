@@ -1,6 +1,7 @@
 import Joi from 'joi'
 
 import { manageRouteOptions } from './helpers/manage-page.js'
+import { PAYMENT_RETURN_TOKEN } from './helpers/manage-urls.js'
 import { manageRegistrationAccreditationController } from './registration-accreditation/controller.js'
 import { manageOverseasSitesController } from './overseas-sites/controller.js'
 import { manageChangeRequestsController } from './change-requests/controller.js'
@@ -38,6 +39,16 @@ import {
   newSiteStepControllers,
   removeController as newSiteRemoveController
 } from './new-overseas-site/controller.js'
+import {
+  payGetController,
+  payPostController
+} from '../accreditation/manage-overseas-sites/pay-controller.js'
+import { bankTransferGetController } from '../accreditation/manage-overseas-sites/bank-transfer-controller.js'
+import {
+  applicationGetController,
+  paymentReturnController,
+  paymentSummaryGetController
+} from '../accreditation/manage-overseas-sites/payment-outcome-controller.js'
 
 // RA-425: Re/Ex's material page links to MANAGE_PATH, the manage registration
 // and accreditation page. RA-739: keyed by the registration number, not ReEx's
@@ -92,12 +103,31 @@ const submittedOptions = {
   }
 }
 
+// RA-659 / 95r: a submitted change application and RA-600's payment pages
+// for it, keyed by its change request. A malformed request id or GOV.UK Pay
+// return token is a bad request. RA-698's open query stops new changes, not
+// paying for ones already submitted, so these pages don't check for one.
+const submittedApplicationOptions = {
+  ...manageRouteOptions,
+  validate: {
+    params: Joi.object({
+      language: Joi.string(),
+      organisationId: Joi.string().required(),
+      registrationNumber: Joi.string().required(),
+      materialType: Joi.string().required(),
+      requestId: Joi.string().guid().required(),
+      token: Joi.string().pattern(PAYMENT_RETURN_TOKEN)
+    })
+  }
+}
+
 const ITEM = `${MANAGE_PATH}/change-requests/{itemId}`
 const CHANGE_APPLICATION = `${MANAGE_PATH}/change-application`
 const INTERIM = `${ITEM}/interim-sites/{interimSiteId}`
 // RA-659: a new ORS, started with its name and then keyed by its item.
 const NEW_SITE = `${MANAGE_PATH}/new-overseas-site`
 const NEW_SITE_ITEM = `${NEW_SITE}/{itemId}`
+const SUBMITTED_APPLICATION = `${MANAGE_PATH}/change-applications/{requestId}`
 
 // RA-698: the operator's response to a queried item: one page per field the
 // query leaves open, then the declaration.
@@ -208,7 +238,22 @@ const ROUTES = [
     path: `${CHANGE_APPLICATION}/submitted`,
     controller: changeApplicationSubmittedController,
     options: submittedOptions
-  }
+  },
+  ...[
+    ['GET', '', applicationGetController],
+    ['GET', '/pay', payGetController],
+    ['POST', '/pay', payPostController],
+    ['GET', '/bank-transfer', bankTransferGetController],
+    ['GET', '/payment/return/{token}', paymentReturnController],
+    ['GET', '/payment-summary', paymentSummaryGetController]
+  ].map(([method, path, controller]) =>
+    respond(
+      method,
+      `${SUBMITTED_APPLICATION}${path}`,
+      controller,
+      submittedApplicationOptions
+    )
+  )
 ]
 
 export const manage = {

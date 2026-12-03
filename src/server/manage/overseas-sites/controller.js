@@ -14,7 +14,6 @@ import {
   owedApplication,
   readPaymentStatuses
 } from '../helpers/payment-statuses.js'
-import { applicationUrl } from '../../accreditation/manage-overseas-sites/urls.js'
 import {
   loadManagePage,
   manageCaption,
@@ -26,7 +25,8 @@ import {
   manageUrl,
   newSiteStepUrl,
   newSiteUrl,
-  overseasSitesUrl
+  overseasSitesUrl,
+  submittedApplicationUrl
 } from '../helpers/manage-urls.js'
 import {
   ACTIVE_ITEM_STATUSES,
@@ -277,7 +277,7 @@ export const manageOverseasSitesController = {
       changeRequests &&
       owedApplication(await readPaymentStatuses(request, context))
     const payUrl = owed
-      ? applicationUrl(context.application.applicationId, owed.requestId)
+      ? submittedApplicationUrl(request.params, owed.requestId, currentLocale)
       : null
     const showPendingBanner =
       pendingCount > 0 && readyForSubmissionCount === 0 && !payUrl

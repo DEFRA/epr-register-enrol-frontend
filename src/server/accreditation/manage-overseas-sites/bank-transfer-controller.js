@@ -8,19 +8,18 @@ import {
 } from '../../common/helpers/paymentDetails.js'
 import {
   isCharged,
-  loadView,
+  loadViewFor,
   paymentReferenceFor,
-  redirectToManageSites,
   submittedRequest
 } from './controller.js'
-import { organisationIdFrom } from './session.js'
+import { onSubmittedApplication, redirectToSites } from './payment-route.js'
 import {
   cameFromQuery,
-  manageDashboardUrl,
-  paymentReturnUrl,
-  payUrl,
-  resumePayUrl
-} from './urls.js'
+  manageUrl,
+  submittedApplicationPaymentReturnUrl,
+  submittedApplicationPayUrl,
+  submittedApplicationResumePayUrl
+} from '../../manage/helpers/manage-urls.js'
 
 const BANK_TRANSFER_VIEW = 'accreditation/manage-overseas-sites/bank-transfer'
 
@@ -28,31 +27,35 @@ const BANK_TRANSFER_VIEW = 'accreditation/manage-overseas-sites/bank-transfer'
 // like to pay?", the page GOV.UK Pay returned to, or (from the application
 // page, and by default) the resumed choice. Sent here straight from the
 // declaration, there is no choice to go back to, so the dashboard.
-function bankTransferBackLink(applicationId, requestId, cameFrom, homeUrl) {
+function bankTransferBackLink(keys, requestId, cameFrom, homeUrl) {
+  const { params, currentLocale } = keys
   if (cameFrom.submitted) {
     return homeUrl
   }
   if (cameFrom.returnToken) {
-    return paymentReturnUrl(applicationId, cameFrom.returnToken)
+    return submittedApplicationPaymentReturnUrl(
+      params,
+      requestId,
+      cameFrom.returnToken,
+      currentLocale
+    )
   }
   return cameFrom.pay
-    ? payUrl(applicationId, requestId)
-    : resumePayUrl(applicationId, requestId)
+    ? submittedApplicationPayUrl(params, requestId, currentLocale)
+    : submittedApplicationResumePayUrl(params, requestId, currentLocale)
 }
 
-export const paymentGetController = {
-  async handler(request, h) {
-    const { t, currentLocale } = getLocaleAndTranslator(request)
-    const { applicationId } = request.params
-    const organisationId = organisationIdFrom(request)
-    const view = await loadView(request)
-    const submitted = submittedRequest(view, request.query?.request, isCharged)
+export const bankTransferGetController = onSubmittedApplication(
+  async (request, h, keys) => {
+    const { t } = getLocaleAndTranslator(request)
+    const view = await loadViewFor(keys.organisationId, keys.applicationId)
+    const submitted = submittedRequest(view, keys.requestId, isCharged)
     if (!submitted) {
-      return redirectToManageSites(request, h, view)
+      return redirectToSites(h, keys)
     }
     const application = await accreditationApiService.getApplication(
-      organisationId,
-      applicationId
+      keys.organisationId,
+      keys.applicationId
     )
     const nation = resolveNation(application)
     const paymentDetails = buildInYearOrsPaymentDetails(
@@ -64,13 +67,13 @@ export const paymentGetController = {
     // RA-722, Figma V2 "Pay by bank transfer": the regulator's bank details
     // and the reference to quote, back to the choice of how to pay.
     const heading = t('pages.viewPaymentDetails.payByBankTransfer')
-    const homeUrl = manageDashboardUrl(view, currentLocale)
+    const homeUrl = manageUrl(keys.params, keys.currentLocale)
     return h.view(BANK_TRANSFER_VIEW, {
       pageTitle: heading,
       heading,
       caption: manageCaption(view, t),
       backLink: bankTransferBackLink(
-        applicationId,
+        keys,
         submitted.requestId,
         cameFromQuery(request.query),
         homeUrl
@@ -81,4 +84,4 @@ export const paymentGetController = {
       homeUrl
     })
   }
-}
+)

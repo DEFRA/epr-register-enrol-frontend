@@ -7,19 +7,14 @@ import { accreditationChangesService } from '../../common/helpers/accreditationC
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { formatPounds } from '../../../config/nunjucks/filters/format-currency.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
+import { isCharged, loadViewFor, submittedRequest } from './controller.js'
+import { onSubmittedApplication, redirectToSites } from './payment-route.js'
 import {
-  isCharged,
-  loadView,
-  redirectToManageSites,
-  submittedRequest
-} from './controller.js'
-import { organisationIdFrom } from './session.js'
-import {
-  applicationUrl,
-  manageDashboardUrl,
-  manageSitesUrl,
-  paymentUrl
-} from './urls.js'
+  manageUrl,
+  overseasSitesUrl,
+  submittedApplicationBankTransferUrl,
+  submittedApplicationUrl
+} from '../../manage/helpers/manage-urls.js'
 
 // RA-718: after the declaration the request is already with the regulator;
 // this page asks how to pay (Figma: "In year change application submitted" /
@@ -83,16 +78,11 @@ function problemTitle(err) {
  * RA-777 AC07, AC08: the request's payment status. A status the backend can't
  * give is Unknown, so no payment is offered until it can be confirmed.
  */
-export async function paymentStatus(
-  request,
-  organisationId,
-  requestId,
-  verify
-) {
+export async function paymentStatus(request, keys, requestId, verify) {
   try {
     return await accreditationChangesService.getRequestPaymentStatus(
-      organisationId,
-      request.params.applicationId,
+      keys.organisationId,
+      keys.applicationId,
       requestId,
       { verify }
     )
@@ -100,27 +90,20 @@ export async function paymentStatus(
     logStructuredError(
       request.logger,
       err,
-      { applicationId: request.params.applicationId, requestId },
+      { applicationId: keys.applicationId, requestId },
       'Error reading the payment status'
     )
     return { state: PAYMENT_STATES.unknown, items: [] }
   }
 }
 
-async function loadPayContext(request) {
-  const { applicationId } = request.params
-  const organisationId = organisationIdFrom(request)
-  const view = await loadView(request)
-  const submitted = submittedRequest(view, request.query?.request, isCharged)
+async function loadPayContext(request, keys) {
+  const view = await loadViewFor(keys.organisationId, keys.applicationId)
+  const submitted = submittedRequest(view, keys.requestId, isCharged)
   if (!submitted) {
     return { view, submitted: null }
   }
-  const status = await paymentStatus(
-    request,
-    organisationId,
-    submitted.requestId,
-    true
-  )
+  const status = await paymentStatus(request, keys, submitted.requestId, true)
   // What the backend will charge: the request's charged sites, less any the
   // regulator has refused or withdrawn. The submitted charge only when the
   // status couldn't be read (and then no payment is offered anyway).
@@ -138,8 +121,7 @@ async function loadPayContext(request) {
     view,
     submitted,
     status,
-    organisationId,
-    applicationId,
+    keys,
     totalPence,
     chargeableSites,
     cardLimitPence,
@@ -173,8 +155,9 @@ function submittedReferences(submitted) {
     : itemReferences
 }
 
-function payViewData(t, currentLocale, ctx, extra = {}) {
-  const { applicationId, submitted } = ctx
+function payViewData(t, ctx, extra = {}) {
+  const { keys, submitted } = ctx
+  const { params, currentLocale } = keys
   const references = submittedReferences(submitted)
   const cardMessage = cardMessageFor(t, ctx)
   const title = t(
@@ -202,12 +185,17 @@ function payViewData(t, currentLocale, ctx, extra = {}) {
     // The first visit is straight after submitting, so there is no going
     // back to the declaration: Back goes to the dashboard (agreed 2 Dec 2026).
     backLink: ctx.resume
-      ? applicationUrl(applicationId, submitted.requestId)
-      : manageDashboardUrl(ctx.view, currentLocale),
-    cancelUrl: applicationUrl(applicationId, submitted.requestId),
-    bankTransferUrl: paymentUrl(
-      applicationId,
+      ? submittedApplicationUrl(params, submitted.requestId, currentLocale)
+      : manageUrl(params, currentLocale),
+    cancelUrl: submittedApplicationUrl(
+      params,
       submitted.requestId,
+      currentLocale
+    ),
+    bankTransferUrl: submittedApplicationBankTransferUrl(
+      params,
+      submitted.requestId,
+      currentLocale,
       ctx.resume ? undefined : { pay: true }
     ),
     ...extra
@@ -218,14 +206,18 @@ function payViewData(t, currentLocale, ctx, extra = {}) {
 // attempt still open or a status that can't be confirmed offers no payment.
 function statusResponse(h, t, ctx) {
   const { state } = ctx.status
-  const { applicationId, submitted } = ctx
+  const applicationUrl = submittedApplicationUrl(
+    ctx.keys.params,
+    ctx.submitted.requestId,
+    ctx.keys.currentLocale
+  )
   // Paid, or the regulator is recording the operator's bank transfer: nothing
   // more to pay, so the application says where it stands.
   if (
     state === PAYMENT_STATES.paid ||
     state === PAYMENT_STATES.payingByBankTransfer
   ) {
-    return h.redirect(applicationUrl(applicationId, submitted.requestId))
+    return h.redirect(applicationUrl)
   }
   if (state === PAYMENT_STATES.inProgress || state === PAYMENT_STATES.unknown) {
     const key =
@@ -235,19 +227,19 @@ function statusResponse(h, t, ctx) {
       heading: t(`pages.manageOverseasSites.pay.${key}Title`),
       body: t(`pages.manageOverseasSites.pay.${key}`),
       caption: manageCaption(ctx.view, t),
-      backLink: applicationUrl(applicationId, submitted.requestId),
-      applicationUrl: applicationUrl(applicationId, submitted.requestId)
+      backLink: applicationUrl,
+      applicationUrl
     })
   }
   return null
 }
 
-export const payGetController = {
-  async handler(request, h) {
-    const { t, currentLocale } = getLocaleAndTranslator(request)
-    const ctx = await loadPayContext(request)
+export const payGetController = onSubmittedApplication(
+  async (request, h, keys) => {
+    const { t } = getLocaleAndTranslator(request)
+    const ctx = await loadPayContext(request, keys)
     if (!ctx.submitted) {
-      return redirectToManageSites(request, h, ctx.view)
+      return redirectToSites(h, keys)
     }
     const stopped = statusResponse(h, t, ctx)
     if (stopped) {
@@ -255,46 +247,38 @@ export const payGetController = {
     }
     return h.view(
       VIEWS.pay,
-      payViewData(t, currentLocale, {
-        ...ctx,
-        resume: Boolean(request.query?.resume)
-      })
+      payViewData(t, { ...ctx, resume: Boolean(request.query?.resume) })
     )
   }
-}
+)
 
-export const payPostController = {
-  async handler(request, h) {
-    const { t, currentLocale } = getLocaleAndTranslator(request)
-    const { applicationId } = request.params
+export const payPostController = onSubmittedApplication(
+  async (request, h, keys) => {
+    const { t } = getLocaleAndTranslator(request)
     const payload = request.payload ?? {}
-    const ctx = await loadPayContext(request)
+    const ctx = await loadPayContext(request, keys)
     if (!ctx.submitted) {
-      return redirectToManageSites(request, h, ctx.view)
+      return redirectToSites(h, keys)
     }
     if (payload.submitAction === 'payLater') {
-      return h.redirect(manageSitesUrl(ctx.view, currentLocale))
+      return h.redirect(overseasSitesUrl(keys.params, keys.currentLocale))
     }
     const stopped = statusResponse(h, t, ctx)
     if (stopped) {
       return stopped
     }
     const data = (extra) =>
-      payViewData(
-        t,
-        currentLocale,
-        { ...ctx, resume: Boolean(request.query?.resume) },
-        extra
-      )
+      payViewData(t, { ...ctx, resume: Boolean(request.query?.resume) }, extra)
 
     const method = ctx.cardAllowed
       ? payload.payMethod
       : PAY_METHODS.bankTransfer
     if (method === PAY_METHODS.bankTransfer) {
       return h.redirect(
-        paymentUrl(
-          applicationId,
+        submittedApplicationBankTransferUrl(
+          keys.params,
           ctx.submitted.requestId,
+          keys.currentLocale,
           request.query?.resume ? undefined : { pay: true }
         )
       )
@@ -310,16 +294,16 @@ export const payPostController = {
 
     return startCardPayment(request, h, t, ctx, data)
   }
-}
+)
 
 // Card: the backend creates the GOV.UK Pay payment and answers with where to
 // send the operator; a refusal says why on the page.
 async function startCardPayment(request, h, t, ctx, data) {
-  const { applicationId } = request.params
+  const { applicationId } = ctx.keys
   try {
     // GOV.UK Pay's own pages in the operator's language.
     const { nextUrl } = await accreditationChangesService.createPayment(
-      ctx.organisationId,
+      ctx.keys.organisationId,
       applicationId,
       ctx.submitted.requestId,
       getLocaleAndTranslator(request).currentLocale

@@ -903,7 +903,7 @@ describe('#manageOverseasSitesController', () => {
     }
 
     // User, 2026-12-03: an application still to pay for is returned to from
-    // here, through RA-600's application page.
+    // here, through RA-600's application page (on the manage path, 95r).
     describe('an application still to pay for', () => {
       const STATUS_URL =
         '/api/v1/accreditation-changes/reex-org-123/app-current/payment-status'
@@ -941,7 +941,7 @@ describe('#manageOverseasSitesController', () => {
             'You still need to pay for the in-year change application that you submitted.'
           )
           expect(result).toContain(
-            'href="/accreditation/manage-overseas-sites/app-current/application?request=r-owed" data-testid="pay-link">Pay for change application'
+            `href="${MANAGE_URL}/change-applications/r-owed" data-testid="pay-link">Pay for change application`
           )
           expect(result.indexOf('data-testid="pay-banner"')).toBeLessThan(
             result.indexOf('data-testid="overseas-sites-intro"')

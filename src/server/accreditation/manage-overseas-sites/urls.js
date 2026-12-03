@@ -1,9 +1,12 @@
 import {
+  PAYMENT_RETURN_TOKEN,
   changeApplicationUrl,
   changeRequestItemUrl,
   manageUrl,
   overseasSitesUrl
 } from '../../manage/helpers/manage-urls.js'
+
+export { PAYMENT_RETURN_TOKEN }
 
 // RA-492: in-year "add a registered ORS to a granted accreditation" journey.
 // Every page is keyed by the APPROVED application's id. The journey starts
@@ -89,73 +92,6 @@ export function declarationUrl(applicationId) {
 
 function forRequest(url, requestId) {
   return requestId ? `${url}?request=${encodeURIComponent(requestId)}` : url
-}
-
-// GOV.UK Pay's return to us carries only our own opaque token (RA-719).
-export const PAYMENT_RETURN_TOKEN = /^[A-Za-z0-9_-]{20,100}$/
-
-export function paymentReturnUrl(applicationId, token) {
-  return `${journeyUrl(applicationId)}/payment/return/${encodeURIComponent(token)}`
-}
-
-// A payment page reached from more than one place is told which, so its Back
-// link goes there: the first "How would you like to pay?" straight after the
-// declaration (`pay`), the page GOV.UK Pay returned to (its token), or the
-// declaration itself when card isn't offered (`submitted`). Only these are
-// read back, never a URL.
-const CAME_FROM = ['pay', 'submitted']
-
-function withCameFrom(url, cameFrom) {
-  const separator = url.includes('?') ? '&' : '?'
-  if (cameFrom?.returnToken) {
-    return `${url}${separator}from=return&token=${encodeURIComponent(cameFrom.returnToken)}`
-  }
-  const from = CAME_FROM.find((origin) => cameFrom?.[origin])
-  return from ? `${url}${separator}from=${from}` : url
-}
-
-export function cameFromQuery(query = {}) {
-  if (
-    query.from === 'return' &&
-    typeof query.token === 'string' &&
-    PAYMENT_RETURN_TOKEN.test(query.token)
-  ) {
-    return { returnToken: query.token }
-  }
-  return CAME_FROM.includes(query.from) ? { [query.from]: true } : {}
-}
-
-export function paymentUrl(applicationId, requestId, cameFrom) {
-  return withCameFrom(
-    forRequest(`${journeyUrl(applicationId)}/payment`, requestId),
-    cameFrom
-  )
-}
-
-// RA-718: submitted, now choose how to pay (Figma: "Further action needed").
-export function payUrl(applicationId, requestId) {
-  return forRequest(`${journeyUrl(applicationId)}/pay`, requestId)
-}
-
-// RA-777: back to paying a submitted request later (Figma: "How would you
-// like to pay?", with no submitted panel).
-export function resumePayUrl(applicationId, requestId) {
-  const url = payUrl(applicationId, requestId)
-  return `${url}${url.includes('?') ? '&' : '?'}resume=1`
-}
-
-// RA-777: a submitted in year change application, its charges and whether
-// they are paid (Figma: "In year change application").
-export function applicationUrl(applicationId, requestId) {
-  return forRequest(`${journeyUrl(applicationId)}/application`, requestId)
-}
-
-// RA-776: the detailed payment summary for a card payment.
-export function paymentSummaryUrl(applicationId, requestId, cameFrom) {
-  return withCameFrom(
-    forRequest(`${journeyUrl(applicationId)}/payment-summary`, requestId),
-    cameFrom
-  )
 }
 
 // RA-682: changing an accredited ORS's details (and its interim sites), keyed
