@@ -92,6 +92,21 @@ describe('#operatorLoginController', () => {
     expect(params.get('redirect_uri')).toBe(DEFRA_PROVIDER.callbackUrl)
     expect(params.get('state')).toBe(yar.get('oauthState'))
     expect(params.get('nonce')).toBe(yar.get('oauthNonce'))
+    expect(params.has('prompt')).toBe(false)
+  })
+
+  // RA-857: after an idle timeout, Defra ID must make the user sign in again
+  // rather than silently reusing its own SSO session.
+  test('adds prompt=login when the session is flagged for re-authentication', async () => {
+    const yar = fakeYar({ reauthRequiredAt: Date.now() })
+    const h = mockH()
+
+    await operatorLoginController({ yar, query: {} }, h)
+
+    const [url] = h.redirect.mock.calls[0]
+    const params = new URL(url).searchParams
+    expect(params.get('prompt')).toBe('login')
+    expect(params.get('redirect_uri')).toBe(DEFRA_PROVIDER.callbackUrl)
   })
 })
 
@@ -233,6 +248,104 @@ describe('#operatorCallbackController', () => {
     expect(user.name).toBe('')
     expect(user.relationships).toEqual([])
     expect(user.roles).toEqual([])
+  })
+
+  // RA-857: a sign-in that follows an idle timeout must be a fresh one.
+  describe('after an idle timeout (reauthRequiredAt set)', () => {
+    const REAUTH_AT = 1_700_000_000_000
+
+    function flaggedRequest() {
+      return makeRequest({
+        yarInitial: {
+          oauthState: 'the-state',
+          oauthNonce: 'the-nonce',
+          pkceVerifier: 'the-verifier',
+          reauthRequiredAt: REAUTH_AT
+        }
+      })
+    }
+
+    function signInWith(claims) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          json: async () => ({ id_token: 'good-token' })
+        })
+      )
+      verifyDefraIdToken.mockResolvedValue({
+        sub: 'op-1',
+        email: 'op@example.com',
+        ...claims
+      })
+    }
+
+    test('refuses a sign-in whose auth_time predates the timeout, without looping back to login', async () => {
+      const h = mockH()
+      const request = flaggedRequest()
+      signInWith({ auth_time: REAUTH_AT / 1000 - 60 })
+
+      await operatorCallbackController(request, h)
+
+      expect(h.redirect).not.toHaveBeenCalled()
+      expect(h.view).toHaveBeenCalledWith(
+        'error/index',
+        expect.objectContaining({ heading: 401 })
+      )
+      expect(h.view.mock.results[0].value.code).toHaveBeenCalledWith(401)
+      expect(request.yar.get('user')).toBeUndefined()
+      expect(request.yar.get('idToken')).toBeUndefined()
+      expect(request.logger.warn).toHaveBeenCalled()
+    })
+
+    test('allows a sign-in whose auth_time is after the timeout and clears the flag', async () => {
+      vi.useFakeTimers({ now: REAUTH_AT + 120_000 })
+      try {
+        const h = mockH()
+        const request = flaggedRequest()
+        signInWith({ auth_time: REAUTH_AT / 1000 + 60 })
+
+        await operatorCallbackController(request, h)
+
+        expect(h.redirect).toHaveBeenCalledWith('/')
+        expect(request.yar.get('user')).toEqual(
+          expect.objectContaining({ id: 'op-1' })
+        )
+        expect(request.yar.get('reauthRequiredAt')).toBeUndefined()
+        expect(request.yar.get('lastActivityAt')).toBe(REAUTH_AT + 120_000)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    test('allows the sign-in with a warning when the id_token has no auth_time', async () => {
+      const h = mockH()
+      const request = flaggedRequest()
+      signInWith({})
+
+      await operatorCallbackController(request, h)
+
+      expect(h.redirect).toHaveBeenCalledWith('/')
+      expect(request.yar.get('user')).toEqual(
+        expect.objectContaining({ id: 'op-1' })
+      )
+      expect(request.yar.get('reauthRequiredAt')).toBeUndefined()
+      expect(request.logger.warn).toHaveBeenCalledWith(
+        {},
+        expect.stringContaining('auth_time')
+      )
+    })
+
+    test('does not check auth_time when the session is not flagged', async () => {
+      const h = mockH()
+      const request = makeRequest()
+      signInWith({ auth_time: 1 })
+
+      await operatorCallbackController(request, h)
+
+      expect(h.redirect).toHaveBeenCalledWith('/')
+      expect(request.logger.warn).not.toHaveBeenCalled()
+    })
   })
 })
 
