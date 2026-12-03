@@ -72,6 +72,9 @@ const ROTTERDAM = {
     }),
     interimSite(901804, 'Old Depot GmbH', 'Germany', {
       removedAt: '2027-02-01T09:00:00Z'
+    }),
+    interimSite(901806, 'Earlier Update Depot', 'Germany', {
+      removedAt: '2027-02-01T09:00:00Z'
     })
   ],
   besEvidence: {
@@ -199,7 +202,8 @@ const CURRENT_VIEW = {
           }),
           orsItem(ITEM.grantedWithdrawal, 'Approved', {
             changeType: 'withdraw-overseas-site',
-            validFrom: '2027-02-01T09:00:00Z'
+            validFrom: '2027-02-01T09:00:00Z',
+            withdrawnInterimSiteIds: [901804]
           }),
           orsItem(ITEM.withdrawn, 'Withdrawn', {
             validFrom: '2027-03-02T09:00:00Z',
@@ -798,7 +802,7 @@ describe('#manageChangeRequestDetailController', () => {
       expect(valueOf(result, 'request-valid-to')).toBe('10 Jul 2027')
     })
 
-    test('a granted ORS withdrawal is valid to its effective date, and lists the interim sites it withdrew', async () => {
+    test('a granted ORS withdrawal is valid to its effective date, and lists only the interim sites it withdrew, not another withdrawn the same day', async () => {
       const result = await getPage(ITEM.grantedWithdrawal)
 
       expect(valueOf(result, 'request-valid-from')).toBe('Not applicable')

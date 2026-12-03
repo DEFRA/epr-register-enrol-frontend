@@ -350,6 +350,13 @@ function detailInterimSites(site, item) {
   if (!isOrsWithdrawal(item) || item.status !== ITEM_STATUSES.approved) {
     return activeInterimSites(site)
   }
+  const recorded = item.withdrawnInterimSiteIds
+  if (Array.isArray(recorded)) {
+    return allInterimSites(site).filter((interim) =>
+      recorded.includes(interim.siteId)
+    )
+  }
+  // An item granted before the grant recorded them: the date is all there is.
   const effective = Date.parse(item.validFrom)
   return allInterimSites(site).filter(
     (interim) =>
