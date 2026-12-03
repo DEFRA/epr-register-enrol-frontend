@@ -1,0 +1,46 @@
+{% extends 'layouts/page.njk' %}
+{# RA-719, RA-776: GOV.UK Pay confirmed the payment (Figma V2: "submit-confirmation", card paid). #}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <div class="govuk-panel govuk-panel--confirmation" data-testid="success-panel">
+        <h1 class="govuk-panel__title">{{ t('pages.manageOverseasSites.paymentReturn.successTitle') }}</h1>
+        <div class="govuk-panel__body">
+          {{ t('pages.manageOverseasSites.paymentReturn.successReference') }}<br>
+          <strong data-testid="panel-payment-reference">{{ payment.paymentReference }}</strong>
+        </div>
+      </div>
+      <p class="govuk-body" data-testid="confirmation-email">{{ t('pages.manageOverseasSites.paymentReturn.successEmail') }}</p>
+
+      <h2 class="govuk-heading-m">{{ t('pages.manageOverseasSites.paymentReturn.summaryHeading') }}</h2>
+      <dl class="govuk-summary-list" data-testid="payment-summary">
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.description') }}</dt>
+          <dd class="govuk-summary-list__value">{{ payment.description }}</dd>
+        </div>
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.paymentReference') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="payment-reference">{{ payment.paymentReference }}</dd>
+        </div>
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.paidTo') }}</dt>
+          <dd class="govuk-summary-list__value">{{ paidTo }}</dd>
+        </div>
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.dateAndTime') }}</dt>
+          <dd class="govuk-summary-list__value">{{ payment.paidAt | formatDate('d MMM yyyy, HH:mm:ss', currentLocale) }}</dd>
+        </div>
+        <div class="govuk-summary-list__row">
+          <dt class="govuk-summary-list__key">{{ t('pages.manageOverseasSites.paymentReturn.totalPayment') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="total-paid">{{ total | formatPounds }}</dd>
+        </div>
+      </dl>
+      <a href="{{ summaryUrl }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-testid="detailed-summary-link">{{ t('pages.manageOverseasSites.paymentReturn.viewDetailedSummary') }}</a>
+
+      <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible">
+      <h2 class="govuk-heading-m">{{ t('pages.manageOverseasSites.paymentReturn.whatNextHeading') }}</h2>
+      <p class="govuk-body">{{ t('pages.manageOverseasSites.paymentReturn.whatNextBody') }}</p>
+      <p class="govuk-body"><a class="govuk-link" href="{{ homeUrl }}" data-testid="return-home">{{ t('pages.manageOverseasSites.paymentReturn.returnToHome') }}</a></p>
+    </div>
+  </div>
+{% endblock %}

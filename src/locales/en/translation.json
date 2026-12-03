@@ -347,7 +347,10 @@
       "amountDue": "Amount due",
       "description": "Description",
       "descriptionTonnageLine": "{amount} for {tonnage} accreditation for {material}",
-      "descriptionOrsLine": "{amount} for {count} Overseas Sites",
+      "descriptionOrsLine": {
+        "one": "{{amount}} for 1 Overseas Site",
+        "other": "{{amount}} for {{count}} Overseas Sites"
+      },
       "payByBankTransfer": "Pay by bank transfer",
       "bankTransferInstruction": "You need to visit your bank's website, app or branch and use the regulator's banking details to pay by bank transfer.",
       "howLongDoPaymentsTakeBody": "Bank transfers can take 3 to 5 working days to be received.",
@@ -947,7 +950,13 @@
       "changeRequests": {
         "title": "In year change applications",
         "noActive": "You currently have no active change requests.",
-        "viewAll": "View your in year change applications"
+        "viewAll": "View your in year change applications",
+        "applicationType": "Application type",
+        "charge": "Charge"
+      },
+      "outstandingPayment": {
+        "body": "You still need to pay for the in year change application that you submitted.",
+        "alreadyPaid": "If you’ve already paid then you do not need to do anything else at this stage."
       },
       "applyBanner": {
         "title": "Important",
@@ -1043,23 +1052,113 @@
         "besEvidence": "Upload evidence of broadly equivalent standards"
       },
       "requests": {
-        "title": "Accreditation requests",
-        "siteName": "Site name",
-        "type": "Type",
-        "status": "Status",
+        "title": "In year change application",
+        "siteName": "ORS",
+        "type": "Application type",
+        "charge": "Charge",
         "action": "Action",
-        "newOrs": "New ORS",
-        "chargeIntro": "There will be a charge for this request and it will need to be approved by your regulator.",
-        "chargeCount": "Number of overseas reprocessing sites: {{count}}",
-        "chargePerOrs": "Charge per overseas reprocessing site: {{amount}}",
-        "totalAmount": "Total amount",
-        "addAnother": "Add another request",
+        "newOrs": "Accreditation: new ORS",
+        "chargeEach": "Each new overseas reprocessing site that you add to your {{year}} accreditation for {{material}} ({{accreditationNumber}}) is charged at {{perSite}}.",
+        "paymentDetailsLater": "Payment details will be given after the application is submitted to the regulator.",
+        "totalAmount": "Total charge",
+        "addAnother": "Add to this application",
         "none": "You have no accreditation requests in progress.",
         "incomplete": "{{site}} ({{orsId}}) is missing information",
         "remove": "Remove"
       },
-      "payment": {
-        "backLink": "Back to manage overseas reprocessing sites"
+      "pay": {
+        "title": "In year change application submitted",
+        "panelTitle": "In year change application submitted",
+        "panelReference": "Your reference number:",
+        "furtherActionHeading": "Further action needed",
+        "furtherActionBody": "Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
+        "chargesHeading": "Charges",
+        "applicationType": "Application type",
+        "charge": "Charge",
+        "details": "Details",
+        "newOrs": "Accreditation: new ORS",
+        "chargeDetails": {
+          "one": "Add 1 new overseas reprocessing site to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}}.",
+          "other": "Add {{count}} new overseas reprocessing sites to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}} each."
+        },
+        "total": "Total",
+        "howToPay": "How would you like to pay?",
+        "howToPayHint": "If you choose to pay by card, we accept Visa debit, Mastercard debit, Visa credit, Mastercard credit and American Express payments.",
+        "payByCard": "Pay by card",
+        "payByBankTransfer": "Pay by bank transfer",
+        "overLimit": "Your total charge amount is more than the card payment limit of {{limit}}, so you’ll need to pay by bank transfer.",
+        "cardNotAvailable": "Card payment is not available for your regulator, so you’ll need to pay by bank transfer.",
+        "continue": "Continue",
+        "payLater": "Save and come back later",
+        "chooseMethod": "Select how you would like to pay",
+        "couldNotStart": "Your payment could not be started. Try again, or pay by bank transfer.",
+        "alreadyPaid": "This application has already been paid.",
+        "inProgress": "A payment for this application is already in progress. Wait a few minutes, then try again.",
+        "inProgressTitle": "Your payment is in progress",
+        "statusUnknown": "We cannot confirm the status of your payment right now. Try again later.",
+        "statusUnknownTitle": "We cannot confirm your payment right now",
+        "payingByBankTransfer": "Your regulator is recording your bank transfer for this application, so it cannot be paid by card."
+      },
+      "paymentReturn": {
+        "successTitle": "Your payment was successful",
+        "successReference": "Your payment reference number is",
+        "successEmail": "You will receive a confirmation email in the next hour.",
+        "summaryHeading": "Payment summary",
+        "description": "Description",
+        "paymentReference": "Payment reference",
+        "paidTo": "Paid to",
+        "dateAndTime": "Date and time",
+        "totalPayment": "Total payment",
+        "whatNextHeading": "What happens next?",
+        "whatNextBody": "Your in year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
+        "returnToHome": "Return to home page",
+        "tryAgain": "Try the payment again",
+        "regulators": {
+          "EA": "Environment Agency",
+          "NRW": "Natural Resources Wales"
+        },
+        "viewDetailedSummary": "View detailed payment summary",
+        "declinedTitle": "Your payment has been declined",
+        "declinedBody": "Contact your bank for more details. No money has been taken from your account.",
+        "cancelledTitle": "Your payment has been cancelled",
+        "cancelledBody": "Your application charge transaction was not processed. No money has been taken from your account.",
+        "failedTitle": "Your payment has failed",
+        "failedBody": "We’re experiencing technical problems. No money has been taken from your account. You can go back to try the payment again or change to pay by bank transfer if you prefer.",
+        "payByBankTransferInstead": "Pay by bank transfer instead",
+        "notAppliedTitle": "Your payment could not be applied to this application",
+        "notAppliedBody": "Your card payment was taken but could not be applied to this application. We will refund it. If you have any questions, contact your regulator."
+      },
+      "application": {
+        "heading": "In year change application",
+        "status": "Status:",
+        "submitted": "Submitted",
+        "paid": "Paid",
+        "paymentInProgress": "Payment in progress",
+        "paymentUnknown": "Payment status unknown",
+        "ors": "ORS",
+        "updateOrs": "ORS update",
+        "payBody": "Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
+        "alreadyPaidBody": "If you’ve already paid then you do not need to do anything else at this stage.",
+        "totalCharge": "Total charge",
+        "payButton": "Pay application charge",
+        "paidBody": "The charge for this application has been paid. Your regulator will assess your application.",
+        "viewPaymentSummary": "View payment summary",
+        "action": "Action",
+        "backToApplication": "Back to your in year change application",
+        "cancel": "Cancel",
+        "payingByBankTransfer": "Your regulator is recording your bank transfer for this application."
+      },
+      "bankTransfer": {
+        "intro": "You need to visit your bank’s website, app or branch and use the regulator’s bank details to pay by bank transfer.",
+        "howLong": "Bank transfers can take 3 to 5 working days.",
+        "bankDetailsHeading": "Regulator’s bank details",
+        "contactRegulator": "Contact your regulator",
+        "email": "Email: {{email}}",
+        "returnToHome": "Return to home page"
+      },
+      "paymentSummary": {
+        "heading": "Payment summary",
+        "chargesHeading": "Assessment charges included in this transaction"
       }
     },
     "manageChangeRequests": {

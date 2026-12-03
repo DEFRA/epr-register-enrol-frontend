@@ -1,0 +1,361 @@
+import { manageCaption } from '../../manage/helpers/manage-page.js'
+import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
+import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
+import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
+import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
+import { formatPounds } from '../../../config/nunjucks/filters/format-currency.js'
+import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
+import {
+  isCharged,
+  loadView,
+  redirectToManageSites,
+  submittedRequest
+} from './controller.js'
+import { organisationIdFrom } from './session.js'
+import {
+  applicationUrl,
+  manageDashboardUrl,
+  manageSitesUrl,
+  paymentUrl
+} from './urls.js'
+
+// RA-718: after the declaration the request is already with the regulator;
+// this page asks how to pay (Figma: "In year change application submitted" /
+// "Further action needed"). Card goes to GOV.UK Pay through the backend; bank
+// transfer goes to the Pay by bank transfer page.
+
+export const VIEWS = {
+  pay: 'accreditation/manage-overseas-sites/pay',
+  success: 'accreditation/manage-overseas-sites/payment-success',
+  notCompleted: 'accreditation/manage-overseas-sites/payment-not-completed',
+  application: 'accreditation/manage-overseas-sites/application',
+  summary: 'accreditation/manage-overseas-sites/payment-summary',
+  notice: 'accreditation/manage-overseas-sites/payment-notice'
+}
+
+const PAY_METHODS = { card: 'card', bankTransfer: 'bank-transfer' }
+
+const CARD_NOT_AVAILABLE = 'pages.manageOverseasSites.pay.cardNotAvailable'
+const OVER_LIMIT = 'pages.manageOverseasSites.pay.overLimit'
+const IN_PROGRESS = 'pages.manageOverseasSites.pay.inProgress'
+export const STATUS_UNKNOWN = 'pages.manageOverseasSites.pay.statusUnknown'
+
+// The problem titles the backend sends, so a refusal says why.
+const CREATE_ERRORS = {
+  'already-paid': 'pages.manageOverseasSites.pay.alreadyPaid',
+  'payment-in-progress': IN_PROGRESS,
+  'payment-status-unknown': STATUS_UNKNOWN,
+  'paying-by-bank-transfer':
+    'pages.manageOverseasSites.pay.payingByBankTransfer',
+  'card-not-available': CARD_NOT_AVAILABLE,
+  'over-card-limit': OVER_LIMIT
+}
+const CREATE_ERRORS_BY_STATUS = {
+  [statusCodes.conflict]: IN_PROGRESS,
+  [statusCodes.unprocessableEntity]: CARD_NOT_AVAILABLE
+}
+
+const COULD_NOT_START = 'pages.manageOverseasSites.pay.couldNotStart'
+
+// Where GOV.UK Pay takes card details. The backend's nextUrl is only followed
+// there, so a wrong or tampered one never becomes an open redirect.
+export const GOV_UK_PAY_CARD_ORIGIN = 'https://card.payments.service.gov.uk'
+
+function isGovUkPayUrl(url) {
+  try {
+    return new URL(url).origin === GOV_UK_PAY_CARD_ORIGIN
+  } catch {
+    return false
+  }
+}
+
+function problemTitle(err) {
+  try {
+    return JSON.parse(err.response ?? '{}').title ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * RA-777 AC07, AC08: the request's payment status. A status the backend can't
+ * give is Unknown, so no payment is offered until it can be confirmed.
+ */
+export async function paymentStatus(
+  request,
+  organisationId,
+  requestId,
+  verify
+) {
+  try {
+    return await accreditationChangesService.getRequestPaymentStatus(
+      organisationId,
+      request.params.applicationId,
+      requestId,
+      { verify }
+    )
+  } catch (err) {
+    logStructuredError(
+      request.logger,
+      err,
+      { applicationId: request.params.applicationId, requestId },
+      'Error reading the payment status'
+    )
+    return { state: PAYMENT_STATES.unknown, items: [] }
+  }
+}
+
+async function loadPayContext(request) {
+  const { applicationId } = request.params
+  const organisationId = organisationIdFrom(request)
+  const view = await loadView(request)
+  const submitted = submittedRequest(view, request.query?.request, isCharged)
+  if (!submitted) {
+    return { view, submitted: null }
+  }
+  const status = await paymentStatus(
+    request,
+    organisationId,
+    submitted.requestId,
+    true
+  )
+  // What the backend will charge: the request's charged sites, less any the
+  // regulator has refused or withdrawn. The submitted charge only when the
+  // status couldn't be read (and then no payment is offered anyway).
+  const charged = status.chargedPence !== undefined
+  const totalPence = charged ? status.chargedPence : submitted.charge.totalPence
+  const chargeableSites = charged
+    ? status.items.length
+    : submitted.charge.chargeableSites
+  // RA-718 AC04, AC05: the backend's regulator rule and configured limit, the
+  // ones it enforces. With no status, no card payment is offered.
+  const cardLimitPence = status.cardLimitPence ?? 0
+  const regulatorAllowsCard = status.cardAvailable === true
+  const withinLimit = totalPence <= cardLimitPence
+  return {
+    view,
+    submitted,
+    status,
+    organisationId,
+    applicationId,
+    totalPence,
+    chargeableSites,
+    cardLimitPence,
+    cardAllowed: regulatorAllowsCard && withinLimit,
+    regulatorAllowsCard,
+    withinLimit
+  }
+}
+
+// Why card is not offered, when it isn't.
+function cardMessageFor(t, ctx) {
+  if (!ctx.regulatorAllowsCard) {
+    return t(CARD_NOT_AVAILABLE)
+  } else if (!ctx.withinLimit) {
+    return t(OVER_LIMIT, {
+      limit: formatPounds(ctx.cardLimitPence / PENCE_PER_POUND)
+    })
+  } else {
+    return null
+  }
+}
+
+// Agreed at the 2 Dec 2026 review: a batch is known by the submission
+// reference its items share, not by each item's.
+function submittedReferences(submitted) {
+  const itemReferences = (submitted.sites ?? [])
+    .map((site) => site.caseManagementReference)
+    .filter(Boolean)
+  return itemReferences.length > 1 && submitted.submissionReference
+    ? [submitted.submissionReference]
+    : itemReferences
+}
+
+function payViewData(t, currentLocale, ctx, extra = {}) {
+  const { applicationId, submitted } = ctx
+  const references = submittedReferences(submitted)
+  const cardMessage = cardMessageFor(t, ctx)
+  const title = t(
+    ctx.resume
+      ? 'pages.manageOverseasSites.pay.howToPay'
+      : 'pages.manageOverseasSites.pay.title'
+  )
+  return {
+    // GOV.UK Design System: a page showing an error says so in its title.
+    pageTitle: extra.error ? `${t('common.error')}: ${title}` : title,
+    resume: ctx.resume,
+    caption: manageCaption(ctx.view, t),
+    references,
+    chargeableSites: ctx.chargeableSites,
+    perSite: submitted.charge.chargePerSitePence / PENCE_PER_POUND,
+    total: ctx.totalPence / PENCE_PER_POUND,
+    cardAllowed: ctx.cardAllowed,
+    cardMessage,
+    requestId: submitted.requestId,
+    accreditation: {
+      year: ctx.view.year,
+      material: materialDisplayName(ctx.view, t).toLowerCase(),
+      number: ctx.view.accreditationReference
+    },
+    // The first visit is straight after submitting, so there is no going
+    // back to the declaration: Back goes to the dashboard (agreed 2 Dec 2026).
+    backLink: ctx.resume
+      ? applicationUrl(applicationId, submitted.requestId)
+      : manageDashboardUrl(ctx.view, currentLocale),
+    cancelUrl: applicationUrl(applicationId, submitted.requestId),
+    bankTransferUrl: paymentUrl(
+      applicationId,
+      submitted.requestId,
+      ctx.resume ? undefined : { pay: true }
+    ),
+    ...extra
+  }
+}
+
+// RA-777 AC04, AC05, AC08: a paid request goes to its application, and an
+// attempt still open or a status that can't be confirmed offers no payment.
+function statusResponse(h, t, ctx) {
+  const { state } = ctx.status
+  const { applicationId, submitted } = ctx
+  // Paid, or the regulator is recording the operator's bank transfer: nothing
+  // more to pay, so the application says where it stands.
+  if (
+    state === PAYMENT_STATES.paid ||
+    state === PAYMENT_STATES.payingByBankTransfer
+  ) {
+    return h.redirect(applicationUrl(applicationId, submitted.requestId))
+  }
+  if (state === PAYMENT_STATES.inProgress || state === PAYMENT_STATES.unknown) {
+    const key =
+      state === PAYMENT_STATES.inProgress ? 'inProgress' : 'statusUnknown'
+    return h.view(VIEWS.notice, {
+      pageTitle: t(`pages.manageOverseasSites.pay.${key}Title`),
+      heading: t(`pages.manageOverseasSites.pay.${key}Title`),
+      body: t(`pages.manageOverseasSites.pay.${key}`),
+      caption: manageCaption(ctx.view, t),
+      backLink: applicationUrl(applicationId, submitted.requestId),
+      applicationUrl: applicationUrl(applicationId, submitted.requestId)
+    })
+  }
+  return null
+}
+
+export const payGetController = {
+  async handler(request, h) {
+    const { t, currentLocale } = getLocaleAndTranslator(request)
+    const ctx = await loadPayContext(request)
+    if (!ctx.submitted) {
+      return redirectToManageSites(request, h, ctx.view)
+    }
+    const stopped = statusResponse(h, t, ctx)
+    if (stopped) {
+      return stopped
+    }
+    return h.view(
+      VIEWS.pay,
+      payViewData(t, currentLocale, {
+        ...ctx,
+        resume: Boolean(request.query?.resume)
+      })
+    )
+  }
+}
+
+export const payPostController = {
+  async handler(request, h) {
+    const { t, currentLocale } = getLocaleAndTranslator(request)
+    const { applicationId } = request.params
+    const payload = request.payload ?? {}
+    const ctx = await loadPayContext(request)
+    if (!ctx.submitted) {
+      return redirectToManageSites(request, h, ctx.view)
+    }
+    if (payload.submitAction === 'payLater') {
+      return h.redirect(manageSitesUrl(ctx.view, currentLocale))
+    }
+    const stopped = statusResponse(h, t, ctx)
+    if (stopped) {
+      return stopped
+    }
+    const data = (extra) =>
+      payViewData(
+        t,
+        currentLocale,
+        { ...ctx, resume: Boolean(request.query?.resume) },
+        extra
+      )
+
+    const method = ctx.cardAllowed
+      ? payload.payMethod
+      : PAY_METHODS.bankTransfer
+    if (method === PAY_METHODS.bankTransfer) {
+      return h.redirect(
+        paymentUrl(
+          applicationId,
+          ctx.submitted.requestId,
+          request.query?.resume ? undefined : { pay: true }
+        )
+      )
+    }
+    if (method !== PAY_METHODS.card) {
+      return h
+        .view(
+          VIEWS.pay,
+          data({ error: t('pages.manageOverseasSites.pay.chooseMethod') })
+        )
+        .code(statusCodes.badRequest)
+    }
+
+    return startCardPayment(request, h, t, ctx, data)
+  }
+}
+
+// Card: the backend creates the GOV.UK Pay payment and answers with where to
+// send the operator; a refusal says why on the page.
+async function startCardPayment(request, h, t, ctx, data) {
+  const { applicationId } = request.params
+  try {
+    // GOV.UK Pay's own pages in the operator's language.
+    const { nextUrl } = await accreditationChangesService.createPayment(
+      ctx.organisationId,
+      applicationId,
+      ctx.submitted.requestId,
+      getLocaleAndTranslator(request).currentLocale
+    )
+    if (isGovUkPayUrl(nextUrl)) {
+      return h.redirect(nextUrl)
+    }
+    request.logger.error(
+      { applicationId, requestId: ctx.submitted.requestId },
+      'GOV.UK Pay payment created with a next URL outside GOV.UK Pay'
+    )
+    return h
+      .view(VIEWS.pay, data({ error: t(COULD_NOT_START) }))
+      .code(statusCodes.internalServerError)
+  } catch (err) {
+    const key =
+      CREATE_ERRORS[problemTitle(err)] ??
+      CREATE_ERRORS_BY_STATUS[err.status] ??
+      COULD_NOT_START
+    if (key === COULD_NOT_START) {
+      logStructuredError(
+        request.logger,
+        err,
+        { applicationId },
+        'Error starting a GOV.UK Pay payment'
+      )
+    }
+    return h
+      .view(
+        VIEWS.pay,
+        data({
+          error: t(key, {
+            limit: formatPounds(ctx.cardLimitPence / PENCE_PER_POUND)
+          })
+        })
+      )
+      .code(err.status ?? statusCodes.internalServerError)
+  }
+}

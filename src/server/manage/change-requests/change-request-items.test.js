@@ -10,7 +10,7 @@ import {
   flattenItems,
   readFilters,
   sortItems,
-  summariseByType
+  summariseByApplication
 } from './change-request-items.js'
 
 const english = JSON.parse(
@@ -446,69 +446,108 @@ describe('filterOptions', () => {
   })
 })
 
-describe('summariseByType', () => {
-  const row = (changeType, status) => ({ changeType, status })
+describe('summariseByApplication', () => {
+  const tonnage = (status) => ({
+    itemId: 'tonnage',
+    changeType: 'upgrade-tonnage-band',
+    status,
+    validFrom: null,
+    withdrawnAt: null,
+    requestedBand: 'UpTo5000'
+  })
 
-  test('gives each type its highest-priority active status, in type order', () => {
+  test('gives each application its types, in type order, and its most urgent active status', () => {
     expect(
-      summariseByType([
-        row('upgrade-tonnage-band', 'DulyMade'),
-        row('update-overseas-site', 'Submitted'),
-        row('update-overseas-site', 'Updated'),
-        row('update-overseas-site', 'Queried'),
-        row('add-overseas-site', 'Submitted'),
-        row('add-overseas-site', 'InProgress'),
-        row('upgrade-tonnage-band', 'Updated')
+      summariseByApplication([
+        request('r1', {
+          charge: { totalPence: 32800 },
+          sites: [
+            siteItem('i1', { status: 'Submitted' }),
+            siteItem('i2', {
+              changeType: 'add-overseas-site',
+              status: 'Queried'
+            }),
+            siteItem('i3', { status: 'Approved' })
+          ],
+          tonnageBandUpgrade: tonnage('DulyMade')
+        })
       ])
     ).toEqual([
-      { changeType: 'add-overseas-site', status: 'InProgress' },
-      { changeType: 'update-overseas-site', status: 'Queried' },
-      { changeType: 'upgrade-tonnage-band', status: 'Updated' }
+      {
+        requestId: 'r1',
+        submitted: true,
+        hasSites: true,
+        changeTypes: [
+          'add-overseas-site',
+          'update-overseas-site',
+          'upgrade-tonnage-band'
+        ],
+        status: 'Queried',
+        chargePence: 32800,
+        charged: false,
+        time: Date.parse('2027-03-01T11:00:00Z')
+      }
     ])
   })
 
-  test('ignores final items, even when they outnumber the active ones', () => {
-    expect(
-      summariseByType([
-        row('update-overseas-site', 'Approved'),
-        row('update-overseas-site', 'Rejected'),
-        row('update-overseas-site', 'DulyMade'),
-        row('update-overseas-site', 'Withdrawn')
-      ])
-    ).toEqual([{ changeType: 'update-overseas-site', status: 'DulyMade' }])
-  })
-
-  test('gives no entry to a type whose items are all final', () => {
-    expect(
-      summariseByType([
-        row('add-overseas-site', 'Approved'),
-        row('add-overseas-site', 'Rejected'),
-        row('upgrade-tonnage-band', 'Withdrawn'),
-        row('update-overseas-site', 'Submitted')
-      ])
-    ).toEqual([{ changeType: 'update-overseas-site', status: 'Submitted' }])
-  })
-
-  test('is empty with no items, or only final ones', () => {
-    expect(summariseByType([])).toEqual([])
-    expect(
-      summariseByType([
-        row('add-overseas-site', 'Approved'),
-        row('upgrade-tonnage-band', 'Rejected')
-      ])
-    ).toEqual([])
-  })
-
-  test('lists a type it does not know after the known ones', () => {
-    expect(
-      summariseByType([
-        row('remove-overseas-site', 'Submitted'),
-        row('upgrade-tonnage-band', 'Submitted')
-      ])
-    ).toEqual([
-      { changeType: 'upgrade-tonnage-band', status: 'Submitted' },
-      { changeType: 'remove-overseas-site', status: 'Submitted' }
+  test('leaves out an application whose items are all final, and types with only final items', () => {
+    const rows = summariseByApplication([
+      request('r1', { sites: [siteItem('i1', { status: 'Approved' })] }),
+      request('r2', {
+        sites: [siteItem('i2', { status: 'Withdrawn' })],
+        tonnageBandUpgrade: tonnage('Submitted')
+      })
     ])
+    expect(rows.map((row) => [row.requestId, row.changeTypes])).toEqual([
+      ['r2', ['upgrade-tonnage-band']]
+    ])
+  })
+
+  test('has no charge for an application without one, and knows a draft and a tonnage-only one', () => {
+    const [row] = summariseByApplication([
+      request('r1', {
+        status: 'InProgress',
+        tonnageBandUpgrade: tonnage('InProgress')
+      })
+    ])
+    expect(row).toMatchObject({
+      submitted: false,
+      hasSites: false,
+      chargePence: null
+    })
+  })
+
+  test('knows an application with chargeable sites is charged', () => {
+    const [row] = summariseByApplication([
+      request('r1', {
+        charge: { chargeableSites: 1, totalPence: 32800 },
+        sites: [siteItem('i1', { changeType: 'add-overseas-site' })]
+      })
+    ])
+    expect(row.charged).toBe(true)
+  })
+
+  test('lists the most urgent first, then the most recent', () => {
+    const at = (iso) => ({ submittedAt: iso, updatedAt: iso })
+    const rows = summariseByApplication([
+      request('old', {
+        ...at('2027-01-01T09:00:00Z'),
+        sites: [siteItem('i1')]
+      }),
+      request('new', {
+        ...at('2027-02-01T09:00:00Z'),
+        sites: [siteItem('i2')]
+      }),
+      request('queried', {
+        ...at('2026-12-01T09:00:00Z'),
+        sites: [siteItem('i3', { status: 'Queried' })]
+      })
+    ])
+    expect(rows.map((row) => row.requestId)).toEqual(['queried', 'new', 'old'])
+  })
+
+  test('is empty with no applications', () => {
+    expect(summariseByApplication([])).toEqual([])
   })
 })
 

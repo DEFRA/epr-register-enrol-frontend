@@ -176,6 +176,51 @@ describe('#operatorController', () => {
       }
     )
 
+    // RA-600: the GOV.UK Pay manual test orgs and how to seed and clear them.
+    test('lists the GOV.UK Pay scenario orgs with the commands to seed and clear them', async () => {
+      setConfig({ inYearChangesEnabled: true, stubEnabled: true })
+
+      const result = await getOperatorPage()
+
+      expect(result).toContain('data-testid="gov-pay-heading"')
+      expect(result).toContain('It is for the local mono repo stack only.')
+      expect(result).toMatch(
+        linkWithTestId(
+          `href="/manage/50034/R${YY}EX0500340001PL/Plastic"`,
+          'gov-pay-scenario-50034'
+        )
+      )
+      expect(result).toContain(
+        'E: 5 paid and 3 free changes, to pay by bank transfer'
+      )
+      expect(result).toContain('<code>./scripts/payment-test-data.sh</code>')
+      expect(result).toContain(
+        '<code>./scripts/payment-test-data.sh reset</code>'
+      )
+    })
+
+    test.each([
+      [50038, 'E', 'I: England (EA)'],
+      [50039, 'W', 'J: Wales (NRW)'],
+      [50040, 'S', 'K: Scotland (SEPA)'],
+      [50041, 'N', 'L: Northern Ireland (NIEA)']
+    ])(
+      'links the %s agency org by its own agency letter',
+      async (orgId, agency, scenario) => {
+        setConfig({ inYearChangesEnabled: true, stubEnabled: true })
+
+        const result = await getOperatorPage()
+
+        expect(result).toMatch(
+          linkWithTestId(
+            `href="/manage/${orgId}/R${YY}${agency}X0${orgId}0001PL/Plastic"`,
+            `gov-pay-scenario-${orgId}`
+          )
+        )
+        expect(result).toContain(scenario)
+      }
+    )
+
     // RA-765: one org for each case of the manage page's apply banner.
     test.each([
       [

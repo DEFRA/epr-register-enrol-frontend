@@ -1,0 +1,114 @@
+{% extends 'layouts/page.njk' %}
+{# RA-718: submitted, now choose how to pay (Figma: "Further action needed"). #}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if error %}
+        <div class="govuk-error-summary" data-module="govuk-error-summary" data-testid="error-summary">
+          <div role="alert">
+            <h2 class="govuk-error-summary__title">{{ t('common.errorSummaryTitle') }}</h2>
+            <div class="govuk-error-summary__body">
+              <ul class="govuk-list govuk-error-summary__list">
+                <li><a href="#payMethod">{{ error }}</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
+      {# RA-777: returning to pay later (Figma: "How would you like to pay?") is the question alone: no submitted panel, no charges. #}
+      {% if resume and not cardAllowed %}
+        <span class="govuk-caption-l" data-testid="page-caption">{{ caption }}</span>
+        <h1 class="govuk-heading-xl" data-testid="page-heading">{{ t('pages.manageOverseasSites.pay.howToPay') }}</h1>
+      {% endif %}
+      {% if not resume %}
+      <div class="govuk-panel govuk-panel--confirmation" data-testid="submitted-panel">
+        <h1 class="govuk-panel__title">{{ t('pages.manageOverseasSites.pay.panelTitle') }}</h1>
+        {% if references.length %}
+          <div class="govuk-panel__body">
+            {{ t('pages.manageOverseasSites.pay.panelReference') }}<br>
+            {% for reference in references %}<strong data-testid="reference">{{ reference }}</strong>{% if not loop.last %}<br>{% endif %}{% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <h2 class="govuk-heading-l">{{ t('pages.manageOverseasSites.pay.furtherActionHeading') }}</h2>
+      <p class="govuk-body">{{ t('pages.manageOverseasSites.pay.furtherActionBody') }}</p>
+      {% endif %}
+
+      {% if not resume %}
+      <div class="govuk-summary-card" data-testid="charges">
+        <div class="govuk-summary-card__title-wrapper">
+          <h2 class="govuk-summary-card__title">{{ t('pages.manageOverseasSites.pay.chargesHeading') }}</h2>
+        </div>
+        <div class="govuk-summary-card__content">
+          <table class="govuk-table app-card-table govuk-!-margin-bottom-0">
+            <thead class="govuk-table__head">
+              <tr class="govuk-table__row">
+                <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.applicationType') }}</th>
+                <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.charge') }}</th>
+                <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.details') }}</th>
+              </tr>
+            </thead>
+            <tbody class="govuk-table__body">
+              <tr class="govuk-table__row">
+                <td class="govuk-table__cell">{{ t('pages.manageOverseasSites.pay.newOrs') }}</td>
+                <td class="govuk-table__cell" data-testid="charge">{{ total | formatPounds }}</td>
+                <td class="govuk-table__cell" data-testid="charge-details">{{ t('pages.manageOverseasSites.pay.chargeDetails', { count: chargeableSites, perSite: perSite | formatPounds, year: accreditation.year, material: accreditation.material, accreditationNumber: accreditation.number }) }}</td>
+              </tr>
+              <tr class="govuk-table__row">
+                <th scope="row" class="govuk-table__header govuk-!-font-size-24">{{ t('pages.manageOverseasSites.pay.total') }}</th>
+                <td class="govuk-table__cell govuk-!-font-size-24 govuk-!-font-weight-bold" data-testid="total">{{ total | formatPounds }}</td>
+                <td class="govuk-table__cell"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        <input type="hidden" name="crumb" value="{{ crumb }}">
+        {% if cardAllowed %}
+          <div class="govuk-form-group {% if error %}govuk-form-group--error{% endif %}">
+            <fieldset class="govuk-fieldset" aria-describedby="payMethod-hint">
+              {% if resume %}
+                <legend class="govuk-fieldset__legend govuk-fieldset__legend--xl">
+                  <span class="govuk-caption-l" data-testid="page-caption">{{ caption }}</span>
+                  <h1 class="govuk-fieldset__heading" data-testid="page-heading">{{ t('pages.manageOverseasSites.pay.howToPay') }}</h1>
+                </legend>
+              {% else %}
+                <legend class="govuk-fieldset__legend govuk-fieldset__legend--m">
+                  <h2 class="govuk-fieldset__heading">{{ t('pages.manageOverseasSites.pay.howToPay') }}</h2>
+                </legend>
+              {% endif %}
+              <div id="payMethod-hint" class="govuk-hint">{{ t('pages.manageOverseasSites.pay.howToPayHint') }}</div>
+              {% if error %}<p class="govuk-error-message"><span class="govuk-visually-hidden">{{ t('common.error') }}:</span> {{ error }}</p>{% endif %}
+              <div class="govuk-radios" data-module="govuk-radios">
+                <div class="govuk-radios__item">
+                  <input class="govuk-radios__input" id="payMethod" name="payMethod" type="radio" value="card" data-testid="pay-by-card">
+                  <label class="govuk-label govuk-radios__label" for="payMethod">{{ t('pages.manageOverseasSites.pay.payByCard') }}</label>
+                </div>
+                <div class="govuk-radios__item">
+                  <input class="govuk-radios__input" id="payMethod-2" name="payMethod" type="radio" value="bank-transfer" data-testid="pay-by-bank-transfer">
+                  <label class="govuk-label govuk-radios__label" for="payMethod-2">{{ t('pages.manageOverseasSites.pay.payByBankTransfer') }}</label>
+                </div>
+              </div>
+            </fieldset>
+          </div>
+        {% else %}
+          <div class="govuk-inset-text" data-testid="card-not-available">{{ cardMessage }}</div>
+        {% endif %}
+        <div class="govuk-button-group">
+          <button type="submit" name="submitAction" value="continue" class="govuk-button" data-module="govuk-button" data-testid="continue-button">{{ t('pages.manageOverseasSites.pay.continue') }}</button>
+          {% if not resume %}
+            <button type="submit" name="submitAction" value="payLater" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-testid="pay-later-button">{{ t('pages.manageOverseasSites.pay.payLater') }}</button>
+          {% endif %}
+        </div>
+      </form>
+      {% if resume %}
+        <p class="govuk-body"><a class="govuk-link" href="{{ cancelUrl }}" data-testid="cancel-link">{{ t('pages.manageOverseasSites.application.cancel') }}</a></p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

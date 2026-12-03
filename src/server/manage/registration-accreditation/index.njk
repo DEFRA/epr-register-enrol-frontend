@@ -46,24 +46,36 @@
     {% endif %}
   </div>
 
-  {# RA-765: Figma 1226:84274. The deadline is left out once it has passed. #}
-  {% if applyBanner %}
+  {# RA-777 AC01: Figma "Returning to pay later" has the notice here, under the
+     summary. The designs have no page with it and RA-765's apply notice
+     together, so the two are stacked, the payment first. #}
+  {% if outstandingPayment or applyBanner %}
     <div class="govuk-grid-row">
       <div class="govuk-grid-column-two-thirds">
-        <div class="govuk-notification-banner" role="region" aria-labelledby="apply-banner-title" data-module="govuk-notification-banner" data-testid="apply-banner">
-          <div class="govuk-notification-banner__header">
-            <h2 class="govuk-notification-banner__title" id="apply-banner-title" data-testid="apply-banner-title">{{ t('pages.manageRegistrationAccreditation.applyBanner.title') }}</h2>
+        {% if outstandingPayment %}
+          {% set outstandingHtml %}
+            <p class="govuk-body">{{ t('pages.manageRegistrationAccreditation.outstandingPayment.body') }}</p>
+            <p class="govuk-body govuk-!-margin-bottom-0">{{ t('pages.manageRegistrationAccreditation.outstandingPayment.alreadyPaid') }}</p>
+          {% endset %}
+          {{ govukNotificationBanner({ html: outstandingHtml, attributes: { 'data-testid': 'outstanding-payment-banner' } }) }}
+        {% endif %}
+        {# RA-765: Figma 1226:84274. The deadline is left out once it has passed. #}
+        {% if applyBanner %}
+          <div class="govuk-notification-banner" role="region" aria-labelledby="apply-banner-title" data-module="govuk-notification-banner" data-testid="apply-banner">
+            <div class="govuk-notification-banner__header">
+              <h2 class="govuk-notification-banner__title" id="apply-banner-title" data-testid="apply-banner-title">{{ t('pages.manageRegistrationAccreditation.applyBanner.title') }}</h2>
+            </div>
+            <div class="govuk-notification-banner__content">
+              <p class="govuk-notification-banner__heading" data-testid="apply-banner-heading">{{ t('pages.manageRegistrationAccreditation.applyBanner.heading', { year: applyBanner.year }) }}</p>
+              {% if applyBanner.deadlineYear %}
+                <p class="govuk-body govuk-!-margin-bottom-0" data-testid="apply-banner-body">{{ t('pages.manageRegistrationAccreditation.applyBanner.body', { year: applyBanner.year, deadlineYear: applyBanner.deadlineYear }) }}</p>
+              {% endif %}
+              <p class="govuk-body">
+                <a href="{{ applyBanner.url }}" class="govuk-notification-banner__link" data-testid="apply-banner-link">{{ t('pages.manageRegistrationAccreditation.applyBanner.continueLink' if applyBanner.hasDraft else 'pages.manageRegistrationAccreditation.applyBanner.link', { year: applyBanner.year }) }}</a>
+              </p>
+            </div>
           </div>
-          <div class="govuk-notification-banner__content">
-            <p class="govuk-notification-banner__heading" data-testid="apply-banner-heading">{{ t('pages.manageRegistrationAccreditation.applyBanner.heading', { year: applyBanner.year }) }}</p>
-            {% if applyBanner.deadlineYear %}
-              <p class="govuk-body govuk-!-margin-bottom-0" data-testid="apply-banner-body">{{ t('pages.manageRegistrationAccreditation.applyBanner.body', { year: applyBanner.year, deadlineYear: applyBanner.deadlineYear }) }}</p>
-            {% endif %}
-            <p class="govuk-body">
-              <a href="{{ applyBanner.url }}" class="govuk-notification-banner__link" data-testid="apply-banner-link">{{ t('pages.manageRegistrationAccreditation.applyBanner.continueLink' if applyBanner.hasDraft else 'pages.manageRegistrationAccreditation.applyBanner.link', { year: applyBanner.year }) }}</a>
-            </p>
-          </div>
-        </div>
+        {% endif %}
       </div>
     </div>
   {% endif %}
@@ -77,20 +89,22 @@
           <table class="govuk-table" data-testid="change-requests-summary-table">
             <thead class="govuk-table__head">
               <tr class="govuk-table__row">
-                <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.type') }}</th>
+                <th scope="col" class="govuk-table__header">{{ t('pages.manageRegistrationAccreditation.changeRequests.applicationType') }}</th>
+                <th scope="col" class="govuk-table__header">{{ t('pages.manageRegistrationAccreditation.changeRequests.charge') }}</th>
                 <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.status') }}</th>
                 <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.action') }}</th>
               </tr>
             </thead>
             <tbody class="govuk-table__body">
               {% for row in changeRequests.rows %}
-                <tr class="govuk-table__row" data-testid="change-requests-summary-row-{{ row.changeType }}">
-                  <td class="govuk-table__cell" data-testid="change-requests-summary-type-{{ row.changeType }}">{{ row.typeLabel }}</td>
+                <tr class="govuk-table__row" data-testid="change-requests-summary-row" data-request-id="{{ row.requestId }}">
+                  <td class="govuk-table__cell" data-testid="change-requests-summary-type">{{ row.typeLabel }}</td>
+                  <td class="govuk-table__cell" data-testid="change-requests-summary-charge">{% if row.charge !== null %}{{ row.charge | formatPounds }}{% endif %}</td>
                   <td class="govuk-table__cell">
-                    <strong class="govuk-tag {{ row.statusTag.classes }}" data-testid="change-requests-summary-status-{{ row.changeType }}">{{ row.statusTag.text }}</strong>
+                    <strong class="govuk-tag {{ row.statusTag.classes }}" data-testid="change-requests-summary-status">{{ row.statusTag.text }}</strong>
                   </td>
                   <td class="govuk-table__cell">
-                    <a class="govuk-link" href="{{ row.viewUrl }}" data-testid="change-requests-summary-view-{{ row.changeType }}">{{ t('pages.manageChangeRequests.view') }}<span class="govuk-visually-hidden"> {{ row.typeLabel }}</span></a>
+                    <a class="govuk-link" href="{{ row.viewUrl }}" data-testid="change-requests-summary-view">{{ t('pages.manageChangeRequests.view') }}<span class="govuk-visually-hidden"> {{ row.typeLabel }}</span></a>
                   </td>
                 </tr>
               {% endfor %}

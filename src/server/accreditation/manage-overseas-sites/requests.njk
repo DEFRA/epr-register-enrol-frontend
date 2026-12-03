@@ -25,12 +25,14 @@
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
       {% if requests.length %}
+        <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">{{ t('pages.manageOverseasSites.application.status') }}</p>
+        <p class="govuk-body govuk-!-margin-bottom-6"><strong class="govuk-tag govuk-tag--blue" data-testid="request-status">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong></p>
         <table class="govuk-table" data-testid="requests-table">
           <thead class="govuk-table__head">
             <tr class="govuk-table__row">
               <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.requests.siteName') }}</th>
               <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.requests.type') }}</th>
-              <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.requests.status') }}</th>
+              <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.requests.charge') }}</th>
               <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.requests.action') }}</th>
             </tr>
           </thead>
@@ -39,7 +41,7 @@
               <tr class="govuk-table__row" data-testid="request-row-{{ item.orsId }}">
                 <td class="govuk-table__cell" data-testid="request-site-name-{{ item.orsId }}"><strong>{{ item.siteName }} ({{ item.orsId }})</strong><br><span class="govuk-!-font-size-16">{{ item.address }}</span></td>
                 <td class="govuk-table__cell" data-testid="request-type-{{ item.orsId }}">{{ t(item.typeKey) }}</td>
-                <td class="govuk-table__cell"><strong class="govuk-tag govuk-tag--blue" data-testid="request-status-{{ item.orsId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong></td>
+                <td class="govuk-table__cell" data-testid="request-charge-{{ item.orsId }}">{% if item.charge %}{{ item.charge | formatPounds }}{% else %}-{% endif %}</td>
                 <td class="govuk-table__cell">
                   <a class="govuk-link" href="{{ item.viewUrl }}" data-testid="request-view-{{ item.orsId }}">{{ t('pages.manageOverseasSites.view') }}<span class="govuk-visually-hidden"> {{ item.siteName }}</span></a>
                   {% if item.removeUrl %}
@@ -56,11 +58,10 @@
 
         {% if charge %}
         <div class="govuk-inset-text" data-testid="charge-inset">
-          <p class="govuk-body">{{ t('pages.manageOverseasSites.requests.chargeIntro') }}</p>
-          <p class="govuk-body" data-testid="charge-count">{{ t('pages.manageOverseasSites.requests.chargeCount', { count: charge.count }) }}</p>
-          <p class="govuk-body" data-testid="charge-per-ors">{{ t('pages.manageOverseasSites.requests.chargePerOrs', { amount: charge.perSite | formatCurrency }) }}</p>
-          <p class="govuk-body govuk-!-margin-bottom-0"><strong>{{ t('pages.manageOverseasSites.requests.totalAmount') }}</strong></p>
-          <p class="govuk-heading-m govuk-!-margin-bottom-0" data-testid="charge-total">{{ charge.total | formatCurrency }}</p>
+          <p class="govuk-body" data-testid="charge-each">{{ t('pages.manageOverseasSites.requests.chargeEach', { year: accreditation.year, material: accreditation.material, accreditationNumber: accreditation.number, perSite: charge.perSite | formatPounds }) }}</p>
+          <p class="govuk-body">{{ t('pages.manageOverseasSites.requests.paymentDetailsLater') }}</p>
+          <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">{{ t('pages.manageOverseasSites.requests.totalAmount') }}</p>
+          <p class="govuk-heading-m govuk-!-margin-bottom-0" data-testid="charge-total">{{ charge.total | formatPounds }}</p>
         </div>
         {% endif %}
       {% else %}
