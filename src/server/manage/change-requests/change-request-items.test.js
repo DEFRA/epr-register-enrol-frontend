@@ -169,6 +169,36 @@ describe('flattenItems', () => {
     expect(row).toMatchObject({ itemId: 'item-9', siteAddress: null })
   })
 
+  // RA-659: a new ORS is on no site list until granted, nor ever once
+  // refused, so its row reads its own answers.
+  test.each(['Submitted', 'Rejected'])(
+    'gives a %s new ORS the address from its own answers',
+    (status) => {
+      const [row] = flattenItems(
+        [
+          request('r1', {
+            sites: [
+              siteItem('item-new', {
+                siteId: null,
+                orsId: '012',
+                siteName: 'Test ORS',
+                changeType: 'add-new-overseas-site',
+                status,
+                answers: { addressLine1: '1 Odos Nea', country: 'Greece' }
+              })
+            ]
+          })
+        ],
+        accreditationSites
+      )
+
+      expect(row).toMatchObject({
+        itemId: 'item-new',
+        siteAddress: '1 Odos Nea, Greece'
+      })
+    }
+  )
+
   // RA-697: a registration-only item's siteId is its ORS id's integer value,
   // not the accreditation's key for the same ORS.
   test('finds a registration-only item’s site by ORS id', () => {

@@ -1,7 +1,8 @@
 import {
   ACTIVE_ITEM_STATUSES,
   CHANGE_TYPES,
-  ITEM_STATUS_ORDER
+  ITEM_STATUS_ORDER,
+  isNewOrs
 } from '../../common/constants/changeRequests.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
@@ -32,20 +33,28 @@ const TONNAGE_ROW_SITE = {
 
 /**
  * ORS rows take their address from the accreditation's sites (`view.sites`)
- * because the items don't copy it.
+ * because the items don't copy it. A new ORS is on none of them until it is
+ * granted (and never, once refused or withdrawn), so its row reads its own
+ * answers, as the manage ORS page does.
  */
 export function flattenItems(requests, accreditationSites = []) {
-  const orsRowSite = (item) => {
+  const addressOf = (item) => {
     const site = accreditationSites.find((entry) =>
       isItemForSite(item, entry)
     )?.site
-    return {
-      isTonnage: false,
-      siteId: item.siteId,
-      siteName: item.siteName,
-      siteAddress: (site && orsAddressLine(site)) || null
+    if (site) {
+      return orsAddressLine(site) || null
     }
+    return isNewOrs(item)
+      ? orsAddressLine(item.effective ?? item.answers ?? {}) || null
+      : null
   }
+  const orsRowSite = (item) => ({
+    isTonnage: false,
+    siteId: item.siteId,
+    siteName: item.siteName,
+    siteAddress: addressOf(item)
+  })
   return requests.flatMap((request) => [
     ...(request.sites ?? []).map((item) =>
       rowFor(request, item, orsRowSite(item))
