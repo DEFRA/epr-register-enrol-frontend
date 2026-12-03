@@ -528,15 +528,17 @@ describe('#changeApplication (RA-659)', () => {
           requests: [
             {
               status: 'Submitted',
+              submissionReference: 'SUB-2026-0009',
               sites: [{ caseManagementReference: 'IYC-ORS-2026-00009' }],
               charge: { chargeableSites: 1 }
             },
             { status: 'Submitted', sites: [], charge: { chargeableSites: 0 } },
             {
               status: 'Submitted',
+              submissionReference: 'SUB-2026-0007',
               sites: [
                 { caseManagementReference: 'IYC-ORS-2026-00007' },
-                { caseManagementReference: null }
+                { caseManagementReference: 'IYC-ORS-2026-00008' }
               ],
               charge: { chargeableSites: 0 }
             }
@@ -545,11 +547,50 @@ describe('#changeApplication (RA-659)', () => {
       })
       const { result } = await get(SUBMITTED)
       expect(result).toContain('In-year change application submitted')
-      expect(result).toContain('IYC-ORS-2026-00007')
-      expect(result).not.toContain('IYC-ORS-2026-00009')
-      expect(result).toContain(
-        `href="${MANAGE_SITES}" data-testid="manage-sites-link"`
+      expect(result).toContain('SUB-2026-0007')
+      expect(result).not.toContain('SUB-2026-0009')
+    })
+
+    // Figma submit-confirmation: the submission's one reference, then what
+    // happens next and three links, with no back link.
+    test('shows the submission reference, what happens next and the links', async () => {
+      mockReads({
+        view: {
+          requests: [
+            {
+              status: 'Submitted',
+              submissionReference: 'SUB-2026-0007',
+              sites: [
+                { caseManagementReference: 'IYC-ORS-2026-00007' },
+                { caseManagementReference: 'IYC-ORS-2026-00008' }
+              ],
+              charge: { chargeableSites: 0 }
+            }
+          ]
+        }
+      })
+      const { result } = await get(SUBMITTED)
+      expect(result).toMatch(
+        /Your reference number:<br>\s*<strong data-testid="submitted-reference">SUB-2026-0007<\/strong>/
       )
+      expect(result).not.toContain('IYC-ORS-2026-00007')
+      expect(result).toContain('What happens next')
+      expect(result).toContain(
+        'A regulator will assess your application and email you when they&#39;ve made their determination.'
+      )
+      expect(result).toContain('What you can do now')
+      expect(result).toContain(
+        `href="${MANAGE_URL}/change-requests" data-testid="check-status-link">Check the status of your change application`
+      )
+      expect(result).toContain(
+        `href="${MANAGE_SITES}" data-testid="make-another-change-link">Make another change`
+      )
+      expect(result).toMatch(
+        new RegExp(
+          `href="[^"]*/organisations/reex-org-123/registrations/${REGISTRATION_ID}" data-testid="return-home-link">Return to home<`
+        )
+      )
+      expect(result).not.toContain('data-testid="back-link"')
     })
 
     test('shows the request the declaration names, for a registration-only operator too', async () => {
@@ -560,12 +601,14 @@ describe('#changeApplication (RA-659)', () => {
             {
               requestId: '7a1c2d0e-0000-4000-8000-000000000003',
               status: 'Submitted',
+              submissionReference: 'SUB-2026-0011',
               sites: [{ caseManagementReference: 'IYC-ORS-2026-00011' }],
               charge: { chargeableSites: 0 }
             },
             {
               requestId: id,
               status: 'Submitted',
+              submissionReference: 'SUB-2026-0010',
               sites: [{ caseManagementReference: 'IYC-ORS-2026-00010' }],
               charge: { chargeableSites: 0 }
             }
@@ -573,8 +616,8 @@ describe('#changeApplication (RA-659)', () => {
         }
       })
       const { result } = await get(`${SUBMITTED}?request=${id}`)
-      expect(result).toContain('IYC-ORS-2026-00010')
-      expect(result).not.toContain('IYC-ORS-2026-00011')
+      expect(result).toContain('SUB-2026-0010')
+      expect(result).not.toContain('SUB-2026-0011')
     })
 
     test('with nothing submitted goes back to Manage ORS', async () => {

@@ -422,7 +422,8 @@ describe('stubAccreditationChanges items (RA-697)', () => {
       }
     })
     expect(tonnage).not.toHaveProperty('caseManagementReference')
-    expect(tonnage).not.toHaveProperty('submissionReference')
+    // As the backend's view: the request's one submission reference.
+    expect(tonnage).toHaveProperty('submissionReference', 'SUB-1')
   })
 
   test('a site whose items are all final is not pending and can be added again', async () => {

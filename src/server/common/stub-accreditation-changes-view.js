@@ -120,7 +120,8 @@ function requestView(request, siteList) {
       chargePerSitePence: CHARGE_PER_SITE_PENCE,
       totalPence: chargeableSites * CHARGE_PER_SITE_PENCE
     },
-    tonnageBandUpgrade: request.tonnageBandUpgrade ?? null
+    tonnageBandUpgrade: request.tonnageBandUpgrade ?? null,
+    submissionReference: request.submissionReference ?? null
   }
 }
 

@@ -1289,9 +1289,13 @@
       "saveAndContinue": "[Welsh] Save and continue",
       "submitted": {
         "title": "[Welsh] In-year change application submitted",
-        "references": "[Welsh] Your references",
-        "next": "[Welsh] Your regulator must approve your application for the changes to take effect. There is no charge for changing an overseas reprocessing site's details.",
-        "backLink": "[Welsh] Back to manage overseas reprocessing sites"
+        "reference": "[Welsh] Your reference number:",
+        "whatHappensNextHeading": "[Welsh] What happens next",
+        "whatHappensNext": "[Welsh] A regulator will assess your application and email you when they've made their determination.",
+        "whatYouCanDoNowHeading": "[Welsh] What you can do now",
+        "checkStatus": "[Welsh] Check the status of your change application",
+        "makeAnotherChange": "[Welsh] Make another change",
+        "returnToHome": "[Welsh] Return to home"
       }
     }
   },

@@ -1290,9 +1290,13 @@
       "saveAndContinue": "Save and continue",
       "submitted": {
         "title": "In-year change application submitted",
-        "references": "Your references",
-        "next": "Your regulator must approve your application for the changes to take effect. There is no charge for changing an overseas reprocessing site's details.",
-        "backLink": "Back to manage overseas reprocessing sites"
+        "reference": "Your reference number:",
+        "whatHappensNextHeading": "What happens next",
+        "whatHappensNext": "A regulator will assess your application and email you when they've made their determination.",
+        "whatYouCanDoNowHeading": "What you can do now",
+        "checkStatus": "Check the status of your change application",
+        "makeAnotherChange": "Make another change",
+        "returnToHome": "Return to home"
       }
     }
   },
