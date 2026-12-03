@@ -6,8 +6,8 @@ const LAST_ACTIVITY_KEY = 'lastActivityAt'
 
 // RA-857: set (ms) on the fresh session left behind by an idle timeout, so the
 // next login forces Defra ID to re-authenticate (prompt=login) and the
-// callback refuses an ID token issued before the timeout. Server-side session
-// only, never a URL param.
+// callback refuses an ID token whose auth_time is more than 5 minutes before
+// the timeout. Server-side session only, never a URL param.
 export const REAUTH_REQUIRED_KEY = 'reauthRequiredAt'
 
 // No prior activity recorded (e.g. the first authenticated request right

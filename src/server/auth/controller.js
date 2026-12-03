@@ -39,9 +39,9 @@ function pkceChallenge(verifier) {
 }
 
 // RA-857: leeway for Defra ID's clock running behind ours when comparing
-// auth_time with reauthRequiredAt. Safe because a silent SSO re-sign-in
-// carries an auth_time at least the 20-minute idle timeout old, so a
-// 5-minute leeway can't let one through.
+// auth_time with reauthRequiredAt. A silent SSO re-sign-in carries an
+// auth_time at least session.idleTimeoutMs old (20 minutes by default), so
+// the leeway can't let one through while the idle timeout is longer than it.
 const AUTH_TIME_CLOCK_SKEW_MS = 300000 // 5 minutes
 
 function logWarn(request, msg, data) {
