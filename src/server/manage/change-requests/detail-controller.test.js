@@ -535,6 +535,66 @@ describe('#manageChangeRequestDetailController', () => {
       expect(result).not.toContain('Old Depot GmbH')
     })
 
+    // RA-659 (user, 2026-12-03): a new ORS is on no accreditation yet, so the
+    // page shows the details and interim sites the operator gave on the item.
+    test('shows a new ORS with the details and interim sites the operator gave', async () => {
+      const newOrs = {
+        siteId: -1,
+        orsId: '016',
+        siteName: 'Lisbon Plastics',
+        itemId: ITEM.submitted,
+        changeType: 'add-new-overseas-site',
+        selected: false,
+        status: 'Submitted',
+        validFrom: null,
+        withdrawnAt: null,
+        missingFields: [],
+        isComplete: true,
+        besEvidenceRequired: false,
+        besEvidence: null,
+        answers: {
+          siteName: 'Lisbon Plastics',
+          addressLine1: '1 Rua Nova',
+          townOrCity: 'Lisbon',
+          country: 'Portugal',
+          contactName: 'Ana Silva',
+          contactEmail: 'ana@example.com',
+          operationCodes: ['R3'],
+          baselOecdCodes: ['B3011', 'GC030'],
+          rejectedLoadsArrangements: 'Returned to the UK by sea.',
+          conditionsOfExport: null
+        },
+        effective: { country: 'Portugal', operationCodes: ['R3'] },
+        interimSiteChanges: [
+          {
+            changeId: 'cccccccc-0000-4000-8000-000000000001',
+            action: 'add',
+            proposed: {
+              siteName: 'Vigo Transfer',
+              country: 'Spain',
+              operationCodes: ['R13']
+            }
+          }
+        ]
+      }
+      const view = {
+        ...CURRENT_VIEW,
+        requests: [
+          submittedRequest('R009', '2027-04-01T09:00:00Z', { sites: [newOrs] })
+        ]
+      }
+
+      const result = await getPage(ITEM.submitted, view)
+
+      expect(valueOf(result, 'row-contact-name-value')).toBe('Ana Silva')
+      expect(valueOf(result, 'row-basel-codes-value')).toBe('B3011, GC030')
+      expect(valueOf(result, 'row-repatriated-loads-value')).toBe(
+        'Returned to the UK by sea.'
+      )
+      expect(valueOf(result, 'interim-sites-heading')).toBe('Interim sites (1)')
+      expect(result).toContain('Vigo Transfer, Spain, R13')
+    })
+
     test('says when the ORS has no interim sites', async () => {
       const view = {
         ...CURRENT_VIEW,

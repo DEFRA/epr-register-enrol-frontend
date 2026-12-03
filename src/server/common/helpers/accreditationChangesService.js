@@ -103,6 +103,51 @@ export const accreditationChangesService = {
     )
   },
 
+  /**
+   * RA-659 (user, 2026-12-03): adds an interim site to a new ORS. Resolves to
+   * the draft. 400 for an invalid value, 404 for no such new ORS.
+   */
+  addNewSiteInterimSite(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    body
+  ) {
+    return apiClient.post(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/interim-sites`,
+      body
+    )
+  },
+
+  /** RA-659: replaces one of a new ORS's interim sites; 404 when it has gone. */
+  changeNewSiteInterimSite(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    changeId,
+    body
+  ) {
+    return apiClient.patch(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/interim-sites/${encodeURIComponent(changeId)}`,
+      body
+    )
+  },
+
+  /** RA-659: takes an interim site off a new ORS; 404 when it has gone. */
+  removeNewSiteInterimSite(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    changeId
+  ) {
+    return apiClient.delete(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/interim-sites/${encodeURIComponent(changeId)}`
+    )
+  },
+
   /** RA-659: takes a new ORS out of the draft; 204 when that empties it. */
   removeNewSite(organisationId, registrationId, materialType, itemId) {
     return apiClient.delete(

@@ -35,6 +35,7 @@ import {
 } from './change-requests/respond/steps.js'
 import {
   checkYourAnswersController as newSiteCheckYourAnswersController,
+  newSiteInterimControllers,
   newSiteStepControllers,
   removeController as newSiteRemoveController
 } from './new-overseas-site/controller.js'
@@ -57,7 +58,9 @@ const itemRouteOptions = {
       materialType: Joi.string().required(),
       itemId: Joi.string().guid().required(),
       interimSiteId: Joi.number().integer().positive(),
-      fileId: Joi.string()
+      fileId: Joi.string(),
+      // RA-659: a new ORS's interim site, by its change, or 'new' to add one.
+      changeId: Joi.alternatives(Joi.string().guid(), Joi.string().valid('new'))
     })
   }
 }
@@ -133,7 +136,16 @@ const newSiteRoutes = [
     `${NEW_SITE_ITEM}/check-your-answers`,
     newSiteCheckYourAnswersController
   ),
-  respond('POST', `${NEW_SITE_ITEM}/remove`, newSiteRemoveController)
+  respond('POST', `${NEW_SITE_ITEM}/remove`, newSiteRemoveController),
+  ...stepRoutes(
+    `${NEW_SITE_ITEM}/interim-sites/{changeId}`,
+    newSiteInterimControllers
+  ),
+  respond(
+    'POST',
+    `${NEW_SITE_ITEM}/interim-sites/{changeId}/remove`,
+    newSiteInterimControllers.remove
+  )
 ]
 
 const ROUTES = [

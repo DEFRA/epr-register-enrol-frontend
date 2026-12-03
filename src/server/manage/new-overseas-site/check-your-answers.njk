@@ -25,6 +25,32 @@
         {% endfor %}
       </dl>
 
+      {# RA-659 (user, 2026-12-03): the new ORS's interim sites, as RA-682's ORS update lists them. #}
+      <h2 class="govuk-heading-m govuk-!-margin-top-8" data-testid="interim-sites-heading">{{ t('pages.updateOverseasSite.interim.heading', { count: interimSites.length }) }}</h2>
+      {% if interimSites.length %}
+        <dl class="govuk-summary-list" data-testid="interim-sites">
+          {% for interim in interimSites %}
+            <div class="govuk-summary-list__row" data-testid="{{ interim.key }}">
+              <dt class="govuk-summary-list__key govuk-!-font-weight-regular" data-testid="{{ interim.key }}-line">{{ interim.line }}</dt>
+              <dd class="govuk-summary-list__actions">
+                <ul class="govuk-summary-list__actions-list">
+                  <li class="govuk-summary-list__actions-list-item">
+                    <a class="govuk-link" href="{{ interim.changeUrl }}" data-testid="{{ interim.key }}-change">{{ changeLabel }}<span class="govuk-visually-hidden"> {{ interim.line }}</span></a>
+                  </li>
+                  <li class="govuk-summary-list__actions-list-item">
+                    <form method="post" action="{{ interim.removeUrl }}" class="govuk-!-display-inline">
+                      <input type="hidden" name="crumb" value="{{ crumb }}">
+                      <button type="submit" class="select-overseas-sites-link-button select-overseas-sites-link-button--red govuk-body govuk-!-margin-bottom-0" data-testid="{{ interim.key }}-remove">{{ t('pages.updateOverseasSite.interim.remove') }}<span class="govuk-visually-hidden"> {{ interim.line }}</span></button>
+                    </form>
+                  </li>
+                </ul>
+              </dd>
+            </div>
+          {% endfor %}
+        </dl>
+      {% endif %}
+      <p class="govuk-body"><a class="govuk-button govuk-button--secondary" href="{{ addInterimSiteUrl }}" data-testid="add-interim-site">{{ t('pages.updateOverseasSite.interim.add') }}</a></p>
+
       <a href="{{ continueUrl }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button" data-testid="continue-button">{{ continueButton }}</a>
       <p class="govuk-body"><a href="{{ cancelUrl }}" class="govuk-link" data-testid="cancel-link">{{ cancelLink }}</a></p>
     </div>

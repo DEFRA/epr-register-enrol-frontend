@@ -58,6 +58,9 @@ export const NEW_SITE_STEPS = Object.freeze({
   location: 'location',
   contactDetails: 'contact-details',
   recyclingOperations: 'recycling-operations',
+  baselCodes: 'basel-convention-and-oecd-code',
+  repatriatedLoads: 'repatriated-loads',
+  conditionsOfExport: 'conditions-of-export',
   checkYourAnswers: 'check-your-answers',
   remove: 'remove'
 })
@@ -68,4 +71,15 @@ export function newSiteUrl(params, currentLocale) {
 
 export function newSiteStepUrl(params, itemId, step, currentLocale) {
   return `${newSiteUrl(params, currentLocale)}/${encodeURIComponent(itemId)}/${step}`
+}
+
+// RA-659 (user, 2026-12-03): a new ORS's interim sites, added from its check
+// your answers page and each changed or removed from there.
+export function newSiteInterimSiteUrl(params, itemId, changeId, currentLocale) {
+  return newSiteStepUrl(
+    params,
+    itemId,
+    `interim-sites/${encodeURIComponent(changeId ?? 'new')}`,
+    currentLocale
+  )
 }

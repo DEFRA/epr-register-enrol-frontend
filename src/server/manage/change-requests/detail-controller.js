@@ -2,7 +2,10 @@ import Boom from '@hapi/boom'
 
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
-import { ITEM_STATUSES } from '../../common/constants/changeRequests.js'
+import {
+  ITEM_STATUSES,
+  isNewOrs
+} from '../../common/constants/changeRequests.js'
 import { TONNAGE_OPTIONS } from '../../common/constants/tonnageBands.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { endOfYear } from '../../common/helpers/currentYear.js'
@@ -280,12 +283,35 @@ function respondDetails({ found, context, params, currentLocale }) {
   }
 }
 
+// RA-659: a new ORS is on no accreditation or registration until it is
+// granted, so its details are the ones the operator gave on the item, interim
+// sites included (user, 2026-12-03).
+function newOrsSite(item) {
+  const answers = item.answers ?? {}
+  const [code1, code2, code3] = answers.baselOecdCodes ?? []
+  return {
+    ...answers,
+    siteId: item.siteId,
+    orsId: item.orsId,
+    siteName: item.siteName,
+    code1,
+    code2,
+    code3,
+    repatriatedLoads: answers.rejectedLoadsArrangements,
+    interimSites: (item.interimSiteChanges ?? [])
+      .filter((change) => change.action === 'add' && change.proposed)
+      .map((change) => ({ ...change.proposed, siteId: change.changeId }))
+  }
+}
+
 function orsDetail({ view, found, year, t, currentLocale, respond }) {
   const { request, item } = found
   // A site the accreditation no longer lists still has the item's own name.
   const entry = findItemSite(view, item) ?? {
     siteId: item.siteId,
-    site: { siteId: item.siteId, orsId: item.orsId, siteName: item.siteName }
+    site: isNewOrs(item)
+      ? newOrsSite(item)
+      : { siteId: item.siteId, orsId: item.orsId, siteName: item.siteName }
   }
   const site = {
     ...withEffective(entry.site, item.effective),

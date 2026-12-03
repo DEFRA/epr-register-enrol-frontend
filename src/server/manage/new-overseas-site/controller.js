@@ -1,5 +1,6 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { COUNTRIES } from '../../common/data/countries.js'
+import { BASEL_OECD_CODES } from '../../common/data/baselOecdCodes.js'
 import {
   ITEM_STATUSES,
   isNewOrs
@@ -10,17 +11,31 @@ import {
 } from '../../common/helpers/accreditationChangesService.js'
 import { validateSiteLocationFields } from '../../common/helpers/overseasSiteLocationValidation.js'
 import {
+  MAX_REPATRIATED_WORDS,
   applicableCodesForMaterialType,
+  countWords,
+  requiresConditionsOfExport,
+  validateBaselCodes,
   validateOrsContactDetails,
   validateRecyclingOperationCodes,
+  validateRepatriatedLoads,
   validateSiteName
 } from '../../common/helpers/overseasSiteAnswerValidation.js'
+import { INTERIM_OPERATION_CODES } from '../../common/helpers/interimSiteValidation.js'
 import { orsFullAddressLine } from '../../common/helpers/orsAddress.js'
+import { buildTextareaInput } from '../../accreditation/add-overseas-site/repatriated-loads/controller.js'
+import { buildViewData as conditionsOfExportViewData } from '../../accreditation/add-overseas-site/conditions-of-export/controller.js'
+import {
+  VIEWS as UPDATE_VIEWS,
+  errorList
+} from '../../accreditation/manage-overseas-sites/update/shared.js'
+import { validateInterim } from '../../accreditation/manage-overseas-sites/update/validation.js'
 import { loadChangeApplication } from '../change-application/controller.js'
 import { manageCaption } from '../helpers/manage-page.js'
 import {
   NEW_SITE_STEPS,
   changeApplicationUrl,
+  newSiteInterimSiteUrl,
   newSiteStepUrl,
   overseasSitesUrl
 } from '../helpers/manage-urls.js'
@@ -28,12 +43,19 @@ import {
 // RA-659: adding a brand-new ORS to the registration, on the manage path for
 // any registered exporter, accredited or not. Each step saves to the
 // registration's draft, so the operator can leave and come back: the name
-// starts the ORS, then location, contact and recycling operations, then check
-// your answers. Figma's "add to an existing accreditation?" page is left out
-// (RA-667). The pages are the add-overseas-site journey's, with its
-// validation.
+// starts the ORS, then location, contact, recycling operations, Basel/OECD
+// codes, rejected or returned loads and (Steel and Aluminium only) conditions
+// of export, then check your answers, where interim sites are added. User,
+// 2026-12-03: a new ORS takes every detail re-accreditation's add-ORS
+// journey does, not only Figma's shorter set; it needs no BES evidence, which
+// re-accreditation asks for only on an approved ORS. Figma's "add to an
+// existing accreditation?" page is left out (RA-667). The pages are the
+// add-overseas-site and RA-682 interim site journeys', with their validation.
 
 const FROM_CYA = 'check-your-answers'
+const MAX_BASEL_CODES = 3
+const BASEL_GUIDANCE_URL =
+  'https://www.gov.uk/government/publications/waste-shipments-regulation-wsr-consolidated-waste-list'
 
 const VIEWS = {
   siteName: 'accreditation/add-overseas-site/site-name/index',
@@ -41,6 +63,12 @@ const VIEWS = {
   contact: 'accreditation/add-overseas-site/site-contact-details/index',
   recycling:
     'accreditation/add-overseas-site/recycling-operation-details/index',
+  baselCodes:
+    'accreditation/add-overseas-site/basel-convention-and-oecd-code/index',
+  repatriatedLoads: 'accreditation/add-overseas-site/repatriated-loads/index',
+  conditionsOfExport:
+    'accreditation/add-overseas-site/conditions-of-export/index',
+  interim: UPDATE_VIEWS.interim,
   checkYourAnswers: 'manage/new-overseas-site/check-your-answers'
 }
 
@@ -52,6 +80,19 @@ const LOCATION_FIELDS = [
   'postcode',
   'country',
   'coordinates'
+]
+
+const INTERIM_TEXT_FIELDS = [
+  'siteName',
+  'addressLine1',
+  'addressLine2',
+  'townOrCity',
+  'stateOrRegion',
+  'postcode',
+  'country',
+  'contactName',
+  'contactEmail',
+  'contactPhone'
 ]
 
 const trimmed = (payload, key) => {
@@ -74,12 +115,50 @@ const registrationKey = ({ context }) => [
   context.materialType
 ]
 
+const needsConditionsOfExport = (ctx) =>
+  requiresConditionsOfExport(ctx.context.materialType)
+
+// The step before check your answers, which depends on the material.
+const lastStep = (ctx) =>
+  needsConditionsOfExport(ctx)
+    ? NEW_SITE_STEPS.conditionsOfExport
+    : NEW_SITE_STEPS.repatriatedLoads
+
+const stepIn = (step, ctx) => (typeof step === 'function' ? step(ctx) : step)
+
 // ASP.NET may send a ValidationProblem's error keys in either case.
 function apiErrorFor(errors, field) {
   const key = Object.keys(errors).find(
     (name) => name.toLowerCase() === field.toLowerCase()
   )
   return key ? [errors[key]].flat().find(Boolean) : null
+}
+
+// --- The Basel/OECD codes step's own form --------------------------------------
+
+function baselCodesFrom(payload) {
+  const count = Number.parseInt(payload?.visibleCount, 10)
+  const visible = Math.min(
+    Math.max(Number.isNaN(count) ? 1 : count, 1),
+    MAX_BASEL_CODES
+  )
+  return Array.from({ length: visible }, (_, i) =>
+    trimmed(payload, `code-${i}`).toUpperCase()
+  )
+}
+
+// Adding or removing a code row redraws the page; nothing is saved until
+// Continue.
+function baselRowAction(action, codes) {
+  if (action === 'addCode') {
+    return codes.length < MAX_BASEL_CODES ? [...codes, ''] : codes
+  }
+  if (action?.startsWith('removeCode-')) {
+    const index = Number.parseInt(action.replace('removeCode-', ''), 10)
+    const kept = codes.filter((_, i) => i !== index)
+    return kept.length > 0 ? kept : ['']
+  }
+  return null
 }
 
 // --- The steps ----------------------------------------------------------------
@@ -192,6 +271,121 @@ const STEPS = {
         error: errors.recyclingOperationCodes ?? null
       }),
     previous: NEW_SITE_STEPS.contactDetails,
+    next: NEW_SITE_STEPS.baselCodes
+  },
+
+  // Its errors are keyed by the code's row, as the template shows them; a
+  // refusal from the backend goes against the first row.
+  [NEW_SITE_STEPS.baselCodes]: {
+    fields: { 0: 'baselOecdCodes' },
+    read: (item) => {
+      const codes = item.answers?.baselOecdCodes ?? []
+      return { codes: codes.length > 0 ? codes : [''] }
+    },
+    parse: (payload) => ({ codes: baselCodesFrom(payload) }),
+    rowAction: (payload, values) =>
+      baselRowAction(payload?.action, values.codes),
+    validate: (ctx, values) => validateBaselCodes(values.codes, ctx.t),
+    body: (values) => ({ baselOecdCodes: values.codes.filter(Boolean) }),
+    render: (h, ctx, values, errors) =>
+      h.view(VIEWS.baselCodes, {
+        pageTitle: text(ctx, 'baselAndOecdCodes.title'),
+        heading: text(ctx, 'baselAndOecdCodes.heading'),
+        codeLabel: text(ctx, 'baselAndOecdCodes.codeLabel'),
+        hint: text(ctx, 'baselAndOecdCodes.hint'),
+        chooseOption: text(ctx, 'baselAndOecdCodes.chooseOption'),
+        noMatchesFound: text(ctx, 'baselAndOecdCodes.noMatchesFound'),
+        errorSummaryTitle: ctx.t('common.errorSummaryTitle'),
+        guidanceLinkUrl: BASEL_GUIDANCE_URL,
+        guidanceLinkText: text(ctx, 'baselAndOecdCodes.guidanceLinkText'),
+        addCodeButtonLabel: text(ctx, 'baselAndOecdCodes.addCodeButton'),
+        removeCodeButtonLabel: text(ctx, 'baselAndOecdCodes.removeCodeButton'),
+        ...ctx.links,
+        baselOecdCodes: BASEL_OECD_CODES,
+        codes: values.codes.map((value, index) => ({
+          index,
+          value,
+          error: errors[index]
+        })),
+        visibleCount: values.codes.length,
+        canAddMore: values.codes.length < MAX_BASEL_CODES,
+        canRemove: values.codes.length > 1,
+        errors
+      }),
+    previous: NEW_SITE_STEPS.recyclingOperations,
+    next: NEW_SITE_STEPS.repatriatedLoads
+  },
+
+  [NEW_SITE_STEPS.repatriatedLoads]: {
+    fields: { repatriatedLoads: 'repatriatedLoads' },
+    read: (item) => ({
+      repatriatedLoads: item.answers?.rejectedLoadsArrangements ?? ''
+    }),
+    parse: (payload) => ({
+      repatriatedLoads: trimmed(payload, 'repatriatedLoads')
+    }),
+    validate: (ctx, values) => {
+      const invalid = validateRepatriatedLoads(ctx.t, values.repatriatedLoads)
+      return invalid ? { repatriatedLoads: invalid.message } : {}
+    },
+    render: (h, ctx, values, errors) => {
+      const error = errors.repatriatedLoads ?? null
+      return h.view(VIEWS.repatriatedLoads, {
+        pageTitle: text(ctx, 'repatriatedLoads.title'),
+        heading: text(ctx, 'repatriatedLoads.heading'),
+        ...ctx.links,
+        textareaInput: buildTextareaInput(
+          ctx.t,
+          values.repatriatedLoads,
+          error,
+          Boolean(error) &&
+            countWords(values.repatriatedLoads) > MAX_REPATRIATED_WORDS
+        ),
+        error
+      })
+    },
+    previous: NEW_SITE_STEPS.baselCodes,
+    next: (ctx) =>
+      needsConditionsOfExport(ctx)
+        ? NEW_SITE_STEPS.conditionsOfExport
+        : NEW_SITE_STEPS.checkYourAnswers
+  },
+
+  [NEW_SITE_STEPS.conditionsOfExport]: {
+    fields: { conditionsOfExport: 'conditionsOfExport' },
+    read: (item) => {
+      const answer = item.answers?.conditionsOfExport
+      if (answer === true) {
+        return { conditionsOfExport: 'yes' }
+      }
+      return { conditionsOfExport: answer === false ? 'no' : null }
+    },
+    parse: (payload) => ({
+      conditionsOfExport: trimmed(payload, 'conditionsOfExport') || null
+    }),
+    validate: (ctx, values) =>
+      ['yes', 'no'].includes(values.conditionsOfExport)
+        ? {}
+        : {
+            conditionsOfExport: text(
+              ctx,
+              'conditionsOfExport.validation.required'
+            )
+          },
+    body: (values) => ({
+      conditionsOfExport: values.conditionsOfExport === 'yes'
+    }),
+    render: (h, ctx, values, errors) =>
+      h.view(VIEWS.conditionsOfExport, {
+        ...conditionsOfExportViewData(
+          ctx.t,
+          null,
+          values.conditionsOfExport,
+          errors.conditionsOfExport ?? null
+        ),
+        ...ctx.links
+      }),
+    previous: NEW_SITE_STEPS.repatriatedLoads,
     next: NEW_SITE_STEPS.checkYourAnswers
   }
 }
@@ -264,12 +458,12 @@ async function load(request, h) {
 
 // The form's errors from the backend's refusal: against each field it names,
 // or the first field when it names none.
-function refusalErrors(ctx, step, err) {
+function refusalErrors(ctx, fields, err) {
   const apiErrors = validationErrors(err)
-  const named = Object.entries(step.fields).filter(([, apiKey]) =>
+  const named = Object.entries(fields).filter(([, apiKey]) =>
     apiErrorFor(apiErrors, apiKey)
   )
-  const [first] = Object.entries(step.fields)
+  const [first] = Object.entries(fields)
   return Object.fromEntries(
     (named.length > 0 ? named : [first]).map(([formKey, apiKey]) => [
       formKey,
@@ -280,12 +474,14 @@ function refusalErrors(ctx, step, err) {
 }
 
 const bodyFor = (step, values) =>
-  Object.fromEntries(
-    Object.entries(step.fields).map(([formKey, apiKey]) => [
-      apiKey,
-      values[formKey]
-    ])
-  )
+  step.body
+    ? step.body(values)
+    : Object.fromEntries(
+        Object.entries(step.fields).map(([formKey, apiKey]) => [
+          apiKey,
+          values[formKey]
+        ])
+      )
 
 async function save(ctx, step, values) {
   const body = bodyFor(step, values)
@@ -304,23 +500,42 @@ async function save(ctx, step, values) {
   return ctx.item.itemId
 }
 
-function stepControllers(name) {
-  const step = STEPS[name]
-  const run = (action) => ({
+// 404: the ORS (or interim site) has gone from the draft. 409: the draft
+// can't take it (the regulator may hold it, or another tab changed it).
+const leavesTheJourney = (err) =>
+  err.status === statusCodes.notFound || err.status === statusCodes.conflict
+
+function withLoaded(prepare, action) {
+  return {
     async handler(request, h) {
       const { ctx, response } = await load(request, h)
       if (response) {
         return response
       }
-      ctx.links = linksFor(ctx, step)
+      prepare?.(ctx)
       return action(ctx, h)
     }
-  })
+  }
+}
+
+function stepControllers(name) {
+  const step = STEPS[name]
+  const run = (action) =>
+    withLoaded((ctx) => {
+      ctx.links = linksFor(ctx, {
+        ...step,
+        previous: stepIn(step.previous, ctx)
+      })
+    }, action)
 
   return {
     get: run((ctx, h) => step.render(h, ctx, step.read(ctx.item), {})),
     post: run(async (ctx, h) => {
       const values = step.parse(ctx.request.payload)
+      const redrawn = step.rowAction?.(ctx.request.payload, values)
+      if (redrawn) {
+        return step.render(h, ctx, { ...values, codes: redrawn }, {})
+      }
       const invalid = (errors) =>
         step.render(h, ctx, values, errors).code(statusCodes.badRequest)
 
@@ -333,14 +548,9 @@ function stepControllers(name) {
         itemId = await save(ctx, step, values)
       } catch (err) {
         if (err.status === statusCodes.badRequest) {
-          return invalid(refusalErrors(ctx, step, err))
+          return invalid(refusalErrors(ctx, step.fields, err))
         }
-        // 404: the ORS has gone from the draft. 409: the draft can't take it
-        // (the regulator may hold it, or another tab changed it).
-        if (
-          err.status === statusCodes.notFound ||
-          err.status === statusCodes.conflict
-        ) {
+        if (leavesTheJourney(err)) {
           return h.redirect(
             changeApplicationUrl(ctx.request.params, ctx.currentLocale)
           )
@@ -349,7 +559,7 @@ function stepControllers(name) {
       }
       const next = isFromCya(ctx.request)
         ? NEW_SITE_STEPS.checkYourAnswers
-        : step.next
+        : stepIn(step.next, ctx)
       return h.redirect(
         newSiteStepUrl(ctx.request.params, itemId, next, ctx.currentLocale)
       )
@@ -361,99 +571,298 @@ export const newSiteStepControllers = Object.fromEntries(
   Object.keys(STEPS).map((name) => [name, stepControllers(name)])
 )
 
+// --- Interim sites ------------------------------------------------------------
+
+const interimAdditions = (item) =>
+  (item.interimSiteChanges ?? []).filter(
+    (change) => change.action === 'add' && change.proposed
+  )
+
+const interimLine = (details) =>
+  [details.siteName, details.country, ...(details.operationCodes ?? [])]
+    .filter(Boolean)
+    .join(', ')
+
+function interimValues(payload) {
+  return {
+    ...Object.fromEntries(
+      INTERIM_TEXT_FIELDS.map((field) => [field, trimmed(payload, field)])
+    ),
+    operationCodes: codesFrom(payload?.operationCodes)
+  }
+}
+
+function interimBody(values) {
+  return {
+    ...values,
+    addressLine2: values.addressLine2 || null,
+    stateOrRegion: values.stateOrRegion || null,
+    postcode: values.postcode || null
+  }
+}
+
+const cyaUrl = (ctx) => stepUrl(ctx, NEW_SITE_STEPS.checkYourAnswers)
+
+// Every field of a new ORS's interim site can be entered, whether it is being
+// added or changed, so the page is RA-682's add form either way.
+function interimView(h, ctx, { isNew, values, errors = {} }) {
+  const heading = ctx.t(
+    isNew
+      ? 'pages.updateOverseasSite.interim.addHeading'
+      : 'pages.updateOverseasSite.interim.changeHeading'
+  )
+  return h.view(VIEWS.interim, {
+    pageTitle: heading,
+    heading,
+    backLink: cyaUrl(ctx),
+    cancelUrl: cyaUrl(ctx),
+    isNew: true,
+    countryItems: [
+      { value: '', text: '' },
+      ...COUNTRIES.map((country) => ({
+        value: country,
+        text: country,
+        selected: country === values.country
+      }))
+    ],
+    codeItems: INTERIM_OPERATION_CODES.map((code) => ({
+      value: code,
+      text: code,
+      id: `operation-${code}`,
+      checked: (values.operationCodes ?? []).includes(code),
+      attributes: { 'data-testid': `operation-${code}` }
+    })),
+    values,
+    errors,
+    errorSummary: errorList(errors)
+  })
+}
+
+const INTERIM_API_FIELDS = Object.fromEntries(
+  [...INTERIM_TEXT_FIELDS, 'operationCodes'].map((field) => [field, field])
+)
+
+const isNewInterim = (request) => request.params.changeId === 'new'
+
+const findAddition = (ctx) =>
+  interimAdditions(ctx.item).find(
+    (change) =>
+      String(change.changeId).toLowerCase() ===
+      String(ctx.request.params.changeId).toLowerCase()
+  ) ?? null
+
+export const newSiteInterimControllers = {
+  get: withLoaded(null, (ctx, h) => {
+    if (isNewInterim(ctx.request)) {
+      return interimView(h, ctx, { isNew: true, values: {} })
+    }
+    const addition = findAddition(ctx)
+    if (!addition) {
+      return h.redirect(cyaUrl(ctx))
+    }
+    return interimView(h, ctx, { isNew: false, values: addition.proposed })
+  }),
+
+  post: withLoaded(null, async (ctx, h) => {
+    const isNew = isNewInterim(ctx.request)
+    const addition = isNew ? null : findAddition(ctx)
+    if (!isNew && !addition) {
+      return h.redirect(cyaUrl(ctx))
+    }
+    const values = interimValues(ctx.request.payload)
+    const errors = validateInterim(ctx.t, values, { isNew: true })
+    if (Object.keys(errors).length > 0) {
+      return interimView(h, ctx, { isNew, values, errors }).code(
+        statusCodes.badRequest
+      )
+    }
+    try {
+      if (isNew) {
+        await accreditationChangesService.addNewSiteInterimSite(
+          ...registrationKey(ctx),
+          ctx.item.itemId,
+          interimBody(values)
+        )
+      } else {
+        await accreditationChangesService.changeNewSiteInterimSite(
+          ...registrationKey(ctx),
+          ctx.item.itemId,
+          addition.changeId,
+          interimBody(values)
+        )
+      }
+    } catch (err) {
+      if (err.status === statusCodes.badRequest) {
+        return interimView(h, ctx, {
+          isNew,
+          values,
+          errors: refusalErrors(ctx, INTERIM_API_FIELDS, err)
+        }).code(statusCodes.badRequest)
+      }
+      if (leavesTheJourney(err)) {
+        return h.redirect(cyaUrl(ctx))
+      }
+      throw err
+    }
+    return h.redirect(cyaUrl(ctx))
+  }),
+
+  remove: withLoaded(null, async (ctx, h) => {
+    try {
+      await accreditationChangesService.removeNewSiteInterimSite(
+        ...registrationKey(ctx),
+        ctx.item.itemId,
+        ctx.request.params.changeId
+      )
+    } catch (err) {
+      if (!leavesTheJourney(err)) {
+        throw err
+      }
+    }
+    return h.redirect(cyaUrl(ctx))
+  })
+}
+
 // --- Check your answers -------------------------------------------------------
+
+function conditionsOfExportValue(ctx, answer) {
+  if (answer == null) {
+    return ''
+  }
+  return answer ? ctx.t('common.yes') : ctx.t('common.no')
+}
 
 function cyaRows(ctx) {
   const { item } = ctx
   const answers = item.answers ?? {}
   const changeUrl = (step) => `${stepUrl(ctx, step)}?from=${FROM_CYA}`
   const label = (key) => ctx.t(`pages.manageChangeRequests.respond.${key}`)
-  const row = (id, key, value, step) => ({
+  const row = (id, rowLabel, value, step) => ({
     id,
-    label: label(key),
+    label: rowLabel,
     value: value ?? '',
     changeUrl: changeUrl(step)
   })
-  return [
-    row('site-name', 'rows.siteName', item.siteName, NEW_SITE_STEPS.siteName),
+  const cyaLabel = (key) => text(ctx, `cya.rows.${key}`)
+  const rows = [
+    row(
+      'site-name',
+      label('rows.siteName'),
+      item.siteName,
+      NEW_SITE_STEPS.siteName
+    ),
     row(
       'location',
-      'fieldLabels.location',
+      label('fieldLabels.location'),
       orsFullAddressLine(answers),
       NEW_SITE_STEPS.location
     ),
     row(
       'contact-name',
-      'fieldLabels.contactName',
+      label('fieldLabels.contactName'),
       answers.contactName,
       NEW_SITE_STEPS.contactDetails
     ),
     row(
       'contact-email',
-      'fieldLabels.contactEmail',
+      label('fieldLabels.contactEmail'),
       answers.contactEmail,
       NEW_SITE_STEPS.contactDetails
     ),
     row(
       'contact-phone',
-      'fieldLabels.contactPhone',
+      label('fieldLabels.contactPhone'),
       answers.contactPhone,
       NEW_SITE_STEPS.contactDetails
     ),
     row(
       'recycling-operations',
-      'rows.recyclingOperation',
+      label('rows.recyclingOperation'),
       (answers.operationCodes ?? []).join(', '),
       NEW_SITE_STEPS.recyclingOperations
+    ),
+    row(
+      'basel-codes',
+      cyaLabel('baselCodes'),
+      (answers.baselOecdCodes ?? []).join(', '),
+      NEW_SITE_STEPS.baselCodes
+    ),
+    row(
+      'repatriated-loads',
+      cyaLabel('repatriatedLoads'),
+      answers.rejectedLoadsArrangements,
+      NEW_SITE_STEPS.repatriatedLoads
     )
   ]
+  if (needsConditionsOfExport(ctx) || answers.conditionsOfExport != null) {
+    rows.push(
+      row(
+        'conditions-of-export',
+        cyaLabel('conditionsOfExport'),
+        conditionsOfExportValue(ctx, answers.conditionsOfExport),
+        NEW_SITE_STEPS.conditionsOfExport
+      )
+    )
+  }
+  return rows
 }
 
-export const checkYourAnswersController = {
-  async handler(request, h) {
-    const { ctx, response } = await load(request, h)
-    if (response) {
-      return response
-    }
-    const { t } = ctx
-    return h.view(VIEWS.checkYourAnswers, {
-      pageTitle: text(ctx, 'cya.heading'),
-      heading: text(ctx, 'cya.heading'),
-      backLink: stepUrl(ctx, NEW_SITE_STEPS.recyclingOperations),
-      rows: cyaRows(ctx),
-      notProvided: text(ctx, 'cya.notProvided'),
-      changeLabel: t('pages.manageOverseasSites.change'),
-      continueButton: t('common.continue'),
-      continueUrl: changeApplicationUrl(request.params, ctx.currentLocale),
-      cancelLink: t('pages.manageOverseasSites.cancel'),
-      cancelUrl: overseasSitesUrl(request.params, ctx.currentLocale)
-    })
-  }
+function interimRows(ctx) {
+  return interimAdditions(ctx.item).map((change, index) => ({
+    key: `interim-site-${index}`,
+    line: interimLine(change.proposed),
+    changeUrl: newSiteInterimSiteUrl(
+      ctx.request.params,
+      ctx.item.itemId,
+      change.changeId,
+      ctx.currentLocale
+    ),
+    removeUrl: `${newSiteInterimSiteUrl(
+      ctx.request.params,
+      ctx.item.itemId,
+      change.changeId,
+      ctx.currentLocale
+    )}/remove`
+  }))
 }
+
+export const checkYourAnswersController = withLoaded(null, (ctx, h) => {
+  const { t, request } = ctx
+  return h.view(VIEWS.checkYourAnswers, {
+    pageTitle: text(ctx, 'cya.heading'),
+    heading: text(ctx, 'cya.heading'),
+    backLink: stepUrl(ctx, lastStep(ctx)),
+    rows: cyaRows(ctx),
+    interimSites: interimRows(ctx),
+    addInterimSiteUrl: newSiteInterimSiteUrl(
+      request.params,
+      ctx.item.itemId,
+      null,
+      ctx.currentLocale
+    ),
+    notProvided: text(ctx, 'cya.notProvided'),
+    changeLabel: t('pages.manageOverseasSites.change'),
+    continueButton: t('common.continue'),
+    continueUrl: changeApplicationUrl(request.params, ctx.currentLocale),
+    cancelLink: t('pages.manageOverseasSites.cancel'),
+    cancelUrl: overseasSitesUrl(request.params, ctx.currentLocale)
+  })
+})
 
 // --- Remove -------------------------------------------------------------------
 
 // From the change application: takes the new ORS out of the draft, which goes
 // with it when it was the last change.
-export const removeController = {
-  async handler(request, h) {
-    const { ctx, response } = await load(request, h)
-    if (response) {
-      return response
+export const removeController = withLoaded(null, async (ctx, h) => {
+  try {
+    await accreditationChangesService.removeNewSite(
+      ...registrationKey(ctx),
+      ctx.item.itemId
+    )
+  } catch (err) {
+    if (!leavesTheJourney(err)) {
+      throw err
     }
-    try {
-      await accreditationChangesService.removeNewSite(
-        ...registrationKey(ctx),
-        ctx.item.itemId
-      )
-    } catch (err) {
-      if (
-        err.status !== statusCodes.notFound &&
-        err.status !== statusCodes.conflict
-      ) {
-        throw err
-      }
-    }
-    return h.redirect(changeApplicationUrl(request.params, ctx.currentLocale))
   }
-}
+  return h.redirect(changeApplicationUrl(ctx.request.params, ctx.currentLocale))
+})
