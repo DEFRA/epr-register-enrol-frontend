@@ -532,9 +532,6 @@ export const submittedGetController = {
       pageTitle: t('pages.updateOverseasSite.submitted.title'),
       // RA-739/767: one reference for the submission, shared by its sites.
       reference: submitted.submissionReference ?? null,
-      // RA-676: a request of withdrawals only says a regulator will assess it.
-      withdrawalOnly:
-        submitted.sites.length > 0 && submitted.sites.every(isOrsWithdrawal),
       statusUrl: changeRequestsUrl(request.params, currentLocale),
       manageSitesUrl: sitesUrl(request, currentLocale),
       // RA-425: "home" is the Re/Ex material page.

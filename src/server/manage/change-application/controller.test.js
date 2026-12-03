@@ -589,7 +589,7 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).not.toContain('IYC-ORS-2026-00007')
       expect(result).toContain('What happens next')
       expect(result).toContain(
-        'A regulator will assess your application and email you when they&#39;ve made their determination.'
+        'Your in-year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.'
       )
       expect(result).toContain('What you can do now')
       expect(result).toContain(
@@ -633,8 +633,8 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).not.toContain('SUB-2026-0011')
     })
 
-    // RA-676: a request of withdrawals only says a regulator will assess it.
-    test('a withdrawal-only request says a regulator will assess it', async () => {
+    // zlm (user, 2026-12-03): withdrawals end with RA-600's what-next text too.
+    test('a withdrawal-only request ends with the RA-600 what-next text', async () => {
       mockReads({
         view: {
           requests: [
@@ -650,7 +650,7 @@ describe('#changeApplication (RA-659)', () => {
       const { result } = await get(SUBMITTED)
       expect(result).toContain('SUB-2026-0020')
       expect(/data-testid="submitted-next">([^<]*)</.exec(result)?.[1]).toBe(
-        'A regulator will assess your application and email you when they&#39;ve made their determination.'
+        'Your in-year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.'
       )
     })
 
