@@ -459,6 +459,25 @@ describe('#changeApplication (RA-659)', () => {
       expect(headers.location).toBe(MANAGE_SITES)
     })
 
+    test('with no request in the reply and the submitted requests unreadable goes back to Manage ORS', async () => {
+      const spy = mockReads()
+      const reads = spy.getMockImplementation()
+      let viewReads = 0
+      spy.mockImplementation(async (url, ...rest) => {
+        if (url === REGISTRATION_API && ++viewReads > 1) {
+          throw apiError(500)
+        }
+        return reads(url, ...rest)
+      })
+      vi.spyOn(apiClient, 'post').mockResolvedValue(undefined)
+      const { headers } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+      expect(viewReads).toBe(2)
+      expect(headers.location).toBe(MANAGE_SITES)
+    })
+
     test('a registration-only operator submits with no payment reference', async () => {
       registrationOnly()
       const submit = vi
