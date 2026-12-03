@@ -1826,6 +1826,20 @@ describe('#manageRegistrationAccreditationController', () => {
       return getSpy
     }
 
+    // Figma has it under the summary. No design shows it with the apply notice,
+    // so the two are stacked there, the payment first.
+    test('sits under the summary, stacked above the apply notice', async () => {
+      mockStatuses([{ requestId: 'r1', state: 'Outstanding' }])
+      const { result } = await get(PAGE_URL)
+
+      const summary = result.indexOf('data-testid="accreditation-summary"')
+      const owed = result.indexOf('data-testid="outstanding-payment-banner"')
+      const apply = result.indexOf('data-testid="apply-banner"')
+      expect(summary).toBeGreaterThan(-1)
+      expect(owed).toBeGreaterThan(summary)
+      expect(apply).toBeGreaterThan(owed)
+    })
+
     test('tells the operator they still need to pay, pointing them at the applications table', async () => {
       mockStatuses([
         {
