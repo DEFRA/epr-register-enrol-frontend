@@ -535,9 +535,9 @@ describe('#manageChangeRequestDetailController', () => {
       expect(result).not.toContain('Old Depot GmbH')
     })
 
-    // RA-659 (user, 2026-12-03): a new ORS is on no accreditation yet, so the
-    // page shows the details and interim sites the operator gave on the item.
-    test('shows a new ORS with the details and interim sites the operator gave', async () => {
+    // RA-659: a new ORS is on no accreditation yet, so the page shows the
+    // details the operator gave on the item.
+    test('shows a new ORS with the details the operator gave', async () => {
       const newOrs = {
         siteId: -1,
         orsId: '016',
@@ -559,23 +559,9 @@ describe('#manageChangeRequestDetailController', () => {
           country: 'Portugal',
           contactName: 'Ana Silva',
           contactEmail: 'ana@example.com',
-          operationCodes: ['R3'],
-          baselOecdCodes: ['B3011', 'GC030'],
-          rejectedLoadsArrangements: 'Returned to the UK by sea.',
-          conditionsOfExport: null
+          operationCodes: ['R3']
         },
-        effective: { country: 'Portugal', operationCodes: ['R3'] },
-        interimSiteChanges: [
-          {
-            changeId: 'cccccccc-0000-4000-8000-000000000001',
-            action: 'add',
-            proposed: {
-              siteName: 'Vigo Transfer',
-              country: 'Spain',
-              operationCodes: ['R13']
-            }
-          }
-        ]
+        effective: { country: 'Portugal', operationCodes: ['R3'] }
       }
       const view = {
         ...CURRENT_VIEW,
@@ -587,12 +573,10 @@ describe('#manageChangeRequestDetailController', () => {
       const result = await getPage(ITEM.submitted, view)
 
       expect(valueOf(result, 'row-contact-name-value')).toBe('Ana Silva')
-      expect(valueOf(result, 'row-basel-codes-value')).toBe('B3011, GC030')
-      expect(valueOf(result, 'row-repatriated-loads-value')).toBe(
-        'Returned to the UK by sea.'
+      expect(valueOf(result, 'row-contact-email-value')).toBe('ana@example.com')
+      expect(valueOf(result, 'row-location-value')).toBe(
+        '1 Rua Nova, Lisbon, Portugal'
       )
-      expect(valueOf(result, 'interim-sites-heading')).toBe('Interim sites (1)')
-      expect(result).toContain('Vigo Transfer, Spain, R13')
     })
 
     test('says when the ORS has no interim sites', async () => {

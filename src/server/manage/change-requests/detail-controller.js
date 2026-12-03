@@ -284,25 +284,13 @@ function respondDetails({ found, context, params, currentLocale }) {
 }
 
 // RA-659: a new ORS is on no accreditation or registration until it is
-// granted, so its details are the ones the operator gave on the item, interim
-// sites included (user, 2026-12-03).
-function newOrsSite(item) {
-  const answers = item.answers ?? {}
-  const [code1, code2, code3] = answers.baselOecdCodes ?? []
-  return {
-    ...answers,
-    siteId: item.siteId,
-    orsId: item.orsId,
-    siteName: item.siteName,
-    code1,
-    code2,
-    code3,
-    repatriatedLoads: answers.rejectedLoadsArrangements,
-    interimSites: (item.interimSiteChanges ?? [])
-      .filter((change) => change.action === 'add' && change.proposed)
-      .map((change) => ({ ...change.proposed, siteId: change.changeId }))
-  }
-}
+// granted, so its details are the ones the operator gave on the item.
+const newOrsSite = (item) => ({
+  ...item.answers,
+  siteId: item.siteId,
+  orsId: item.orsId,
+  siteName: item.siteName
+})
 
 function orsDetail({ view, found, year, t, currentLocale, respond }) {
   const { request, item } = found

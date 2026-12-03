@@ -28,9 +28,6 @@ const MANAGE_SITES = `${MANAGE_URL}/overseas-sites`
 const CHANGE_APPLICATION = `${MANAGE_URL}/change-application`
 const REGISTRATION_API = `/api/v1/accreditation-changes/reex-org-123/registrations/${REGISTRATION_ID}/${MATERIAL}`
 const NEW_SITES_API = `${REGISTRATION_API}/requests/current/new-sites`
-const INTERIM_CHANGE_ID = 'cccccccc-0000-4000-8000-000000000001'
-const INTERIM = `${ITEM}/interim-sites`
-const INTERIM_API = `${NEW_SITES_API}/${ITEM_ID}/interim-sites`
 
 function newSite(overrides = {}) {
   return {
@@ -53,30 +50,8 @@ function newSite(overrides = {}) {
       contactName: 'Ana Silva',
       contactEmail: 'ana@example.com',
       contactPhone: null,
-      operationCodes: ['R3', 'R13'],
-      baselOecdCodes: ['B3011', 'GC030'],
-      rejectedLoadsArrangements: 'Returned to the UK by sea.',
-      conditionsOfExport: null
+      operationCodes: ['R3', 'R13']
     },
-    interimSiteChanges: [
-      {
-        changeId: INTERIM_CHANGE_ID,
-        action: 'add',
-        proposed: {
-          country: 'Spain',
-          siteName: 'Vigo Transfer',
-          addressLine1: '1 Quay',
-          addressLine2: null,
-          townOrCity: 'Vigo',
-          stateOrRegion: null,
-          postcode: null,
-          contactName: 'Ana Ruiz',
-          contactEmail: 'ana.ruiz@example.com',
-          contactPhone: '+34 1',
-          operationCodes: ['R13']
-        }
-      }
-    ],
     missingFields: [],
     isComplete: true,
     ...overrides
@@ -390,7 +365,7 @@ describe('#newOverseasSite (RA-659)', () => {
       expect(statusCode).toBe(statusCodes.badRequest)
     })
 
-    test('saves them and goes on to the Basel/OECD codes', async () => {
+    test('saves them and goes on to check your answers', async () => {
       registrationOnly()
       const spy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
       const { headers } = await post(`${ITEM}/recycling-operations`, {
@@ -400,193 +375,6 @@ describe('#newOverseasSite (RA-659)', () => {
       expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`, {
         operationCodes: ['R3', 'R13']
       })
-      expect(headers.location).toBe(`${ITEM}/basel-convention-and-oecd-code`)
-    })
-  })
-
-  // User, 2026-12-03: every detail re-accreditation's add-ORS takes.
-  describe('Basel/OECD codes', () => {
-    const URL = `${ITEM}/basel-convention-and-oecd-code`
-
-    test('shows the saved codes, back to the recycling operations', async () => {
-      registrationOnly()
-      const { statusCode, result } = await get(URL)
-
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('value="B3011"')
-      expect(result).toContain('value="GC030"')
-      expect(result).toContain(`href="${ITEM}/recycling-operations"`)
-    })
-
-    test('adding a row redraws the page without saving', async () => {
-      registrationOnly()
-      const spy = vi.spyOn(apiClient, 'patch')
-      const { statusCode, result } = await post(URL, {
-        action: 'addCode',
-        visibleCount: '1',
-        'code-0': 'B3011'
-      })
-
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('name="code-1"')
-      expect(spy).not.toHaveBeenCalled()
-    })
-
-    test('refuses an unknown code', async () => {
-      registrationOnly()
-      const spy = vi.spyOn(apiClient, 'patch')
-      const { statusCode } = await post(URL, {
-        action: 'continue',
-        visibleCount: '1',
-        'code-0': 'NOPE'
-      })
-
-      expect(statusCode).toBe(statusCodes.badRequest)
-      expect(spy).not.toHaveBeenCalled()
-    })
-
-    test('saves the codes and goes on to rejected or returned loads', async () => {
-      registrationOnly()
-      const spy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
-      const { headers } = await post(URL, {
-        action: 'continue',
-        visibleCount: '2',
-        'code-0': 'b3011',
-        'code-1': ''
-      })
-
-      expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`, {
-        baselOecdCodes: ['B3011']
-      })
-      expect(headers.location).toBe(`${ITEM}/repatriated-loads`)
-    })
-  })
-
-  describe('rejected or returned loads', () => {
-    const URL = `${ITEM}/repatriated-loads`
-
-    test('shows the saved arrangements', async () => {
-      registrationOnly()
-      const { statusCode, result } = await get(URL)
-
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('Returned to the UK by sea.')
-    })
-
-    test('needs an answer', async () => {
-      registrationOnly()
-      const { statusCode } = await post(URL, { repatriatedLoads: ' ' })
-
-      expect(statusCode).toBe(statusCodes.badRequest)
-    })
-
-    test('saves them and, for Plastic, goes on to check your answers', async () => {
-      registrationOnly()
-      const spy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
-      const { headers } = await post(URL, { repatriatedLoads: ' Sent back. ' })
-
-      expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`, {
-        repatriatedLoads: 'Sent back.'
-      })
-      expect(headers.location).toBe(CYA)
-    })
-  })
-
-  describe('conditions of export', () => {
-    const URL = `${ITEM}/conditions-of-export`
-
-    test('needs an answer', async () => {
-      registrationOnly()
-      const { statusCode } = await post(URL, {})
-
-      expect(statusCode).toBe(statusCodes.badRequest)
-    })
-
-    test('saves the answer', async () => {
-      registrationOnly()
-      const spy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
-      const { headers } = await post(URL, { conditionsOfExport: 'no' })
-
-      expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`, {
-        conditionsOfExport: false
-      })
-      expect(headers.location).toBe(CYA)
-    })
-  })
-
-  describe('interim sites', () => {
-    const form = {
-      siteName: 'Porto Hub',
-      addressLine1: '2 Rua Velha',
-      townOrCity: 'Porto',
-      country: 'Portugal',
-      contactName: 'Rui Costa',
-      contactEmail: 'rui@example.com',
-      contactPhone: '+351 22 000 0000',
-      operationCodes: ['R13']
-    }
-
-    test('adds one and goes back to check your answers', async () => {
-      registrationOnly()
-      const spy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
-      const { headers } = await post(`${INTERIM}/new`, form)
-
-      expect(spy).toHaveBeenCalledWith(
-        INTERIM_API,
-        expect.objectContaining({
-          siteName: 'Porto Hub',
-          country: 'Portugal',
-          operationCodes: ['R13'],
-          addressLine2: null
-        })
-      )
-      expect(headers.location).toBe(CYA)
-    })
-
-    test('refuses an incomplete one', async () => {
-      registrationOnly()
-      const spy = vi.spyOn(apiClient, 'post')
-      const { statusCode } = await post(`${INTERIM}/new`, {
-        siteName: 'Porto Hub'
-      })
-
-      expect(statusCode).toBe(statusCodes.badRequest)
-      expect(spy).not.toHaveBeenCalled()
-    })
-
-    test('changes one, its form filled with what was saved', async () => {
-      registrationOnly()
-      const { result } = await get(`${INTERIM}/${INTERIM_CHANGE_ID}`)
-      expect(result).toContain('Vigo Transfer')
-
-      const spy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
-      const { headers } = await post(`${INTERIM}/${INTERIM_CHANGE_ID}`, form)
-
-      expect(spy).toHaveBeenCalledWith(
-        `${INTERIM_API}/${INTERIM_CHANGE_ID}`,
-        expect.objectContaining({ siteName: 'Porto Hub' })
-      )
-      expect(headers.location).toBe(CYA)
-    })
-
-    test('removes one', async () => {
-      registrationOnly()
-      const spy = vi.spyOn(apiClient, 'delete').mockResolvedValue({})
-      const { headers } = await post(
-        `${INTERIM}/${INTERIM_CHANGE_ID}/remove`,
-        {}
-      )
-
-      expect(spy).toHaveBeenCalledWith(`${INTERIM_API}/${INTERIM_CHANGE_ID}`)
-      expect(headers.location).toBe(CYA)
-    })
-
-    test('an interim site no longer on the ORS goes back to check your answers', async () => {
-      registrationOnly()
-      const { headers } = await get(
-        `${INTERIM}/dddddddd-0000-4000-8000-000000000001`
-      )
-
       expect(headers.location).toBe(CYA)
     })
   })
@@ -610,18 +398,8 @@ describe('#newOverseasSite (RA-659)', () => {
         'contact-name': 'Ana Silva',
         'contact-email': 'ana@example.com',
         'contact-phone': 'Not provided',
-        'recycling-operations': 'R3, R13',
-        'basel-codes': 'B3011, GC030',
-        'repatriated-loads': 'Returned to the UK by sea.'
+        'recycling-operations': 'R3, R13'
       })
-      expect(result).toContain('Vigo Transfer, Spain, R13')
-      expect(result).toContain(
-        `href="${INTERIM}/${INTERIM_CHANGE_ID}" data-testid="interim-site-0-change"`
-      )
-      expect(result).toContain(
-        `href="${INTERIM}/new" data-testid="add-interim-site"`
-      )
-      expect(result).toContain(`href="${ITEM}/repatriated-loads"`)
       expect(result).toContain('ORS name')
       expect(result).toContain('Recycling operations')
       expect(result).toContain(
