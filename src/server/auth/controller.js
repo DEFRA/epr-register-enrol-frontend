@@ -42,7 +42,7 @@ function pkceChallenge(verifier) {
 // auth_time with reauthRequiredAt. Safe because a silent SSO re-sign-in
 // carries an auth_time at least the 20-minute idle timeout old, so a
 // 5-minute leeway can't let one through.
-const AUTH_TIME_CLOCK_SKEW_MS = 5 * 60 * 1000
+const AUTH_TIME_CLOCK_SKEW_MS = 300000 // 5 minutes
 
 function logWarn(request, msg, data) {
   request.logger?.warn?.(data ?? {}, msg)
@@ -177,29 +177,32 @@ export async function operatorCallbackController(request, h) {
   // authenticated before the timeout means Defra ID ignored prompt=login, so
   // refuse it - showing an error rather than redirecting to login, which would
   // loop. The flag stays set, so the next attempt asks for prompt=login again.
-  if (reauthRequiredAt) {
-    if (typeof claims.auth_time !== 'number') {
-      logWarn(
-        request,
-        'oauth callback: re-authentication required but id_token has no auth_time; allowing sign-in'
-      )
-    } else if (
-      claims.auth_time * 1000 <
-      reauthRequiredAt - AUTH_TIME_CLOCK_SKEW_MS
-    ) {
-      logWarn(
-        request,
-        'oauth callback: id_token auth_time predates the idle timeout; refusing sign-in',
-        { authTime: claims.auth_time, reauthRequiredAt }
-      )
-      return h
-        .view('error/index', {
-          pageTitle: 'Unauthorized',
-          heading: statusCodes.unauthorized,
-          message: 'Unauthorized'
-        })
-        .code(statusCodes.unauthorized)
-    }
+  const hasAuthTime = typeof claims.auth_time === 'number'
+
+  if (reauthRequiredAt && !hasAuthTime) {
+    logWarn(
+      request,
+      'oauth callback: re-authentication required but id_token has no auth_time; allowing sign-in'
+    )
+  }
+
+  if (
+    reauthRequiredAt &&
+    hasAuthTime &&
+    claims.auth_time * 1000 < reauthRequiredAt - AUTH_TIME_CLOCK_SKEW_MS
+  ) {
+    logWarn(
+      request,
+      'oauth callback: id_token auth_time predates the idle timeout; refusing sign-in',
+      { authTime: claims.auth_time, reauthRequiredAt }
+    )
+    return h
+      .view('error/index', {
+        pageTitle: 'Unauthorized',
+        heading: statusCodes.unauthorized,
+        message: 'Unauthorized'
+      })
+      .code(statusCodes.unauthorized)
   }
 
   const user = {
