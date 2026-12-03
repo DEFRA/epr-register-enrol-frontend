@@ -215,6 +215,63 @@ describe('#updateOverseasSite BES evidence (RA-682)', () => {
       expect(headers.location).toBe(UPDATE)
     })
 
+    // RA-847: the row is never blank.
+    const NO_FILES = { besEvidence: { besEvidenceUploads: [] } }
+
+    test.each([
+      ['EU', { isEu: true }],
+      ['OECD', { isOecd: true }],
+      ['conditions of export', { conditionsOfExport: true }]
+    ])(
+      'an ORS that needs no BES evidence (%s) and has none reads Not required for application',
+      async (_, needsNone) => {
+        vi.spyOn(apiClient, 'get').mockResolvedValue(
+          makeView({ site: { ...SITE, ...NO_FILES, ...needsNone } })
+        )
+        const { result } = await server.inject(UPDATE)
+        expect(result).toMatch(
+          /data-testid="row-bes-evidence-value">Not required for application</
+        )
+        expect(result).not.toContain('data-testid="row-bes-evidence-action"')
+      }
+    )
+
+    test('an ORS that needs BES evidence and has none reads Not provided, with Upload', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        makeView({ site: { ...SITE, ...NO_FILES } })
+      )
+      const { result } = await server.inject(UPDATE)
+      expect(result).toMatch(
+        /data-testid="row-bes-evidence-value">Not provided</
+      )
+      expect(result).toContain(
+        `href="${UPLOAD}" data-testid="row-bes-evidence-action">Upload`
+      )
+    })
+
+    test('an ORS that needs no BES evidence still lists the files it holds', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        makeView({ site: { ...SITE, isEu: true } })
+      )
+      const { result } = await server.inject(UPDATE)
+      expect(result).toContain('data-testid="filename-f1">held.pdf')
+      expect(result).not.toContain('data-testid="delete-file-button-f1"')
+      expect(result).not.toContain('Not required for application')
+    })
+
+    test('files added by the update are listed when the ORS holds none', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        makeView({
+          site: { ...SITE, ...NO_FILES },
+          item: updateItem([{ fileId: 'f2', filename: 'new.pdf' }])
+        })
+      )
+      const { result } = await server.inject(UPDATE)
+      expect(result).toContain('data-testid="filename-f2">new.pdf')
+      expect(result).toContain('data-testid="delete-file-button-f2"')
+      expect(result).not.toContain('Not provided')
+    })
+
     test('the success banner names the evidence', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(makeView())
       const { result } = await server.inject(`${UPDATE}?updated=bes-evidence`)
