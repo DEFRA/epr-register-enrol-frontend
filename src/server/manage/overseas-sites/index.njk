@@ -19,7 +19,7 @@
         <a class="govuk-link" href="{{ site.payUrl }}" data-testid="pay-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.payForChange') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
       {% endif %}
       {% if site.viewUrl %}
-        <a class="govuk-link" href="{{ site.viewUrl }}" data-testid="view-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.requestsBanner.link') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
+        <a class="govuk-link" href="{{ site.viewUrl }}" data-testid="view-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.viewChangeApplication') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
       {% endif %}
       {% if site.changeUrl %}
         <a class="govuk-link" href="{{ site.changeUrl }}" data-testid="change-site-{{ site.siteId }}">{{ t('pages.manageOverseasSites.change') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>

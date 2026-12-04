@@ -340,7 +340,7 @@ describe('#manageOverseasSitesController', () => {
 
     test('introduces the page for an operator with an accreditation', () => {
       expect(result).toMatch(
-        /data-testid="overseas-sites-intro"[^>]*>\s*You can add new overseas reprocessing sites, change existing site details or withdraw sites from your accreditation\.\s*</
+        /data-testid="overseas-sites-intro"[^>]*>\s*Add new overseas reprocessing sites, change site details, withdraw sites from your accreditation and view or pay for your applications\.\s*</
       )
     })
 
@@ -567,7 +567,7 @@ describe('#manageOverseasSitesController', () => {
     expect(result).toContain('[Welsh] Manage overseas reprocessing sites')
     expect(result).toMatch(/\[Welsh\] Interim sites \(2\)/)
     expect(result).toContain(
-      '[Welsh] You can add new overseas reprocessing sites, change existing site details or withdraw sites from your accreditation.'
+      '[Welsh] Add new overseas reprocessing sites, change site details, withdraw sites from your accreditation and view or pay for your applications.'
     )
     expect(result).toMatch(/<th[^>]*>\s*\[Welsh\] ORS\s*<\/th>/)
     expect(result).toMatch(
@@ -781,7 +781,7 @@ describe('#manageOverseasSitesController', () => {
         const { result } = await getListPage(query, { changes })
 
         expect(result).toContain(
-          'There’s currently a change application ready to submit.'
+          'You have an in-year change application that’s ready to submit.'
         )
       }
     )
@@ -1245,7 +1245,7 @@ describe('#manageOverseasSitesController', () => {
         'data-testid="add-to-accreditation-5"'
       )
       expect(result).toMatch(
-        /data-testid="requests-banner"[\s\S]*Important[\s\S]*There’s currently a change application ready to submit\.[\s\S]*href="\/manage\/org-123\/R27EX0500180001PL\/Plastic\/change-application" data-testid="view-requests-link">View change application</
+        /data-testid="requests-banner"[\s\S]*Important[\s\S]*You have an in-year change application that’s ready to submit\.[\s\S]*href="\/manage\/org-123\/R27EX0500180001PL\/Plastic\/change-application" data-testid="view-requests-link">View this application</
       )
       expect(result).toContain(REQUESTS_URL)
     })
@@ -1297,7 +1297,7 @@ describe('#manageOverseasSitesController', () => {
       )
 
       expect(result).toContain(
-        'There’s currently a change application ready to submit.'
+        'You have an in-year change application that’s ready to submit.'
       )
       expect(result).not.toContain('data-testid="pending-change-banner"')
       expect(actions(result, 4)).toMatch(

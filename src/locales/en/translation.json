@@ -962,7 +962,7 @@
     },
     "manageOverseasSites": {
       "heading": "Manage overseas reprocessing sites",
-      "intro": "You can add new overseas reprocessing sites, change existing site details or withdraw sites from your accreditation.",
+      "intro": "Add new overseas reprocessing sites, change site details, withdraw sites from your accreditation and view or pay for your applications.",
       "introRegistrationOnly": "You can add new overseas reprocessing sites or change existing site details.",
       "addNewSite": "Add a new overseas reprocessing site",
       "empty": "You have no overseas reprocessing sites.",
@@ -975,8 +975,8 @@
       "returnToHome": "Return to home",
       "requestsBanner": {
         "title": "Important",
-        "body": "There’s currently a change application ready to submit.",
-        "link": "View change application"
+        "body": "You have an in-year change application that’s ready to submit.",
+        "link": "View this application"
       },
       "pendingBanner": {
         "title": "Important",
@@ -993,6 +993,7 @@
       },
       "addToAccreditation": "Add to accreditation",
       "payForChange": "Pay for change application",
+      "viewChangeApplication": "View change application",
       "view": "View",
       "cancel": "Cancel",
       "change": "Change",
