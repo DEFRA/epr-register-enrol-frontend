@@ -37,7 +37,11 @@ export async function readPaymentStatuses(request, context) {
   }
 }
 
-/** The first application that still owes its charge, or null. */
-export function owedApplication(statuses) {
-  return statuses.find((status) => OWED_STATES.has(status.state)) ?? null
+/** The request IDs of the applications that still owe their charge. */
+export function owedRequestIds(statuses) {
+  return new Set(
+    statuses
+      .filter((status) => OWED_STATES.has(status.state))
+      .map((status) => status.requestId)
+  )
 }

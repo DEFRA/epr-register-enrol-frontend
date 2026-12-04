@@ -5,16 +5,8 @@ import {
 } from '../../common/helpers/accreditationUrls.js'
 import { currentYear, endOfYear } from '../../common/helpers/currentYear.js'
 import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
-import {
-  owedApplication,
-  readPaymentStatuses
-} from '../helpers/payment-statuses.js'
 import { loadManagePage, manageCaption } from '../helpers/manage-page.js'
-import {
-  changeRequestsUrl,
-  overseasSitesUrl,
-  submittedApplicationUrl
-} from '../helpers/manage-urls.js'
+import { changeRequestsUrl, overseasSitesUrl } from '../helpers/manage-urls.js'
 import {
   applicationDeadlineYear,
   applicationOffer
@@ -24,13 +16,6 @@ import {
   flattenItems,
   summariseByKind
 } from '../change-requests/change-request-items.js'
-
-function payUrlFor(request, changeRequests, statuses, currentLocale) {
-  const owed = changeRequests ? owedApplication(statuses) : null
-  return owed
-    ? submittedApplicationUrl(request.params, owed.requestId, currentLocale)
-    : null
-}
 
 // RA-697: null leaves the section out.
 // RA-659: one row per kind of change, with no charge (over RA-600's one row
@@ -106,7 +91,6 @@ export const manageRegistrationAccreditationController = {
     }
 
     const heading = t('pages.manageRegistrationAccreditation.heading')
-    const statuses = await readPaymentStatuses(request, context)
     const changeRequests = await changeRequestsSection(
       request,
       context,
@@ -135,10 +119,6 @@ export const manageRegistrationAccreditationController = {
       ),
       changeRequests,
       notification: request.yar.flash('notification')[0] ?? null,
-      // RA-659: the RA-777 banner links to the owed application, as the
-      // manage overseas sites page's does. It reads the table's change
-      // requests, so it is left out when they couldn't be read.
-      payUrl: payUrlFor(request, changeRequests, statuses, currentLocale),
       overseasSitesUrl: overseasSitesUrl(request.params, currentLocale)
     })
   }

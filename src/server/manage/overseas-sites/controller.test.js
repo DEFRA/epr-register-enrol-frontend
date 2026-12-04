@@ -904,18 +904,60 @@ describe('#manageOverseasSitesController', () => {
       return { result: response.result, spy }
     }
 
-    // RA-659: an application still to pay for is returned to from
-    // here, through RA-600's application page (on the manage path, RA-659).
-    describe('an application still to pay for', () => {
+    // RA-659: a Pending row whose application still owes its charge links to
+    // RA-600's application page to pay, in place of RA-777's banner.
+    describe('paying for a submitted change application', () => {
       const STATUS_URL =
         '/api/v1/accreditation-changes/reex-org-123/app-current/payment-status'
+      const NEW_ITEM = 'aaaaaaaa-0000-4000-8000-000000000003'
+      const submittedView = {
+        ...changes({ 1: 'Submitted', 5: 'Submitted', 7: 'InProgress' }, [
+          { siteId: 7, status: 'InProgress' }
+        ]),
+        requests: [
+          {
+            requestId: 'r-draft',
+            status: 'InProgress',
+            sites: [{ siteId: 7, orsId: '007', status: 'InProgress' }]
+          },
+          {
+            requestId: 'r-update',
+            status: 'Submitted',
+            sites: [
+              {
+                siteId: 1,
+                orsId: '001',
+                changeType: 'update-overseas-site',
+                status: 'Submitted'
+              }
+            ]
+          },
+          {
+            requestId: 'r-add',
+            status: 'Submitted',
+            sites: [
+              {
+                siteId: 5,
+                orsId: '005',
+                changeType: 'add-overseas-site',
+                status: 'Submitted'
+              },
+              {
+                siteId: -1,
+                orsId: '009',
+                itemId: NEW_ITEM,
+                siteName: 'Lisbon Plastics',
+                changeType: 'add-new-overseas-site',
+                status: 'Submitted',
+                effective: { addressLine1: '1 Rua Nova', country: 'Portugal' }
+              }
+            ]
+          }
+        ]
+      }
 
-      async function getWithStatuses(statuses) {
-        const spy = mockManageGets(
-          [makeApp()],
-          approvedRegistration,
-          noChangeRequests
-        )
+      async function getWithStatuses(statuses, view = submittedView) {
+        const spy = mockManageGets([makeApp()], approvedRegistration, view)
         const gets = spy.getMockImplementation()
         spy.mockImplementation(async (url, ...rest) => {
           if (url === STATUS_URL) {
@@ -928,45 +970,99 @@ describe('#manageOverseasSitesController', () => {
         })
         const response = await get(PAGE_URL)
         expect(response.statusCode).toBe(statusCodes.ok)
-        return response.result
+        return { result: response.result, spy }
       }
 
+      const payLinks = (html) =>
+        [
+          ...html.matchAll(/href="([^"]+)" data-testid="pay-request-([^"]+)"/g)
+        ].map(([, href, siteId]) => ({ siteId, href }))
+
       test.each(['Outstanding', 'InProgress', 'Unknown'])(
-        'links a %s application to its page to pay, where the requests banner goes',
+        'links each Pending row of a %s application to that application, naming the site to screen readers',
         async (state) => {
-          const result = await getWithStatuses([
-            { requestId: 'r-paid', state: 'Paid' },
-            { requestId: 'r-owed', state }
+          const { result } = await getWithStatuses([
+            { requestId: 'r-update', state: 'Paid' },
+            { requestId: 'r-add', state }
           ])
-          expect(result).toContain('data-testid="pay-banner"')
-          // RA-659: the manage page's RA-777 banner, with its default title.
-          const banner = result.slice(
-            result.indexOf('data-testid="pay-banner"'),
-            result.indexOf('data-testid="overseas-sites-intro"')
+
+          expect(payLinks(result)).toEqual([
+            { siteId: '5', href: `${MANAGE_URL}/change-applications/r-add` },
+            {
+              siteId: `new-${NEW_ITEM}`,
+              href: `${MANAGE_URL}/change-applications/r-add`
+            }
+          ])
+          expect(actions(result, 5)).toMatch(
+            /data-testid="site-status-tag-5"[^>]*>\s*Pending\s*<[\s\S]*data-testid="pay-request-5">Pay for change application<span class="govuk-visually-hidden"> ORS 5<\/span>/
           )
-          expect(banner).toContain('Important')
-          expect(banner).not.toContain('In-year change application')
-          expect(banner).toContain(
-            'You still need to pay for the in-year change application that you submitted.'
-          )
-          expect(banner).toContain(
-            'If you’ve already paid then you do not need to do anything else at this stage.'
-          )
-          expect(result).toContain(
-            `href="${MANAGE_URL}/change-applications/r-owed" data-testid="pay-link">Pay for change application`
-          )
-          expect(result.indexOf('data-testid="pay-banner"')).toBeLessThan(
-            result.indexOf('data-testid="overseas-sites-intro"')
+          expect(actions(result, 1)).toMatch(
+            /data-testid="site-status-tag-1"[^>]*>\s*Pending\s*</
           )
         }
       )
 
       test.each([
-        ['nothing is owed', [{ requestId: 'r1', state: 'Paid' }]],
-        ['the statuses cannot be read', new Error('down')]
-      ])('shows no pay banner when %s', async (_, statuses) => {
-        const result = await getWithStatuses(statuses)
+        ['paid', 'Paid'],
+        ['not charged', 'NotCharged'],
+        ['being paid by bank transfer', 'PayingByBankTransfer']
+      ])(
+        'shows only the Pending tag for an application %s',
+        async (_, state) => {
+          const { result } = await getWithStatuses([
+            { requestId: 'r-update', state },
+            { requestId: 'r-add', state }
+          ])
+
+          expect(payLinks(result)).toEqual([])
+          expect(actions(result, 5)).toMatch(
+            /data-testid="site-status-tag-5"[^>]*>\s*Pending\s*</
+          )
+        }
+      )
+
+      test('leaves an In progress row with its View link alone', async () => {
+        const { result } = await getWithStatuses([
+          { requestId: 'r-draft', state: 'Outstanding' }
+        ])
+
+        expect(payLinks(result)).toEqual([])
+        expect(actions(result, 7)).toContain(
+          `href="${REQUESTS_URL}" data-testid="view-request-7"`
+        )
+      })
+
+      test('shows no links to pay, and keeps the page up, when the statuses cannot be read', async () => {
+        const { result } = await getWithStatuses(new Error('down'))
+
+        expect(payLinks(result)).toEqual([])
+        expect(actions(result, 5)).toMatch(
+          /data-testid="site-status-tag-5"[^>]*>\s*Pending\s*</
+        )
+      })
+
+      test('shows the pending banner beside an owed application when nothing is ready to submit', async () => {
+        const { result } = await getWithStatuses(
+          [{ requestId: 'r-update', state: 'Outstanding' }],
+          {
+            ...submittedView,
+            sites: submittedView.sites.filter((site) => site.siteId !== 7),
+            activeRequest: null,
+            requests: submittedView.requests.slice(1)
+          }
+        )
+
+        expect(payLinks(result)).toEqual([
+          { siteId: '1', href: `${MANAGE_URL}/change-applications/r-update` }
+        ])
+        expect(result).toContain('data-testid="pending-change-banner"')
+        expect(result).not.toContain('data-testid="requests-banner"')
         expect(result).not.toContain('data-testid="pay-banner"')
+      })
+
+      test('does not read the statuses when no row is Pending', async () => {
+        const { spy } = await getWithStatuses([], noChangeRequests)
+        expect(spy).not.toHaveBeenCalledWith(STATUS_URL)
       })
     })
 

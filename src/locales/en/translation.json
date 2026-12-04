@@ -952,11 +952,6 @@
         "noActive": "You currently have no active change applications.",
         "viewAll": "View your in-year change applications"
       },
-      "outstandingPayment": {
-        "body": "You still need to pay for the in-year change application that you submitted.",
-        "alreadyPaid": "If you’ve already paid then you do not need to do anything else at this stage.",
-        "payLink": "Pay for change application"
-      },
       "applyBanner": {
         "title": "Important",
         "heading": "You can now apply for {{year}} accreditation",
@@ -997,6 +992,7 @@
         "inProgress": "In progress"
       },
       "addToAccreditation": "Add to accreditation",
+      "payForChange": "Pay for change application",
       "view": "View",
       "cancel": "Cancel",
       "change": "Change",

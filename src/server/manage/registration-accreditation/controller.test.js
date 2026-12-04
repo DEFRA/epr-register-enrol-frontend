@@ -1809,112 +1809,22 @@ describe('#manageRegistrationAccreditationController', () => {
       }
     )
   })
-  // RA-777 AC01: Figma "Returning to pay later".
-  describe('outstanding in year change payments', () => {
+  // RA-659: an owed change application is paid for from its row on the
+  // manage overseas sites page, so the dashboard has no banner to pay.
+  test('has no banner to pay for an owed change application', async () => {
     const STATUS_URL = `/api/v1/accreditation-changes/${REEX_ORG_ID}/app-current/payment-status`
-
-    function mockStatuses(statuses) {
-      const getSpy = mockManageGets([
-        makeApp({ wasteProcessingType: 'exporter' })
-      ])
-      const manageGets = getSpy.getMockImplementation()
-      getSpy.mockImplementation(async (url, ...rest) => {
-        if (url === STATUS_URL) {
-          if (statuses instanceof Error) {
-            throw statuses
-          }
-          return statuses
-        }
-        return manageGets(url, ...rest)
-      })
-      return getSpy
-    }
-
-    // Figma has it under the summary. No design shows it with the apply notice,
-    // so the two are stacked there, the payment first.
-    test('sits under the summary, stacked above the apply notice', async () => {
-      mockStatuses([{ requestId: 'r1', state: 'Outstanding' }])
-      const { result } = await get(PAGE_URL)
-
-      const summary = result.indexOf('data-testid="accreditation-summary"')
-      const owed = result.indexOf('data-testid="outstanding-payment-banner"')
-      const apply = result.indexOf('data-testid="apply-banner"')
-      expect(summary).toBeGreaterThan(-1)
-      expect(owed).toBeGreaterThan(summary)
-      expect(apply).toBeGreaterThan(owed)
-    })
-
-    test('tells the operator they still need to pay, linking to the owed application', async () => {
-      mockStatuses([
-        {
-          requestId: 'r1',
-          state: 'Outstanding',
-          submissionReference: 'SUB-2026-0136'
-        },
-        { requestId: 'r2', state: 'Paid', submissionReference: 'SUB-2026-0135' }
-      ])
-      const { result } = await get(PAGE_URL)
-      expect(result).toContain('data-testid="outstanding-payment-banner"')
-      expect(result).toContain(
-        'You still need to pay for the in-year change application'
-      )
-      expect(result).toContain(
-        'If you’ve already paid then you do not need to do anything else at this stage.'
-      )
-      // RA-659: the same link to pay as the manage overseas sites page's.
-      expect(result).toMatch(
-        /href="[^"]*\/change-applications\/r1" data-testid="pay-link">Pay for change application</
-      )
-      expect(result).not.toContain('SUB-2026-0136')
-      expect(result).not.toContain('SUB-2026-0135')
-    })
-
-    test.each(['InProgress', 'Unknown'])(
-      'also shows the banner for an application with a %s card attempt, which may have been abandoned',
-      async (state) => {
-        mockStatuses([{ requestId: 'r1', state }])
-        const { result } = await get(PAGE_URL)
-        expect(result).toContain('data-testid="outstanding-payment-banner"')
-      }
+    const getSpy = mockManageGets([
+      makeApp({ wasteProcessingType: 'exporter' })
+    ])
+    const manageGets = getSpy.getMockImplementation()
+    getSpy.mockImplementation(async (url, ...rest) =>
+      url === STATUS_URL
+        ? [{ requestId: 'r1', state: 'Outstanding' }]
+        : manageGets(url, ...rest)
     )
-
-    test('shows no banner for an application being paid by bank transfer', async () => {
-      mockStatuses([{ requestId: 'r3', state: 'PayingByBankTransfer' }])
-      const { result } = await get(PAGE_URL)
-      expect(result).not.toContain('data-testid="outstanding-payment-banner"')
-    })
-
-    test('shows no banner when nothing is owed', async () => {
-      mockStatuses([{ requestId: 'r2', state: 'Paid' }])
-      const { result } = await get(PAGE_URL)
-      expect(result).not.toContain('data-testid="outstanding-payment-banner"')
-    })
-
-    test('shows no banner when the change applications, needed to link to the owed one, cannot be read', async () => {
-      const getSpy = mockStatuses([{ requestId: 'r1', state: 'Outstanding' }])
-      const statusesAndApps = getSpy.getMockImplementation()
-      getSpy.mockImplementation(async (url, ...rest) =>
-        url === `/api/v1/accreditation-changes/${REEX_ORG_ID}/app-current`
-          ? Promise.reject(apiError(statusCodes.internalServerError))
-          : statusesAndApps(url, ...rest)
-      )
-      const { statusCode, result } = await get(PAGE_URL)
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).not.toContain('data-testid="change-requests-section"')
-      expect(result).not.toContain('data-testid="outstanding-payment-banner"')
-    })
-
-    test('keeps the page up, with no banner, when the statuses cannot be read', async () => {
-      mockStatuses(apiError(statusCodes.internalServerError))
-      const { statusCode, result } = await get(PAGE_URL)
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).not.toContain('data-testid="outstanding-payment-banner"')
-    })
-
-    test('does not ask for a reprocessor', async () => {
-      const getSpy = mockManageGets([reprocessorApp()])
-      await get(PAGE_URL)
-      expect(getSpy).not.toHaveBeenCalledWith(STATUS_URL)
-    })
+    const { result } = await get(PAGE_URL)
+    expect(result).not.toContain('Pay for change application')
+    expect(result).not.toContain('/change-applications/r1')
+    expect(getSpy).not.toHaveBeenCalledWith(STATUS_URL)
   })
 })

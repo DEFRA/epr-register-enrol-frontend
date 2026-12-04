@@ -951,11 +951,6 @@
         "noActive": "[Welsh] You currently have no active change applications.",
         "viewAll": "[Welsh] View your in-year change applications"
       },
-      "outstandingPayment": {
-        "body": "[Welsh] You still need to pay for the in-year change application that you submitted.",
-        "alreadyPaid": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage.",
-        "payLink": "[Welsh] Pay for change application"
-      },
       "applyBanner": {
         "title": "[Welsh] Important",
         "heading": "[Welsh] You can now apply for {{year}} accreditation",
@@ -996,6 +991,7 @@
         "inProgress": "[Welsh] In progress"
       },
       "addToAccreditation": "[Welsh] Add to accreditation",
+      "payForChange": "[Welsh] Pay for change application",
       "view": "[Welsh] View",
       "cancel": "[Welsh] Cancel",
       "change": "[Welsh] Change",
