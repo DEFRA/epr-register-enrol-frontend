@@ -50,18 +50,26 @@ const SUBMITTER = {
   email: 'sam.patel@example.com'
 }
 
-const ors = (orsId, status, validFrom = null, withdrawnAt = null) => ({
+const ors = (
+  orsId,
+  status,
+  validFrom = null,
+  withdrawnAt = null,
+  validTo = null
+) => ({
   orsId,
   status,
   validFrom,
-  withdrawnAt
+  withdrawnAt,
+  validTo
 })
 
 const band = (requestedBand, status, validFrom = null) => ({
   requestedBand,
   status,
   validFrom,
-  withdrawnAt: null
+  withdrawnAt: null,
+  validTo: null
 })
 
 // [changeType, 'MM-DD' created, items], oldest first. Dates are 'MM-DD' in
@@ -111,9 +119,25 @@ const ACCREDITED_EXPORTER_REGISTRATION_ONLY_REQUESTS = [
 // RA-676: the exporter accreditation's refused ORS withdrawal, on ORS 003. A
 // refusal leaves the ORS approved. Numbered after the registration-only
 // request above, so the ids of the requests before it don't move.
+const WITHDRAWN_ORS_VALID_TO = '09-30'
 const ACCREDITED_EXPORTER_WITHDRAWAL_REQUESTS = [
-  [WITHDRAW, '04-20', [ors('003', REJECTED)]]
+  [WITHDRAW, '04-20', [ors('003', REJECTED)]],
+  // RA-812: an approved withdrawal of ORS 002, valid to 30 September, which
+  // stub-manage-accreditations.js seeds as withdrawn on that date.
+  [
+    WITHDRAW,
+    '09-01',
+    [ors('002', APPROVED, null, null, WITHDRAWN_ORS_VALID_TO)]
+  ]
 ]
+
+/**
+ * RA-812: the date the seeded withdrawal of ORS 002 took effect, at midnight
+ * UTC as Case Management's grant writes it.
+ */
+export function withdrawnOrsValidTo(year) {
+  return `${year}-${WITHDRAWN_ORS_VALID_TO}T00:00:00.000Z`
+}
 
 const pad = (value, digits) => String(value).padStart(digits, '0')
 
@@ -129,7 +153,8 @@ function seedItem(item, index, { target, side, number, changeType, on }) {
     changeType,
     status: item.status,
     validFrom: on(item.validFrom),
-    withdrawnAt: on(item.withdrawnAt)
+    withdrawnAt: on(item.withdrawnAt),
+    validTo: item.validTo ? withdrawnOrsValidTo(year) : null
   }
   if (item.requestedBand) {
     return { ...fields, requestedBand: item.requestedBand }
@@ -179,7 +204,11 @@ function buildRequest(target, side, number, [changeType, created, items]) {
       ).toISOString()
   const updatedAt = [
     submittedAt,
-    ...seeded.flatMap((item) => [item.validFrom, item.withdrawnAt])
+    ...seeded.flatMap((item) => [
+      item.validFrom,
+      item.withdrawnAt,
+      item.validTo
+    ])
   ]
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b))

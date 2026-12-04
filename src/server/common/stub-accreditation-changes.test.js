@@ -906,7 +906,7 @@ describe('seeded stub change requests (RA-697)', () => {
   test("the exporter's ids, references and dates match the backend seed", async () => {
     const { requests } = await changesFor(50018, exporterApp)
 
-    expect(requests).toHaveLength(13)
+    expect(requests).toHaveLength(14)
     const first = requests.at(-1)
     expect(first).toMatchObject({
       requestId: `0000${year}-0000-0000-a000-050018000001`,
@@ -975,7 +975,8 @@ describe('seeded stub change requests (RA-697)', () => {
       ])
     ).toEqual([
       ['001', 'Accredited', 'Submitted'],
-      ['002', 'Accredited', 'Submitted'],
+      // RA-812: ORS 002 is withdrawn; its seeded update is still pending.
+      ['002', 'Registered', 'Submitted'],
       ['003', 'Accredited', 'Submitted'],
       ['004', 'Registered', 'InProgress']
     ])
@@ -998,10 +999,10 @@ describe('seeded stub change requests (RA-697)', () => {
   // RA-697 task 014: as the backend's seed, numbered after the exporter's
   // requests, keyed by the ORS id's integer value as every registration-only
   // item is, and Refused, as Dragon's draft is its one active item.
-  test("the exporter's registration-only ORS update on Dragon is merged in, with the refused withdrawal, 15 items", async () => {
+  test("the exporter's registration-only ORS update on Dragon is merged in, with the refused and (RA-812) approved withdrawals, 16 items", async () => {
     const view = await changesFor(50018, exporterApp)
 
-    expect(itemsOf(view.requests)).toHaveLength(15)
+    expect(itemsOf(view.requests)).toHaveLength(16)
     const registrationOnly = view.requests.find(
       (r) => r.requestId === `0000${year}-0000-0000-a000-050018000012`
     )
@@ -1031,6 +1032,24 @@ describe('seeded stub change requests (RA-697)', () => {
     expect(view.requests.indexOf(registrationOnly)).toBe(1)
     expect(view.activeRequest.sites[0].changeType).toBe('add-overseas-site')
     expect(view.sites[3].pendingRequestId).toBe(view.activeRequest.requestId)
+  })
+
+  // RA-812: as the backend's seed, an approved withdrawal of ORS 002, valid to
+  // 30 September at midnight UTC, with no valid-from date.
+  test("the exporter's approved withdrawal of ORS 002 is valid to 30 September", async () => {
+    const view = await changesFor(50018, exporterApp)
+
+    const approved = itemsOf(view.requests).filter(
+      (i) =>
+        i.changeType === 'withdraw-overseas-site' && i.status === 'Approved'
+    )
+    expect(approved).toMatchObject([
+      {
+        orsId: '002',
+        validFrom: null,
+        validTo: `${year}-09-30T00:00:00.000Z`
+      }
+    ])
   })
 
   test('the reprocessor has tonnage band upgrades only', async () => {

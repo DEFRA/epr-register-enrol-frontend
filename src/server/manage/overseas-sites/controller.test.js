@@ -835,10 +835,11 @@ describe('#manageOverseasSitesController', () => {
       )
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(statusTags(result, 'Approved')).toHaveLength(3)
-      expect(statusTags(result, 'Registered')).toHaveLength(1)
+      expect(statusTags(result, 'Approved')).toHaveLength(2)
+      expect(statusTags(result, 'Registered')).toHaveLength(2)
       expect(result).toMatch(/Interim sites \(2\)/)
       // Dragon Recyclers is registered only, and its interim site shows too.
+      // RA-812: Bharat Recycling (ORS 002) is withdrawn, so registered only.
       expect(result).toContain('Saigon Port Storage')
     })
 

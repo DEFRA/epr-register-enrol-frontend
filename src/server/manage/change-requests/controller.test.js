@@ -1015,7 +1015,8 @@ describe('#manageChangeRequestsController', () => {
     const statuses = (html) => cellTexts(html, 'status')
 
     // RA-697 task 014: including its registration's registration-only ORS
-    // update on Dragon, the newest of the four Refused items.
+    // update on Dragon, the newest of the four Refused items. RA-812: and the
+    // approved withdrawal of ORS 002, a fourth Granted item.
     test('lists the seeded exporter’s items over two pages, most urgent first', async () => {
       const exporterUrl = listUrl(
         MANAGE_EXPORTER_ORG.orgId,
@@ -1036,6 +1037,7 @@ describe('#manageChangeRequestsController', () => {
         'GRANTED',
         'GRANTED',
         'GRANTED',
+        'GRANTED',
         'REFUSED',
         'REFUSED',
         'REFUSED',
@@ -1044,8 +1046,8 @@ describe('#manageChangeRequestsController', () => {
         'WITHDRAWN',
         'WITHDRAWN'
       ])
-      expect(statuses(second.result)).toHaveLength(5)
-      expect(second.result).toContain('Showing 11-15 of 15')
+      expect(statuses(second.result)).toHaveLength(6)
+      expect(second.result).toContain('Showing 11-16 of 16')
       expect(cellTexts(first.result, 'type').slice(2, 4)).toEqual([
         'ORS update',
         'ORS update'

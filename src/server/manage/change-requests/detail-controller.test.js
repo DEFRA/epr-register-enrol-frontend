@@ -28,6 +28,8 @@ const ITEM = {
   submitted: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b03',
   granted: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b04',
   grantedWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b0c',
+  grantedLegacyWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b0d',
+  refusedWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b0e',
   withdrawn: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b05',
   refused: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b06',
   tonnage: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b07',
@@ -202,8 +204,18 @@ const CURRENT_VIEW = {
           }),
           orsItem(ITEM.grantedWithdrawal, 'Approved', {
             changeType: 'withdraw-overseas-site',
-            validFrom: '2027-02-01T09:00:00Z',
+            validTo: '2027-02-01T00:00:00Z',
             withdrawnInterimSiteIds: [901804]
+          }),
+          // RA-812: granted before the backend kept the date as validTo.
+          orsItem(ITEM.grantedLegacyWithdrawal, 'Approved', {
+            changeType: 'withdraw-overseas-site',
+            validFrom: '2027-02-03T00:00:00Z',
+            withdrawnInterimSiteIds: []
+          }),
+          orsItem(ITEM.refusedWithdrawal, 'Rejected', {
+            changeType: 'withdraw-overseas-site',
+            validFrom: '2027-02-03T00:00:00Z'
           }),
           orsItem(ITEM.withdrawn, 'Withdrawn', {
             validFrom: '2027-03-02T09:00:00Z',
@@ -811,11 +823,21 @@ describe('#manageChangeRequestDetailController', () => {
       expect(valueOf(result, 'interim-site-901804')).toContain('Old Depot GmbH')
     })
 
+    // RA-812 AC07
+    test('a granted ORS withdrawal from before validTo falls back to its validFrom as the valid-to date', async () => {
+      const result = await getPage(ITEM.grantedLegacyWithdrawal)
+
+      expect(valueOf(result, 'request-valid-from')).toBe('Not applicable')
+      expect(valueOf(result, 'request-valid-to')).toBe('3 Feb 2027')
+    })
+
     test.each([
       ['In progress', ITEM.inProgress],
       ['Queried', ITEM.queried],
       ['Submitted', ITEM.submitted],
-      ['Refused', ITEM.refused]
+      ['Refused', ITEM.refused],
+      // RA-812 AC10: a refused withdrawal shows no dates, whatever it carries.
+      ['refused ORS withdrawal', ITEM.refusedWithdrawal]
     ])(
       'a %s item shows "Not applicable" for both validity dates',
       async (_status, itemId) => {
