@@ -1210,7 +1210,7 @@
         "clearFilters": "Clear filters",
         "statuses": {
           "Queried": "Queried",
-          "InProgress": "In progress",
+          "InProgress": "Ready to submit",
           "Submitted": "Submitted",
           "Updated": "Updated",
           "DulyMade": "Duly made",
@@ -1229,6 +1229,7 @@
       "notApplicable": "Not applicable",
       "view": "View",
       "viewHidden": "{{type}} for {{site}}",
+      "readyToSubmitTag": "READY TO SUBMIT",
       "types": {
         "addOverseasSite": "Add registered ORS to accreditation",
         "updateRegisteredOrs": "Update registered ORS",

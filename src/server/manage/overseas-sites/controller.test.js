@@ -135,13 +135,15 @@ describe('#manageOverseasSitesController', () => {
     return html.slice(start, html.indexOf('</tr>', start))
   }
 
-  // The row's cells, in column order: ORS, Status, Actions.
+  // The row's cells, in column order: ORS, Status, Actions. RA-659: Status
+  // holds the ORS's own tag and then its change's.
   function cells(row) {
     return [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(
       (match) => match[1]
     )
   }
 
+  const statusCell = (html, siteId) => cells(siteRow(html, siteId))[1]
   const actions = (html, siteId) => cells(siteRow(html, siteId))[2]
 
   const rowIds = (html) =>
@@ -402,7 +404,8 @@ describe('#manageOverseasSitesController', () => {
         const row = siteRow(result, id)
         expect(cells(row)).toHaveLength(3)
         expect(cells(row)[2]).toContain(`data-testid="change-site-${id}"`)
-        expect(cells(row)[2]).not.toMatch(/<form |site-status-tag-/)
+        expect(cells(row)[2]).not.toContain('<form ')
+        expect(row).not.toContain('site-status-tag-')
       }
     })
 
@@ -826,36 +829,42 @@ describe('#manageOverseasSitesController', () => {
       operatorCanAccessOrganisation.mockResolvedValue(true)
     })
 
-    const statusTags = (html, label) =>
+    // RA-659: a row shows one tag, its change's (site-status-tag) or else its
+    // own (ors-status-tag).
+    const statusTags = (html, label, kind = 'ors') =>
       html.match(
         new RegExp(
-          `data-testid="ors-status-tag-\\d+"[^>]*>\\s*${label}\\s*<`,
+          `data-testid="${kind}-status-tag-\\d+"[^>]*>\\s*${label}\\s*<`,
           'g'
         )
       ) ?? []
 
-    test('shows the stub exporter with approved and registered ORSs and interim sites', async () => {
+    test('shows the stub exporter’s ORSs, each under its change’s tag, and interim sites', async () => {
       const { statusCode, result } = await get(
         `/manage/${MANAGE_EXPORTER_ORG.orgId}/${exporterRegistrationNumber(currentYear(), MANAGE_EXPORTER_ORG.orgId)}/Plastic/overseas-sites`
       )
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(statusTags(result, 'Approved')).toHaveLength(3)
-      expect(statusTags(result, 'Registered')).toHaveLength(1)
+      // Every stub ORS is in a change, so its change tag replaces its own.
+      expect(statusTags(result, 'Approved')).toHaveLength(0)
+      expect(statusTags(result, 'Registered')).toHaveLength(0)
+      expect(statusTags(result, 'Submitted', 'site')).toHaveLength(3)
+      expect(statusTags(result, 'Ready to submit', 'site')).toHaveLength(1)
       expect(result).toMatch(/Interim sites \(2\)/)
       // Dragon Recyclers is registered only, and its interim site shows too.
       expect(result).toContain('Saigon Port Storage')
     })
 
     // RA-697 task 012: org 50021 has a registration and no accreditation.
-    test('shows the registration-only exporter’s four registered ORSs, none approved', async () => {
+    test('shows the registration-only exporter’s four ORSs, none approved, three Submitted and one Registered', async () => {
       const { statusCode, result } = await get(
         `/manage/${REGISTRATION_ONLY_ORG.orgId}/${exporterRegistrationNumber(currentYear(), REGISTRATION_ONLY_ORG.orgId)}/Plastic/overseas-sites`
       )
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(statusTags(result, 'Approved')).toHaveLength(0)
-      expect(statusTags(result, 'Registered')).toHaveLength(4)
+      expect(statusTags(result, 'Registered')).toHaveLength(1)
+      expect(statusTags(result, 'Submitted', 'site')).toHaveLength(3)
       for (const name of [
         'Porto Plasticos Lda',
         'Milano Riciclo SpA',
@@ -993,10 +1002,13 @@ describe('#manageOverseasSitesController', () => {
               href: `${MANAGE_URL}/change-applications/r-add`
             }
           ])
-          expect(actions(result, 5)).toMatch(
-            /data-testid="site-status-tag-5"[^>]*>\s*Submitted\s*<[\s\S]*data-testid="pay-request-5">Pay for this application<span class="govuk-visually-hidden"> ORS 5<\/span>/
+          expect(statusCell(result, 5)).toMatch(
+            /data-testid="site-status-tag-5"[^>]*>\s*Submitted\s*</
           )
-          expect(actions(result, 1)).toMatch(
+          expect(actions(result, 5)).toMatch(
+            /data-testid="pay-request-5">Pay for this application<span class="govuk-visually-hidden"> ORS 5<\/span>/
+          )
+          expect(statusCell(result, 1)).toMatch(
             /data-testid="site-status-tag-1"[^>]*>\s*Submitted\s*</
           )
         }
@@ -1015,7 +1027,7 @@ describe('#manageOverseasSitesController', () => {
           ])
 
           expect(payLinks(result)).toEqual([])
-          expect(actions(result, 5)).toMatch(
+          expect(statusCell(result, 5)).toMatch(
             /data-testid="site-status-tag-5"[^>]*>\s*Submitted\s*</
           )
         }
@@ -1036,7 +1048,7 @@ describe('#manageOverseasSitesController', () => {
         const { result } = await getWithStatuses(new Error('down'))
 
         expect(payLinks(result)).toEqual([])
-        expect(actions(result, 5)).toMatch(
+        expect(statusCell(result, 5)).toMatch(
           /data-testid="site-status-tag-5"[^>]*>\s*Submitted\s*</
         )
       })
@@ -1098,23 +1110,35 @@ describe('#manageOverseasSitesController', () => {
         expect(actions(result, 4)).toContain(
           'data-testid="add-to-accreditation-4"'
         )
-        expect(actions(result, 4)).not.toContain('site-status-tag-4')
+        expect(statusCell(result, 4)).not.toContain('site-status-tag-4')
       }
     )
 
     // RA-814: a change request never moves a site between Approved and
-    // Registered; it only sets the row's change tag (RA-682 on approved rows).
-    test('a change request on a site never changes its status', async () => {
+    // Registered. RA-659: while the change is active its tag takes the place of
+    // the site's own; with no request the site's own status shows.
+    test('a change request on a site shows its change tag in place of the status, which shows with no request', async () => {
       const { result } = await getWithChanges(
         changes({ 1: 'Submitted', 2: 'InProgress', 5: 'Submitted' }, [
           { siteId: 2 }
         ])
       )
 
-      for (const id of [1, 2]) {
-        expect(cells(siteRow(result, id))[1]).toMatch(/>\s*Approved\s*</)
+      expect(cells(siteRow(result, 1))[1]).toMatch(/>\s*Submitted\s*</)
+      expect(cells(siteRow(result, 2))[1]).toMatch(/>\s*Ready to submit\s*</)
+      expect(cells(siteRow(result, 5))[1]).toMatch(/>\s*Submitted\s*</)
+      for (const id of [1, 2, 5]) {
+        expect(cells(siteRow(result, id))[1]).not.toContain(
+          `ors-status-tag-${id}`
+        )
       }
-      expect(cells(siteRow(result, 5))[1]).toMatch(/>\s*Registered\s*</)
+
+      const { result: unchanged } = await getWithChanges(noChangeRequests)
+
+      for (const id of [1, 2]) {
+        expect(cells(siteRow(unchanged, id))[1]).toMatch(/>\s*Approved\s*</)
+      }
+      expect(cells(siteRow(unchanged, 5))[1]).toMatch(/>\s*Registered\s*</)
     })
 
     test('RA-682: an approved ORS in no request offers Change, to its details page', async () => {
@@ -1123,16 +1147,19 @@ describe('#manageOverseasSitesController', () => {
       expect(actions(result, 1)).toContain(
         'href="/accreditation/manage-overseas-sites/app-current/update/1" data-testid="change-site-1"'
       )
-      expect(actions(result, 1)).not.toContain('site-status-tag-1')
+      expect(statusCell(result, 1)).not.toContain('site-status-tag-1')
       expect(actions(result, 1)).not.toContain('add-to-accreditation-1')
     })
 
     test('RA-682 AC03: an approved ORS a submitted request holds shows Submitted, with no Change', async () => {
       const { result } = await getWithChanges(changes({ 1: 'Submitted' }))
 
-      expect(actions(result, 1)).toMatch(
-        /data-testid="site-status-tag-1"[^>]*>\s*Submitted\s*</
+      // RA-659: the change's tag takes the place of the ORS's own.
+      expect(statusCell(result, 1)).toMatch(
+        /<strong class="govuk-tag govuk-tag--yellow" data-testid="site-status-tag-1">\s*Submitted\s*</
       )
+      expect(statusCell(result, 1)).not.toContain('ors-status-tag-1')
+      expect(actions(result, 1)).not.toContain('site-status-tag-1')
       expect(actions(result, 1)).not.toContain('data-testid="change-site-1"')
       expect(actions(result, 2)).toContain('data-testid="change-site-2"')
     })
@@ -1151,7 +1178,7 @@ describe('#manageOverseasSitesController', () => {
           hasOpenQuery: true
         })
 
-        expect(actions(result, queried)).toMatch(
+        expect(statusCell(result, queried)).toMatch(
           new RegExp(
             `data-testid="site-status-tag-${queried}"[^>]*>\\s*Submitted\\s*<`
           )
@@ -1213,7 +1240,7 @@ describe('#manageOverseasSitesController', () => {
         changes({ 1: 'InProgress' }, [{ siteId: 1 }])
       )
 
-      expect(actions(result, 1)).toMatch(
+      expect(statusCell(result, 1)).toMatch(
         /data-testid="site-status-tag-1"[^>]*>\s*Ready to submit\s*</
       )
       expect(actions(result, 1)).toContain(
@@ -1234,7 +1261,7 @@ describe('#manageOverseasSitesController', () => {
       )
       const registered = actions(result, 4)
 
-      expect(registered).toMatch(
+      expect(statusCell(result, 4)).toMatch(
         /data-testid="site-status-tag-4"[^>]*>\s*Ready to submit\s*</
       )
       expect(registered).toContain(
@@ -1256,7 +1283,7 @@ describe('#manageOverseasSitesController', () => {
       const { result } = await getWithChanges(changes({ 4: 'InProgress' }))
       const registered = actions(result, 4)
 
-      expect(registered).toMatch(
+      expect(statusCell(result, 4)).toMatch(
         /data-testid="site-status-tag-4"[^>]*>\s*Ready to submit\s*</
       )
       expect(registered).toContain(
@@ -1265,16 +1292,16 @@ describe('#manageOverseasSitesController', () => {
       expect(registered).not.toContain('add-to-accreditation-4')
     })
 
-    test('AC09: a site in a submitted request stays Registered, tagged Submitted, with no action, and the pending banner', async () => {
+    test('AC09: a registered site in a submitted request shows only Submitted, with no action, and the pending banner', async () => {
       const { result } = await getWithChanges(changes({ 5: 'Submitted' }))
       const registered = actions(result, 5)
 
-      expect(registered).toMatch(
+      expect(statusCell(result, 5)).toMatch(
         /data-testid="site-status-tag-5"[^>]*>\s*Submitted\s*</
       )
       expect(registered).not.toContain('add-to-accreditation-5')
       expect(registered).not.toContain('view-request-5')
-      expect(cells(siteRow(result, 5))[1]).toMatch(/>\s*Registered\s*</)
+      expect(statusCell(result, 5)).not.toContain('ors-status-tag-5')
       expect(result).toMatch(
         /data-testid="pending-change-banner"[\s\S]*Your in-year change application is being assessed by your regulator\. You will not be able to apply for any other changes to this overseas reprocessing site until/
       )
@@ -1300,7 +1327,7 @@ describe('#manageOverseasSitesController', () => {
         'You have an in-year change application that’s ready to submit.'
       )
       expect(result).not.toContain('data-testid="pending-change-banner"')
-      expect(actions(result, 4)).toMatch(
+      expect(statusCell(result, 4)).toMatch(
         /data-testid="site-status-tag-4"[^>]*>\s*Submitted\s*</
       )
     })
@@ -1312,8 +1339,14 @@ describe('#manageOverseasSitesController', () => {
         changes({ 1: 'Submitted', 5: 'Submitted' })
       )
 
-      expect(cells(siteRow(result, 1))[1]).toMatch(/>\s*Approved\s*</)
-      expect(cells(siteRow(result, 5))[1]).toMatch(/>\s*Registered\s*</)
+      for (const id of [1, 5]) {
+        expect(statusCell(result, id)).toMatch(
+          new RegExp(
+            `data-testid="site-status-tag-${id}"[^>]*>\\s*Submitted\\s*<`
+          )
+        )
+        expect(statusCell(result, id)).not.toContain(`ors-status-tag-${id}`)
+      }
       expect(result).toMatch(
         /data-testid="pending-change-banner"[\s\S]*any other changes to these overseas reprocessing sites until/
       )
@@ -1514,7 +1547,7 @@ describe('#manageOverseasSitesController', () => {
         )
       )
 
-      expect(actions(result, 2)).toMatch(
+      expect(statusCell(result, 2)).toMatch(
         /data-testid="site-status-tag-2"[^>]*>\s*Submitted\s*</
       )
       expect(result).toContain('data-testid="pending-change-banner"')
@@ -1564,7 +1597,7 @@ describe('#manageOverseasSitesController', () => {
         activeRequest: { status: 'InProgress', sites: [{ siteId: 3 }] }
       })
 
-      expect(actions(result, 3)).toMatch(
+      expect(statusCell(result, 3)).toMatch(
         /data-testid="site-status-tag-3"[^>]*>\s*Ready to submit\s*</
       )
       expect(result).toContain('data-testid="requests-banner"')
@@ -1731,7 +1764,9 @@ describe('#manageOverseasSitesController', () => {
       expect(addButtons((await get(PAGE_URL)).result)).toEqual([])
     })
 
-    test('lists a draft new ORS after the existing ORSs, with no status and Ready to submit in Actions, with View to the change application', async () => {
+    // RA-659: a new ORS has no Approved or Registered status, so its Status
+    // holds only its change's tag, with no "-".
+    test('lists a draft new ORS after the existing ORSs, with only Ready to submit in Status, with View to the change application', async () => {
       mockManageGets(
         [makeApp()],
         approvedRegistration,
@@ -1754,22 +1789,18 @@ describe('#manageOverseasSitesController', () => {
       )
       expect(row).toContain('1 Rua Nova, Portugal')
       expect(row).not.toContain('ors-status-tag')
+      expect(row).not.toContain('ors-status-empty')
       expect(cells(row)[1]).toMatch(
-        /data-testid="ors-status-empty-new-[^"]+">-</
-      )
-      expect(cells(row)[1]).not.toContain('site-status-tag')
-      expect(cells(row)[2]).toMatch(
         /data-testid="site-status-tag-new-[^"]+">Ready to submit</
       )
+      expect(cells(row)[2]).not.toContain('site-status-tag')
       expect(row).toContain(
         `href="${MANAGE_URL}/change-application" data-testid="view-request-${rowId}"`
       )
       expect(result).toContain('data-testid="requests-banner"')
     })
 
-    // RA-659: a new ORS has no Approved or Registered status, so its
-    // Status is "-"; its Submitted tag is in Actions, as on every other row.
-    test('lists a submitted new ORS with no status and Submitted in Actions, with no link', async () => {
+    test('lists a submitted new ORS with only Submitted in Status, and no link when nothing is owed', async () => {
       mockManageGets(
         [],
         registrationOnlyExporter,
@@ -1780,13 +1811,11 @@ describe('#manageOverseasSitesController', () => {
       const { result } = await get(PAGE_URL)
 
       const row = siteRow(result, `new-${SUBMITTED_ITEM}`)
+      expect(row).not.toContain('ors-status-empty')
       expect(cells(row)[1]).toMatch(
-        /data-testid="ors-status-empty-new-[^"]+">-</
-      )
-      expect(cells(row)[1]).not.toContain('site-status-tag')
-      expect(cells(row)[2]).toMatch(
         /data-testid="site-status-tag-new-[^"]+"[^>]*>\s*Submitted\s*</
       )
+      expect(cells(row)[2].trim()).toBe('')
       expect(row).toContain('>006<')
       expect(row).not.toContain('view-request-')
       expect(result).toContain('data-testid="pending-change-banner"')

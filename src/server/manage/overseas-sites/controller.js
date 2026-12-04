@@ -56,13 +56,16 @@ function toOrsView(site, isApproved) {
   }
 }
 
-// RA-814: hasActions says whether the Actions cell has anything in it, so the
-// template need not list every action a later flow adds.
-function withActions(view, actions) {
+// RA-814: hasActions says whether the Actions cell has any link in it, so the
+// template need not list every action a later flow adds. RA-659: the pending
+// and inProgress tags are in the Status cell, so they do not count.
+function withActions(view, { pending, inProgress, ...links }) {
   return {
     ...view,
-    ...actions,
-    hasActions: Object.values(actions).some(Boolean)
+    pending,
+    inProgress,
+    ...links,
+    hasActions: Object.values(links).some(Boolean)
   }
 }
 
@@ -196,10 +199,10 @@ async function registrationOnlyList(request, context) {
 
 /**
  * RA-659: the new ORSs the operator's requests are adding, after the existing
- * ORSs, each with RA-814's tag: "Ready to submit" while in the draft, "Submitted"
- * once submitted. Its View, like every Ready to submit row's, goes to the change
- * application (set by the handler). It has no Approved or Registered status
- * yet, and no ORS ID until submitted.
+ * ORSs, each with RA-814's tag in its Status cell: "Ready to submit" while in
+ * the draft, "Submitted" once submitted. Its View, like every Ready to submit
+ * row's, goes to the change application (set by the handler). It has no
+ * Approved or Registered status yet, and no ORS ID until submitted.
  */
 function newSiteRows(view) {
   return (view?.requests ?? [])

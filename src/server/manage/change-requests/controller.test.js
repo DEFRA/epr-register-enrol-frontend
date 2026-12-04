@@ -393,7 +393,7 @@ describe('#manageChangeRequestsController', () => {
         'item-in-progress',
         'Add registered ORS to accreditation',
         'govuk-tag--blue',
-        'IN PROGRESS'
+        'READY TO SUBMIT'
       ],
       [
         'item-submitted',
@@ -776,7 +776,7 @@ describe('#manageChangeRequestsController', () => {
       expect(options(result, 'status').map((option) => option.text)).toEqual([
         'Select status',
         'Queried',
-        'In progress',
+        'Ready to submit',
         'Submitted',
         'Updated',
         'Duly made',
@@ -1131,7 +1131,7 @@ describe('#manageChangeRequestsController', () => {
       expect(second.statusCode).toBe(statusCodes.ok)
       expect([...statuses(first.result), ...statuses(second.result)]).toEqual([
         'QUERIED',
-        'IN PROGRESS',
+        'READY TO SUBMIT',
         'SUBMITTED',
         'UPDATED',
         'DULY MADE',

@@ -4,6 +4,7 @@ import {
   ITEM_STATUS_ORDER,
   isNewOrs
 } from '../../common/constants/changeRequests.js'
+import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 
@@ -273,4 +274,14 @@ export function findItem(requests, itemId) {
     }
   }
   return null
+}
+
+// RA-659: an In progress item is one the operator has yet to submit, so this
+// list calls it Ready to submit, as the manage ORS list does. Other pages keep
+// the shared In progress label.
+export function itemStatusTag(status, t) {
+  const tag = applicationStatusTag(status, t)
+  return status === 'InProgress'
+    ? { ...tag, text: t('pages.manageChangeRequests.readyToSubmitTag') }
+    : tag
 }

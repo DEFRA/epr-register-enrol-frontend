@@ -1209,7 +1209,7 @@
         "clearFilters": "[Welsh] Clear filters",
         "statuses": {
           "Queried": "[Welsh] Queried",
-          "InProgress": "[Welsh] In progress",
+          "InProgress": "[Welsh] Ready to submit",
           "Submitted": "[Welsh] Submitted",
           "Updated": "[Welsh] Updated",
           "DulyMade": "[Welsh] Duly made",
@@ -1228,6 +1228,7 @@
       "notApplicable": "[Welsh] Not applicable",
       "view": "[Welsh] View",
       "viewHidden": "[Welsh] {{type}} for {{site}}",
+      "readyToSubmitTag": "[Welsh] READY TO SUBMIT",
       "types": {
         "addOverseasSite": "[Welsh] Add registered ORS to accreditation",
         "updateRegisteredOrs": "[Welsh] Update registered ORS",

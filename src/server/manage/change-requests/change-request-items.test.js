@@ -10,6 +10,7 @@ import {
   filterOptions,
   findItem,
   flattenItems,
+  itemStatusTag,
   readFilters,
   sortItems,
   summariseByKind
@@ -370,6 +371,19 @@ describe('item status tags', () => {
   ])('shows %s as %s with the shared colour', (status, text, classes) => {
     expect(applicationStatusTag(status, t)).toEqual({ text, classes })
   })
+
+  test('calls an In progress item Ready to submit on the list', () => {
+    expect(itemStatusTag('InProgress', t)).toEqual({
+      text: 'READY TO SUBMIT',
+      classes: 'govuk-tag--blue'
+    })
+  })
+
+  test('keeps the shared label for every other status', () => {
+    expect(itemStatusTag('Submitted', t)).toEqual(
+      applicationStatusTag('Submitted', t)
+    )
+  })
 })
 
 describe('readFilters', () => {
@@ -483,7 +497,7 @@ describe('filterOptions', () => {
     expect(texts(status)).toEqual([
       'Select status',
       'Queried',
-      'In progress',
+      'Ready to submit',
       'Submitted',
       'Updated',
       'Duly made',

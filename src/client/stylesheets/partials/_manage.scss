@@ -64,11 +64,11 @@
 }
 
 .app-ors-table__site-column {
-  width: 55%;
+  width: 50%;
 }
 
 .app-ors-table__status-column {
-  width: 15%;
+  width: 20%;
 }
 
 .app-ors-table__actions-column {
@@ -132,6 +132,12 @@
 
 // RA-492: an ORS's in-year change status and actions, at the end of its row.
 // RA-814: several can share a row, as in Figma.
+// RA-659: an ORS's status tag and its change's tag sit on one line, and wrap
+// when the column is too narrow for both.
+.app-ors-table__status .govuk-tag {
+  white-space: nowrap;
+}
+
 .app-ors-table__actions-cell {
   text-align: right;
 }

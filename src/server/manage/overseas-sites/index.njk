@@ -4,17 +4,31 @@
 {% from "ors-site-cell/macro.njk" import orsSiteCell %}
 {% from "govuk/components/pagination/macro.njk" import govukPagination %}
 
-{# RA-492 and RA-682: where an ORS stands in the operator's in-year change
-   requests. RA-814: each link is rendered on its own, so later flows can add
-   theirs to a row beside these. #}
+{# RA-659: one tag per row. Where the ORS's in-year change stands (Ready to
+   submit or Submitted) takes the place of its own status (Approved or
+   Registered) until the change is decided. A new ORS is neither Approved nor
+   Registered until it is granted, so without a change tag it shows "-". #}
+{% macro siteStatus(site) %}
+  <div class="app-ors-table__status">
+    {% if site.pending %}
+      <strong class="govuk-tag govuk-tag--yellow" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.pending') }}</strong>
+    {% elif site.inProgress %}
+      <strong class="govuk-tag govuk-tag--blue" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
+    {% elif site.isApproved %}
+      <strong class="govuk-tag govuk-tag--green" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.approved') }}</strong>
+    {% elif not site.isNew %}
+      <strong class="govuk-tag govuk-tag--grey" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.registered') }}</strong>
+    {% else %}
+      <span data-testid="ors-status-empty-{{ site.siteId }}">-</span>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{# RA-814: each link is rendered on its own, so later flows can add theirs to a
+   row beside these. #}
 {% macro siteActions(site) %}
   {% if site.hasActions %}
     <div class="app-ors-table__actions">
-      {% if site.pending %}
-        <strong class="govuk-tag govuk-tag--yellow" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.pending') }}</strong>
-      {% elif site.inProgress %}
-        <strong class="govuk-tag govuk-tag--blue" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
-      {% endif %}
       {% if site.payUrl %}
         <a class="govuk-link" href="{{ site.payUrl }}" data-testid="pay-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.payForChange') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
       {% endif %}
@@ -117,19 +131,7 @@
                 }) }}
               {% endif %}
             </td>
-            <td class="govuk-table__cell">
-              {# RA-659: Status is the ORS's own status and Actions its
-                 change's, on every row. A new ORS is neither Approved nor
-                 Registered until it is granted, so its Status is empty ("-")
-                 and its Ready to submit / Submitted tag is in Actions. #}
-              {% if site.isNew %}
-                <span data-testid="ors-status-empty-{{ site.siteId }}">-</span>
-              {% elif site.isApproved %}
-                <strong class="govuk-tag govuk-tag--green" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.approved') }}</strong>
-              {% else %}
-                <strong class="govuk-tag govuk-tag--grey" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.registered') }}</strong>
-              {% endif %}
-            </td>
+            <td class="govuk-table__cell" data-testid="site-status-{{ site.siteId }}">{{ siteStatus(site) }}</td>
             <td class="govuk-table__cell app-ors-table__actions-cell" data-testid="site-actions-{{ site.siteId }}">{{ siteActions(site) }}</td>
           </tr>
         {% endfor %}

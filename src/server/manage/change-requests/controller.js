@@ -1,4 +1,3 @@
-import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
@@ -24,6 +23,7 @@ import {
   filterItems,
   filterOptions,
   flattenItems,
+  itemStatusTag,
   readFilters,
   sortItems
 } from './change-request-items.js'
@@ -45,7 +45,7 @@ function toRowView(row, { t, params, currentLocale }) {
         : formatCurrency(row.chargePence / PENCE_PER_POUND),
     siteAddress: row.siteAddress,
     typeLabel,
-    statusTag: applicationStatusTag(row.status, t),
+    statusTag: itemStatusTag(row.status, t),
     viewUrl: changeRequestItemUrl(params, row.itemId, currentLocale),
     // A tonnage upgrade has no site, so its type alone names the row.
     viewHiddenText: row.isTonnage
