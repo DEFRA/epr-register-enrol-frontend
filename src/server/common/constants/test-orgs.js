@@ -145,6 +145,17 @@ export const IN_YEAR_MIXED_ORG = {
   material: 'plastic'
 }
 
+// RA-812: decided ORS withdrawals, one granted (its ORS withdrawn from the
+// accreditation) and one refused. The backend's DevExporterOrg.WithdrawnOrs
+// and the fe-tests fixture define the same org; the stub has no accreditation
+// for it.
+export const WITHDRAWN_ORS_ORG = {
+  orgId: 50050,
+  orgName: 'Withdrawn Sites Exports Ltd',
+  registrationId: 'aaa000000000000000050050',
+  material: 'plastic'
+}
+
 // RA-600: sixteen registered ORSs, more than a card payment can cover.
 // The backend's DevExporterOrg.OverCardLimit defines the same org.
 export const OVER_CARD_LIMIT_ORG = {

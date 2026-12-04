@@ -90,6 +90,7 @@ function newItem(changeType, item = {}) {
     changeType,
     status: ITEM_STATUSES.inProgress,
     validFrom: null,
+    validTo: null,
     withdrawnAt: null,
     caseManagementReference: null,
     ...item

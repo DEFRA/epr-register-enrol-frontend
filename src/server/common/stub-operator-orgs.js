@@ -9,7 +9,8 @@ import {
   IN_YEAR_MIXED_ORG,
   OVER_CARD_LIMIT_ORG,
   PAYMENT_JOURNEYS_ORG,
-  PAYMENT_SCENARIO_ORGS
+  PAYMENT_SCENARIO_ORGS,
+  WITHDRAWN_ORS_ORG
 } from './constants/test-orgs.js'
 
 /**
@@ -87,6 +88,8 @@ const NUMBERED_TEST_ORGS = [
   [String(IN_YEAR_MIXED_ORG.orgId), IN_YEAR_MIXED_ORG.orgName],
   // RA-600: more ORSs than a card payment can cover.
   [String(OVER_CARD_LIMIT_ORG.orgId), OVER_CARD_LIMIT_ORG.orgName],
+  // RA-812: decided ORS withdrawals.
+  [String(WITHDRAWN_ORS_ORG.orgId), WITHDRAWN_ORS_ORG.orgName],
   // RA-600: payment journeys, again and again.
   [String(PAYMENT_JOURNEYS_ORG.orgId), PAYMENT_JOURNEYS_ORG.orgName],
   // RA-600: one org per manual payment test scenario.
