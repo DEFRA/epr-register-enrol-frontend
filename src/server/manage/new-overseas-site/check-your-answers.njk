@@ -1,0 +1,32 @@
+{% extends "layouts/page.njk" %}
+
+{# RA-659: a new ORS's answers (Figma 1226:44995), each changed on its own step. #}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <span class="govuk-caption-l" data-testid="page-caption">{{ applicationHeader.captionText }}</span>
+      <h1 class="govuk-heading-l" data-testid="page-heading">{{ heading }}</h1>
+
+      <dl class="govuk-summary-list" data-testid="summary-list">
+        {% for row in rows %}
+          <div class="govuk-summary-list__row" data-testid="row-{{ row.id }}">
+            <dt class="govuk-summary-list__key">{{ row.label }}</dt>
+            <dd class="govuk-summary-list__value" data-testid="value-{{ row.id }}">
+              {% if row.value %}
+                {{ row.value }}
+              {% else %}
+                <span class="govuk-hint govuk-!-margin-bottom-0" data-testid="not-provided-{{ row.id }}">{{ notProvided }}</span>
+              {% endif %}
+            </dd>
+            <dd class="govuk-summary-list__actions">
+              <a class="govuk-link" href="{{ row.changeUrl }}" data-testid="change-{{ row.id }}">{{ changeLabel }}<span class="govuk-visually-hidden"> {{ row.label }}</span></a>
+            </dd>
+          </div>
+        {% endfor %}
+      </dl>
+
+      <a href="{{ continueUrl }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button" data-testid="continue-button">{{ continueButton }}</a>
+      <p class="govuk-body"><a href="{{ cancelUrl }}" class="govuk-link" data-testid="cancel-link">{{ cancelLink }}</a></p>
+    </div>
+  </div>
+{% endblock %}

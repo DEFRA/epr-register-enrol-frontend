@@ -6,7 +6,8 @@ export const CHANGE_TYPES = {
   // RA-676: withdrawing an ORS from the accreditation. Not the "Withdrawn"
   // item status, which means a cancelled item.
   withdrawOverseasSite: 'withdraw-overseas-site',
-  upgradeTonnageBand: 'upgrade-tonnage-band'
+  upgradeTonnageBand: 'upgrade-tonnage-band',
+  addNewOverseasSite: 'add-new-overseas-site'
 }
 
 // A site's accreditationStatus on the accreditation-changes view.
@@ -15,8 +16,13 @@ export const SITE_ACCREDITATION_STATUSES = {
   registered: 'Registered'
 }
 
-// A request's own lifecycle status is InProgress or Submitted, the same
-// strings as its items'.
+// A change request's own lifecycle status (AccreditationChangeRequest.Status).
+export const REQUEST_STATUSES = {
+  inProgress: 'InProgress',
+  submitted: 'Submitted'
+}
+
+// An item's status (ChangeItemStatus).
 export const ITEM_STATUSES = {
   queried: 'Queried',
   inProgress: 'InProgress',
@@ -74,6 +80,10 @@ export function orsUpdateDetailsOf(site) {
 
 export function isOrsUpdate(item) {
   return item?.changeType === CHANGE_TYPES.updateOverseasSite
+}
+
+export function isNewOrs(item) {
+  return item?.changeType === CHANGE_TYPES.addNewOverseasSite
 }
 
 // RA-676: an item withdrawing an accredited ORS, with its interim sites.

@@ -20,3 +20,131 @@ export function changeRequestsUrl(params, currentLocale) {
 export function changeRequestItemUrl(params, itemId, currentLocale) {
   return `${changeRequestsUrl(params, currentLocale)}/${encodeURIComponent(itemId)}`
 }
+
+export function changeApplicationUrl(params, currentLocale) {
+  return `${manageUrl(params, currentLocale)}/change-application`
+}
+
+function forRequest(url, requestId) {
+  return requestId ? `${url}?request=${encodeURIComponent(requestId)}` : url
+}
+
+export function changeApplicationDeclarationUrl(params, currentLocale) {
+  return `${changeApplicationUrl(params, currentLocale)}/declaration`
+}
+
+export function changeApplicationSubmittedUrl(
+  params,
+  currentLocale,
+  requestId
+) {
+  return forRequest(
+    `${changeApplicationUrl(params, currentLocale)}/submitted`,
+    requestId
+  )
+}
+
+// RA-659: a submitted in-year change application (RA-777's page) and
+// RA-600's payment pages for it, keyed by the change request. The draft is
+// still the one /change-application.
+export function submittedApplicationUrl(params, requestId, currentLocale) {
+  return `${manageUrl(params, currentLocale)}/change-applications/${encodeURIComponent(requestId)}`
+}
+
+// GOV.UK Pay's return to us carries only our own opaque token (RA-719).
+export const PAYMENT_RETURN_TOKEN = /^[A-Za-z0-9_-]{20,100}$/
+
+// A payment page reached from more than one place is told which, so its Back
+// link goes there: the first "How would you like to pay?" straight after the
+// declaration (`pay`), the page GOV.UK Pay returned to (its token), or the
+// declaration itself when card isn't offered (`submitted`). Only these are
+// read back, never a URL.
+const CAME_FROM = ['pay', 'submitted']
+
+function withCameFrom(url, cameFrom) {
+  if (cameFrom?.returnToken) {
+    return `${url}?from=return&token=${encodeURIComponent(cameFrom.returnToken)}`
+  }
+  const from = CAME_FROM.find((origin) => cameFrom?.[origin])
+  return from ? `${url}?from=${from}` : url
+}
+
+export function cameFromQuery(query = {}) {
+  if (
+    query.from === 'return' &&
+    typeof query.token === 'string' &&
+    PAYMENT_RETURN_TOKEN.test(query.token)
+  ) {
+    return { returnToken: query.token }
+  }
+  return CAME_FROM.includes(query.from) ? { [query.from]: true } : {}
+}
+
+// RA-718: submitted, now choose how to pay (Figma: "Further action needed").
+export function submittedApplicationPayUrl(params, requestId, currentLocale) {
+  return `${submittedApplicationUrl(params, requestId, currentLocale)}/pay`
+}
+
+// RA-777: back to paying a submitted request later (Figma: "How would you
+// like to pay?", with no submitted panel).
+export function submittedApplicationResumePayUrl(
+  params,
+  requestId,
+  currentLocale
+) {
+  return `${submittedApplicationPayUrl(params, requestId, currentLocale)}?resume=1`
+}
+
+// RA-722: Pay by bank transfer.
+export function submittedApplicationBankTransferUrl(
+  params,
+  requestId,
+  currentLocale,
+  cameFrom
+) {
+  return withCameFrom(
+    `${submittedApplicationUrl(params, requestId, currentLocale)}/bank-transfer`,
+    cameFrom
+  )
+}
+
+export function submittedApplicationPaymentReturnUrl(
+  params,
+  requestId,
+  token,
+  currentLocale
+) {
+  return `${submittedApplicationUrl(params, requestId, currentLocale)}/payment/return/${encodeURIComponent(token)}`
+}
+
+// RA-776: the detailed payment summary for a card payment.
+export function submittedApplicationPaymentSummaryUrl(
+  params,
+  requestId,
+  currentLocale,
+  cameFrom
+) {
+  return withCameFrom(
+    `${submittedApplicationUrl(params, requestId, currentLocale)}/payment-summary`,
+    cameFrom
+  )
+}
+
+// RA-659: adding a new ORS to the registration. The journey starts with the
+// site name, before the ORS exists; each later step is keyed by its item.
+export const NEW_SITE_STEPS = Object.freeze({
+  siteName: 'site-name',
+  location: 'location',
+  contactDetails: 'contact-details',
+  recyclingOperations: 'recycling-operations',
+  checkYourAnswers: 'check-your-answers',
+  remove: 'remove'
+})
+
+export function newSiteUrl(params, currentLocale) {
+  return `${manageUrl(params, currentLocale)}/new-overseas-site`
+}
+
+export function newSiteStepUrl(params, itemId, step, currentLocale) {
+  return `${newSiteUrl(params, currentLocale)}/${encodeURIComponent(itemId)}/${step}`
+}

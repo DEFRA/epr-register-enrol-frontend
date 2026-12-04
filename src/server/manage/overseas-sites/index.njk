@@ -1,21 +1,39 @@
 {% extends 'layouts/page.njk' %}
 
 {% from "overseas-site-row/macro.njk" import interimSiteDisclosure %}
+{% from "ors-site-cell/macro.njk" import orsSiteCell %}
 {% from "govuk/components/pagination/macro.njk" import govukPagination %}
 
-{# RA-492 and RA-682: where an ORS stands in the operator's in-year change
-   requests. RA-814: each link is rendered on its own, so later flows can add
-   theirs to a row beside these. #}
+{# RA-659: one tag per row. Where the ORS's in-year change stands (Ready to
+   submit or Submitted) takes the place of its own status (Approved or
+   Registered) until the change is decided. A new ORS is neither Approved nor
+   Registered until it is granted, so without a change tag it shows "-". #}
+{% macro siteStatus(site) %}
+  <div class="app-ors-table__status">
+    {% if site.pending %}
+      <strong class="govuk-tag govuk-tag--yellow" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.pending') }}</strong>
+    {% elif site.inProgress %}
+      <strong class="govuk-tag govuk-tag--blue" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
+    {% elif site.isApproved %}
+      <strong class="govuk-tag govuk-tag--green" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.approved') }}</strong>
+    {% elif not site.isNew %}
+      <strong class="govuk-tag govuk-tag--grey" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.registered') }}</strong>
+    {% else %}
+      <span data-testid="ors-status-empty-{{ site.siteId }}">-</span>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{# RA-814: each link is rendered on its own, so later flows can add theirs to a
+   row beside these. #}
 {% macro siteActions(site) %}
   {% if site.hasActions %}
     <div class="app-ors-table__actions">
-      {% if site.pending %}
-        <strong class="govuk-tag govuk-tag--yellow" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.pending') }}</strong>
-      {% elif site.inProgress %}
-        <strong class="govuk-tag govuk-tag--blue" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
+      {% if site.payUrl %}
+        <a class="govuk-link" href="{{ site.payUrl }}" data-testid="pay-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.payForChange') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
       {% endif %}
       {% if site.viewUrl %}
-        <a class="govuk-link" href="{{ site.viewUrl }}" data-testid="view-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.viewChangeRequests') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
+        <a class="govuk-link" href="{{ site.viewUrl }}" data-testid="view-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.viewChangeApplication') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
       {% endif %}
       {% if site.changeUrl %}
         <a class="govuk-link" href="{{ site.changeUrl }}" data-testid="change-site-{{ site.siteId }}">{{ t('pages.manageOverseasSites.change') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
@@ -66,7 +84,7 @@
       </div>
       <div class="govuk-notification-banner__content">
         <p class="govuk-body">
-          {{ t('pages.manageOverseasSites.requestsBanner.body', { count: readyForSubmissionCount }) }}
+          {{ t('pages.manageOverseasSites.requestsBanner.body') }}
           {% if requestsUrl %}<br><a class="govuk-notification-banner__link" href="{{ requestsUrl }}" data-testid="view-requests-link">{{ t('pages.manageOverseasSites.requestsBanner.link') }}</a>{% endif %}
         </p>
       </div>
@@ -74,6 +92,10 @@
   {% endif %}
 
   <p class="govuk-body" data-testid="overseas-sites-intro">{{ t('pages.manageOverseasSites.' + ('introRegistrationOnly' if isRegistrationOnly else 'intro')) }}</p>
+
+  {% if addNewSiteUrl %}
+    <p class="govuk-body"><a href="{{ addNewSiteUrl }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-testid="add-new-site-top">{{ t('pages.manageOverseasSites.addNewSite') }}</a></p>
+  {% endif %}
 
   {% if sites.length %}
     <p class="govuk-body" data-testid="overseas-sites-count">{{ countText }}</p>
@@ -86,16 +108,21 @@
         </tr>
       </thead>
       <tbody class="govuk-table__body">
+        {% set withOrsIdColumn = (sites | selectattr("orsId") | length) > 0 %}
         {% for site in sites %}
           <tr class="govuk-table__row" data-testid="site-row-{{ site.siteId }}">
             <td class="govuk-table__cell app-ors-table__site-cell">
-              <div class="app-ors-table__site">
-                <span data-testid="site-orsid-{{ site.siteId }}">{{ site.orsId }}</span>
-                <div class="app-ors-table__details">
-                  <strong class="govuk-!-font-weight-bold" data-testid="site-name-{{ site.siteId }}">{{ site.siteName }}</strong>
-                  <span class="app-ors-table__address" data-testid="site-address-{{ site.siteId }}">{{ site.address }}</span>
-                </div>
-              </div>
+              {{ orsSiteCell({
+                orsId: site.orsId,
+                withOrsIdColumn: withOrsIdColumn,
+                name: site.siteName,
+                address: site.address,
+                testIds: {
+                  orsId: 'site-orsid-' + site.siteId,
+                  name: 'site-name-' + site.siteId,
+                  address: 'site-address-' + site.siteId
+                }
+              }) }}
               {% if site.interimSites.length %}
                 {{ interimSiteDisclosure({
                   site: site,
@@ -104,13 +131,7 @@
                 }) }}
               {% endif %}
             </td>
-            <td class="govuk-table__cell">
-              {% if site.isApproved %}
-                <strong class="govuk-tag govuk-tag--green" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.approved') }}</strong>
-              {% else %}
-                <strong class="govuk-tag govuk-tag--grey" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.registered') }}</strong>
-              {% endif %}
-            </td>
+            <td class="govuk-table__cell" data-testid="site-status-{{ site.siteId }}">{{ siteStatus(site) }}</td>
             <td class="govuk-table__cell app-ors-table__actions-cell" data-testid="site-actions-{{ site.siteId }}">{{ siteActions(site) }}</td>
           </tr>
         {% endfor %}
@@ -121,6 +142,10 @@
     {% endif %}
   {% else %}
     <p class="govuk-body" data-testid="overseas-sites-empty">{{ t('pages.manageOverseasSites.empty') }}</p>
+  {% endif %}
+
+  {% if addNewSiteUrl and sites.length %}
+    <p class="govuk-body"><a href="{{ addNewSiteUrl }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-testid="add-new-site-bottom">{{ t('pages.manageOverseasSites.addNewSite') }}</a></p>
   {% endif %}
 
   <p class="govuk-body">

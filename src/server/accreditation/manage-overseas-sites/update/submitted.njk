@@ -1,19 +1,31 @@
 {% extends 'layouts/page.njk' %}
 
+{# Figma "submit-confirmation", the same for RA-659, 682, 683 and 698. No back
+   link: the application is submitted, so its declaration can't be gone back to. #}
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
       <div class="govuk-panel govuk-panel--confirmation" data-testid="submitted-panel">
         <h1 class="govuk-panel__title">{{ t('pages.updateOverseasSite.submitted.title') }}</h1>
-        {% if references.length %}
+        {% if reference %}
           <div class="govuk-panel__body">
-            {{ t('pages.updateOverseasSite.submitted.references') }}<br>
-            {% for reference in references %}<strong data-testid="submitted-reference">{{ reference }}</strong>{% if not loop.last %}<br>{% endif %}{% endfor %}
+            {{ t('pages.updateOverseasSite.submitted.reference') }}<br>
+            <strong data-testid="submitted-reference">{{ reference }}</strong>
           </div>
         {% endif %}
       </div>
-      <p class="govuk-body" data-testid="submitted-next">{{ t('pages.updateOverseasSite.submitted.' + ('nextWithdrawal' if withdrawalOnly else 'next')) }}</p>
-      <p class="govuk-body"><a class="govuk-link" href="{{ manageSitesUrl }}" data-testid="manage-sites-link">{{ t('pages.updateOverseasSite.submitted.backLink') }}</a></p>
+
+      <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible">
+
+      <h2 class="govuk-heading-m">{{ t('pages.updateOverseasSite.submitted.whatHappensNextHeading') }}</h2>
+      <p class="govuk-body" data-testid="submitted-next">{{ t('pages.manageOverseasSites.paymentReturn.whatNextBody') }}</p>
+
+      <h2 class="govuk-heading-m">{{ t('pages.updateOverseasSite.submitted.whatYouCanDoNowHeading') }}</h2>
+      <ul class="govuk-list">
+        <li><a class="govuk-link" href="{{ statusUrl }}" data-testid="check-status-link">{{ t('pages.updateOverseasSite.submitted.checkStatus') }}</a></li>
+        <li><a class="govuk-link" href="{{ manageSitesUrl }}" data-testid="make-another-change-link">{{ t('pages.updateOverseasSite.submitted.makeAnotherChange') }}</a></li>
+        <li><a class="govuk-link" href="{{ homeUrl }}" data-testid="return-home-link">{{ t('pages.updateOverseasSite.submitted.returnToHome') }}</a></li>
+      </ul>
     </div>
   </div>
 {% endblock %}

@@ -4,6 +4,7 @@ import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import {
   ITEM_STATUSES,
+  isNewOrs,
   isOrsWithdrawal
 } from '../../common/constants/changeRequests.js'
 import { TONNAGE_OPTIONS } from '../../common/constants/tonnageBands.js'
@@ -73,7 +74,7 @@ function requestDetails({ request, item, year, t, currentLocale }) {
   const notApplicable = t('pages.manageChangeRequests.notApplicable')
   const notSubmitted = text(t, 'notSubmitted')
   return {
-    type: changeTypeLabel(item.changeType, t),
+    type: changeTypeLabel(item.changeType, t, item.selected),
     sent: dateOr(request.submittedAt, notSubmitted, currentLocale),
     submittedBy: request.submittedAt
       ? (request.submittedBy?.fullName ?? notSubmitted)
@@ -294,12 +295,23 @@ function respondDetails({ found, context, params, currentLocale }) {
   }
 }
 
+// RA-659: a new ORS is on no accreditation or registration until it is
+// granted, so its details are the ones the operator gave on the item.
+const newOrsSite = (item) => ({
+  ...item.answers,
+  siteId: item.siteId,
+  orsId: item.orsId,
+  siteName: item.siteName
+})
+
 function orsDetail({ view, found, year, t, currentLocale, respond }) {
   const { request, item } = found
   // A site the accreditation no longer lists still has the item's own name.
   const entry = findItemSite(view, item) ?? {
     siteId: item.siteId,
-    site: { siteId: item.siteId, orsId: item.orsId, siteName: item.siteName }
+    site: isNewOrs(item)
+      ? newOrsSite(item)
+      : { siteId: item.siteId, orsId: item.orsId, siteName: item.siteName }
   }
   const site = {
     ...withEffective(entry.site, item.effective),
@@ -380,7 +392,7 @@ function tonnageDetail({ found, year, t, currentLocale }) {
   const { item } = found
   return {
     isTonnage: true,
-    heading: changeTypeLabel(item.changeType, t),
+    heading: changeTypeLabel(item.changeType, t, item.selected),
     header: { statusTag: applicationStatusTag(item.status, t) },
     rows: [requestedBandRow(item, t)],
     ...itemDetail({ found, year, t, currentLocale })

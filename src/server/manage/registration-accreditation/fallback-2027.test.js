@@ -34,7 +34,7 @@ const app2027 = (overrides) =>
     ...overrides
   })
 
-// TEMPORARY: delete this file with the flag in January 2027.
+// TEMPORARY (RA-858): delete this file with the flag in January 2027.
 describe('#inYearChanges2027FallbackEnabled', () => {
   const page = setupManagePageServer()
 

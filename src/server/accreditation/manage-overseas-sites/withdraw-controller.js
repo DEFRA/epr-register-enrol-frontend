@@ -11,7 +11,7 @@ import { materialDisplayName } from '../../common/helpers/materialDisplayName.js
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import { NOTHING_TO_DO, loadView, redirectToManageSites } from './controller.js'
 import { organisationIdFrom } from './session.js'
-import { manageSitesUrl, requestsUrl, withdrawUrl } from './urls.js'
+import { changeApplicationUrlFor, manageSitesUrl, withdrawUrl } from './urls.js'
 import { findRequestSite, findSite, manageSitesText } from './view-model.js'
 import { interimLine } from './update/view-model.js'
 
@@ -115,6 +115,8 @@ export const withdrawPostController = {
       }
       throw err
     }
-    return h.redirect(requestsUrl(applicationId))
+    // RA-659: the change application is on the manage path.
+    const { currentLocale } = getLocaleAndTranslator(request)
+    return h.redirect(changeApplicationUrlFor(view, currentLocale))
   }
 }

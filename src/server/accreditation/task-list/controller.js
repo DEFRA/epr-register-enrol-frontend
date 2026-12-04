@@ -14,12 +14,12 @@ import { operatorHomeUrl } from '../../common/helpers/test-pages-access.js'
 import { fetchApplicationOrRenderSimpleErrorPage } from '../../common/helpers/fetchApplicationOrRenderError.js'
 
 const SECTION_STATUS_CONFIG = {
-  NotStarted: { tagText: 'NOT STARTED', tagClass: 'govuk-tag--grey' },
-  InProgress: { tagText: 'IN PROGRESS', tagClass: 'govuk-tag--blue' },
-  Completed: { tagText: 'COMPLETED', tagClass: 'govuk-tag--green' },
-  Submitted: { tagText: 'SUBMITTED', tagClass: 'govuk-tag--green' },
-  Queried: { tagText: 'QUERIED', tagClass: 'govuk-tag--orange' },
-  Updated: { tagText: 'UPDATED', tagClass: 'govuk-tag--turquoise' }
+  NotStarted: { tagText: 'Not started', tagClass: 'govuk-tag--grey' },
+  InProgress: { tagText: 'In progress', tagClass: 'govuk-tag--blue' },
+  Completed: { tagText: 'Completed', tagClass: 'govuk-tag--green' },
+  Submitted: { tagText: 'Submitted', tagClass: 'govuk-tag--green' },
+  Queried: { tagText: 'Queried', tagClass: 'govuk-tag--orange' },
+  Updated: { tagText: 'Updated', tagClass: 'govuk-tag--turquoise' }
 }
 
 function sectionStatus(value) {

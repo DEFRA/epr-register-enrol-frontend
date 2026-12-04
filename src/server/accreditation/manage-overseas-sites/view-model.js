@@ -64,8 +64,6 @@ export function changeRequestsSummary(view) {
     // RA-676: the draft's item for the ORS withdraws it.
     isWithdrawalInDraft: (siteId) =>
       isOrsWithdrawal(findRequestSite(view, siteId)),
-    // RA-698: no ORS can be added while the regulator has a query open.
-    hasOpenQuery: Boolean(view.hasOpenQuery),
     readyForSubmissionCount: view.activeRequest?.sites?.length ?? 0
   }
 }
@@ -79,8 +77,8 @@ function changeTags(status) {
 }
 
 /**
- * RA-682's actions for an approved ORS: "Pending" and no action while a
- * submitted request holds it (AC03), "In progress" and View while its change
+ * RA-682's actions for an approved ORS: "Submitted" and no action while a
+ * submitted request holds it (AC03), "Ready to submit" and View while its change
  * is in the draft, otherwise Change. All lead to its details page.
  *
  * RA-814: each link is its own value, set only when it shows, as for a
@@ -113,14 +111,14 @@ export function approvedSiteActions(
 
 /**
  * RA-492's actions for a registered ORS on RA-425's Manage overseas
- * reprocessing sites page: "Pending" and no action while it is in a submitted
- * request (AC09), "In progress" and a View link while it is in the draft
+ * reprocessing sites page: "Submitted" and no action while it is in a submitted
+ * request (AC09), "Ready to submit" and a View link while it is in the draft
  * request, otherwise "Add to accreditation".
  *
  * RA-697: with no accreditation (a null applicationId, for registration only)
  * there is nothing to add the ORS to, and RA-492's View link has no
  * registration-only page yet, so neither link; the tag still follows the data.
- * View is also left out for an ORS In progress in a draft other than the
+ * View is also left out for an ORS tagged Ready to submit in a draft other than the
  * accreditation's own (a registration-only one), which this journey can't
  * open.
  *

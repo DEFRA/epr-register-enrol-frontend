@@ -3,14 +3,17 @@ import { describe, test, expect } from 'vitest'
 
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import {
+  changeKindLabel,
+  changeKindsFor,
   changeTypeLabel,
   filterItems,
   filterOptions,
   findItem,
   flattenItems,
+  itemStatusTag,
   readFilters,
   sortItems,
-  summariseByApplication
+  summariseByKind
 } from './change-request-items.js'
 
 const english = JSON.parse(
@@ -114,9 +117,12 @@ describe('flattenItems', () => {
       {
         itemId: 'item-1',
         changeType: 'update-overseas-site',
+        selected: false,
         status: 'Submitted',
+        chargePence: null,
         isTonnage: false,
         siteId: 1,
+        orsId: '001',
         siteName: 'Bharat Recycling',
         siteAddress: '1 Industrial Road, India',
         submittedAt: '2027-03-01T11:00:00Z',
@@ -135,9 +141,12 @@ describe('flattenItems', () => {
       {
         itemId: 'item-3',
         changeType: 'upgrade-tonnage-band',
+        selected: false,
         status: 'InProgress',
+        chargePence: null,
         isTonnage: true,
         siteId: null,
+        orsId: null,
         siteName: null,
         siteAddress: null,
         submittedAt: null,
@@ -164,6 +173,36 @@ describe('flattenItems', () => {
 
     expect(row).toMatchObject({ itemId: 'item-9', siteAddress: null })
   })
+
+  // RA-659: a new ORS is on no site list until granted, nor ever once
+  // refused, so its row reads its own answers.
+  test.each(['Submitted', 'Rejected'])(
+    'gives a %s new ORS the address from its own answers',
+    (status) => {
+      const [row] = flattenItems(
+        [
+          request('r1', {
+            sites: [
+              siteItem('item-new', {
+                siteId: null,
+                orsId: '012',
+                siteName: 'Test ORS',
+                changeType: 'add-new-overseas-site',
+                status,
+                answers: { addressLine1: '1 Odos Nea', country: 'Greece' }
+              })
+            ]
+          })
+        ],
+        accreditationSites
+      )
+
+      expect(row).toMatchObject({
+        itemId: 'item-new',
+        siteAddress: '1 Odos Nea, Greece'
+      })
+    }
+  )
 
   // RA-697: a registration-only item's siteId is its ORS id's integer value,
   // not the accreditation's key for the same ORS.
@@ -264,31 +303,86 @@ describe('sortItems', () => {
   })
 })
 
+// RA-659: RA-681's labels, approved or registered from the item's selected flag.
 describe('changeTypeLabel', () => {
   test.each([
-    ['add-overseas-site', 'Accreditation: new ORS'],
-    ['update-overseas-site', 'ORS update'],
-    ['withdraw-overseas-site', 'Accreditation: ORS withdraw'],
+    ['add-overseas-site', false, 'Add registered ORS to accreditation'],
+    ['add-overseas-site', true, 'Add registered ORS to accreditation'],
+    ['update-overseas-site', true, 'Update approved ORS'],
+    ['update-overseas-site', false, 'Update registered ORS'],
+    ['update-overseas-site', undefined, 'Update registered ORS'],
+    ['add-new-overseas-site', false, 'New registered ORS'],
+    ['add-new-overseas-site', true, 'New approved ORS'],
+    ['withdraw-overseas-site', true, 'Withdraw approved ORS'],
+    ['upgrade-tonnage-band', false, 'Tonnage band upgrade'],
+    ['remove-overseas-site', false, 'Change application'],
+    [undefined, false, 'Change application']
+  ])('labels %s (selected %s) as "%s"', (changeType, selected, label) => {
+    expect(changeTypeLabel(changeType, t, selected)).toBe(label)
+  })
+})
+
+describe('changeKindLabel', () => {
+  test.each([
+    ['new-registered-ors', 'New registered ORS'],
+    ['new-approved-ors', 'New approved ORS'],
+    ['add-overseas-site', 'Add registered ORS to accreditation'],
+    ['update-registered-ors', 'Update registered ORS'],
+    ['update-approved-ors', 'Update approved ORS'],
+    ['withdraw-overseas-site', 'Withdraw approved ORS'],
     ['upgrade-tonnage-band', 'Tonnage band upgrade'],
-    ['remove-overseas-site', 'Change request'],
-    [undefined, 'Change request']
-  ])('labels %s as "%s"', (changeType, label) => {
-    expect(changeTypeLabel(changeType, t)).toBe(label)
+    ['remove-overseas-site', 'Change application']
+  ])('labels %s "%s"', (kind, label) => {
+    expect(changeKindLabel(kind, t)).toBe(label)
+  })
+})
+
+describe('changeKindsFor', () => {
+  test('gives an accredited operator every kind, new before added, updated, withdrawn and the tonnage band, registered before approved', () => {
+    expect(changeKindsFor({ isRegistrationOnly: false })).toEqual([
+      'new-registered-ors',
+      'new-approved-ors',
+      'add-overseas-site',
+      'update-registered-ors',
+      'update-approved-ors',
+      'withdraw-overseas-site',
+      'upgrade-tonnage-band'
+    ])
+  })
+
+  test('gives a registration-only operator only the registered ORS kinds', () => {
+    expect(changeKindsFor({ isRegistrationOnly: true })).toEqual([
+      'new-registered-ors',
+      'update-registered-ors'
+    ])
   })
 })
 
 describe('item status tags', () => {
   test.each([
-    ['Queried', 'QUERIED', 'govuk-tag--orange'],
-    ['InProgress', 'IN PROGRESS', 'govuk-tag--blue'],
-    ['Submitted', 'SUBMITTED', 'govuk-tag--green'],
-    ['Updated', 'UPDATED', 'govuk-tag--turquoise'],
-    ['DulyMade', 'DULY MADE', 'govuk-tag--turquoise'],
-    ['Approved', 'GRANTED', 'govuk-tag--green'],
-    ['Rejected', 'REFUSED', 'govuk-tag--red'],
-    ['Withdrawn', 'WITHDRAWN', 'govuk-tag--grey']
+    ['Queried', 'Queried', 'govuk-tag--orange'],
+    ['InProgress', 'In progress', 'govuk-tag--blue'],
+    ['Submitted', 'Submitted', 'govuk-tag--green'],
+    ['Updated', 'Updated', 'govuk-tag--turquoise'],
+    ['DulyMade', 'Duly made', 'govuk-tag--turquoise'],
+    ['Approved', 'Granted', 'govuk-tag--green'],
+    ['Rejected', 'Refused', 'govuk-tag--red'],
+    ['Withdrawn', 'Withdrawn', 'govuk-tag--grey']
   ])('shows %s as %s with the shared colour', (status, text, classes) => {
     expect(applicationStatusTag(status, t)).toEqual({ text, classes })
+  })
+
+  test('calls an In progress item Ready to submit on the list', () => {
+    expect(itemStatusTag('InProgress', t)).toEqual({
+      text: 'Ready to submit',
+      classes: 'govuk-tag--blue'
+    })
+  })
+
+  test('keeps the shared label for every other status', () => {
+    expect(itemStatusTag('Submitted', t)).toEqual(
+      applicationStatusTag('Submitted', t)
+    )
   })
 })
 
@@ -337,9 +431,24 @@ describe('filterItems', () => {
       itemId: 'granted-tonnage',
       status: 'Approved',
       changeType: 'upgrade-tonnage-band'
+    },
+    {
+      itemId: 'submitted-approved-update',
+      status: 'Submitted',
+      changeType: 'update-overseas-site',
+      selected: true
     }
   ]
   const ids = (filtered) => filtered.map((row) => row.itemId)
+
+  test('keeps a registered and an approved ORS update apart', () => {
+    expect(
+      ids(filterItems(rows, { status: null, type: 'update-registered-ors' }))
+    ).toEqual(['queried-update'])
+    expect(
+      ids(filterItems(rows, { status: null, type: 'update-approved-ors' }))
+    ).toEqual(['submitted-approved-update'])
+  })
 
   test('keeps every row with no filters', () => {
     expect(ids(filterItems(rows, { status: null, type: null }))).toEqual(
@@ -388,7 +497,7 @@ describe('filterOptions', () => {
     expect(texts(status)).toEqual([
       'Select status',
       'Queried',
-      'In progress',
+      'Ready to submit',
       'Submitted',
       'Updated',
       'Duly made',
@@ -409,20 +518,35 @@ describe('filterOptions', () => {
     ])
   })
 
-  test('offers a placeholder then every type', () => {
+  test('offers a placeholder then every kind, in kind order', () => {
     const { type } = filterOptions({ status: null, type: null }, t)
 
     expect(type).toEqual([
       { value: '', text: 'Select type', selected: true },
       {
-        value: 'add-overseas-site',
-        text: 'Accreditation: new ORS',
+        value: 'new-registered-ors',
+        text: 'New registered ORS',
         selected: false
       },
-      { value: 'update-overseas-site', text: 'ORS update', selected: false },
+      { value: 'new-approved-ors', text: 'New approved ORS', selected: false },
+      {
+        value: 'add-overseas-site',
+        text: 'Add registered ORS to accreditation',
+        selected: false
+      },
+      {
+        value: 'update-registered-ors',
+        text: 'Update registered ORS',
+        selected: false
+      },
+      {
+        value: 'update-approved-ors',
+        text: 'Update approved ORS',
+        selected: false
+      },
       {
         value: 'withdraw-overseas-site',
-        text: 'Accreditation: ORS withdraw',
+        text: 'Withdraw approved ORS',
         selected: false
       },
       {
@@ -435,119 +559,102 @@ describe('filterOptions', () => {
 
   test('selects the active filters', () => {
     const { status, type } = filterOptions(
-      { status: 'DulyMade', type: 'update-overseas-site' },
+      { status: 'DulyMade', type: 'update-approved-ors' },
       t
     )
     const selected = (options) =>
       options.filter((option) => option.selected).map((option) => option.value)
 
     expect(selected(status)).toEqual(['DulyMade'])
-    expect(selected(type)).toEqual(['update-overseas-site'])
+    expect(selected(type)).toEqual(['update-approved-ors'])
   })
 })
 
-describe('summariseByApplication', () => {
-  const tonnage = (status) => ({
-    itemId: 'tonnage',
-    changeType: 'upgrade-tonnage-band',
+describe('summariseByKind', () => {
+  const row = (changeType, status, selected) => ({
+    changeType,
     status,
-    validFrom: null,
-    withdrawnAt: null,
-    requestedBand: 'UpTo5000'
+    selected
   })
 
-  test('gives each application its types, in type order, and its most urgent active status', () => {
+  test('gives each kind its highest-priority active status, in kind order', () => {
     expect(
-      summariseByApplication([
-        request('r1', {
-          charge: { totalPence: 32800 },
-          sites: [
-            siteItem('i1', { status: 'Submitted' }),
-            siteItem('i2', {
-              changeType: 'add-overseas-site',
-              status: 'Queried'
-            }),
-            siteItem('i3', { status: 'Approved' })
-          ],
-          tonnageBandUpgrade: tonnage('DulyMade')
-        })
+      summariseByKind([
+        row('upgrade-tonnage-band', 'DulyMade'),
+        row('update-overseas-site', 'Submitted', true),
+        row('update-overseas-site', 'Updated', true),
+        row('update-overseas-site', 'Queried', true),
+        row('add-overseas-site', 'Submitted'),
+        row('add-overseas-site', 'InProgress'),
+        row('add-new-overseas-site', 'Submitted', false),
+        row('upgrade-tonnage-band', 'Updated')
       ])
     ).toEqual([
-      {
-        requestId: 'r1',
-        submitted: true,
-        hasSites: true,
-        changeTypes: [
-          'add-overseas-site',
-          'update-overseas-site',
-          'upgrade-tonnage-band'
-        ],
-        status: 'Queried',
-        chargePence: 32800,
-        charged: false,
-        time: Date.parse('2027-03-01T11:00:00Z')
-      }
+      { kind: 'new-registered-ors', status: 'Submitted' },
+      { kind: 'add-overseas-site', status: 'InProgress' },
+      { kind: 'update-approved-ors', status: 'Queried' },
+      { kind: 'upgrade-tonnage-band', status: 'Updated' }
     ])
   })
 
-  test('leaves out an application whose items are all final, and types with only final items', () => {
-    const rows = summariseByApplication([
-      request('r1', { sites: [siteItem('i1', { status: 'Approved' })] }),
-      request('r2', {
-        sites: [siteItem('i2', { status: 'Withdrawn' })],
-        tonnageBandUpgrade: tonnage('Submitted')
-      })
-    ])
-    expect(rows.map((row) => [row.requestId, row.changeTypes])).toEqual([
-      ['r2', ['upgrade-tonnage-band']]
+  test('gives a registered and an approved ORS their own entries, registered first', () => {
+    expect(
+      summariseByKind([
+        row('add-new-overseas-site', 'Submitted', true),
+        row('update-overseas-site', 'Queried', true),
+        row('update-overseas-site', 'Submitted'),
+        row('add-new-overseas-site', 'InProgress', false)
+      ])
+    ).toEqual([
+      { kind: 'new-registered-ors', status: 'InProgress' },
+      { kind: 'new-approved-ors', status: 'Submitted' },
+      { kind: 'update-registered-ors', status: 'Submitted' },
+      { kind: 'update-approved-ors', status: 'Queried' }
     ])
   })
 
-  test('has no charge for an application without one, and knows a draft and a tonnage-only one', () => {
-    const [row] = summariseByApplication([
-      request('r1', {
-        status: 'InProgress',
-        tonnageBandUpgrade: tonnage('InProgress')
-      })
-    ])
-    expect(row).toMatchObject({
-      submitted: false,
-      hasSites: false,
-      chargePence: null
-    })
+  test('ignores final items, even when they outnumber the active ones', () => {
+    expect(
+      summariseByKind([
+        row('update-overseas-site', 'Approved', true),
+        row('update-overseas-site', 'Rejected', true),
+        row('update-overseas-site', 'DulyMade', true),
+        row('update-overseas-site', 'Withdrawn', true)
+      ])
+    ).toEqual([{ kind: 'update-approved-ors', status: 'DulyMade' }])
   })
 
-  test('knows an application with chargeable sites is charged', () => {
-    const [row] = summariseByApplication([
-      request('r1', {
-        charge: { chargeableSites: 1, totalPence: 32800 },
-        sites: [siteItem('i1', { changeType: 'add-overseas-site' })]
-      })
-    ])
-    expect(row.charged).toBe(true)
+  test('gives no entry to a kind whose items are all final', () => {
+    expect(
+      summariseByKind([
+        row('add-overseas-site', 'Approved'),
+        row('add-overseas-site', 'Rejected'),
+        row('upgrade-tonnage-band', 'Withdrawn'),
+        row('update-overseas-site', 'Submitted', true)
+      ])
+    ).toEqual([{ kind: 'update-approved-ors', status: 'Submitted' }])
   })
 
-  test('lists the most urgent first, then the most recent', () => {
-    const at = (iso) => ({ submittedAt: iso, updatedAt: iso })
-    const rows = summariseByApplication([
-      request('old', {
-        ...at('2027-01-01T09:00:00Z'),
-        sites: [siteItem('i1')]
-      }),
-      request('new', {
-        ...at('2027-02-01T09:00:00Z'),
-        sites: [siteItem('i2')]
-      }),
-      request('queried', {
-        ...at('2026-12-01T09:00:00Z'),
-        sites: [siteItem('i3', { status: 'Queried' })]
-      })
-    ])
-    expect(rows.map((row) => row.requestId)).toEqual(['queried', 'new', 'old'])
+  test('is empty with no items, or only final ones', () => {
+    expect(summariseByKind([])).toEqual([])
+    expect(
+      summariseByKind([
+        row('add-overseas-site', 'Approved'),
+        row('upgrade-tonnage-band', 'Rejected')
+      ])
+    ).toEqual([])
   })
 
-  test('is empty with no applications', () => {
-    expect(summariseByApplication([])).toEqual([])
+  test('lists a type it does not know after the known ones', () => {
+    expect(
+      summariseByKind([
+        row('remove-overseas-site', 'Submitted'),
+        row('upgrade-tonnage-band', 'Submitted')
+      ])
+    ).toEqual([
+      { kind: 'upgrade-tonnage-band', status: 'Submitted' },
+      { kind: 'remove-overseas-site', status: 'Submitted' }
+    ])
   })
 })
 

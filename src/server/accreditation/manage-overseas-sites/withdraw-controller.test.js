@@ -17,6 +17,9 @@ const APP = 'a26000000000000000050025'
 const BASE = `/accreditation/manage-overseas-sites/${APP}`
 const WITHDRAW = `${BASE}/withdraw/902501`
 const MANAGE = '/manage/50025/R26EX0500250001PL/Plastic/overseas-sites'
+// RA-659: the change application is on the manage path.
+const CHANGE_APPLICATION =
+  '/manage/50025/R26EX0500250001PL/Plastic/change-application'
 
 const SITE = {
   siteId: 902501,
@@ -121,6 +124,64 @@ describe('#withdrawOverseasSite (RA-676)', () => {
     const { statusCode } = await server.inject({ method, url })
     expect(statusCode).toBe(statusCodes.notFound)
     expect(get).not.toHaveBeenCalled()
+  })
+
+  describe('while the regulator has a query open on another ORS (RA-698)', () => {
+    // RA-698 AC05/AC09: an open query holds only the queried ORS (here
+    // 009, in a submitted request), so this ORS can still be managed.
+    function withQueryOnAnotherOrs(view) {
+      const queried = {
+        requestId: 'req-0',
+        status: 'Submitted',
+        sites: [
+          {
+            siteId: 902509,
+            orsId: '009',
+            siteName: 'Krakow Recykling',
+            changeType: 'update-overseas-site',
+            status: 'Queried'
+          }
+        ]
+      }
+      return {
+        ...view,
+        sites: [
+          ...view.sites.filter((site) => site.siteId !== 902509),
+          {
+            siteId: 902509,
+            orsId: '009',
+            accreditationStatus: 'Accredited',
+            pendingRequestId: 'req-0',
+            pendingRequestStatus: 'Submitted',
+            lockedFields: [],
+            site: {
+              siteId: 902509,
+              siteName: 'Krakow Recykling',
+              country: 'Poland'
+            }
+          }
+        ],
+        requests: [...view.requests, queried],
+        hasOpenQuery: true
+      }
+    }
+
+    test('the confirmation page renders', async () => {
+      mockGet(withQueryOnAnotherOrs(makeView()))
+      const { statusCode, result } = await server.inject(WITHDRAW)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('data-testid="withdraw-button"')
+    })
+
+    test('the withdrawal is added to the draft', async () => {
+      mockGet(withQueryOnAnotherOrs(makeView()))
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+      const { headers } = await server.inject({ method: 'POST', url: WITHDRAW })
+
+      expect(post).toHaveBeenCalled()
+      expect(headers.location).toBe(CHANGE_APPLICATION)
+    })
   })
 
   describe('the confirmation page (AC01, AC02)', () => {
@@ -264,7 +325,7 @@ describe('#withdrawOverseasSite (RA-676)', () => {
   })
 
   describe('Withdraw site', () => {
-    test('adds the withdrawal to the draft and opens the requests page', async () => {
+    test('adds the withdrawal to the draft and opens the change application', async () => {
       mockGet(makeView())
       const post = vi.spyOn(apiClient, 'post').mockResolvedValue({})
       const { statusCode, headers } = await server.inject({
@@ -281,7 +342,7 @@ describe('#withdrawOverseasSite (RA-676)', () => {
         { siteId: 902501, changeType: 'withdraw-overseas-site' }
       )
       expect(statusCode).toBe(statusCodes.redirect)
-      expect(headers.location).toBe(`${BASE}/requests`)
+      expect(headers.location).toBe(CHANGE_APPLICATION)
     })
 
     test('a withdrawal already in the draft is posted again without harm', async () => {
@@ -295,7 +356,7 @@ describe('#withdrawOverseasSite (RA-676)', () => {
       const { headers } = await server.inject({ method: 'POST', url: WITHDRAW })
 
       expect(post).toHaveBeenCalledTimes(1)
-      expect(headers.location).toBe(`${BASE}/requests`)
+      expect(headers.location).toBe(CHANGE_APPLICATION)
     })
 
     test.each([statusCodes.notFound, statusCodes.conflict])(

@@ -1,6 +1,7 @@
 import Joi from 'joi'
 
 import { manageRouteOptions } from './helpers/manage-page.js'
+import { PAYMENT_RETURN_TOKEN } from './helpers/manage-urls.js'
 import { manageRegistrationAccreditationController } from './registration-accreditation/controller.js'
 import { manageOverseasSitesController } from './overseas-sites/controller.js'
 import { manageChangeRequestsController } from './change-requests/controller.js'
@@ -22,9 +23,32 @@ import {
 } from './change-requests/respond/declaration.js'
 import { interimSiteController } from './change-requests/respond/interim-site.js'
 import {
+  changeApplicationGetController,
+  changeApplicationPostController,
+  declarationGetController as changeApplicationDeclarationGetController,
+  declarationPostController as changeApplicationDeclarationPostController,
+  paymentGetController as changeApplicationPaymentController,
+  submittedGetController as changeApplicationSubmittedController
+} from './change-application/controller.js'
+import {
   interimStepControllers,
   orsStepControllers
 } from './change-requests/respond/steps.js'
+import {
+  checkYourAnswersController as newSiteCheckYourAnswersController,
+  newSiteStepControllers,
+  removeController as newSiteRemoveController
+} from './new-overseas-site/controller.js'
+import {
+  payGetController,
+  payPostController
+} from '../accreditation/manage-overseas-sites/pay-controller.js'
+import { bankTransferGetController } from '../accreditation/manage-overseas-sites/bank-transfer-controller.js'
+import {
+  applicationGetController,
+  paymentReturnController,
+  paymentSummaryGetController
+} from '../accreditation/manage-overseas-sites/payment-outcome-controller.js'
 
 // RA-425: Re/Ex's material page links to MANAGE_PATH, the manage registration
 // and accreditation page. RA-739: keyed by the registration number, not ReEx's
@@ -70,8 +94,39 @@ const statusOptions = {
   ]
 }
 
+// The request the declaration just submitted. A value that is not an id is
+// refused; an id that matches no submitted request falls back to the newest.
+const submittedOptions = {
+  ...manageRouteOptions,
+  validate: {
+    query: Joi.object({ request: Joi.string().guid() }).unknown()
+  }
+}
+
+// RA-659: a submitted change application and RA-600's payment pages
+// for it, keyed by its change request. A malformed request id or GOV.UK Pay
+// return token is a bad request.
+const submittedApplicationOptions = {
+  ...manageRouteOptions,
+  validate: {
+    params: Joi.object({
+      language: Joi.string(),
+      organisationId: Joi.string().required(),
+      registrationNumber: Joi.string().required(),
+      materialType: Joi.string().required(),
+      requestId: Joi.string().guid().required(),
+      token: Joi.string().pattern(PAYMENT_RETURN_TOKEN)
+    })
+  }
+}
+
 const ITEM = `${MANAGE_PATH}/change-requests/{itemId}`
+const CHANGE_APPLICATION = `${MANAGE_PATH}/change-application`
 const INTERIM = `${ITEM}/interim-sites/{interimSiteId}`
+// RA-659: a new ORS, started with its name and then keyed by its item.
+const NEW_SITE = `${MANAGE_PATH}/new-overseas-site`
+const NEW_SITE_ITEM = `${NEW_SITE}/{itemId}`
+const SUBMITTED_APPLICATION = `${MANAGE_PATH}/change-applications/{requestId}`
 
 // RA-698: the operator's response to a queried item: one page per field the
 // query leaves open, then the declaration.
@@ -84,6 +139,30 @@ const respond = (method, path, controller, options = itemRouteOptions) => ({
 const stepRoutes = (path, { get, post }) => [
   respond('GET', path, get),
   respond('POST', path, post)
+]
+
+const newSiteRoutes = [
+  respond(
+    'GET',
+    NEW_SITE,
+    newSiteStepControllers['site-name'].get,
+    manageRouteOptions
+  ),
+  respond(
+    'POST',
+    NEW_SITE,
+    newSiteStepControllers['site-name'].post,
+    manageRouteOptions
+  ),
+  ...Object.entries(newSiteStepControllers).flatMap(([step, controllers]) =>
+    stepRoutes(`${NEW_SITE_ITEM}/${step}`, controllers)
+  ),
+  respond(
+    'GET',
+    `${NEW_SITE_ITEM}/check-your-answers`,
+    newSiteCheckYourAnswersController
+  ),
+  respond('POST', `${NEW_SITE_ITEM}/remove`, newSiteRemoveController)
 ]
 
 const ROUTES = [
@@ -129,7 +208,63 @@ const ROUTES = [
     interimStepControllers['contact-details']
   ),
   respond('GET', `${ITEM}/declaration`, declarationGetController),
-  respond('POST', `${ITEM}/declaration`, declarationPostController)
+  respond('POST', `${ITEM}/declaration`, declarationPostController),
+  ...newSiteRoutes,
+  {
+    path: CHANGE_APPLICATION,
+    controller: changeApplicationGetController
+  },
+  {
+    method: 'POST',
+    path: CHANGE_APPLICATION,
+    controller: changeApplicationPostController
+  },
+  {
+    path: `${CHANGE_APPLICATION}/declaration`,
+    controller: changeApplicationDeclarationGetController
+  },
+  {
+    method: 'POST',
+    path: `${CHANGE_APPLICATION}/declaration`,
+    controller: changeApplicationDeclarationPostController
+  },
+  {
+    path: `${CHANGE_APPLICATION}/payment`,
+    controller: changeApplicationPaymentController,
+    options: submittedOptions
+  },
+  {
+    path: `${CHANGE_APPLICATION}/submitted`,
+    controller: changeApplicationSubmittedController,
+    options: submittedOptions
+  },
+  ...[
+    { method: 'GET', suffix: '', controller: applicationGetController },
+    { method: 'GET', suffix: '/pay', controller: payGetController },
+    { method: 'POST', suffix: '/pay', controller: payPostController },
+    {
+      method: 'GET',
+      suffix: '/bank-transfer',
+      controller: bankTransferGetController
+    },
+    {
+      method: 'GET',
+      suffix: '/payment/return/{token}',
+      controller: paymentReturnController
+    },
+    {
+      method: 'GET',
+      suffix: '/payment-summary',
+      controller: paymentSummaryGetController
+    }
+  ].map(({ method, suffix, controller }) =>
+    respond(
+      method,
+      SUBMITTED_APPLICATION + suffix,
+      controller,
+      submittedApplicationOptions
+    )
+  )
 ]
 
 export const manage = {

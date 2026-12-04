@@ -189,7 +189,6 @@ describe('stubAccreditationChanges ORS updates (RA-682)', () => {
       missingFields: ['changes'],
       isComplete: false
     })
-    expect(draft.changeType).toBe(UPDATE)
     expect(draft.charge).toMatchObject({ chargeableSites: 0, totalPence: 0 })
   })
 
@@ -289,7 +288,6 @@ describe('stubAccreditationChanges ORS updates (RA-682)', () => {
   test('a request with an add as well is charged for the add alone', async () => {
     await start()
     const draft = await call('post', '/requests/current/sites', { siteId: 2 })
-    expect(draft.changeType).toBe('add-overseas-site')
     expect(draft.charge.chargeableSites).toBe(1)
   })
 })
@@ -355,7 +353,6 @@ describe('stubAccreditationChanges ORS withdrawals (RA-676)', () => {
       isComplete: true,
       besEvidenceRequired: false
     })
-    expect(draft.changeType).toBe(WITHDRAW)
     expect(draft.charge).toMatchObject({ chargeableSites: 0, totalPence: 0 })
     expect(draft.isComplete).toBe(true)
   })
@@ -387,11 +384,10 @@ describe('stubAccreditationChanges ORS withdrawals (RA-676)', () => {
     ).rejects.toMatchObject({ status: 409 })
   })
 
-  test('a withdrawal with an add is an add request, charged for the add alone', async () => {
+  test('a withdrawal with an add is charged for the add alone', async () => {
     await withdraw()
     const draft = await call('post', '/requests/current/sites', { siteId: 2 })
 
-    expect(draft.changeType).toBe('add-overseas-site')
     expect(draft.charge.chargeableSites).toBe(1)
   })
 
@@ -403,7 +399,6 @@ describe('stubAccreditationChanges ORS withdrawals (RA-676)', () => {
     })
 
     expect(submitted).toMatchObject({
-      changeType: WITHDRAW,
       status: 'Submitted',
       charge: { chargeableSites: 0, totalPence: 0 }
     })
@@ -534,7 +529,6 @@ describe('stubAccreditationChanges items (RA-697)', () => {
       })
     ])
     seedSubmitted('tonnage', [], {
-      changeType: 'upgrade-tonnage-band',
       submissionReference: 'SUB-1',
       tonnageBandUpgrade: {
         itemId: 'item-tonnage',
@@ -557,7 +551,6 @@ describe('stubAccreditationChanges items (RA-697)', () => {
     })
     const tonnage = requests.find((r) => r.requestId === 'tonnage')
     expect(tonnage).toMatchObject({
-      changeType: 'upgrade-tonnage-band',
       sites: [],
       tonnageBandUpgrade: {
         itemId: 'item-tonnage',
@@ -570,7 +563,8 @@ describe('stubAccreditationChanges items (RA-697)', () => {
       }
     })
     expect(tonnage).not.toHaveProperty('caseManagementReference')
-    expect(tonnage).not.toHaveProperty('submissionReference')
+    // As the backend's view: the request's one submission reference.
+    expect(tonnage).toHaveProperty('submissionReference', 'SUB-1')
   })
 
   test('a site whose items are all final is not pending and can be added again', async () => {
@@ -656,7 +650,6 @@ describe('stubAccreditationChanges merges registration-only requests (RA-697)', 
   const get = () => stubAccreditationChanges('get', base, undefined, d)
   const seedRegistrationOnly = (key, request) =>
     seedStubChangeRequest(key, {
-      changeType: 'update-overseas-site',
       status: 'Submitted',
       sites: [
         { siteId: 2, changeType: 'update-overseas-site', status: 'Queried' }
@@ -910,7 +903,6 @@ describe('seeded stub change requests (RA-697)', () => {
     const first = requests.at(-1)
     expect(first).toMatchObject({
       requestId: `0000${year}-0000-0000-a000-050018000001`,
-      changeType: 'update-overseas-site',
       status: 'Submitted',
       createdAt: `${year}-02-03T09:00:00.000Z`,
       submittedAt: `${year}-02-03T11:00:00.000Z`,
@@ -951,7 +943,6 @@ describe('seeded stub change requests (RA-697)', () => {
       (r) => r.tonnageBandUpgrade?.status === 'DulyMade'
     )
     expect(tonnage).toMatchObject({
-      changeType: 'upgrade-tonnage-band',
       sites: [],
       tonnageBandUpgrade: { requestedBand: 'UpTo10000' }
     })
@@ -1006,7 +997,6 @@ describe('seeded stub change requests (RA-697)', () => {
       (r) => r.requestId === `0000${year}-0000-0000-a000-050018000012`
     )
     expect(registrationOnly).toMatchObject({
-      changeType: 'update-overseas-site',
       status: 'Submitted',
       createdAt: `${year}-09-15T09:00:00.000Z`,
       sites: [
@@ -1041,7 +1031,6 @@ describe('seeded stub change requests (RA-697)', () => {
     expect(view.requests).toEqual(
       view.requests.map(() =>
         expect.objectContaining({
-          changeType: 'upgrade-tonnage-band',
           sites: [],
           tonnageBandUpgrade: expect.objectContaining({
             changeType: 'upgrade-tonnage-band'
@@ -1123,7 +1112,7 @@ describe('registration-only stub change requests (RA-697)', () => {
     expect(view.activeRequest).toBeNull()
     expect(
       view.requests.map((r) => [
-        r.changeType,
+        r.sites[0].changeType,
         r.status,
         r.sites.map((s) => [s.orsId, s.status])
       ])

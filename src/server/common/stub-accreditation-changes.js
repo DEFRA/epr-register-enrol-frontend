@@ -38,6 +38,7 @@ import { isItemForSite } from './helpers/changeRequestSite.js'
 import { currentYear } from './helpers/currentYear.js'
 import { hasValue } from './helpers/hasValue.js'
 import { QUERIED_ITEM_ROUTES } from './stub-queried-items.js'
+import { interimSiteChangeHandlers } from './stub-interim-site-changes.js'
 import {
   seededStubChangeRequests,
   seededStubRegistrationChangeRequests
@@ -46,8 +47,7 @@ import {
   LOCKABLE,
   buildView,
   isActive,
-  isUpdate,
-  sameValue
+  isUpdate
 } from './stub-accreditation-changes-view.js'
 
 const REGISTRATION_RE =
@@ -99,6 +99,7 @@ function newItem(changeType, item = {}) {
 function newSiteItem(entry) {
   return {
     ...newItem(CHANGE_TYPES.addOverseasSite, entry),
+    selected: entry.selected ?? false,
     answers: entry.answers ?? {},
     besEvidenceUploads: entry.besEvidenceUploads ?? []
   }
@@ -115,7 +116,6 @@ function setItemStatuses(request, status) {
 function storeRequest(store, request) {
   const now = new Date().toISOString()
   const seeded = {
-    changeType: CHANGE_TYPES.addOverseasSite,
     createdAt: now,
     updatedAt: request.createdAt ?? now,
     submittedAt: null,
@@ -165,6 +165,7 @@ function newUpdateItem(site) {
     changeType: CHANGE_TYPES.updateOverseasSite,
     siteId: site.siteId,
     proposed: orsUpdateDetailsOf(site),
+    selected: site.selected !== false,
     interimSiteChanges: []
   })
 }
@@ -321,60 +322,18 @@ function activeInterimSite(ctx, entry, interimSiteId) {
   return interim
 }
 
-// One change per interim site: a later change or removal replaces it, and a
-// change back to what the interim site holds drops it, as the backend does.
-function setInterimChange(ctx, siteId, interimSiteId, change) {
-  const entry = draftUpdate(ctx, siteId)
-  const interim = activeInterimSite(ctx, entry, interimSiteId)
-  const unchanged =
-    change.action === 'change' &&
-    Object.entries(change.proposed).every(([field, value]) =>
-      sameValue(value, interim[field])
-    )
-  entry.interimSiteChanges = [
-    ...entry.interimSiteChanges.filter(
-      (c) => c.interimSiteId !== interim.siteId
-    ),
-    ...(unchanged
-      ? []
-      : [{ changeId: randomUUID(), interimSiteId: interim.siteId, ...change }])
-  ]
-  return currentRequest(ctx)
-}
-
-function addInterimSite(ctx, siteId) {
-  const entry = draftUpdate(ctx, siteId)
-  entry.interimSiteChanges.push({
-    changeId: randomUUID(),
-    action: 'add',
-    interimSiteId: null,
-    proposed: { ...ctx.body }
-  })
-  return currentRequest(ctx)
-}
-
-function interimChange(ctx, siteId, changeId) {
-  const entry = draftUpdate(ctx, siteId)
-  const change = entry.interimSiteChanges.find((c) => c.changeId === changeId)
-  if (!change) {
-    throw stubError(statusCodes.notFound, 'Interim site change not found')
-  }
-  return { entry, change }
-}
-
-function changeInterimSiteAddition(ctx, siteId, changeId) {
-  const { change } = interimChange(ctx, siteId, changeId)
-  change.proposed = { ...ctx.body }
-  return currentRequest(ctx)
-}
-
-function undoInterimSiteChange(ctx, siteId, changeId) {
-  const { entry, change } = interimChange(ctx, siteId, changeId)
-  entry.interimSiteChanges = entry.interimSiteChanges.filter(
-    (c) => c !== change
-  )
-  return currentRequest(ctx)
-}
+// RA-682: the interim site changes of an ORS update.
+const {
+  setInterimChange,
+  addInterimSite,
+  changeInterimSiteAddition,
+  undoInterimSiteChange
+} = interimSiteChangeHandlers({
+  draftUpdate,
+  activeInterimSite,
+  currentRequest,
+  stubError
+})
 
 function submit(ctx) {
   const { store } = ctx

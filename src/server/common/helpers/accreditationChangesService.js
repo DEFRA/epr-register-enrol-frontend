@@ -7,6 +7,9 @@ import { apiClient } from '../api-client.js'
 const base = (organisationId, applicationId) =>
   `/api/v1/accreditation-changes/${encodeURIComponent(organisationId)}/${encodeURIComponent(applicationId)}`
 
+const registration = (organisationId, registrationId, materialType) =>
+  `/api/v1/accreditation-changes/${encodeURIComponent(organisationId)}/registrations/${encodeURIComponent(registrationId)}/${encodeURIComponent(materialType)}`
+
 const current = (organisationId, applicationId) =>
   `${base(organisationId, applicationId)}/requests/current`
 
@@ -45,12 +48,65 @@ export const accreditationChangesService = {
   /**
    * RA-697: a registration-only operator's view, in the same shape with a
    * null applicationId and accreditationReference: the registration's
-   * registered ORSs (none for a reprocessor) and its registration-only
-   * requests for the current year. Read only.
+   * registered ORSs (none for a reprocessor). RA-659: and every request of
+   * the registration and material, whichever accreditation (if any) its items
+   * belong to. Read only.
    */
   getRegistrationView(organisationId, registrationId, materialType) {
     return apiClient.get(
-      `/api/v1/accreditation-changes/${encodeURIComponent(organisationId)}/registrations/${encodeURIComponent(registrationId)}/${encodeURIComponent(materialType)}`
+      registration(organisationId, registrationId, materialType)
+    )
+  },
+
+  /**
+   * RA-659: the registration's one draft, whichever accreditation (if any)
+   * its items belong to, read against that accreditation's ORSs or else the
+   * registration's. 404 when there is none.
+   */
+  getRegistrationDraft(organisationId, registrationId, materialType) {
+    return apiClient.get(
+      `${registration(organisationId, registrationId, materialType)}/requests/current`
+    )
+  },
+
+  /** RA-659: submits the registration's draft, as submit does. */
+  submitForRegistration(organisationId, registrationId, materialType, body) {
+    return apiClient.post(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/submit`,
+      body,
+      { timeout: 20000 }
+    )
+  },
+
+  /**
+   * RA-659: starts a new ORS on the registration's draft (starting the draft
+   * if there is none) with `{ siteName }`. Resolves to `{ itemId, request }`.
+   * 400 for an invalid value, 409 for a reprocessor or a draft the regulator
+   * may already hold.
+   */
+  addNewSite(organisationId, registrationId, materialType, body) {
+    return apiClient.post(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites`,
+      body
+    )
+  },
+
+  /**
+   * RA-659: saves a step of a new ORS. A partial body: a field left out stays
+   * as it is, and an optional one sent blank is cleared. 400 for an invalid
+   * value, 404 for no such new ORS in the draft.
+   */
+  patchNewSite(organisationId, registrationId, materialType, itemId, body) {
+    return apiClient.patch(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}`,
+      body
+    )
+  },
+
+  /** RA-659: takes a new ORS out of the draft; 204 when that empties it. */
+  removeNewSite(organisationId, registrationId, materialType, itemId) {
+    return apiClient.delete(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}`
     )
   },
 

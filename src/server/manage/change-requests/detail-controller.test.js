@@ -125,6 +125,8 @@ const orsItem = (itemId, status, extra = {}) => ({
   isComplete: true,
   itemId,
   changeType: 'update-overseas-site',
+  // RA-659: an accredited operator's updates are of approved ORSs.
+  selected: true,
   status,
   validFrom: null,
   withdrawnAt: null,
@@ -390,7 +392,7 @@ describe('#manageChangeRequestDetailController', () => {
       )
       expect(valueOf(result, 'header-site-id')).toBe('001')
       expect(result).toMatch(
-        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="header-status"[^>]*>\s*QUERIED\s*</
+        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="header-status"[^>]*>\s*Queried\s*</
       )
       expect(valueOf(result, 'header-date-added')).toBe('1 Apr 2027')
       // The item's own evidence, not the ORS's older file.
@@ -542,6 +544,50 @@ describe('#manageChangeRequestDetailController', () => {
       expect(result).not.toContain('Old Depot GmbH')
     })
 
+    // RA-659: a new ORS is on no accreditation yet, so the page shows the
+    // details the operator gave on the item.
+    test('shows a new ORS with the details the operator gave', async () => {
+      const newOrs = {
+        siteId: -1,
+        orsId: '016',
+        siteName: 'Lisbon Plastics',
+        itemId: ITEM.submitted,
+        changeType: 'add-new-overseas-site',
+        selected: false,
+        status: 'Submitted',
+        validFrom: null,
+        withdrawnAt: null,
+        missingFields: [],
+        isComplete: true,
+        besEvidenceRequired: false,
+        besEvidence: null,
+        answers: {
+          siteName: 'Lisbon Plastics',
+          addressLine1: '1 Rua Nova',
+          townOrCity: 'Lisbon',
+          country: 'Portugal',
+          contactName: 'Ana Silva',
+          contactEmail: 'ana@example.com',
+          operationCodes: ['R3']
+        },
+        effective: { country: 'Portugal', operationCodes: ['R3'] }
+      }
+      const view = {
+        ...CURRENT_VIEW,
+        requests: [
+          submittedRequest('R009', '2027-04-01T09:00:00Z', { sites: [newOrs] })
+        ]
+      }
+
+      const result = await getPage(ITEM.submitted, view)
+
+      expect(valueOf(result, 'row-contact-name-value')).toBe('Ana Silva')
+      expect(valueOf(result, 'row-contact-email-value')).toBe('ana@example.com')
+      expect(valueOf(result, 'row-location-value')).toBe(
+        '1 Rua Nova, Lisbon, Portugal'
+      )
+    })
+
     test('says when the ORS has no interim sites', async () => {
       const view = {
         ...CURRENT_VIEW,
@@ -581,7 +627,7 @@ describe('#manageChangeRequestDetailController', () => {
       expect(result).toMatch(
         new RegExp(`href="/cy${LIST_URL}"[^>]*data-testid="back-link"`)
       )
-      expect(result).toContain('[Welsh] Request details')
+      expect(result).toContain('[Welsh] Application details')
     })
 
     test('finds the item whatever the case of its id in the URL', async () => {
@@ -603,7 +649,7 @@ describe('#manageChangeRequestDetailController', () => {
       )
       expect(result).toMatch(/<title>\s*Tonnage band upgrade/)
       expect(result).toMatch(
-        /class="govuk-tag govuk-tag--green"[^>]*data-testid="header-status"[^>]*>\s*SUBMITTED\s*</
+        /class="govuk-tag govuk-tag--green"[^>]*data-testid="header-status"[^>]*>\s*Submitted\s*</
       )
     })
 
@@ -660,7 +706,9 @@ describe('#manageChangeRequestDetailController', () => {
     test('shows the request details of a submitted item', async () => {
       const result = await getPage(ITEM.tonnage)
 
-      expect(valueOf(result, 'request-details-heading')).toBe('Request details')
+      expect(valueOf(result, 'request-details-heading')).toBe(
+        'Application details'
+      )
       expect(valueOf(result, 'request-type')).toBe('Tonnage band upgrade')
       expect(valueOf(result, 'request-sent')).toBe('20 Jan 2027')
       expect(valueOf(result, 'request-submitted-by')).toBe('Sam Patel')
@@ -694,7 +742,7 @@ describe('#manageChangeRequestDetailController', () => {
         tonnageView({ status: 'Approved', validFrom: '2027-04-01T09:00:00Z' })
       )
 
-      expect(valueOf(result, 'header-status')).toBe('GRANTED')
+      expect(valueOf(result, 'header-status')).toBe('Granted')
       expect(valueOf(result, 'request-valid-from')).toBe('1 Apr 2027')
       expect(valueOf(result, 'request-valid-to')).toBe('31 Dec 2027')
     })
@@ -753,8 +801,10 @@ describe('#manageChangeRequestDetailController', () => {
     test('shows the type, when and by whom it was sent, and its reference', async () => {
       const result = await getPage(ITEM.queried)
 
-      expect(valueOf(result, 'request-details-heading')).toBe('Request details')
-      expect(valueOf(result, 'request-type')).toBe('ORS update')
+      expect(valueOf(result, 'request-details-heading')).toBe(
+        'Application details'
+      )
+      expect(valueOf(result, 'request-type')).toBe('Update approved ORS')
       expect(valueOf(result, 'request-sent')).toBe('1 Apr 2027')
       expect(valueOf(result, 'request-submitted-by')).toBe('Sam Patel')
       expect(valueOf(result, 'request-reference')).toBe('CR27R003-1')
@@ -776,7 +826,9 @@ describe('#manageChangeRequestDetailController', () => {
     test('shows "Not submitted" and no reference for an In progress item', async () => {
       const result = await getPage(ITEM.inProgress)
 
-      expect(valueOf(result, 'request-type')).toBe('Accreditation: new ORS')
+      expect(valueOf(result, 'request-type')).toBe(
+        'Add registered ORS to accreditation'
+      )
       expect(valueOf(result, 'request-sent')).toBe('Not submitted')
       expect(valueOf(result, 'request-submitted-by')).toBe('Not submitted')
       expect(valueOf(result, 'request-reference')).toBe('Not applicable')
@@ -852,6 +904,7 @@ describe('#manageChangeRequestDetailController', () => {
         orsId: PORTO.orsId,
         siteName: PORTO.siteName,
         effective: { ...orsItem().effective, country: 'Portugal' },
+        selected: false,
         ...extra
       })
     const REGISTRATION_VIEW = {
@@ -915,7 +968,7 @@ describe('#manageChangeRequestDetailController', () => {
       }).toEqual({
         location: 'Rua do Porto 12, Portugal',
         siteId: '007',
-        status: 'QUERIED',
+        status: 'Queried',
         dateAdded: '1 Apr 2027',
         besExpiry: '30 Nov 2027',
         siteName: 'Porto Plasticos Lda',
@@ -938,7 +991,7 @@ describe('#manageChangeRequestDetailController', () => {
         validTo: valueOf(result, 'request-valid-to'),
         reference: valueOf(result, 'request-reference')
       }).toEqual({
-        type: 'ORS update',
+        type: 'Update registered ORS',
         sent: '3 Feb 2027',
         submittedBy: 'Sam Patel',
         validFrom: '2 Mar 2027',
