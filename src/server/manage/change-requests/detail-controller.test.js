@@ -29,6 +29,7 @@ const ITEM = {
   granted: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b04',
   grantedWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b0c',
   grantedLegacyWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b0d',
+  grantedUnrecordedWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b0f',
   refusedWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b0e',
   withdrawn: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b05',
   refused: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b06',
@@ -207,11 +208,16 @@ const CURRENT_VIEW = {
             validTo: '2027-02-01T00:00:00Z',
             withdrawnInterimSiteIds: [901804]
           }),
-          // RA-812: granted before the backend kept the date as validTo.
+          // RA-812: granted before the backend kept the date as validTo, and
+          // before the grant recorded the interim sites it withdrew.
           orsItem(ITEM.grantedLegacyWithdrawal, 'Approved', {
             changeType: 'withdraw-overseas-site',
-            validFrom: '2027-02-03T00:00:00Z',
-            withdrawnInterimSiteIds: []
+            validFrom: '2027-02-01T09:00:00Z'
+          }),
+          // RA-812: valid to its date, with no interim sites recorded.
+          orsItem(ITEM.grantedUnrecordedWithdrawal, 'Approved', {
+            changeType: 'withdraw-overseas-site',
+            validTo: '2027-02-01T09:00:00Z'
           }),
           orsItem(ITEM.refusedWithdrawal, 'Rejected', {
             changeType: 'withdraw-overseas-site',
@@ -824,12 +830,33 @@ describe('#manageChangeRequestDetailController', () => {
     })
 
     // RA-812 AC07
-    test('a granted ORS withdrawal from before validTo falls back to its validFrom as the valid-to date', async () => {
-      const result = await getPage(ITEM.grantedLegacyWithdrawal)
+    test.each([
+      [
+        'from before validTo falls back to its validFrom',
+        ITEM.grantedLegacyWithdrawal
+      ],
+      [
+        'with no recorded interim sites uses its validTo',
+        ITEM.grantedUnrecordedWithdrawal
+      ]
+    ])(
+      'a granted ORS withdrawal %s, for the valid-to date and the interim sites withdrawn on it',
+      async (_case, itemId) => {
+        const result = await getPage(itemId)
 
-      expect(valueOf(result, 'request-valid-from')).toBe('Not applicable')
-      expect(valueOf(result, 'request-valid-to')).toBe('3 Feb 2027')
-    })
+        expect(valueOf(result, 'request-valid-from')).toBe('Not applicable')
+        expect(valueOf(result, 'request-valid-to')).toBe('1 Feb 2027')
+        expect(valueOf(result, 'interim-sites-heading')).toBe(
+          'Interim sites (2)'
+        )
+        expect(valueOf(result, 'interim-site-901804')).toContain(
+          'Old Depot GmbH'
+        )
+        expect(valueOf(result, 'interim-site-901806')).toContain(
+          'Earlier Update Depot'
+        )
+      }
+    )
 
     test.each([
       ['In progress', ITEM.inProgress],
