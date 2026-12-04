@@ -94,11 +94,13 @@
         </tr>
       </thead>
       <tbody class="govuk-table__body">
+        {% set withOrsIdColumn = (sites | selectattr("orsId") | length) > 0 %}
         {% for site in sites %}
           <tr class="govuk-table__row" data-testid="site-row-{{ site.siteId }}">
             <td class="govuk-table__cell app-ors-table__site-cell">
               {{ orsSiteCell({
                 orsId: site.orsId,
+                withOrsIdColumn: withOrsIdColumn,
                 name: site.siteName,
                 address: site.address,
                 testIds: {

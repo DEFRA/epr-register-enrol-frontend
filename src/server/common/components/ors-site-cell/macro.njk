@@ -5,17 +5,21 @@
 
   The ORS ID sits in a fixed-width, tabular-figure column, kept even when the
   ORS has no ID yet (a new ORS before submission), so every name and address
-  starts at the same x whatever the ID.
+  starts at the same x whatever the ID. When no ORS in the list has an ID the
+  caller drops the column, so a list of only new ORSs has no unexplained gap.
 
   Params:
     orsId    (string) - the ORS ID, e.g. "001"; empty renders an empty column
+    withOrsIdColumn (boolean) - false drops the ORS ID column; default true
     name     (string, required) - the site name, in bold
     address  (string) - the address line; omitted when empty
     testIds  (object, required) - data-testids: { orsId, name, address }
 #}
 {% macro orsSiteCell(params) %}
   <div class="app-ors-table__site">
-    <span class="app-ors-table__orsid" data-testid="{{ params.testIds.orsId }}">{{ params.orsId }}</span>
+    {% if params.withOrsIdColumn !== false %}
+      <span class="app-ors-table__orsid" data-testid="{{ params.testIds.orsId }}">{{ params.orsId }}</span>
+    {% endif %}
     <div class="app-ors-table__details">
       <strong class="govuk-!-font-weight-bold" data-testid="{{ params.testIds.name }}">{{ params.name }}</strong>
       {% if params.address %}

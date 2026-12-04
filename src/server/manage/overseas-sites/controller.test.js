@@ -1792,6 +1792,23 @@ describe('#manageOverseasSitesController', () => {
       expect(result).toContain('data-testid="pending-change-banner"')
     })
 
+    test('drops the ORS ID column when no ORS in the list has an ORS ID', async () => {
+      mockManageGets(
+        [],
+        registrationOnlyExporter,
+        withNewSites({ ...noChangeRequests, sites: [] }, [
+          newOrs(DRAFT_ITEM, 'InProgress')
+        ])
+      )
+      const { result } = await get(PAGE_URL)
+
+      const row = siteRow(result, `new-${DRAFT_ITEM}`)
+      expect(row).not.toContain('app-ors-table__orsid')
+      expect(row).toMatch(
+        /data-testid="site-name-new-[^"]+"[^>]*>Lisbon Plastics</
+      )
+    })
+
     test('leaves out a refused or withdrawn new ORS', async () => {
       mockManageGets(
         [makeApp()],

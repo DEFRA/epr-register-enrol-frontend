@@ -332,22 +332,31 @@ describe('#manageChangeRequestsController', () => {
       )
     })
 
+    const newOrsWithoutId = {
+      ...orsItem(
+        'item-new',
+        null,
+        'Lisbon Plastics',
+        'add-new-overseas-site',
+        'InProgress'
+      ),
+      orsId: null
+    }
+
     test('leaves the ORS ID column empty when an ORS has no ORS ID yet', async () => {
       const result = await getPage({
         ...CURRENT_VIEW,
         requests: [
           submittedRequest('r9', '2027-04-01T09:00:00Z', {
             sites: [
-              {
-                ...orsItem(
-                  'item-new',
-                  null,
-                  'Lisbon Plastics',
-                  'add-new-overseas-site',
-                  'InProgress'
-                ),
-                orsId: null
-              }
+              orsItem(
+                'item-numbered',
+                7,
+                'Porto Plastics',
+                'update-overseas-site',
+                'Submitted'
+              ),
+              newOrsWithoutId
             ]
           })
         ]
@@ -357,6 +366,23 @@ describe('#manageChangeRequestsController', () => {
       expect(newRow).toMatch(
         /<span class="app-ors-table__orsid" data-testid="change-request-orsid-item-new"><\/span>/
       )
+      expect(newRow).toMatch(
+        /data-testid="change-request-site-name-item-new"[^>]*>\s*Lisbon Plastics\s*</
+      )
+    })
+
+    test('drops the ORS ID column when no ORS in the list has an ORS ID', async () => {
+      const result = await getPage({
+        ...CURRENT_VIEW,
+        requests: [
+          submittedRequest('r9', '2027-04-01T09:00:00Z', {
+            sites: [newOrsWithoutId]
+          })
+        ]
+      })
+
+      const newRow = row(result, 'item-new')
+      expect(newRow).not.toContain('app-ors-table__orsid')
       expect(newRow).toMatch(
         /data-testid="change-request-site-name-item-new"[^>]*>\s*Lisbon Plastics\s*</
       )
