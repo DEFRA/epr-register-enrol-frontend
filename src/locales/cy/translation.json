@@ -962,7 +962,7 @@
     "manageOverseasSites": {
       "heading": "[Welsh] Manage overseas reprocessing sites",
       "intro": "[Welsh] Add new overseas reprocessing sites, change site details, withdraw sites from your accreditation and view or pay for your applications.",
-      "introRegistrationOnly": "[Welsh] You can add new overseas reprocessing sites or change existing site details.",
+      "introRegistrationOnly": "[Welsh] Add new overseas reprocessing sites, change site details and view your applications.",
       "addNewSite": "[Welsh] Add a new overseas reprocessing site",
       "empty": "[Welsh] You have no overseas reprocessing sites.",
       "table": {

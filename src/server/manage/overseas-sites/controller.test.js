@@ -1449,7 +1449,7 @@ describe('#manageOverseasSitesController', () => {
       const { result } = await getRegistrationOnly()
 
       expect(result).toMatch(
-        /data-testid="overseas-sites-intro"[^>]*>\s*You can add new overseas reprocessing sites or change existing site details\.\s*</
+        /data-testid="overseas-sites-intro"[^>]*>\s*Add new overseas reprocessing sites, change site details and view your applications\.\s*</
       )
     })
 
@@ -1457,7 +1457,7 @@ describe('#manageOverseasSitesController', () => {
       const { result } = await getRegistrationOnly(registrationView([]))
 
       expect(result).toContain(
-        'You can add new overseas reprocessing sites or change existing site details.'
+        'Add new overseas reprocessing sites, change site details and view your applications.'
       )
       expect(result).toContain('data-testid="overseas-sites-empty"')
       expect(result).not.toContain('overseas-sites-table')

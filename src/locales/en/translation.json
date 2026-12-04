@@ -963,7 +963,7 @@
     "manageOverseasSites": {
       "heading": "Manage overseas reprocessing sites",
       "intro": "Add new overseas reprocessing sites, change site details, withdraw sites from your accreditation and view or pay for your applications.",
-      "introRegistrationOnly": "You can add new overseas reprocessing sites or change existing site details.",
+      "introRegistrationOnly": "Add new overseas reprocessing sites, change site details and view your applications.",
       "addNewSite": "Add a new overseas reprocessing site",
       "empty": "You have no overseas reprocessing sites.",
       "table": {
