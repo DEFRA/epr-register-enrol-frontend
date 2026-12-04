@@ -1,6 +1,6 @@
 import { createServer } from '../../server.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
-import { STUB_USERS, stubLoginPostController } from './controller.js'
+import { STUB_USERS } from './controller.js'
 import { config } from '../../../config/config.js'
 
 // Capture the real config.get before any spy wraps it
@@ -150,28 +150,6 @@ describe('#stubLoginController', () => {
 
       expect(statusCode).toBe(statusCodes.redirect)
       expect(headers.location).toBe('/')
-    })
-
-    // RA-857: a stub sign-in after an idle timeout must not leave the
-    // re-authentication flag behind on the new session.
-    test('clears reauthRequiredAt on a successful stub sign-in', async () => {
-      const store = new Map([['reauthRequiredAt', Date.now()]])
-      const yar = {
-        get: (key) => store.get(key),
-        set: (key, value) => store.set(key, value),
-        clear: (key) => store.delete(key),
-        reset: () => store.clear()
-      }
-      const h = { redirect: vi.fn().mockReturnValue('redirected') }
-
-      await stubLoginPostController(
-        { yar, payload: { userId: STUB_USERS[0].id } },
-        h
-      )
-
-      expect(h.redirect).toHaveBeenCalledWith('/')
-      expect(store.get('user')).toEqual(STUB_USERS[0])
-      expect(store.has('reauthRequiredAt')).toBe(false)
     })
 
     test('returns 400 for invalid user selection', async () => {

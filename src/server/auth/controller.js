@@ -14,11 +14,6 @@ import {
   markLoginAndNotifyPrevious,
   clearLogin
 } from '../common/helpers/auth/concurrent-login.js'
-import {
-  REAUTH_REQUIRED_KEY,
-  touchLastActivity
-} from '../common/helpers/auth/session-idle-timeout.js'
-import { statusCodes } from '../common/constants/status-codes.js'
 
 function randomToken(bytes = 32) {
   return randomBytes(bytes)
@@ -37,12 +32,6 @@ function pkceChallenge(verifier) {
     .replaceAll('+', '-')
     .replaceAll('/', '_')
 }
-
-// RA-857: leeway for Defra ID's clock running behind ours when comparing
-// auth_time with reauthRequiredAt. A silent SSO re-sign-in carries an
-// auth_time at least session.idleTimeoutMs old (20 minutes by default), so
-// the leeway can't let one through while the idle timeout is longer than it.
-const AUTH_TIME_CLOCK_SKEW_MS = 300000 // 5 minutes
 
 function logWarn(request, msg, data) {
   request.logger?.warn?.(data ?? {}, msg)
@@ -75,12 +64,6 @@ export async function operatorLoginController(request, h) {
     code_challenge_method: 'S256'
   })
 
-  // RA-857: after an idle timeout, make Defra ID ask for credentials again
-  // instead of silently signing the user back in from its own SSO session.
-  if (request.yar.get(REAUTH_REQUIRED_KEY)) {
-    params.set('prompt', 'login')
-  }
-
   return h.redirect(`${authUrl}?${params}`)
 }
 
@@ -91,8 +74,6 @@ export async function operatorCallbackController(request, h) {
   const storedState = request.yar.get('oauthState')
   const storedNonce = request.yar.get('oauthNonce')
   const storedVerifier = request.yar.get('pkceVerifier')
-  // RA-857: read before anything below resets the session.
-  const reauthRequiredAt = request.yar.get(REAUTH_REQUIRED_KEY)
 
   if (!code || !state || state !== storedState) {
     logWarn(request, 'oauth callback: state mismatch or missing code', {
@@ -173,38 +154,6 @@ export async function operatorCallbackController(request, h) {
     return h.redirect('/auth/operator/login')
   }
 
-  // RA-857: after an idle timeout the sign-in must be a fresh one. An ID token
-  // authenticated before the timeout means Defra ID ignored prompt=login, so
-  // refuse it - showing an error rather than redirecting to login, which would
-  // loop. The flag stays set, so the next attempt asks for prompt=login again.
-  const hasAuthTime = typeof claims.auth_time === 'number'
-
-  if (reauthRequiredAt && !hasAuthTime) {
-    logWarn(
-      request,
-      'oauth callback: re-authentication required but id_token has no auth_time; allowing sign-in'
-    )
-  }
-
-  if (
-    reauthRequiredAt &&
-    hasAuthTime &&
-    claims.auth_time * 1000 < reauthRequiredAt - AUTH_TIME_CLOCK_SKEW_MS
-  ) {
-    logWarn(
-      request,
-      'oauth callback: id_token auth_time predates the idle timeout; refusing sign-in',
-      { authTime: claims.auth_time, reauthRequiredAt }
-    )
-    return h
-      .view('error/index', {
-        pageTitle: 'Unauthorized',
-        heading: statusCodes.unauthorized,
-        message: 'Unauthorized'
-      })
-      .code(statusCodes.unauthorized)
-  }
-
   const user = {
     id: claims.sub,
     email: claims.email,
@@ -223,8 +172,6 @@ export async function operatorCallbackController(request, h) {
   // Store the raw id_token so it can be passed as id_token_hint during logout.
   request.yar.set('idToken', idToken)
   request.yar.set('user', user)
-  // RA-857: the reset above dropped reauthRequiredAt; start the idle clock now.
-  touchLastActivity(request.yar)
   // RA-462: stamp this session and, if the identity already had one, arm the
   // "you were already signed in elsewhere" note on this new session.
   await markLoginAndNotifyPrevious(request, user.id)
