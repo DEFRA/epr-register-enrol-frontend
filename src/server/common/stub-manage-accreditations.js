@@ -1,6 +1,5 @@
 import { APPROVED_STATUS } from './constants/applicationStatuses.js'
 import { currentYear, yearSuffix } from './helpers/currentYear.js'
-import { asWithdrawnOrs } from './stub-change-request-seed.js'
 import {
   IN_YEAR_CHANGE_ORG,
   MANAGE_EXPORTER_ORG,
@@ -142,20 +141,15 @@ function exporterOrs(year) {
         ]
       }
     ),
-    // RA-812: withdrawn by the seeded approved withdrawal (stub-change-request-seed.js),
-    // valid to 30 September, its interim site with it, as the backend's seed has it.
-    asWithdrawnOrs(
-      overseasSite(
-        SITE_IDS.BHARAT,
-        '002',
-        'Bharat Recycling',
-        '12 Ring Road',
-        'India',
-        {
-          interimSites: [antwerpInterimSite(SITE_IDS.ANTWERP_FOR_BHARAT, '004')]
-        }
-      ),
-      year
+    overseasSite(
+      SITE_IDS.BHARAT,
+      '002',
+      'Bharat Recycling',
+      '12 Ring Road',
+      'India',
+      {
+        interimSites: [antwerpInterimSite(SITE_IDS.ANTWERP_FOR_BHARAT, '004')]
+      }
     ),
     overseasSite(
       SITE_IDS.BERLIN,
