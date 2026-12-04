@@ -1,0 +1,26 @@
+{#
+  One ORS's site cell: its ORS ID, then its name in bold over its address in
+  grey. Shared by the manage ORS list and the change applications list so the
+  two line up the same way.
+
+  The ORS ID sits in a fixed-width, tabular-figure column, kept even when the
+  ORS has no ID yet (a new ORS before submission), so every name and address
+  starts at the same x whatever the ID.
+
+  Params:
+    orsId    (string) - the ORS ID, e.g. "001"; empty renders an empty column
+    name     (string, required) - the site name, in bold
+    address  (string) - the address line; omitted when empty
+    testIds  (object, required) - data-testids: { orsId, name, address }
+#}
+{% macro orsSiteCell(params) %}
+  <div class="app-ors-table__site">
+    <span class="app-ors-table__orsid" data-testid="{{ params.testIds.orsId }}">{{ params.orsId }}</span>
+    <div class="app-ors-table__details">
+      <strong class="govuk-!-font-weight-bold" data-testid="{{ params.testIds.name }}">{{ params.name }}</strong>
+      {% if params.address %}
+        <span class="app-ors-table__address" data-testid="{{ params.testIds.address }}">{{ params.address }}</span>
+      {% endif %}
+    </div>
+  </div>
+{% endmacro %}

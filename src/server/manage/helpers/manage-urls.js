@@ -44,7 +44,7 @@ export function changeApplicationSubmittedUrl(
   )
 }
 
-// RA-659 / 95r: a submitted in-year change application (RA-777's page) and
+// RA-659: a submitted in-year change application (RA-777's page) and
 // RA-600's payment pages for it, keyed by the change request. The draft is
 // still the one /change-application.
 export function submittedApplicationUrl(params, requestId, currentLocale) {

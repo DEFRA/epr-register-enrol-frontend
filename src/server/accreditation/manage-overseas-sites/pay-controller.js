@@ -5,7 +5,6 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
-import { formatPounds } from '../../../config/nunjucks/filters/format-currency.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
 import { isCharged, loadViewFor, submittedRequest } from './controller.js'
 import { onSubmittedApplication, redirectToSites } from './payment-route.js'
@@ -131,13 +130,21 @@ async function loadPayContext(request, keys) {
   }
 }
 
+// The card limit is a threshold, not a charge, so it drops the pence on whole
+// pounds (£5,000); charges always show them.
+const cardLimitFormat = new Intl.NumberFormat('en-GB', {
+  style: 'currency',
+  currency: 'GBP',
+  trailingZeroDisplay: 'stripIfInteger'
+})
+
 // Why card is not offered, when it isn't.
 function cardMessageFor(t, ctx) {
   if (!ctx.regulatorAllowsCard) {
     return t(CARD_NOT_AVAILABLE)
   } else if (!ctx.withinLimit) {
     return t(OVER_LIMIT, {
-      limit: formatPounds(ctx.cardLimitPence / PENCE_PER_POUND)
+      limit: cardLimitFormat.format(ctx.cardLimitPence / PENCE_PER_POUND)
     })
   } else {
     return null
@@ -336,7 +343,7 @@ async function startCardPayment(request, h, t, ctx, data) {
         VIEWS.pay,
         data({
           error: t(key, {
-            limit: formatPounds(ctx.cardLimitPence / PENCE_PER_POUND)
+            limit: cardLimitFormat.format(ctx.cardLimitPence / PENCE_PER_POUND)
           })
         })
       )

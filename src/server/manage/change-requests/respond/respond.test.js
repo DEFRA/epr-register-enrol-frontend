@@ -829,7 +829,7 @@ describe('responding to a queried item (RA-698)', () => {
       expect(response.headers.location).toBe(MANAGE_URL)
     })
 
-    test('the manage page then shows the Request updated banner', async () => {
+    test('the manage page then shows the Application updated banner', async () => {
       load()
       const response = await post(DECLARATION, details)
       const cookie = response.headers['set-cookie']
@@ -842,7 +842,7 @@ describe('responding to a queried item (RA-698)', () => {
         headers: { cookie }
       })
 
-      expect(result).toContain('Request updated')
+      expect(result).toContain('Application updated')
     })
 
     test('a 422 (nothing changed) returns to the detail page with the reason', async () => {

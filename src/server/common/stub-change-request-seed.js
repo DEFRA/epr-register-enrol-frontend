@@ -193,7 +193,6 @@ function buildRequest(target, side, number, [changeType, created, items]) {
     .at(-1)
   return {
     requestId: fixedId(year, orgId, side, number, 0),
-    changeType,
     status: draft ? IN_PROGRESS : SUBMITTED,
     createdAt,
     updatedAt: updatedAt ?? createdAt,

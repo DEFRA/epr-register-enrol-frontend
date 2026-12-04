@@ -1496,7 +1496,7 @@ describe('#manageRegistrationAccreditationController', () => {
         )
         expect(result).toMatch(
           new RegExp(
-            `data-testid="no-active-change-requests"[^>]*>\\s*You currently have no active change requests\\. <a href="${listUrl}" class="govuk-link" data-testid="view-change-requests-link">View your in-year change applications</a>\\.\\s*<`
+            `data-testid="no-active-change-requests"[^>]*>\\s*You currently have no active change applications\\. <a href="${listUrl}" class="govuk-link" data-testid="view-change-requests-link">View your in-year change applications</a>\\.\\s*<`
           )
         )
       }
@@ -1602,7 +1602,7 @@ describe('#manageRegistrationAccreditationController', () => {
       const { statusCode, result } = await get(stubExporterUrl())
 
       expect(statusCode).toBe(statusCodes.ok)
-      // RA-698 AC09 (user, 2026-12-03): the stub exporter has a Queried item,
+      // RA-698 AC09: the stub exporter has a Queried item,
       // which stops only that ORS being changed, so the link still shows.
       expect(result).toContain('data-testid="manage-overseas-sites-link"')
       expect(result).toMatch(
@@ -1890,7 +1890,7 @@ describe('#manageRegistrationAccreditationController', () => {
       expect(result).not.toContain('data-testid="outstanding-payment-banner"')
     })
 
-    test('shows no banner when the applications table, the way back to paying, cannot be read', async () => {
+    test('shows no banner when the change applications, needed to link to the owed one, cannot be read', async () => {
       const getSpy = mockStatuses([{ requestId: 'r1', state: 'Outstanding' }])
       const statusesAndApps = getSpy.getMockImplementation()
       getSpy.mockImplementation(async (url, ...rest) =>

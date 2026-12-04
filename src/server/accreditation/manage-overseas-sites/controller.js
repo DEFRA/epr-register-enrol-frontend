@@ -304,7 +304,7 @@ export const submittedRedirectController = redirectToManagePath(
   changeApplicationSubmittedUrl
 )
 
-// RA-659 / 95r: RA-600's payment pages moved to the manage path too, keyed by
+// RA-659: RA-600's payment pages moved to the manage path too, keyed by
 // the change request instead of ?request=: the one named, otherwise the
 // newest charged one, as the old pages found it. The rest of the query (where
 // the page was reached from, resuming) goes with it, and a form left open on
@@ -384,13 +384,16 @@ export const paymentReturnRedirectController = {
 
 // RA-503: the bank payment reference the payment page shows. Sent with the
 // submission, as the application declaration sends it, so the regulator sees
-// the reference the operator was told to quote.
+// the reference the operator was told to quote. Only an accreditation's
+// changes are charged, so a registration-only operator has none.
 export function paymentReferenceFor(application) {
-  return buildPaymentReference(
-    resolveNation(application),
-    application.organisationNumber,
-    application.isExporter
-  )
+  return application
+    ? buildPaymentReference(
+        resolveNation(application),
+        application.organisationNumber,
+        application.isExporter
+      )
+    : null
 }
 
 export function isCharged(changeRequest) {
@@ -405,7 +408,7 @@ export function isCharged(changeRequest) {
  */
 export function submittedRequest(view, requestId, matches) {
   return (
-    view.requests?.find(
+    view?.requests?.find(
       (changeRequest) =>
         changeRequest.status === ITEM_STATUSES.submitted &&
         (!requestId || changeRequest.requestId === requestId) &&

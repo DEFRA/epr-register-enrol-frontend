@@ -135,7 +135,7 @@ describe('#manageOverseasSitesController', () => {
     return html.slice(start, html.indexOf('</tr>', start))
   }
 
-  // The row's cells, in column order: Site name, Status, Actions.
+  // The row's cells, in column order: ORS, Status, Actions.
   function cells(row) {
     return [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(
       (match) => match[1]
@@ -326,9 +326,9 @@ describe('#manageOverseasSitesController', () => {
       )
     })
 
-    test('shows one table with Site name, Status and Actions columns, and no tabs', () => {
+    test('shows one table with ORS, Status and Actions columns, and no tabs', () => {
       expect(result).toMatch(
-        /data-testid="overseas-sites-table"[\s\S]*?<th[^>]*>\s*Site name\s*<\/th>\s*<th[^>]*>\s*Status\s*<\/th>\s*<th[^>]*>\s*Actions\s*<\/th>/
+        /data-testid="overseas-sites-table"[\s\S]*?<th[^>]*>\s*ORS\s*<\/th>\s*<th[^>]*>\s*Status\s*<\/th>\s*<th[^>]*>\s*Actions\s*<\/th>/
       )
       expect(result).not.toMatch(
         /govuk-tabs|sites-tab"|sites-panel|(accredited|registered)-sites-empty/
@@ -368,9 +368,11 @@ describe('#manageOverseasSitesController', () => {
       expect(result).not.toMatch(/accredited/i)
     })
 
-    test('shows each ORS number, name in bold, and "address line 1, country" in the Site name cell', () => {
+    test('shows each ORS number, name in bold, and "address line 1, country" in the ORS cell', () => {
       const [siteName] = cells(siteRow(result, 1))
-      expect(siteName).toMatch(/data-testid="site-orsid-1"[^>]*>\s*001\s*</)
+      expect(siteName).toMatch(
+        /class="app-ors-table__orsid" data-testid="site-orsid-1"[^>]*>\s*001\s*</
+      )
       expect(siteName).toMatch(
         /<strong[^>]*data-testid="site-name-1"[^>]*>\s*Bharat Recycling\s*</
       )
@@ -440,7 +442,7 @@ describe('#manageOverseasSitesController', () => {
       expect(result).not.toContain('interim-sites-disclosure-3"')
     })
 
-    test('puts the interim disclosure in the Site name cell, for registered ORSs too', () => {
+    test('puts the interim disclosure in the ORS cell, for registered ORSs too', () => {
       for (const [id, name] of [
         [1, 'Interim 10'],
         [4, 'Registration Interim']
@@ -567,7 +569,7 @@ describe('#manageOverseasSitesController', () => {
     expect(result).toContain(
       '[Welsh] You can add new overseas reprocessing sites, change existing site details or withdraw sites from your accreditation.'
     )
-    expect(result).toMatch(/<th[^>]*>\s*\[Welsh\] Site name\s*<\/th>/)
+    expect(result).toMatch(/<th[^>]*>\s*\[Welsh\] ORS\s*<\/th>/)
     expect(result).toMatch(
       /data-testid="ors-status-tag-1"[^>]*>\s*\[Welsh\] Approved\s*</
     )
@@ -902,8 +904,8 @@ describe('#manageOverseasSitesController', () => {
       return { result: response.result, spy }
     }
 
-    // User, 2026-12-03: an application still to pay for is returned to from
-    // here, through RA-600's application page (on the manage path, 95r).
+    // RA-659: an application still to pay for is returned to from
+    // here, through RA-600's application page (on the manage path, RA-659).
     describe('an application still to pay for', () => {
       const STATUS_URL =
         '/api/v1/accreditation-changes/reex-org-123/app-current/payment-status'
@@ -1039,7 +1041,7 @@ describe('#manageOverseasSitesController', () => {
       expect(actions(result, 2)).toContain('data-testid="change-site-2"')
     })
 
-    // RA-698 AC09 (user, 2026-12-03): an open query holds only the queried
+    // RA-698 AC09: an open query holds only the queried
     // ORS (Pending, by the one-active-change rule); every other ORS can still
     // be added, changed or withdrawn.
     test.each([
@@ -1108,7 +1110,7 @@ describe('#manageOverseasSitesController', () => {
       }
     )
 
-    // User, 2026-12-03: an In progress row's View goes where the requests
+    // RA-659: an In progress row's View goes where the requests
     // banner's link does, the change application.
     test('RA-682: an approved ORS whose change is in the draft shows In progress and View, to the change application, with no Change', async () => {
       const { result } = await getWithChanges(
@@ -1615,7 +1617,7 @@ describe('#manageOverseasSitesController', () => {
       ])
     })
 
-    // User, 2026-12-03: RA-698 AC05 hides adding an ORS within the query
+    // RA-698 AC05 hides adding an ORS within the query
     // response only; an open query stops just the queried ORS being changed.
     test('is offered while the regulator has a query open', async () => {
       mockManageGets([makeApp()], approvedRegistration, {
@@ -1649,6 +1651,11 @@ describe('#manageOverseasSitesController', () => {
       expect(row).toMatch(
         /data-testid="site-name-new-[^"]+"[^>]*>Lisbon Plastics</
       )
+      // No ORS ID yet: its fixed-width column is kept, empty, so the name
+      // lines up with the registered ORSs' names.
+      expect(row).toMatch(
+        /<span class="app-ors-table__orsid" data-testid="site-orsid-new-[^"]+"><\/span>/
+      )
       expect(row).toContain('1 Rua Nova, Portugal')
       expect(row).not.toContain('ors-status-tag')
       expect(cells(row)[1]).toMatch(
@@ -1664,7 +1671,7 @@ describe('#manageOverseasSitesController', () => {
       expect(result).toContain('data-testid="requests-banner"')
     })
 
-    // User, 2026-12-03: a new ORS has no Approved or Registered status, so its
+    // RA-659: a new ORS has no Approved or Registered status, so its
     // Status is "-"; its Pending tag is in Actions, as on every other row.
     test('lists a submitted new ORS with no status and Pending in Actions, with no link', async () => {
       mockManageGets(

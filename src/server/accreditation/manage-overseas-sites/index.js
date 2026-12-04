@@ -183,7 +183,7 @@ const ROUTES = [
     besEvidenceStatusController,
     statusOptions
   ),
-  // RA-659: the change application, its declaration and (95r) RA-600's
+  // RA-659: the change application, its declaration and RA-600's
   // payment pages moved to the manage path; the old addresses redirect there.
   route('GET', `${BASE}/requests`, requestsRedirectController),
   route('POST', `${BASE}/requests`, requestsRedirectController),

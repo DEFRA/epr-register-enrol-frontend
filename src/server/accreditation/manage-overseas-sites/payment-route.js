@@ -4,7 +4,7 @@ import { loadManagePage } from '../../manage/helpers/manage-page.js'
 import { overseasSitesUrl } from '../../manage/helpers/manage-urls.js'
 
 /**
- * RA-659 / 95r: RA-600's payment pages live on the manage path, under the
+ * RA-659: RA-600's payment pages live on the manage path, under the
  * change request they are for. The manage page's checks come first (the
  * operator's access to the organisation, its registration); the accreditation
  * is the operator's current one, the one the change application charges

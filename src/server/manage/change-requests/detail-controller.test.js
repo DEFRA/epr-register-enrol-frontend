@@ -627,7 +627,7 @@ describe('#manageChangeRequestDetailController', () => {
       expect(result).toMatch(
         new RegExp(`href="/cy${LIST_URL}"[^>]*data-testid="back-link"`)
       )
-      expect(result).toContain('[Welsh] Request details')
+      expect(result).toContain('[Welsh] Application details')
     })
 
     test('finds the item whatever the case of its id in the URL', async () => {
@@ -706,7 +706,9 @@ describe('#manageChangeRequestDetailController', () => {
     test('shows the request details of a submitted item', async () => {
       const result = await getPage(ITEM.tonnage)
 
-      expect(valueOf(result, 'request-details-heading')).toBe('Request details')
+      expect(valueOf(result, 'request-details-heading')).toBe(
+        'Application details'
+      )
       expect(valueOf(result, 'request-type')).toBe('Tonnage band upgrade')
       expect(valueOf(result, 'request-sent')).toBe('20 Jan 2027')
       expect(valueOf(result, 'request-submitted-by')).toBe('Sam Patel')
@@ -799,7 +801,9 @@ describe('#manageChangeRequestDetailController', () => {
     test('shows the type, when and by whom it was sent, and its reference', async () => {
       const result = await getPage(ITEM.queried)
 
-      expect(valueOf(result, 'request-details-heading')).toBe('Request details')
+      expect(valueOf(result, 'request-details-heading')).toBe(
+        'Application details'
+      )
       expect(valueOf(result, 'request-type')).toBe('Update approved ORS')
       expect(valueOf(result, 'request-sent')).toBe('1 Apr 2027')
       expect(valueOf(result, 'request-submitted-by')).toBe('Sam Patel')

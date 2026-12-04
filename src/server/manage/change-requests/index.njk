@@ -1,5 +1,6 @@
 {% extends 'layouts/page.njk' %}
 {% from "govuk/components/pagination/macro.njk" import govukPagination %}
+{% from "ors-site-cell/macro.njk" import orsSiteCell %}
 
 {% block content %}
   <div class="govuk-grid-row">
@@ -60,10 +61,16 @@
               {% if row.isTonnage %}
                 <span data-testid="change-request-site-name-{{ row.itemId }}">{{ t('pages.manageChangeRequests.notApplicable') }}</span>
               {% else %}
-                <strong class="govuk-!-font-weight-bold" data-testid="change-request-site-name-{{ row.itemId }}">{{ row.orsLabel }}</strong>
-                {% if row.siteAddress %}
-                  <br><span data-testid="change-request-site-address-{{ row.itemId }}">{{ row.siteAddress }}</span>
-                {% endif %}
+                {{ orsSiteCell({
+                  orsId: row.orsId,
+                  name: row.siteName,
+                  address: row.siteAddress,
+                  testIds: {
+                    orsId: 'change-request-orsid-' + row.itemId,
+                    name: 'change-request-site-name-' + row.itemId,
+                    address: 'change-request-site-address-' + row.itemId
+                  }
+                }) }}
               {% endif %}
             </td>
             <td class="govuk-table__cell" data-testid="change-request-type-{{ row.itemId }}">{{ row.typeLabel }}</td>

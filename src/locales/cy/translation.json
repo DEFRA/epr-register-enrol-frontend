@@ -948,7 +948,7 @@
       },
       "changeRequests": {
         "title": "[Welsh] In-year change applications",
-        "noActive": "[Welsh] You currently have no active change requests.",
+        "noActive": "[Welsh] You currently have no active change applications.",
         "viewAll": "[Welsh] View your in-year change applications"
       },
       "outstandingPayment": {
@@ -971,7 +971,7 @@
       "addNewSite": "[Welsh] Add a new overseas reprocessing site",
       "empty": "[Welsh] You have no overseas reprocessing sites.",
       "table": {
-        "siteName": "[Welsh] Site name",
+        "siteName": "[Welsh] ORS",
         "status": "[Welsh] Status",
         "actions": "[Welsh] Actions"
       },
@@ -1056,7 +1056,7 @@
         "paymentDetailsLater": "[Welsh] Payment details will be given after the application is submitted to the regulator.",
         "totalAmount": "[Welsh] Total charge",
         "addAnother": "[Welsh] Add to this application",
-        "none": "[Welsh] You have no in-year change requests in progress.",
+        "none": "[Welsh] You have no in-year change applications in progress.",
         "incomplete": "[Welsh] {{site}} ({{orsId}}) is missing information",
         "incompleteNewSite": "[Welsh] {{site}} is missing information",
         "remove": "[Welsh] Remove"
@@ -1184,7 +1184,7 @@
           "title": "[Welsh] Success",
           "body": "[Welsh] {{field}} updated"
         },
-        "requestUpdated": "[Welsh] Request updated",
+        "requestUpdated": "[Welsh] Application updated",
         "queryInstruction": "[Welsh] Change the details you can change and upload any new evidence. Then save and continue to send your response.",
         "nothingChanged": "[Welsh] Change at least one detail or upload new evidence before you continue.",
         "besRequired": "[Welsh] Upload evidence of broadly equivalent standards before you continue.",
@@ -1239,7 +1239,7 @@
         "newApprovedOrs": "[Welsh] New approved ORS",
         "withdrawOverseasSite": "Achrediad: tynnu safle ailbrosesu tramor yn ôl",
         "upgradeTonnageBand": "[Welsh] Tonnage band upgrade",
-        "other": "[Welsh] Change request"
+        "other": "[Welsh] Change application"
       },
       "noResults": {
         "title": "[Welsh] There are no matching results",
@@ -1261,9 +1261,9 @@
         "interimSitesNone": "[Welsh] Interim sites",
         "noInterimSites": "[Welsh] No interim sites have been added.",
         "requestDetails": {
-          "heading": "[Welsh] Request details",
+          "heading": "[Welsh] Application details",
           "type": "[Welsh] Type",
-          "sent": "[Welsh] Request sent",
+          "sent": "[Welsh] Application sent",
           "submittedBy": "[Welsh] Submitted by",
           "validFrom": "[Welsh] Valid from",
           "validTo": "[Welsh] Valid to",

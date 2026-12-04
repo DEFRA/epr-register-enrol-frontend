@@ -244,7 +244,7 @@ export const manageOverseasSitesController = {
     const heading = t('pages.manageOverseasSites.heading')
     const { changeRequests } = list
     const requestsUrl = changeApplicationUrl(request.params, currentLocale)
-    // User, 2026-12-03: an In progress row's View goes where the requests
+    // RA-659: an In progress row's View goes where the requests
     // banner's link does, the change application, for every kind of change.
     const sites = [...list.sites, ...newSiteRows(list.view)].map((site) =>
       site.inProgress
@@ -258,7 +258,7 @@ export const manageOverseasSitesController = {
     // additions.
     const pendingCount = sites.filter((site) => site.pending).length
     // User, 2026-11-27: the pending banner gives way to the requests banner.
-    // User, 2026-12-03: an application still to pay for is returned to from
+    // RA-659: an application still to pay for is returned to from
     // here, beside the requests banner, through RA-600's application page.
     const owed =
       changeRequests &&

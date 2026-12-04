@@ -41,12 +41,12 @@
               {% for row in rows %}
                 <tr class="govuk-table__row" data-testid="charge-row">
                   <td class="govuk-table__cell">{{ row.description }}</td>
-                  <td class="govuk-table__cell">{{ row.charge | formatPounds }}</td>
+                  <td class="govuk-table__cell">{{ row.charge | formatCurrency }}</td>
                 </tr>
               {% endfor %}
               <tr class="govuk-table__row">
                 <th scope="row" class="govuk-table__header govuk-!-font-size-24">{{ t('pages.manageOverseasSites.paymentReturn.totalPayment') }}</th>
-                <td class="govuk-table__cell govuk-!-font-size-24 govuk-!-font-weight-bold" data-testid="total-paid">{{ total | formatPounds }}</td>
+                <td class="govuk-table__cell govuk-!-font-size-24 govuk-!-font-weight-bold" data-testid="total-paid">{{ total | formatCurrency }}</td>
               </tr>
             </tbody>
           </table>

@@ -3,18 +3,13 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import {
   CHANGE_TYPES,
-  ITEM_STATUSES,
   isNewOrs,
   isOrsUpdate,
   isOrsWithdrawal
 } from '../../common/constants/changeRequests.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
-import {
-  PENCE_PER_POUND,
-  buildPaymentReference,
-  resolveNation
-} from '../../common/helpers/paymentDetails.js'
+import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import {
   accreditationChangesService,
@@ -25,7 +20,12 @@ import {
   validateDeclaration
 } from '../../accreditation/submit-declaration/controller.js'
 import { manageSitesText } from '../../accreditation/manage-overseas-sites/view-model.js'
-import { NOTHING_TO_DO } from '../../accreditation/manage-overseas-sites/controller.js'
+import {
+  NOTHING_TO_DO,
+  isCharged,
+  paymentReferenceFor,
+  submittedRequest
+} from '../../accreditation/manage-overseas-sites/controller.js'
 import {
   addToAccreditationUrl,
   cancelUpdateUrl,
@@ -78,8 +78,9 @@ async function readDraft(context) {
 }
 
 /**
- * The manage context, URL params and the registration's change requests view;
- * with `draft`, its draft too (null when there is none). Returns { response }
+ * The manage context, URL params and the registration's change requests view
+ * (null with `view: false`); with `draft`, its draft too (null when there is
+ * none). Returns { response }
  * instead when the page must not render: the manage page's own refusals.
  * RA-698's open query holds only the queried ORS (the one-active-change rule),
  * so it does not stop the change application.
@@ -87,7 +88,7 @@ async function readDraft(context) {
 export async function loadChangeApplication(
   request,
   h,
-  { draft: withDraft = false } = {}
+  { draft: withDraft = false, view: withView = true } = {}
 ) {
   const page = await loadManagePage(request, h, {
     exportersOnly: true,
@@ -98,9 +99,11 @@ export async function loadChangeApplication(
   }
   const { context } = page
   const [view, draft] = await Promise.all([
-    accreditationChangesService.getRegistrationView(
-      ...registrationKey(context)
-    ),
+    withView
+      ? accreditationChangesService.getRegistrationView(
+          ...registrationKey(context)
+        )
+      : null,
     withDraft ? readDraft(context) : null
   ])
   return { ...page, view, draft }
@@ -153,10 +156,6 @@ function removeUrl(site, context, request, currentLocale) {
 // RA-682 AC05: only adding an ORS to the accreditation is charged.
 function isChargeableItem(site) {
   return site.changeType === CHANGE_TYPES.addOverseasSite
-}
-
-function isCharged(changeRequest) {
-  return (changeRequest?.charge?.chargeableSites ?? 0) > 0
 }
 
 function chargeFor(charge) {
@@ -214,7 +213,7 @@ function renderRequests(h, request, loaded, errors) {
 // 3bb.49: the backend's submit refusals for a site's BES files, by its
 // ValidationProblem key suffix, as the requests page's query parameter (also
 // the summary page's reason). The message is the BES upload page's own, as in
-// the accreditation application journey (user, 2026-11-18).
+// the accreditation application journey.
 const BES_SUBMIT_REFUSALS = [
   {
     key: 'besEvidenceMaxFiles',
@@ -246,14 +245,17 @@ function besRefusalQuery(err) {
   return params.toString()
 }
 
-function besRefusalErrors(t, context, draft, query) {
+function besRefusalErrors(t, request, loaded) {
+  const { context, currentLocale, draft } = loaded
   const sites = draft?.sites ?? []
   return BES_SUBMIT_REFUSALS.flatMap((refusal) => {
-    const ids = new Set(String(query?.[refusal.reason] ?? '').split(','))
+    const ids = new Set(
+      String(request.query?.[refusal.reason] ?? '').split(',')
+    )
     return sites
       .filter((site) => ids.has(String(site.siteId)))
       .map((site) => ({
-        href: `${itemUrl(site, context)}?reason=${refusal.reason}`,
+        href: `${itemUrl(site, context, request, currentLocale)}?reason=${refusal.reason}`,
         // A site refused for both reasons has two entries, so the reason keeps each id unique.
         testId: `error-request-${site.orsId}-${refusal.reason}`,
         text: t(refusal.text)
@@ -271,7 +273,7 @@ export const changeApplicationGetController = {
       h,
       request,
       loaded,
-      besRefusalErrors(loaded.t, loaded.context, loaded.draft, request.query)
+      besRefusalErrors(loaded.t, request, loaded)
     )
   }
 }
@@ -336,37 +338,6 @@ export const declarationGetController = {
       declarationViewData(request, loaded, '', '')
     )
   }
-}
-
-// RA-503: the bank payment reference the payment page shows. Sent with the
-// submission, so the regulator sees the reference the operator was told to
-// quote. Only an accreditation's changes are charged, so a registration-only
-// operator has none.
-function paymentReferenceFor(application) {
-  return application
-    ? buildPaymentReference(
-        resolveNation(application),
-        application.organisationNumber,
-        application.isExporter
-      )
-    : null
-}
-
-/**
- * The submitted request a page after the declaration shows: the one just
- * submitted when the redirect names it, otherwise the most recently created
- * one that `matches` (the page opened directly, or with Back). Null when there
- * is none.
- */
-function submittedRequest(view, requestId, matches) {
-  return (
-    view?.requests?.find(
-      (changeRequest) =>
-        changeRequest.status === ITEM_STATUSES.submitted &&
-        (!requestId || changeRequest.requestId === requestId) &&
-        matches(changeRequest)
-    ) ?? null
-  )
 }
 
 function submitFailed(request, h, loaded, err, { fullName, jobTitle }) {
@@ -476,7 +447,7 @@ async function newestChargedRequestId(context, logger) {
 }
 
 // RA-718: choose how to pay, or straight to Pay by bank transfer when the
-// regulator takes no card payments (AC07). RA-659 / 95r: on the manage path,
+// regulator takes no card payments (AC07). RA-659: on the manage path,
 // under the submitted change request.
 async function paymentPageFor(request, context, requestId, currentLocale) {
   const applicationId = context.application?.applicationId
@@ -515,7 +486,7 @@ async function cardNotAvailable(request, context, applicationId, requestId) {
 }
 
 // RA-600: this old manage path address goes to Pay by bank transfer, under
-// the request named, otherwise the newest charged one (95r).
+// the request named, otherwise the newest charged one (RA-659).
 export const paymentGetController = {
   async handler(request, h) {
     const loaded = await loadChangeApplication(request, h)

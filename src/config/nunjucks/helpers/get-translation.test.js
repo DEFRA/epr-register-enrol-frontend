@@ -96,7 +96,7 @@ describe('#getTranslator', () => {
 
   test('returns non-string values unchanged', () => {
     expect(t('pages.manageOverseasSites.table', { count: 1 })).toEqual(
-      expect.objectContaining({ siteName: 'Site name' })
+      expect.objectContaining({ siteName: 'ORS' })
     )
   })
 })

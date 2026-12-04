@@ -33,10 +33,10 @@ function payUrlFor(request, changeRequests, statuses, currentLocale) {
 }
 
 // RA-697: null leaves the section out.
-// RA-659: one row per kind of change, with no charge (user, 2026-12-03,
-// over RA-600's one row per application). Following RA-492's overseas-sites
-// page, an outage of the change requests never takes the dashboard down, and
-// an empty state then would wrongly say nothing is in flight.
+// RA-659: one row per kind of change, with no charge (over RA-600's one row
+// per application). Following RA-492's overseas-sites page, an outage of the
+// change requests never takes the dashboard down, and an empty state then
+// would wrongly say nothing is in flight.
 async function changeRequestsSection(request, context, t, currentLocale) {
   const view = await fetchChangeRequestsView(request, context)
   if (!view) {

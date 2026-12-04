@@ -949,7 +949,7 @@
       },
       "changeRequests": {
         "title": "In-year change applications",
-        "noActive": "You currently have no active change requests.",
+        "noActive": "You currently have no active change applications.",
         "viewAll": "View your in-year change applications"
       },
       "outstandingPayment": {
@@ -972,7 +972,7 @@
       "addNewSite": "Add a new overseas reprocessing site",
       "empty": "You have no overseas reprocessing sites.",
       "table": {
-        "siteName": "Site name",
+        "siteName": "ORS",
         "status": "Status",
         "actions": "Actions"
       },
@@ -1057,7 +1057,7 @@
         "paymentDetailsLater": "Payment details will be given after the application is submitted to the regulator.",
         "totalAmount": "Total charge",
         "addAnother": "Add to this application",
-        "none": "You have no in-year change requests in progress.",
+        "none": "You have no in-year change applications in progress.",
         "incomplete": "{{site}} ({{orsId}}) is missing information",
         "incompleteNewSite": "{{site}} is missing information",
         "remove": "Remove"
@@ -1185,7 +1185,7 @@
           "title": "Success",
           "body": "{{field}} updated"
         },
-        "requestUpdated": "Request updated",
+        "requestUpdated": "Application updated",
         "queryInstruction": "Change the details you can change and upload any new evidence. Then save and continue to send your response.",
         "nothingChanged": "Change at least one detail or upload new evidence before you continue.",
         "besRequired": "Upload evidence of broadly equivalent standards before you continue.",
@@ -1240,7 +1240,7 @@
         "newApprovedOrs": "New approved ORS",
         "withdrawOverseasSite": "Withdraw approved ORS",
         "upgradeTonnageBand": "Tonnage band upgrade",
-        "other": "Change request"
+        "other": "Change application"
       },
       "noResults": {
         "title": "There are no matching results",
@@ -1262,9 +1262,9 @@
         "interimSitesNone": "Interim sites",
         "noInterimSites": "No interim sites have been added.",
         "requestDetails": {
-          "heading": "Request details",
+          "heading": "Application details",
           "type": "Type",
-          "sent": "Request sent",
+          "sent": "Application sent",
           "submittedBy": "Submitted by",
           "validFrom": "Valid from",
           "validTo": "Valid to",

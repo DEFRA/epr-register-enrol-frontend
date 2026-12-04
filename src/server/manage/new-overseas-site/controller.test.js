@@ -125,7 +125,7 @@ describe('#newOverseasSite (RA-659)', () => {
     expect(statusCode).toBe(statusCodes.notFound)
   })
 
-  // RA-698 (user, 2026-12-03): an open query holds only the queried ORS, so a
+  // RA-698 AC05/AC09: an open query holds only the queried ORS, so a
   // new ORS can still be added.
   test('RA-698: starts while the regulator has a query open on another ORS', async () => {
     mockReads({ view: { hasOpenQuery: true } })
@@ -133,6 +133,15 @@ describe('#newOverseasSite (RA-659)', () => {
     expect(statusCode).toBe(statusCodes.ok)
     expect(result).toContain('data-testid="site-name-input"')
   })
+
+  test.each([START, `${ITEM}/location`, CYA])(
+    'GET %s reads the draft without the change requests view',
+    async (url) => {
+      const spy = mockReads()
+      expect((await get(url)).statusCode).toBe(statusCodes.ok)
+      expect(spy).not.toHaveBeenCalledWith(REGISTRATION_API)
+    }
+  )
 
   describe('site name', () => {
     test('starts with the add-overseas-site name page, back and cancel to the manage ORS page', async () => {
@@ -408,6 +417,7 @@ describe('#newOverseasSite (RA-659)', () => {
       expect(values).toEqual({
         'site-name': 'Lisbon Plastics',
         location: '1 Rua Nova, Lisbon, Lisboa, 1000-001, Portugal',
+        coordinates: '38.7223, -9.1393',
         'contact-name': 'Ana Silva',
         'contact-email': 'ana@example.com',
         'contact-phone': 'Not provided',
@@ -415,6 +425,10 @@ describe('#newOverseasSite (RA-659)', () => {
       })
       expect(result).toContain('ORS name')
       expect(result).toContain('Recycling operations')
+      expect(result).toContain('Coordinates')
+      expect(result).toContain(
+        `href="${ITEM}/location${FROM_CYA}" data-testid="change-coordinates"`
+      )
       expect(result).toContain(
         `href="${ITEM}/contact-details${FROM_CYA}" data-testid="change-contact-email"`
       )

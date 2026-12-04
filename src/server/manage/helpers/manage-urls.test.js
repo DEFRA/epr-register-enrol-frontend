@@ -19,7 +19,7 @@ const REQ = '7a1c2d0e-0000-4000-8000-000000000001'
 const BASE = `/manage/50018/R26EX0500180001PL/Plastic/change-applications/${REQ}`
 const TOKEN = 'test-return-token-0000000000000000000000'
 
-describe('submitted change application URLs (RA-659 / 95r)', () => {
+describe('submitted change application URLs (RA-659)', () => {
   test('are under the change request on the manage path', () => {
     expect(submittedApplicationUrl(PARAMS, REQ, 'en')).toBe(BASE)
     expect(submittedApplicationPayUrl(PARAMS, REQ, 'en')).toBe(`${BASE}/pay`)

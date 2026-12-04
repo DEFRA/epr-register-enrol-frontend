@@ -116,7 +116,6 @@ function setItemStatuses(request, status) {
 function storeRequest(store, request) {
   const now = new Date().toISOString()
   const seeded = {
-    changeType: CHANGE_TYPES.addOverseasSite,
     createdAt: now,
     updatedAt: request.createdAt ?? now,
     submittedAt: null,

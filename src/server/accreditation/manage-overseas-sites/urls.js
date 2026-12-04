@@ -1,7 +1,5 @@
 import {
   changeApplicationUrl,
-  changeRequestItemUrl,
-  manageUrl,
   overseasSitesUrl
 } from '../../manage/helpers/manage-urls.js'
 
@@ -30,20 +28,6 @@ export function manageParams(view, organisationNumber) {
     registrationNumber: view.registrationReference,
     materialType: view.materialType
   }
-}
-
-/** The Manage your registration and accreditation dashboard for `view`. */
-export function manageDashboardUrl(view, currentLocale) {
-  return manageUrl(manageParams(view, view.organisationNumber), currentLocale)
-}
-
-/** One change request item's page under /manage, for `view`'s accreditation. */
-export function changeRequestItemUrlFor(view, itemId, currentLocale) {
-  return changeRequestItemUrl(
-    manageParams(view, view.organisationNumber),
-    itemId,
-    currentLocale
-  )
 }
 
 /** RA-425's Manage overseas reprocessing sites page for `view`. */
@@ -79,18 +63,6 @@ export function changeApplicationUrlFor(view, currentLocale) {
     manageParams(view, view.organisationNumber),
     currentLocale
   )
-}
-
-export function requestsUrl(applicationId) {
-  return `${journeyUrl(applicationId)}/requests`
-}
-
-export function declarationUrl(applicationId) {
-  return `${journeyUrl(applicationId)}/declaration`
-}
-
-function forRequest(url, requestId) {
-  return requestId ? `${url}?request=${encodeURIComponent(requestId)}` : url
 }
 
 // RA-682: changing an accredited ORS's details (and its interim sites), keyed
@@ -135,8 +107,4 @@ export function interimSiteAdditionUrl(applicationId, siteId, changeId) {
 // confirms the withdrawal and, posted, adds it to the draft request.
 export function withdrawUrl(applicationId, siteId) {
   return `${journeyUrl(applicationId)}/withdraw/${siteId}`
-}
-
-export function submittedUrl(applicationId, requestId) {
-  return forRequest(`${journeyUrl(applicationId)}/submitted`, requestId)
 }

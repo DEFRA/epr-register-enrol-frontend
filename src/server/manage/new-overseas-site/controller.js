@@ -249,7 +249,8 @@ const findNewSite = (draft, itemId) =>
 async function load(request, h) {
   const { itemId } = request.params
   const loaded = await loadChangeApplication(request, h, {
-    draft: Boolean(itemId)
+    draft: Boolean(itemId),
+    view: false
   })
   if (loaded.response) {
     return loaded
@@ -371,42 +372,54 @@ function cyaRows(ctx) {
   const { item } = ctx
   const answers = item.answers ?? {}
   const changeUrl = (step) => `${stepUrl(ctx, step)}?from=${FROM_CYA}`
-  const label = (key) => ctx.t(`pages.manageChangeRequests.respond.${key}`)
-  const row = (id, key, value, step) => ({
+  const respondLabel = (key) =>
+    ctx.t(`pages.manageChangeRequests.respond.${key}`)
+  const row = (id, label, value, step) => ({
     id,
-    label: label(key),
+    label,
     value: value ?? '',
     changeUrl: changeUrl(step)
   })
   return [
-    row('site-name', 'rows.siteName', item.siteName, NEW_SITE_STEPS.siteName),
+    row(
+      'site-name',
+      respondLabel('rows.siteName'),
+      item.siteName,
+      NEW_SITE_STEPS.siteName
+    ),
     row(
       'location',
-      'fieldLabels.location',
+      respondLabel('fieldLabels.location'),
       orsFullAddressLine(answers),
       NEW_SITE_STEPS.location
     ),
     row(
+      'coordinates',
+      ctx.t('pages.addOverseasSite.cya.rows.coordinates'),
+      answers.coordinates,
+      NEW_SITE_STEPS.location
+    ),
+    row(
       'contact-name',
-      'fieldLabels.contactName',
+      respondLabel('fieldLabels.contactName'),
       answers.contactName,
       NEW_SITE_STEPS.contactDetails
     ),
     row(
       'contact-email',
-      'fieldLabels.contactEmail',
+      respondLabel('fieldLabels.contactEmail'),
       answers.contactEmail,
       NEW_SITE_STEPS.contactDetails
     ),
     row(
       'contact-phone',
-      'fieldLabels.contactPhone',
+      respondLabel('fieldLabels.contactPhone'),
       answers.contactPhone,
       NEW_SITE_STEPS.contactDetails
     ),
     row(
       'recycling-operations',
-      'rows.recyclingOperation',
+      respondLabel('rows.recyclingOperation'),
       (answers.operationCodes ?? []).join(', '),
       NEW_SITE_STEPS.recyclingOperations
     )

@@ -148,7 +148,7 @@ describe('#changeApplication (RA-659)', () => {
     expect(statusCode).toBe(statusCodes.notFound)
   })
 
-  // RA-698 (user, 2026-12-03): an open query holds only the queried ORS, so
+  // RA-698 AC05/AC09: an open query holds only the queried ORS, so
   // the change application, its declaration and submitted pages still render.
   describe('while the regulator has a query open on another ORS (RA-698)', () => {
     const queriedRequest = {
@@ -212,14 +212,14 @@ describe('#changeApplication (RA-659)', () => {
       // each row's charge and the charge per new ORS, in whole pounds.
       expect(result).toMatch(/data-testid="request-status">In progress</)
       expect(result).not.toContain('data-testid="request-status-002"')
-      expect(result).toMatch(/data-testid="request-charge-002">£328</)
+      expect(result).toMatch(/data-testid="request-charge-002">£328.00</)
       expect(result).toContain(
-        'Each new overseas reprocessing site that you add to your 2027 accreditation for plastic (A27EX0500180001PL) is charged at £328.'
+        'Each new overseas reprocessing site that you add to your 2027 accreditation for plastic (A27EX0500180001PL) is charged at £328.00.'
       )
       expect(result).toContain(
         'Payment details will be given after the application is submitted to the regulator.'
       )
-      expect(result).toMatch(/data-testid="charge-total">£656</)
+      expect(result).toMatch(/data-testid="charge-total">£656.00</)
       expect(result).toMatch(
         /data-testid="page-heading">In-year change application</
       )
@@ -281,7 +281,7 @@ describe('#changeApplication (RA-659)', () => {
       const { statusCode, result } = await get(PAGE)
       expect(statusCode).toBe(statusCodes.ok)
       expect(result).toMatch(
-        /data-testid="no-requests">You have no in-year change requests in progress\.</
+        /data-testid="no-requests">You have no in-year change applications in progress\.</
       )
       expect(result).not.toContain('data-testid="continue-button"')
     })
@@ -585,7 +585,7 @@ describe('#changeApplication (RA-659)', () => {
     })
   })
 
-  // RA-600 / 95r: this old address goes on to Pay by bank transfer, under the
+  // RA-600 / RA-659: this old address goes on to Pay by bank transfer, under the
   // change request (its own tests are in manage-overseas-sites).
   describe('payment', () => {
     const named = '7a1c2d0e-0000-4000-8000-000000000005'
@@ -737,7 +737,7 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).not.toContain('SUB-2026-0011')
     })
 
-    // zlm (user, 2026-12-03): withdrawals end with RA-600's what-next text too.
+    // RA-600: withdrawals end with RA-600's what-next text too.
     test('a withdrawal-only request ends with the RA-600 what-next text', async () => {
       mockReads({
         view: {
@@ -803,8 +803,8 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).toContain(
         'data-testid="request-type-002">Add registered ORS to accreditation<'
       )
-      expect(result).toContain('data-testid="request-charge-002">£328<')
-      expect(result).toMatch(/data-testid="charge-total">£328</)
+      expect(result).toContain('data-testid="request-charge-002">£328.00<')
+      expect(result).toMatch(/data-testid="charge-total">£328.00</)
     })
 
     test('alone, it shows no charge', async () => {
@@ -827,6 +827,16 @@ describe('#changeApplication (RA-659)', () => {
       expect(statusCode).toBe(statusCodes.badRequest)
       expect(result).toContain(
         `<a href="${NEW_SITE}/check-your-answers" data-testid="error-request-${NEW_ITEM}">Lisbon Plastics is missing information</a>`
+      )
+    })
+
+    test('a BES refusal naming it links to its answers', async () => {
+      registrationOnly({ draft: draftOf([newOrs()], 0) })
+      const { statusCode, result } = await get(`${PAGE}?maxFiles=-1`)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain(
+        `href="${NEW_SITE}/check-your-answers?reason=maxFiles"`
       )
     })
 

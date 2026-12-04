@@ -15,7 +15,7 @@ vi.mock('../../common/helpers/reex-organisation-service.js', () => ({
 }))
 
 // RA-600: the "submitted, how would you like to pay" page and GOV.UK Pay's
-// return; RA-659 / 95r: on the manage path, under the change request.
+// return; RA-659: on the manage path, under the change request.
 
 const APP = 'app-current'
 const REQ = '7a1c2d0e-0000-4000-8000-000000000001'
@@ -160,9 +160,9 @@ describe('#pay (RA-600)', () => {
     expect(result).toContain('IYC-ORS-2026-00001')
     const $ = cheerio.load(result)
     // RA-717 (Figma): whole pounds, and the charge not in bold.
-    expect($('[data-testid="charge"]').text()).toBe('£656')
+    expect($('[data-testid="charge"]').text()).toBe('£656.00')
     expect($('[data-testid="charge"] strong')).toHaveLength(0)
-    expect($('[data-testid="total"]').text()).toBe('£656')
+    expect($('[data-testid="total"]').text()).toBe('£656.00')
     // In its card, with no line under the Total row doubling the card's own.
     expect($('[data-testid="charges"] table').hasClass('app-card-table')).toBe(
       true
@@ -231,8 +231,8 @@ describe('#pay (RA-600)', () => {
       }
     })
     const { result } = await server.inject(`${BASE}/pay`)
-    expect(result).toMatch(/data-testid="total">£656</)
-    expect(result).not.toContain('£984')
+    expect(result).toMatch(/data-testid="total">£656.00</)
+    expect(result).not.toContain('£984.00')
     expect(result).toContain('Add 2 new overseas reprocessing sites')
   })
 
@@ -406,11 +406,11 @@ describe('#pay (RA-600)', () => {
   test.each([
     [
       1,
-      'Add 1 new overseas reprocessing site to your 2026 accreditation for plastic (A26EX0500180001PL), charged at £328.'
+      'Add 1 new overseas reprocessing site to your 2026 accreditation for plastic (A26EX0500180001PL), charged at £328.00.'
     ],
     [
       2,
-      'Add 2 new overseas reprocessing sites to your 2026 accreditation for plastic (A26EX0500180001PL), charged at £328 each.'
+      'Add 2 new overseas reprocessing sites to your 2026 accreditation for plastic (A26EX0500180001PL), charged at £328.00 each.'
     ]
   ])('describes the charge for %s site(s)', async (sites, text) => {
     mockGet({ requests: [submittedRequest(sites)] })
@@ -450,7 +450,7 @@ describe('#pay (RA-600)', () => {
       'PR/PK/EXP/50018'
     )
     expect(result).toContain('Environment Agency')
-    expect($('[data-testid="total-paid"]').text().trim()).toBe('£656')
+    expect($('[data-testid="total-paid"]').text().trim()).toBe('£656.00')
     expect(result).toContain(`${BASE}/payment-summary`)
   })
 
@@ -709,7 +709,7 @@ describe('#pay (RA-600)', () => {
     test('charges the whole request', async () => {
       mockGet({ requests: [submittedRequest(3)] })
       const { result } = await server.inject(`${BASE}/pay`)
-      expect(result).toMatch(/data-testid="total">£984</)
+      expect(result).toMatch(/data-testid="total">£984.00</)
     })
 
     test.each([
@@ -820,7 +820,7 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain('Site 1 (002)')
       expect(result).toContain('1 Harbour Road, France')
       expect(result).toContain('Update approved ORS')
-      expect(result).toMatch(/data-testid="outstanding-total">£656</)
+      expect(result).toMatch(/data-testid="outstanding-total">£656.00</)
       expect(result).toContain(`${BASE}/pay?resume=1`)
       expect(result).not.toContain('data-testid="payment-summary-link"')
     })
@@ -854,11 +854,11 @@ describe('#pay (RA-600)', () => {
         }
       })
       const { result } = await server.inject(BASE)
-      expect(siteCharges(result)).toEqual(['£328', '-', '-'])
-      expect(result).toMatch(/data-testid="outstanding-total">£328</)
+      expect(siteCharges(result)).toEqual(['£328.00', '-', '-'])
+      expect(result).toMatch(/data-testid="outstanding-total">£328.00</)
     })
 
-    test('shows the submitted charges, not £0, when the payment status cannot be read', async () => {
+    test('shows the submitted charges, not £0.00, when the payment status cannot be read', async () => {
       mockGet({
         requests: [submittedRequest(2)],
         status: apiError(statusCodes.internalServerError)
@@ -866,8 +866,8 @@ describe('#pay (RA-600)', () => {
       const { statusCode, result } = await server.inject(BASE)
       expect(statusCode).toBe(statusCodes.ok)
       expect(result).toContain('data-testid="payment-status-unknown"')
-      expect(siteCharges(result)).toEqual(['£328', '£328'])
-      expect(result).not.toContain('£0')
+      expect(siteCharges(result)).toEqual(['£328.00', '£328.00'])
+      expect(result).not.toContain('£0.00')
     })
 
     test.each([
@@ -960,7 +960,7 @@ describe('#pay (RA-600)', () => {
           .hasClass('app-card-table')
       ).toBe(true)
       // Figma: whole pounds, and the organisation, year and material above.
-      expect(result).toMatch(/data-testid="total-paid">£656</)
+      expect(result).toMatch(/data-testid="total-paid">£656.00</)
       expect(result).toMatch(
         /data-testid="page-caption">Manage Accreditation Test Ltd \(2026, Plastic\)</
       )
@@ -1013,14 +1013,14 @@ describe('#pay (RA-600)', () => {
   describe('Pay by bank transfer', () => {
     const BANK_TRANSFER = `${BASE}/bank-transfer`
 
-    test('AC03/AC04: charges £328 per submitted ORS and no tonnage fee', async () => {
+    test('AC03/AC04: charges £328.00 per submitted ORS and no tonnage fee', async () => {
       mockGet({ requests: [submittedRequest(2)] })
       const { statusCode, result } = await server.inject(BANK_TRANSFER)
 
       expect(statusCode).toBe(statusCodes.ok)
       // Figma V2 "Pay by bank transfer": the regulator's bank details only.
       expect(result).toContain('Pay by bank transfer')
-      expect(result).toMatch(/data-testid="bank-amount">£656</)
+      expect(result).toMatch(/data-testid="bank-amount">£656.00</)
       // Figma: the regulator's details, how long transfers take, and who to contact.
       expect(result).toContain('Regulator’s bank details')
       expect(result).toContain('Bank transfers can take 3 to 5 working days.')
@@ -1074,7 +1074,7 @@ describe('#pay (RA-600)', () => {
       mockGet({ requests: [tonnage, submittedRequest(1)] })
       const { statusCode, result } = await server.inject(BANK_TRANSFER)
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toMatch(/data-testid="bank-amount">£328</)
+      expect(result).toMatch(/data-testid="bank-amount">£328.00</)
     })
 
     test('goes back to Manage ORS when nothing charged has been submitted', async () => {
@@ -1084,7 +1084,7 @@ describe('#pay (RA-600)', () => {
     })
   })
 
-  describe('the manage path (RA-659 / 95r)', () => {
+  describe('the manage path (RA-659)', () => {
     test('is 404 while in-year changes are off, without reading data', async () => {
       page.setInYearChangesEnabled(false)
       const get = mockGet()
@@ -1127,7 +1127,7 @@ describe('#pay (RA-600)', () => {
 
   // The old accreditation-keyed addresses: links, bookmarks, forms left open
   // and GOV.UK Pay returning a card payment started before the move.
-  describe('the old accreditation-path URLs redirect (RA-659 / 95r)', () => {
+  describe('the old accreditation-path URLs redirect (RA-659)', () => {
     const OLD = '/accreditation/manage-overseas-sites/a26000000000000000050018'
     const NEW = `/manage/50018/R26EX0500180001PL/Plastic/change-applications/${REQ}`
     const OLD_MANAGE = '/manage/50018/R26EX0500180001PL/Plastic/overseas-sites'

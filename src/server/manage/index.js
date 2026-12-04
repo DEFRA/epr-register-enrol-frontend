@@ -103,7 +103,7 @@ const submittedOptions = {
   }
 }
 
-// RA-659 / 95r: a submitted change application and RA-600's payment pages
+// RA-659: a submitted change application and RA-600's payment pages
 // for it, keyed by its change request. A malformed request id or GOV.UK Pay
 // return token is a bad request.
 const submittedApplicationOptions = {

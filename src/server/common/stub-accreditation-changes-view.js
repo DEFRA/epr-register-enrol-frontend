@@ -102,20 +102,6 @@ function requestSiteView(site, entry) {
 
 const siteFor = (sites, item) => sites.find((site) => isItemForSite(item, site))
 
-// As the backend's RequestChangeType: withdrawals only is a withdrawal request,
-// withdrawals and updates only an update request; any add keeps the stored type.
-function requestChangeType(request) {
-  if (request.sites.length === 0) {
-    return request.changeType
-  }
-  if (request.sites.every(isOrsWithdrawal)) {
-    return CHANGE_TYPES.withdrawOverseasSite
-  }
-  return request.sites.every((site) => isUpdate(site) || isOrsWithdrawal(site))
-    ? CHANGE_TYPES.updateOverseasSite
-    : request.changeType
-}
-
 function requestView(request, siteList) {
   const sites = request.sites.map((entry) =>
     requestSiteView(siteFor(siteList, entry) ?? {}, entry)
@@ -125,7 +111,6 @@ function requestView(request, siteList) {
   ).length
   return {
     requestId: request.requestId,
-    changeType: requestChangeType(request),
     status: request.status,
     createdAt: request.createdAt,
     updatedAt: request.updatedAt,

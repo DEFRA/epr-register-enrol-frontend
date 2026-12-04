@@ -295,12 +295,15 @@ describe('#manageChangeRequestsController', () => {
       expect(rowIds(result)).toEqual(EXPECTED_ORDER)
     })
 
-    test('shows an ORS row’s bold site name, address line, type and status', async () => {
+    test('shows an ORS row’s ORS ID, bold site name, address line, type and status', async () => {
       const result = await getPage()
 
       const queried = row(result, 'item-queried')
       expect(queried).toMatch(
-        /<strong[^>]*data-testid="change-request-site-name-item-queried"[^>]*>\s*Bharat Recycling \(001\)\s*</
+        /class="app-ors-table__orsid" data-testid="change-request-orsid-item-queried"[^>]*>\s*001\s*</
+      )
+      expect(queried).toMatch(
+        /<strong[^>]*data-testid="change-request-site-name-item-queried"[^>]*>\s*Bharat Recycling\s*</
       )
       expect(queried).toMatch(
         /data-testid="change-request-site-address-item-queried"[^>]*>\s*1 Industrial Road, India\s*</
@@ -316,7 +319,7 @@ describe('#manageChangeRequestsController', () => {
     // Figma 800:37654, RA-682 AC05: only adding a registered ORS to the
     // accreditation is charged; every other row's charge is "-".
     test.each([
-      ['item-in-progress', '£328'],
+      ['item-in-progress', '£328.00'],
       ['item-queried', '-'],
       ['item-tonnage', '-']
     ])('shows %s’s charge as %s', async (itemId, charge) => {
@@ -329,7 +332,7 @@ describe('#manageChangeRequestsController', () => {
       )
     })
 
-    test('names an ORS by its name alone when it has no ORS ID yet', async () => {
+    test('leaves the ORS ID column empty when an ORS has no ORS ID yet', async () => {
       const result = await getPage({
         ...CURRENT_VIEW,
         requests: [
@@ -350,7 +353,11 @@ describe('#manageChangeRequestsController', () => {
         ]
       })
 
-      expect(row(result, 'item-new')).toMatch(
+      const newRow = row(result, 'item-new')
+      expect(newRow).toMatch(
+        /<span class="app-ors-table__orsid" data-testid="change-request-orsid-item-new"><\/span>/
+      )
+      expect(newRow).toMatch(
         /data-testid="change-request-site-name-item-new"[^>]*>\s*Lisbon Plastics\s*</
       )
     })
@@ -381,7 +388,7 @@ describe('#manageChangeRequestsController', () => {
         'DULY MADE'
       ],
       ['item-granted', 'Update approved ORS', 'govuk-tag--green', 'GRANTED'],
-      ['item-refused', 'Change request', 'govuk-tag--red', 'REFUSED'],
+      ['item-refused', 'Change application', 'govuk-tag--red', 'REFUSED'],
       [
         'item-withdrawn',
         'Add registered ORS to accreditation',
@@ -415,6 +422,7 @@ describe('#manageChangeRequestsController', () => {
         /data-testid="change-request-site-name-item-tonnage"[^>]*>\s*Not applicable\s*</
       )
       expect(tonnage).not.toContain('change-request-site-address-item-tonnage')
+      expect(tonnage).not.toContain('change-request-orsid-item-tonnage')
     })
 
     test('links each row’s View to the item’s detail page', async () => {

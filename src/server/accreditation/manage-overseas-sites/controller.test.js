@@ -780,7 +780,7 @@ describe('#manageOverseasSites (RA-492)', () => {
   })
 })
 
-// RA-698 (user, 2026-12-03): an open query holds only the queried ORS, by the
+// RA-698 AC05/AC09: an open query holds only the queried ORS, by the
 // one-active-change rule; every other ORS can still be added to the
 // accreditation.
 describe('while the regulator has a query open on another ORS (RA-698)', () => {

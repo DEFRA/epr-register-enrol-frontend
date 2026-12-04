@@ -170,7 +170,7 @@ describe('#updateOverseasSite (RA-682)', () => {
   })
 
   describe('while the regulator has a query open on another ORS (RA-698)', () => {
-    // RA-698 (user, 2026-12-03): an open query holds only the queried ORS (here
+    // RA-698 AC05/AC09: an open query holds only the queried ORS (here
     // 009, in a submitted request), so this ORS can still be managed.
     function withQueryOnAnotherOrs(view) {
       const queried = {
