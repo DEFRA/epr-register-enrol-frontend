@@ -210,7 +210,7 @@ function renderRequests(h, request, loaded, errors) {
   })
 }
 
-// 3bb.49: the backend's submit refusals for a site's BES files, by its
+// RA-495: the backend's submit refusals for a site's BES files, by its
 // ValidationProblem key suffix, as the requests page's query parameter (also
 // the summary page's reason). The message is the BES upload page's own, as in
 // the accreditation application journey.

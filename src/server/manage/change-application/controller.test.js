@@ -321,7 +321,7 @@ describe('#changeApplication (RA-659)', () => {
       expect(headers.location).toBe(MANAGE_SITES)
     })
 
-    // 3bb.49: sites the backend refused at submit for their BES files.
+    // RA-495: sites the backend refused at submit for their BES files.
     test('names each site refused at submit for its BES files, linking to its summary', async () => {
       mockReads({
         draft: draftOf([

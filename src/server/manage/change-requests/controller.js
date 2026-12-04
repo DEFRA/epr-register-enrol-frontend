@@ -34,9 +34,9 @@ function toRowView(row, { t, params, currentLocale }) {
     itemId: row.itemId,
     isTonnage: row.isTonnage,
     siteName: row.siteName,
-    // Figma 800:37654: the ORS ID in its own column, as on the manage ORS
-    // list. A new ORS has none until submitted, nor does an older registered
-    // ORS: the column is then left empty.
+    // RA-659: the ORS ID in its own column, as on the manage ORS list (Figma
+    // 800:37654 has "Name (007)"; design to be told). A new ORS has none until
+    // submitted, nor does an older registered ORS: the column is then left empty.
     orsId: row.orsId ?? '',
     // RA-659: an empty value is "-", as a change with no charge.
     charge:
