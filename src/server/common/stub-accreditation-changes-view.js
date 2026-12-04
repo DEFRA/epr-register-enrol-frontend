@@ -92,7 +92,7 @@ function requestSiteView(site, entry) {
     changeType: entry.changeType,
     status: entry.status,
     validFrom: entry.validFrom,
-    validTo: entry.validTo ?? null,
+    validTo: entry.validTo,
     withdrawnAt: entry.withdrawnAt,
     caseManagementReference: entry.caseManagementReference ?? null,
     query: queryView(site, entry)

@@ -139,6 +139,20 @@ export function withdrawnOrsValidTo(year) {
   return `${year}-${WITHDRAWN_ORS_VALID_TO}T00:00:00.000Z`
 }
 
+/**
+ * RA-812: ORS 002 as the seeded withdrawal's grant leaves it: not selected,
+ * valid to the withdrawal's date, its interim sites removed on that date.
+ */
+export function asWithdrawnOrs(site, year) {
+  const validTo = withdrawnOrsValidTo(year)
+  return {
+    ...site,
+    selected: false,
+    validTo,
+    interimSites: site.interimSites.map((i) => ({ ...i, removedAt: validTo }))
+  }
+}
+
 const pad = (value, digits) => String(value).padStart(digits, '0')
 
 // As the backend's FixedId, e.g. 00002026-0000-0001-a000-050018000001.
