@@ -392,7 +392,7 @@ describe('#manageChangeRequestDetailController', () => {
       )
       expect(valueOf(result, 'header-site-id')).toBe('001')
       expect(result).toMatch(
-        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="header-status"[^>]*>\s*QUERIED\s*</
+        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="header-status"[^>]*>\s*Queried\s*</
       )
       expect(valueOf(result, 'header-date-added')).toBe('1 Apr 2027')
       // The item's own evidence, not the ORS's older file.
@@ -649,7 +649,7 @@ describe('#manageChangeRequestDetailController', () => {
       )
       expect(result).toMatch(/<title>\s*Tonnage band upgrade/)
       expect(result).toMatch(
-        /class="govuk-tag govuk-tag--green"[^>]*data-testid="header-status"[^>]*>\s*SUBMITTED\s*</
+        /class="govuk-tag govuk-tag--green"[^>]*data-testid="header-status"[^>]*>\s*Submitted\s*</
       )
     })
 
@@ -742,7 +742,7 @@ describe('#manageChangeRequestDetailController', () => {
         tonnageView({ status: 'Approved', validFrom: '2027-04-01T09:00:00Z' })
       )
 
-      expect(valueOf(result, 'header-status')).toBe('GRANTED')
+      expect(valueOf(result, 'header-status')).toBe('Granted')
       expect(valueOf(result, 'request-valid-from')).toBe('1 Apr 2027')
       expect(valueOf(result, 'request-valid-to')).toBe('31 Dec 2027')
     })
@@ -968,7 +968,7 @@ describe('#manageChangeRequestDetailController', () => {
       }).toEqual({
         location: 'Rua do Porto 12, Portugal',
         siteId: '007',
-        status: 'QUERIED',
+        status: 'Queried',
         dateAdded: '1 Apr 2027',
         besExpiry: '30 Nov 2027',
         siteName: 'Porto Plasticos Lda',

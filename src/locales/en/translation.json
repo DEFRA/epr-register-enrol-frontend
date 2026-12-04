@@ -1229,7 +1229,7 @@
       "notApplicable": "Not applicable",
       "view": "View",
       "viewHidden": "{{type}} for {{site}}",
-      "readyToSubmitTag": "READY TO SUBMIT",
+      "readyToSubmitTag": "Ready to submit",
       "types": {
         "addOverseasSite": "Add registered ORS to accreditation",
         "updateRegisteredOrs": "Update registered ORS",
@@ -1445,18 +1445,18 @@
       "yearLabel": "Year:"
     },
     "applicationStatuses": {
-      "Saved": "NOT STARTED",
-      "Started": "IN PROGRESS",
-      "InProgress": "IN PROGRESS",
-      "NotStarted": "NOT STARTED",
-      "Submitted": "SUBMITTED",
-      "DulyMade": "DULY MADE",
-      "Queried": "QUERIED",
-      "Updated": "UPDATED",
-      "AwaitingDecision": "AWAITING DECISION",
-      "Approved": "GRANTED",
-      "Rejected": "REFUSED",
-      "Withdrawn": "WITHDRAWN"
+      "Saved": "Not started",
+      "Started": "In progress",
+      "InProgress": "In progress",
+      "NotStarted": "Not started",
+      "Submitted": "Submitted",
+      "DulyMade": "Duly made",
+      "Queried": "Queried",
+      "Updated": "Updated",
+      "AwaitingDecision": "Awaiting decision",
+      "Approved": "Granted",
+      "Rejected": "Refused",
+      "Withdrawn": "Withdrawn"
     },
     "errors": {
       "serviceTitle": "Sorry, there is a problem with the service",

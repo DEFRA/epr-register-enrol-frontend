@@ -312,7 +312,7 @@ describe('#manageChangeRequestsController', () => {
         /data-testid="change-request-type-item-queried"[^>]*>\s*Update approved ORS\s*</
       )
       expect(queried).toMatch(
-        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-request-status-item-queried"[^>]*>\s*QUERIED\s*</
+        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-request-status-item-queried"[^>]*>\s*Queried\s*</
       )
     })
 
@@ -393,33 +393,33 @@ describe('#manageChangeRequestsController', () => {
         'item-in-progress',
         'Add registered ORS to accreditation',
         'govuk-tag--blue',
-        'READY TO SUBMIT'
+        'Ready to submit'
       ],
       [
         'item-submitted',
         'Update approved ORS',
         'govuk-tag--green',
-        'SUBMITTED'
+        'Submitted'
       ],
       [
         'item-updated',
         'Update approved ORS',
         'govuk-tag--turquoise',
-        'UPDATED'
+        'Updated'
       ],
       [
         'item-tonnage',
         'Tonnage band upgrade',
         'govuk-tag--turquoise',
-        'DULY MADE'
+        'Duly made'
       ],
-      ['item-granted', 'Update approved ORS', 'govuk-tag--green', 'GRANTED'],
-      ['item-refused', 'Change application', 'govuk-tag--red', 'REFUSED'],
+      ['item-granted', 'Update approved ORS', 'govuk-tag--green', 'Granted'],
+      ['item-refused', 'Change application', 'govuk-tag--red', 'Refused'],
       [
         'item-withdrawn',
         'Add registered ORS to accreditation',
         'govuk-tag--grey',
-        'WITHDRAWN'
+        'Withdrawn'
       ]
     ])(
       'labels %s as "%s" with a %s %s tag',
@@ -1130,21 +1130,21 @@ describe('#manageChangeRequestsController', () => {
       expect(first.statusCode).toBe(statusCodes.ok)
       expect(second.statusCode).toBe(statusCodes.ok)
       expect([...statuses(first.result), ...statuses(second.result)]).toEqual([
-        'QUERIED',
-        'READY TO SUBMIT',
-        'SUBMITTED',
-        'UPDATED',
-        'DULY MADE',
-        'GRANTED',
-        'GRANTED',
-        'GRANTED',
-        'REFUSED',
-        'REFUSED',
-        'REFUSED',
-        'REFUSED',
-        'REFUSED',
-        'WITHDRAWN',
-        'WITHDRAWN'
+        'Queried',
+        'Ready to submit',
+        'Submitted',
+        'Updated',
+        'Duly made',
+        'Granted',
+        'Granted',
+        'Granted',
+        'Refused',
+        'Refused',
+        'Refused',
+        'Refused',
+        'Refused',
+        'Withdrawn',
+        'Withdrawn'
       ])
       expect(statuses(second.result)).toHaveLength(5)
       expect(second.result).toContain('Showing 11-15 of 15')
@@ -1167,7 +1167,7 @@ describe('#manageChangeRequestsController', () => {
       )
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(statuses(result)).toEqual(['SUBMITTED', 'GRANTED', 'REFUSED'])
+      expect(statuses(result)).toEqual(['Submitted', 'Granted', 'Refused'])
       expect(cellTexts(result, 'type')).toEqual([
         'Tonnage band upgrade',
         'Tonnage band upgrade',
@@ -1190,11 +1190,11 @@ describe('#manageChangeRequestsController', () => {
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(statuses(result)).toEqual([
-        'QUERIED',
-        'SUBMITTED',
-        'DULY MADE',
-        'GRANTED',
-        'REFUSED'
+        'Queried',
+        'Submitted',
+        'Duly made',
+        'Granted',
+        'Refused'
       ])
       expect(new Set(cellTexts(result, 'type'))).toEqual(
         new Set(['Update registered ORS'])
@@ -1221,7 +1221,7 @@ describe('#manageChangeRequestsController', () => {
       expect(result).toMatch(
         /data-testid="page-heading"[^>]*>\s*Dragon Recyclers \(004\)\s*</
       )
-      expect(result).toMatch(/data-testid="header-status"[\s\S]*?REFUSED/)
+      expect(result).toMatch(/data-testid="header-status"[\s\S]*?Refused/)
       expect(result).toContain('Saigon Port Storage')
       expect(result).toContain(
         `CR${String(currentYear()).slice(-2)}050018A012-1`

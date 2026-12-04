@@ -992,13 +992,13 @@ describe('#operatorAccreditationController', () => {
     })
 
     expect(result).toContain('govuk-tag--blue')
-    expect(result).toContain('IN PROGRESS')
+    expect(result).toMatch(/>\s*In progress\s*</)
   })
 
-  // RA-423: OJ's own label for the Rejected status must read REFUSED (CM
+  // RA-423: OJ's own label for the Rejected status must read Refused (CM
   // already calls this outcome "Refused") — the applicationStatus value
   // itself is unchanged, only this display label.
-  test('renders status tag with REFUSED (not REJECTED) for Rejected', async () => {
+  test('renders status tag with Refused (not REJECTED) for Rejected', async () => {
     mockAccreditationGet([makeApp({ applicationStatus: 'Rejected' })])
 
     const { result } = await server.inject({
@@ -1007,7 +1007,7 @@ describe('#operatorAccreditationController', () => {
     })
 
     expect(result).toContain('govuk-tag--red')
-    expect(result).toContain('REFUSED')
+    expect(result).toMatch(/>\s*Refused\s*</)
     expect(result).not.toContain('REJECTED')
   })
 
@@ -1399,7 +1399,7 @@ describe('#operatorAccreditationController', () => {
       expect(postSpy).not.toHaveBeenCalled()
     })
 
-    test('withdrawn application still renders as WITHDRAWN with no continue or withdraw action', async () => {
+    test('withdrawn application still renders as Withdrawn with no continue or withdraw action', async () => {
       mockAccreditationGet([withdrawnApp()])
       vi.spyOn(apiClient, 'post').mockResolvedValue({})
 
@@ -1408,7 +1408,7 @@ describe('#operatorAccreditationController', () => {
         url: baseUrl
       })
 
-      expect(result).toContain('WITHDRAWN')
+      expect(result).toMatch(/>\s*Withdrawn\s*</)
       expect(result).not.toContain('data-testid="continue-button"')
       expect(result).not.toContain('data-testid="withdraw-link"')
     })
@@ -1605,7 +1605,7 @@ describe('#operatorAccreditationController', () => {
         ...overrides
       })
 
-    test('a refused-only year shows the refused application with REFUSED and the start-new form', async () => {
+    test('a refused-only year shows the refused application with Refused and the start-new form', async () => {
       mockAccreditationGet([refusedApp()])
       const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
 
@@ -1615,7 +1615,7 @@ describe('#operatorAccreditationController', () => {
       })
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('REFUSED')
+      expect(result).toMatch(/>\s*Refused\s*</)
       expect(result).toContain('data-testid="start-new-form"')
       expect(result).toContain(
         `action="/operator-accreditation/${ORG_ID}/${REGISTRATION_ID}/${MATERIAL}/${YEAR}/start-new"`
@@ -1640,7 +1640,7 @@ describe('#operatorAccreditationController', () => {
 
       const { result } = await server.inject({ method: 'GET', url: baseUrl })
 
-      expect(result).toContain('REFUSED')
+      expect(result).toMatch(/>\s*Refused\s*</)
       expect(result).toContain('data-testid="start-new-form"')
     })
 
@@ -1673,7 +1673,7 @@ describe('#operatorAccreditationController', () => {
       expect(statusCode).toBe(statusCodes.ok)
       expect(result).toContain('data-testid="continue-button"')
       expect(result).toContain('/accreditation/task-list/app-new')
-      expect(result).not.toContain('REFUSED')
+      expect(result).not.toContain('Refused')
       expect(result).not.toContain('data-testid="start-new-form"')
       expect(postSpy).not.toHaveBeenCalled()
     })
@@ -1687,8 +1687,8 @@ describe('#operatorAccreditationController', () => {
 
       const { result } = await server.inject({ method: 'GET', url: baseUrl })
 
-      expect(result).toContain('SUBMITTED')
-      expect(result).not.toContain('REFUSED')
+      expect(result).toMatch(/>\s*Submitted\s*</)
+      expect(result).not.toContain('Refused')
       expect(result).not.toContain('data-testid="start-new-form"')
     })
 
@@ -1890,7 +1890,7 @@ describe('#operatorAccreditationController', () => {
       expect(natural.result).toContain(
         `/organisations/${ORG_ID}/registrations/${REGISTRATION_ID}`
       )
-      expect(natural.result).toContain('IN PROGRESS')
+      expect(natural.result).toMatch(/>\s*In progress\s*</)
       expect(old.result).toContain('/accreditation/task-list/app-id-001')
       expect(postSpy).not.toHaveBeenCalled()
     })
@@ -2189,7 +2189,7 @@ describe('#operatorAccreditationController', () => {
       })
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('REFUSED')
+      expect(result).toMatch(/>\s*Refused\s*</)
       expect(result).toContain(
         `action="/operator-accreditation/${REFUSED_NEXT_YEAR_ORG.orgId}/${REFUSED_NEXT_YEAR_ORG.registrationId}/Plastic/${nextYear}/exporter/start-new"`
       )

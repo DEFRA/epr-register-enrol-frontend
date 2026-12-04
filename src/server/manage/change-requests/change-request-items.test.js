@@ -360,21 +360,21 @@ describe('changeKindsFor', () => {
 
 describe('item status tags', () => {
   test.each([
-    ['Queried', 'QUERIED', 'govuk-tag--orange'],
-    ['InProgress', 'IN PROGRESS', 'govuk-tag--blue'],
-    ['Submitted', 'SUBMITTED', 'govuk-tag--green'],
-    ['Updated', 'UPDATED', 'govuk-tag--turquoise'],
-    ['DulyMade', 'DULY MADE', 'govuk-tag--turquoise'],
-    ['Approved', 'GRANTED', 'govuk-tag--green'],
-    ['Rejected', 'REFUSED', 'govuk-tag--red'],
-    ['Withdrawn', 'WITHDRAWN', 'govuk-tag--grey']
+    ['Queried', 'Queried', 'govuk-tag--orange'],
+    ['InProgress', 'In progress', 'govuk-tag--blue'],
+    ['Submitted', 'Submitted', 'govuk-tag--green'],
+    ['Updated', 'Updated', 'govuk-tag--turquoise'],
+    ['DulyMade', 'Duly made', 'govuk-tag--turquoise'],
+    ['Approved', 'Granted', 'govuk-tag--green'],
+    ['Rejected', 'Refused', 'govuk-tag--red'],
+    ['Withdrawn', 'Withdrawn', 'govuk-tag--grey']
   ])('shows %s as %s with the shared colour', (status, text, classes) => {
     expect(applicationStatusTag(status, t)).toEqual({ text, classes })
   })
 
   test('calls an In progress item Ready to submit on the list', () => {
     expect(itemStatusTag('InProgress', t)).toEqual({
-      text: 'READY TO SUBMIT',
+      text: 'Ready to submit',
       classes: 'govuk-tag--blue'
     })
   })

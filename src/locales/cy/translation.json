@@ -1228,7 +1228,7 @@
       "notApplicable": "[Welsh] Not applicable",
       "view": "[Welsh] View",
       "viewHidden": "[Welsh] {{type}} for {{site}}",
-      "readyToSubmitTag": "[Welsh] READY TO SUBMIT",
+      "readyToSubmitTag": "[Welsh] Ready to submit",
       "types": {
         "addOverseasSite": "[Welsh] Add registered ORS to accreditation",
         "updateRegisteredOrs": "[Welsh] Update registered ORS",
@@ -1444,17 +1444,17 @@
       "yearLabel": "[Welsh] Year:"
     },
     "applicationStatuses": {
-      "Saved": "[Welsh] NOT STARTED",
-      "Started": "[Welsh] IN PROGRESS",
-      "InProgress": "[Welsh] IN PROGRESS",
-      "Submitted": "[Welsh] SUBMITTED",
-      "DulyMade": "[Welsh] DULY MADE",
-      "Queried": "[Welsh] QUERIED",
-      "Updated": "[Welsh] UPDATED",
-      "AwaitingDecision": "[Welsh] AWAITING DECISION",
-      "Approved": "[Welsh] GRANTED",
-      "Rejected": "[Welsh] REFUSED",
-      "Withdrawn": "[Welsh] WITHDRAWN"
+      "Saved": "[Welsh] Not started",
+      "Started": "[Welsh] In progress",
+      "InProgress": "[Welsh] In progress",
+      "Submitted": "[Welsh] Submitted",
+      "DulyMade": "[Welsh] Duly made",
+      "Queried": "[Welsh] Queried",
+      "Updated": "[Welsh] Updated",
+      "AwaitingDecision": "[Welsh] Awaiting decision",
+      "Approved": "[Welsh] Granted",
+      "Rejected": "[Welsh] Refused",
+      "Withdrawn": "[Welsh] Withdrawn"
     },
     "regulatorQuery": {
       "heading": "[Welsh] Regulator query",

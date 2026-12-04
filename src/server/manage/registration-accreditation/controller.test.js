@@ -346,12 +346,12 @@ describe('#manageRegistrationAccreditationController', () => {
         )
       })
 
-      test("shows the registration's status as a green GRANTED tag", () => {
+      test("shows the registration's status as a green Granted tag", () => {
         expect(result).toMatch(
           /<p[^>]*>\s*Registration status:\s*<\/p>\s*<div class="govuk-body" data-testid="registration-status">/
         )
         expect(result).toMatch(
-          /class="govuk-tag govuk-tag--green"[^>]*data-testid="registration-status-tag"[^>]*>\s*GRANTED\s*</
+          /class="govuk-tag govuk-tag--green"[^>]*data-testid="registration-status-tag"[^>]*>\s*Granted\s*</
         )
         expect(result).not.toContain('data-testid="application-status"')
       })
@@ -441,7 +441,7 @@ describe('#manageRegistrationAccreditationController', () => {
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(result).toMatch(
-        /data-testid="change-requests-summary-status-update-registered-ors"[^>]*>\s*QUERIED\s*</
+        /data-testid="change-requests-summary-status-update-registered-ors"[^>]*>\s*Queried\s*</
       )
       expect(result).not.toContain(
         'data-testid="change-requests-summary-row-add-overseas-site"'
@@ -653,7 +653,7 @@ describe('#manageRegistrationAccreditationController', () => {
       )
       expect(result).not.toContain('Application status:')
       expect(result).toMatch(
-        /class="govuk-tag govuk-tag--green"[^>]*data-testid="application-status-tag"[^>]*>\s*GRANTED\s*</
+        /class="govuk-tag govuk-tag--green"[^>]*data-testid="application-status-tag"[^>]*>\s*Granted\s*</
       )
     })
 
@@ -1393,14 +1393,14 @@ describe('#manageRegistrationAccreditationController', () => {
         /data-testid="change-requests-summary-type-add-overseas-site"[^>]*>\s*Add registered ORS to accreditation\s*</
       )
       expect(addRow).toMatch(
-        /class="govuk-tag govuk-tag--green"[^>]*data-testid="change-requests-summary-status-add-overseas-site"[^>]*>\s*SUBMITTED\s*</
+        /class="govuk-tag govuk-tag--green"[^>]*data-testid="change-requests-summary-status-add-overseas-site"[^>]*>\s*Submitted\s*</
       )
       const updateRow = summaryRow(result, 'update-approved-ors')
       expect(updateRow).toMatch(
         /data-testid="change-requests-summary-type-update-approved-ors"[^>]*>\s*Update approved ORS\s*</
       )
       expect(updateRow).toMatch(
-        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-requests-summary-status-update-approved-ors"[^>]*>\s*QUERIED\s*</
+        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-requests-summary-status-update-approved-ors"[^>]*>\s*Queried\s*</
       )
     })
 
@@ -1485,7 +1485,7 @@ describe('#manageRegistrationAccreditationController', () => {
 
       expect(summaryTypes(result)).toEqual(['upgrade-tonnage-band'])
       expect(summaryRow(result, 'upgrade-tonnage-band')).toMatch(
-        /data-testid="change-requests-summary-status-upgrade-tonnage-band"[^>]*>\s*UPDATED\s*</
+        /data-testid="change-requests-summary-status-upgrade-tonnage-band"[^>]*>\s*Updated\s*</
       )
     })
 
@@ -1578,9 +1578,9 @@ describe('#manageRegistrationAccreditationController', () => {
         )
       ].map(([, type, status]) => [type, status])
       expect(statuses).toEqual([
-        ['add-overseas-site', 'IN PROGRESS'],
-        ['update-approved-ors', 'QUERIED'],
-        ['upgrade-tonnage-band', 'DULY MADE']
+        ['add-overseas-site', 'In progress'],
+        ['update-approved-ors', 'Queried'],
+        ['upgrade-tonnage-band', 'Duly made']
       ])
     })
 
@@ -1679,7 +1679,7 @@ describe('#manageRegistrationAccreditationController', () => {
         )
       )
       expect(result).toMatch(
-        /data-testid="registration-status-tag"[^>]*>\s*GRANTED\s*</
+        /data-testid="registration-status-tag"[^>]*>\s*Granted\s*</
       )
       expect(result).toMatch(
         new RegExp(
@@ -1693,7 +1693,7 @@ describe('#manageRegistrationAccreditationController', () => {
           /data-testid="change-requests-summary-status-([^"]+)"[^>]*>\s*([^<]+?)\s*</g
         )
       ].map(([, type, status]) => [type, status])
-      expect(statuses).toEqual([['update-registered-ors', 'QUERIED']])
+      expect(statuses).toEqual([['update-registered-ors', 'Queried']])
     })
 
     // RA-765: 50018 is Approved for this year only; 50021 was never granted.
