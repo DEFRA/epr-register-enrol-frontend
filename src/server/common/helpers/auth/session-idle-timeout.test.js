@@ -1,7 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import {
-  REAUTH_REQUIRED_KEY,
   isSessionIdle,
   touchLastActivity,
   yarSessionAuthenticate
@@ -150,51 +149,6 @@ describe('yarSessionAuthenticate', () => {
     expect(h.unauthenticated).toHaveBeenCalledTimes(1)
     expect(h.authenticated).not.toHaveBeenCalled()
     expect(result).toBe('unauthenticated-result')
-  })
-
-  // RA-857: the fresh session left by the reset is marked so the login that
-  // follows forces Defra ID to re-authenticate instead of silently reusing
-  // its own SSO session.
-  test('user present, idle past the timeout: marks the fresh session as needing re-authentication', () => {
-    vi.useFakeTimers()
-    try {
-      const idleTimeoutMs = 20 * 60 * 1000
-      const yar = fakeYar({
-        user: { userType: 'operator' },
-        lastActivityAt: Date.now() - (idleTimeoutMs + 1000)
-      })
-
-      yarSessionAuthenticate({ yar }, mockH())
-
-      const resetIndex = yar._calls.findIndex((c) => c.op === 'reset')
-      const flagIndex = yar._calls.findIndex(
-        (c) => c.op === 'set' && c.key === REAUTH_REQUIRED_KEY
-      )
-      expect(flagIndex).toBeGreaterThan(resetIndex)
-      expect(yar.get(REAUTH_REQUIRED_KEY)).toBe(Date.now())
-      expect(yar.get('user')).toBeUndefined()
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  test('user present, active within idle window: does not mark the session as needing re-authentication', () => {
-    const yar = fakeYar({
-      user: { userType: 'operator' },
-      lastActivityAt: Date.now() - 5 * 60 * 1000
-    })
-
-    yarSessionAuthenticate({ yar }, mockH())
-
-    expect(yar.get(REAUTH_REQUIRED_KEY)).toBeUndefined()
-  })
-
-  test('no user in session: does not mark the session as needing re-authentication', () => {
-    const yar = fakeYar()
-
-    yarSessionAuthenticate({ yar }, mockH())
-
-    expect(yar.get(REAUTH_REQUIRED_KEY)).toBeUndefined()
   })
 
   // RA-537: a session written before regulator sign-in was removed is

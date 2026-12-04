@@ -4,13 +4,6 @@ import { config } from '../../../../config/config.js'
 
 const LAST_ACTIVITY_KEY = 'lastActivityAt'
 
-// RA-857: set (ms) on the fresh session left behind by an idle timeout, so the
-// next login forces Defra ID to re-authenticate (prompt=login) and the
-// callback refuses an ID token whose auth_time predates the timeout by more
-// than AUTH_TIME_CLOCK_SKEW_MS (src/server/auth/controller.js). Server-side
-// session only, never a URL param.
-export const REAUTH_REQUIRED_KEY = 'reauthRequiredAt'
-
 // No prior activity recorded (e.g. the first authenticated request right
 // after login) is treated as fresh, not idle - touchLastActivity stamps it
 // on that same request so subsequent requests have something to compare.
@@ -48,7 +41,6 @@ export function yarSessionAuthenticate(request, h) {
 
   if (isSessionIdle(request.yar, config.get('session.idleTimeoutMs'))) {
     request.yar.reset()
-    request.yar.set(REAUTH_REQUIRED_KEY, Date.now())
     return h.unauthenticated(Boom.unauthorized(null, 'session'))
   }
 
