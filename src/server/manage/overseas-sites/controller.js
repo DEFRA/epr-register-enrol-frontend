@@ -128,10 +128,10 @@ function byOrsId(a, b) {
 // application journey, an ORS with no selected value is not approved: on an
 // issued accreditation only an explicit selection counts.
 // RA-492: with the change requests, each registered ORS offers "Add to
-// accreditation"; one in the draft request shows "In progress" and View, and
-// one in a submitted request shows "Pending" and no action (AC09). It stays
+// accreditation"; one in the draft request shows "Ready to submit" and View, and
+// one in a submitted request shows "Submitted" and no action (AC09). It stays
 // Registered until the regulator approves it. RA-682: each approved ORS offers
-// Change, or shows "Pending", or "In progress" and View, for its own update.
+// Change, or shows "Submitted", or "Ready to submit" and View, for its own update.
 // Without the change requests the rows are RA-425's alone.
 function accreditationSites(sites, applicationId, changeRequests) {
   return sites
@@ -196,8 +196,8 @@ async function registrationOnlyList(request, context) {
 
 /**
  * RA-659: the new ORSs the operator's requests are adding, after the existing
- * ORSs, each with RA-814's tag: "In progress" while in the draft, "Pending"
- * once submitted. Its View, like every In progress row's, goes to the change
+ * ORSs, each with RA-814's tag: "Ready to submit" while in the draft, "Submitted"
+ * once submitted. Its View, like every Ready to submit row's, goes to the change
  * application (set by the handler). It has no Approved or Registered status
  * yet, and no ORS ID until submitted.
  */
@@ -250,7 +250,7 @@ function pendingRequestId(view, site) {
 }
 
 /**
- * RA-659: a Pending row whose application still owes its charge links to
+ * RA-659: a Submitted row whose application still owes its charge links to
  * RA-600's application page to pay, in place of RA-777's banner (see the
  * RA-777 comment on the change). Without the payment statuses no row links
  * to pay.
@@ -300,7 +300,7 @@ export const manageOverseasSitesController = {
     const heading = t('pages.manageOverseasSites.heading')
     const { changeRequests } = list
     const requestsUrl = changeApplicationUrl(request.params, currentLocale)
-    // RA-659: an In progress row's View goes where the requests
+    // RA-659: a Ready to submit row's View goes where the requests
     // banner's link does, the change application, for every kind of change.
     const sites = await withPayLinks(
       request,

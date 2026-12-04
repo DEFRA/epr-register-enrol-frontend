@@ -980,19 +980,19 @@
       "pendingBanner": {
         "title": "[Welsh] Important",
         "body": {
-          "one": "[Welsh] Your regulator is reviewing your application for 1 overseas reprocessing site. You will not be able to apply for any other changes to this site until your regulator makes their decision.",
-          "other": "[Welsh] Your regulator is reviewing your applications for {{count}} overseas reprocessing sites. You will not be able to apply for any other changes to these sites until your regulator makes their decisions."
+          "one": "[Welsh] Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to this overseas reprocessing site until they make their determination.",
+          "other": "[Welsh] Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to these overseas reprocessing sites until they make their determination."
         }
       },
       "status": {
         "approved": "[Welsh] Approved",
         "registered": "[Welsh] Registered",
-        "pending": "[Welsh] Pending",
-        "inProgress": "[Welsh] In progress"
+        "pending": "[Welsh] Submitted",
+        "inProgress": "[Welsh] Ready to submit"
       },
       "addToAccreditation": "[Welsh] Add to accreditation",
-      "payForChange": "[Welsh] Pay for change application",
-      "viewChangeApplication": "[Welsh] View change application",
+      "payForChange": "[Welsh] Pay for this application",
+      "viewChangeApplication": "[Welsh] View this application",
       "view": "[Welsh] View",
       "cancel": "[Welsh] Cancel",
       "change": "[Welsh] Change",

@@ -64,7 +64,7 @@ export function handler(options, run) {
 }
 
 // After a failed first save the update item holds nothing, so it comes back
-// out rather than show the ORS as In progress with no change. AddSite returns
+// out rather than show the ORS as Ready to submit with no change. AddSite returns
 // an item another tab started too, so it is taken out only while it is still
 // empty.
 export async function takeOutEmptyItem(

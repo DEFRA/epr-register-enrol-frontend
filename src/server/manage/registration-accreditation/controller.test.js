@@ -1823,7 +1823,7 @@ describe('#manageRegistrationAccreditationController', () => {
         : manageGets(url, ...rest)
     )
     const { result } = await get(PAGE_URL)
-    expect(result).not.toContain('Pay for change application')
+    expect(result).not.toContain('Pay for this application')
     expect(result).not.toContain('/change-applications/r1')
     expect(getSpy).not.toHaveBeenCalledWith(STATUS_URL)
   })

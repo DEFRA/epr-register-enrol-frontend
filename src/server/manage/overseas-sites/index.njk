@@ -119,7 +119,7 @@
               {# RA-659: Status is the ORS's own status and Actions its
                  change's, on every row. A new ORS is neither Approved nor
                  Registered until it is granted, so its Status is empty ("-")
-                 and its In progress / Pending tag is in Actions. #}
+                 and its Ready to submit / Submitted tag is in Actions. #}
               {% if site.isNew %}
                 <span data-testid="ors-status-empty-{{ site.siteId }}">-</span>
               {% elif site.isApproved %}

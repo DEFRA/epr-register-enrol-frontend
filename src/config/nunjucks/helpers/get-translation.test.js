@@ -62,15 +62,15 @@ describe('#getTranslator', () => {
   test.each([
     [
       1,
-      'Your regulator is reviewing your application for 1 overseas reprocessing site. You will not be able to apply for any other changes to this site until your regulator makes their decision.'
+      'Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to this overseas reprocessing site until they make their determination.'
     ],
     [
       2,
-      'Your regulator is reviewing your applications for 2 overseas reprocessing sites. You will not be able to apply for any other changes to these sites until your regulator makes their decisions.'
+      'Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to these overseas reprocessing sites until they make their determination.'
     ],
     [
       0,
-      'Your regulator is reviewing your applications for 0 overseas reprocessing sites. You will not be able to apply for any other changes to these sites until your regulator makes their decisions.'
+      'Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to these overseas reprocessing sites until they make their determination.'
     ]
   ])('takes the plural form for count %s', (count, expected) => {
     expect(t('pages.manageOverseasSites.pendingBanner.body', { count })).toBe(
@@ -84,7 +84,7 @@ describe('#getTranslator', () => {
         count: 2
       })
     ).toBe(
-      '[Welsh] Your regulator is reviewing your applications for 2 overseas reprocessing sites. You will not be able to apply for any other changes to these sites until your regulator makes their decisions.'
+      '[Welsh] Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to these overseas reprocessing sites until they make their determination.'
     )
   })
 

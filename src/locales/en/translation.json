@@ -981,19 +981,19 @@
       "pendingBanner": {
         "title": "Important",
         "body": {
-          "one": "Your regulator is reviewing your application for 1 overseas reprocessing site. You will not be able to apply for any other changes to this site until your regulator makes their decision.",
-          "other": "Your regulator is reviewing your applications for {{count}} overseas reprocessing sites. You will not be able to apply for any other changes to these sites until your regulator makes their decisions."
+          "one": "Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to this overseas reprocessing site until they make their determination.",
+          "other": "Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to these overseas reprocessing sites until they make their determination."
         }
       },
       "status": {
         "approved": "Approved",
         "registered": "Registered",
-        "pending": "Pending",
-        "inProgress": "In progress"
+        "pending": "Submitted",
+        "inProgress": "Ready to submit"
       },
       "addToAccreditation": "Add to accreditation",
-      "payForChange": "Pay for change application",
-      "viewChangeApplication": "View change application",
+      "payForChange": "Pay for this application",
+      "viewChangeApplication": "View this application",
       "view": "View",
       "cancel": "Cancel",
       "change": "Change",
