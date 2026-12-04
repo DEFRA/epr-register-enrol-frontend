@@ -168,7 +168,8 @@ function seedItem(item, index, { target, side, number, changeType, on }) {
     status: item.status,
     validFrom: on(item.validFrom),
     withdrawnAt: on(item.withdrawnAt),
-    validTo: item.validTo ? withdrawnOrsValidTo(year) : null
+    // RA-812: at midnight UTC, as Case Management's grant writes it.
+    validTo: item.validTo ? `${year}-${item.validTo}T00:00:00.000Z` : null
   }
   if (item.requestedBand) {
     return { ...fields, requestedBand: item.requestedBand }
