@@ -1547,7 +1547,7 @@ describe('#manageOverseasSitesController', () => {
       )
 
       expect(result).toContain(
-        'Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to these overseas reprocessing sites until they make their determination.'
+        'Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to these overseas reprocessing sites until they make their determinations.'
       )
     })
 
