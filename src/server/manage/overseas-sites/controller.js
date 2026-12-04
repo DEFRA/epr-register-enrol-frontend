@@ -29,6 +29,7 @@ import {
 import {
   ACTIVE_ITEM_STATUSES,
   ITEM_STATUSES,
+  REQUEST_STATUSES,
   isNewOrs
 } from '../../common/constants/changeRequests.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
@@ -242,7 +243,7 @@ function pendingRequestId(view, site) {
   return (
     (view?.requests ?? []).find(
       (changeRequest) =>
-        changeRequest.status !== ITEM_STATUSES.inProgress &&
+        changeRequest.status !== REQUEST_STATUSES.inProgress &&
         (changeRequest.sites ?? []).some(holdsSite)
     )?.requestId ?? null
   )
@@ -250,8 +251,9 @@ function pendingRequestId(view, site) {
 
 /**
  * RA-659: a Pending row whose application still owes its charge links to
- * RA-600's application page to pay, in place of RA-777's banner (user and
- * team). Without the payment statuses no row links to pay.
+ * RA-600's application page to pay, in place of RA-777's banner (see the
+ * RA-777 comment on the change). Without the payment statuses no row links
+ * to pay.
  */
 async function withPayLinks(request, context, view, sites, currentLocale) {
   if (!sites.some((site) => site.pending)) {

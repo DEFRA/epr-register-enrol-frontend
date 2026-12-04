@@ -16,8 +16,13 @@ export const SITE_ACCREDITATION_STATUSES = {
   registered: 'Registered'
 }
 
-// A request's own lifecycle status is InProgress or Submitted, the same
-// strings as its items'.
+// A change request's own lifecycle status (AccreditationChangeRequest.Status).
+export const REQUEST_STATUSES = {
+  inProgress: 'InProgress',
+  submitted: 'Submitted'
+}
+
+// An item's status (ChangeItemStatus).
 export const ITEM_STATUSES = {
   queried: 'Queried',
   inProgress: 'InProgress',
