@@ -90,7 +90,6 @@ function newItem(changeType, item = {}) {
     changeType,
     status: ITEM_STATUSES.inProgress,
     validFrom: null,
-    validTo: null,
     withdrawnAt: null,
     caseManagementReference: null,
     ...item
@@ -99,7 +98,8 @@ function newItem(changeType, item = {}) {
 
 function newSiteItem(entry) {
   return {
-    ...newItem(CHANGE_TYPES.addOverseasSite, entry),
+    // RA-812: only an ORS item has a valid to date, as on the backend.
+    ...newItem(CHANGE_TYPES.addOverseasSite, { validTo: null, ...entry }),
     answers: entry.answers ?? {},
     besEvidenceUploads: entry.besEvidenceUploads ?? []
   }
