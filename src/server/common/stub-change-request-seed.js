@@ -139,7 +139,14 @@ function seedItem(item, index, { target, side, number, changeType, on }) {
     ...fields,
     siteId: site.siteId,
     orsId: site.orsId,
-    siteName: site.siteName
+    siteName: site.siteName,
+    // RA-659: as the backend's view: an update's ORS's own flag, which is
+    // false on a registration's ORSs and true unless unselected on an
+    // accreditation's.
+    selected:
+      changeType === UPDATE &&
+      !target.registrationOnly &&
+      site.selected !== false
   }
 }
 
@@ -186,7 +193,6 @@ function buildRequest(target, side, number, [changeType, created, items]) {
     .at(-1)
   return {
     requestId: fixedId(year, orgId, side, number, 0),
-    changeType,
     status: draft ? IN_PROGRESS : SUBMITTED,
     createdAt,
     updatedAt: updatedAt ?? createdAt,
@@ -262,7 +268,8 @@ export function seededStubRegistrationChangeRequests(
     const exporterTarget = {
       year,
       orgId: MANAGE_EXPORTER_ORG.orgId,
-      sites: [DRAGON]
+      sites: [DRAGON],
+      registrationOnly: true
     }
     return ACCREDITED_EXPORTER_REGISTRATION_ONLY_REQUESTS.map(
       (request, index) =>
@@ -280,7 +287,12 @@ export function seededStubRegistrationChangeRequests(
   ) {
     return []
   }
-  const target = { year, orgId: REGISTRATION_ONLY_ORG.orgId, sites }
+  const target = {
+    year,
+    orgId: REGISTRATION_ONLY_ORG.orgId,
+    sites,
+    registrationOnly: true
+  }
   return REGISTRATION_ONLY_REQUESTS.map((request, index) =>
     buildRequest(target, 'a', index + 1, request)
   )

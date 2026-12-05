@@ -74,6 +74,17 @@ function shownRow(id, materialType) {
   )
 }
 
+// RA-847: never blank, so a row with no Upload isn't read as missing evidence.
+// "Not provided" reads as on the change request detail page.
+function besEvidenceValue(t, files, required) {
+  if (files.length) {
+    return files.map(({ filename }) => filename).join(', ')
+  }
+  return required
+    ? t('pages.manageChangeRequests.detail.notProvided')
+    : t('pages.uploadEvidenceList.notRequiredEu')
+}
+
 /**
  * RA-682: BES evidence can't be amended, but new evidence can be uploaded. The
  * ORS's own files are shown and can't be removed; the update's can be.
@@ -103,13 +114,14 @@ function besEvidenceRow({ t, applicationId, update }) {
       )
     )
   ]
+  const required = besEvidenceRequired(entry.site)
   return {
     id: 'bes-evidence',
     label: t('pages.manageOverseasSites.rows.besEvidence'),
-    value: files.map(({ filename }) => filename).join(', '),
+    value: besEvidenceValue(t, files, required),
     files,
     action:
-      pending || !besEvidenceRequired(entry.site)
+      pending || !required
         ? null
         : {
             href: updateBesEvidenceUrl(applicationId, entry.siteId),

@@ -14,9 +14,9 @@ import { loadView, redirectToManageSites } from '../controller.js'
 import { organisationIdFrom } from '../session.js'
 import { refusedFields } from '../refusals.js'
 import {
+  changeApplicationUrlFor,
   manageSitesUrl,
   newInterimSiteUrl,
-  requestsUrl,
   updateUrl
 } from '../urls.js'
 import {
@@ -30,8 +30,7 @@ import { UPDATED_KEYS } from './steps.js'
 export const VIEWS = {
   details: 'accreditation/manage-overseas-sites/update/details',
   step: 'accreditation/manage-overseas-sites/update/step',
-  interim: 'accreditation/manage-overseas-sites/update/interim',
-  submitted: 'accreditation/manage-overseas-sites/update/submitted'
+  interim: 'accreditation/manage-overseas-sites/update/interim'
 }
 
 /**
@@ -65,7 +64,7 @@ export function handler(options, run) {
 }
 
 // After a failed first save the update item holds nothing, so it comes back
-// out rather than show the ORS as In progress with no change. AddSite returns
+// out rather than show the ORS as Ready to submit with no change. AddSite returns
 // an item another tab started too, so it is taken out only while it is still
 // empty.
 export async function takeOutEmptyItem(
@@ -210,7 +209,7 @@ export function detailsView(
     addInterimSiteUrl: pending
       ? null
       : newInterimSiteUrl(applicationId, entry.siteId),
-    continueUrl: item ? requestsUrl(applicationId) : null,
+    continueUrl: item ? changeApplicationUrlFor(view, currentLocale) : null,
     pending
   })
 }

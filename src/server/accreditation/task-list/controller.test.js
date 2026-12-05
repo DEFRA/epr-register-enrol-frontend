@@ -33,18 +33,18 @@ function makeApplication(overrides = {}) {
 }
 
 describe('#buildTaskListViewModel', () => {
-  test('all sections NotStarted — tasks tagged NOT STARTED, business plan and sampling plan locked', () => {
+  test('all sections NotStarted — tasks tagged Not started, business plan and sampling plan locked', () => {
     const vm = buildTaskListViewModel(makeApplication(), t)
 
-    expect(vm.tasks[0].statusTagText).toBe('NOT STARTED')
+    expect(vm.tasks[0].statusTagText).toBe('Not started')
     expect(vm.tasks[0].locked).toBe(false)
     expect(vm.tasks[0].url).toContain('/tonnage/')
 
-    expect(vm.tasks[1].statusTagText).toBe('NOT STARTED')
+    expect(vm.tasks[1].statusTagText).toBe('Not started')
     expect(vm.tasks[1].locked).toBe(true)
     expect(vm.tasks[1].url).toBeNull()
 
-    expect(vm.tasks[2].statusTagText).toBe('NOT STARTED')
+    expect(vm.tasks[2].statusTagText).toBe('Not started')
     expect(vm.tasks[2].locked).toBe(true)
     expect(vm.tasks[2].url).toBeNull()
 
@@ -58,7 +58,7 @@ describe('#buildTaskListViewModel', () => {
       t
     )
 
-    expect(vm.tasks[0].statusTagText).toBe('COMPLETED')
+    expect(vm.tasks[0].statusTagText).toBe('Completed')
     expect(vm.tasks[0].locked).toBe(false)
 
     expect(vm.tasks[1].locked).toBe(false)
@@ -267,33 +267,33 @@ describe('#buildTaskListViewModel', () => {
     )
   })
 
-  test('PRNs InProgress — tag shows IN PROGRESS with blue class', () => {
+  test('PRNs InProgress — tag shows In progress with blue class', () => {
     const vm = buildTaskListViewModel(
       makeApplication({ prns: { sectionStatus: 'InProgress' } }),
       t
     )
 
-    expect(vm.tasks[0].statusTagText).toBe('IN PROGRESS')
+    expect(vm.tasks[0].statusTagText).toBe('In progress')
     expect(vm.tasks[0].statusTagClass).toBe('govuk-tag--blue')
   })
 
-  test('PRNs Submitted — tag shows SUBMITTED with green class', () => {
+  test('PRNs Submitted — tag shows Submitted with green class', () => {
     const vm = buildTaskListViewModel(
       makeApplication({ prns: { sectionStatus: 'Submitted' } }),
       t
     )
 
-    expect(vm.tasks[0].statusTagText).toBe('SUBMITTED')
+    expect(vm.tasks[0].statusTagText).toBe('Submitted')
     expect(vm.tasks[0].statusTagClass).toBe('govuk-tag--green')
   })
 
-  test('PRNs Queried — tag shows QUERIED with orange class', () => {
+  test('PRNs Queried — tag shows Queried with orange class', () => {
     const vm = buildTaskListViewModel(
       makeApplication({ prns: { sectionStatus: 'Queried' } }),
       t
     )
 
-    expect(vm.tasks[0].statusTagText).toBe('QUERIED')
+    expect(vm.tasks[0].statusTagText).toBe('Queried')
     expect(vm.tasks[0].statusTagClass).toBe('govuk-tag--orange')
   })
 
@@ -321,7 +321,7 @@ describe('#buildTaskListViewModel', () => {
       t
     )
     expect(vm.allComplete).toBe(false)
-    expect(vm.tasks[0].statusTagText).toBe('NOT STARTED')
+    expect(vm.tasks[0].statusTagText).toBe('Not started')
   })
 
   test('task testId values are set correctly', () => {
@@ -471,8 +471,8 @@ describe('#buildTaskListViewModel', () => {
         makeExporterApp({ overseasSites: null, besEvidence: null }),
         t
       )
-      expect(vm.tasks[3].statusTagText).toBe('NOT STARTED')
-      expect(vm.tasks[4].statusTagText).toBe('NOT STARTED')
+      expect(vm.tasks[3].statusTagText).toBe('Not started')
+      expect(vm.tasks[4].statusTagText).toBe('Not started')
       expect(vm.allComplete).toBe(false)
     })
 
@@ -543,7 +543,7 @@ describe('#taskListGetController', () => {
       expect(result).toContain('data-testid="task-sampling-plan"')
     })
 
-    test('shows NOT STARTED tags when all sections NotStarted', async () => {
+    test('shows Not started tags when all sections NotStarted', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(makeApplication())
 
       const { result } = await server.inject({
@@ -551,11 +551,11 @@ describe('#taskListGetController', () => {
         url: `/accreditation/task-list/${APPLICATION_ID}`
       })
 
-      expect(result).toContain('NOT STARTED')
+      expect(result).toMatch(/>\s*Not started\s*</)
       expect(result).toContain('govuk-tag--grey')
     })
 
-    test('shows IN PROGRESS tag when PRNs section is InProgress', async () => {
+    test('shows In progress tag when PRNs section is InProgress', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
         makeApplication({ prns: { sectionStatus: 'InProgress' } })
       )
@@ -565,11 +565,11 @@ describe('#taskListGetController', () => {
         url: `/accreditation/task-list/${APPLICATION_ID}`
       })
 
-      expect(result).toContain('IN PROGRESS')
+      expect(result).toMatch(/>\s*In progress\s*</)
       expect(result).toContain('govuk-tag--blue')
     })
 
-    test('shows COMPLETED tag with green class', async () => {
+    test('shows Completed tag with green class', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
         makeApplication({ prns: { sectionStatus: 'Completed' } })
       )
@@ -579,7 +579,7 @@ describe('#taskListGetController', () => {
         url: `/accreditation/task-list/${APPLICATION_ID}`
       })
 
-      expect(result).toContain('COMPLETED')
+      expect(result).toMatch(/>\s*Completed\s*</)
       expect(result).toContain('govuk-tag--green')
     })
 

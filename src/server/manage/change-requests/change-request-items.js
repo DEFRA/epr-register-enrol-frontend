@@ -1,19 +1,31 @@
 import {
   ACTIVE_ITEM_STATUSES,
   CHANGE_TYPES,
-  ITEM_STATUSES,
-  ITEM_STATUS_ORDER
+  ITEM_STATUS_ORDER,
+  isNewOrs
 } from '../../common/constants/changeRequests.js'
+import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 
 // RA-697: screens read each item's own type and status, never the request's,
 // because one request's ORS items are decided separately.
 
+// RA-682 AC05: only adding a registered ORS to the accreditation is charged.
+// The request's per-site price is the one submitted at, or today's while a
+// draft.
+function chargeOf(request, item) {
+  return item.changeType === CHANGE_TYPES.addOverseasSite
+    ? (request.charge?.chargePerSitePence ?? null)
+    : null
+}
+
 function rowFor(request, item, site) {
   return {
     itemId: item.itemId,
+    chargePence: chargeOf(request, item),
     changeType: item.changeType,
+    selected: item.selected === true,
     status: item.status,
     ...site,
     submittedAt: request.submittedAt ?? null,
@@ -26,26 +38,36 @@ function rowFor(request, item, site) {
 const TONNAGE_ROW_SITE = {
   isTonnage: true,
   siteId: null,
+  orsId: null,
   siteName: null,
   siteAddress: null
 }
 
 /**
  * ORS rows take their address from the accreditation's sites (`view.sites`)
- * because the items don't copy it.
+ * because the items don't copy it. A new ORS is on none of them until it is
+ * granted (and never, once refused or withdrawn), so its row reads its own
+ * answers, as the manage ORS page does.
  */
 export function flattenItems(requests, accreditationSites = []) {
-  const orsRowSite = (item) => {
+  const addressOf = (item) => {
     const site = accreditationSites.find((entry) =>
       isItemForSite(item, entry)
     )?.site
-    return {
-      isTonnage: false,
-      siteId: item.siteId,
-      siteName: item.siteName,
-      siteAddress: (site && orsAddressLine(site)) || null
+    if (site) {
+      return orsAddressLine(site) || null
     }
+    return isNewOrs(item)
+      ? orsAddressLine(item.effective ?? item.answers ?? {}) || null
+      : null
   }
+  const orsRowSite = (item) => ({
+    isTonnage: false,
+    siteId: item.siteId,
+    orsId: item.orsId ?? null,
+    siteName: item.siteName,
+    siteAddress: addressOf(item)
+  })
   return requests.flatMap((request) => [
     ...(request.sites ?? []).map((item) =>
       rowFor(request, item, orsRowSite(item))
@@ -75,32 +97,96 @@ export function sortItems(rows) {
   )
 }
 
-const TYPE_LABEL_KEYS = {
-  [CHANGE_TYPES.addOverseasSite]: 'addOverseasSite',
-  [CHANGE_TYPES.updateOverseasSite]: 'updateOverseasSite',
-  [CHANGE_TYPES.withdrawOverseasSite]: 'withdrawOverseasSite',
-  [CHANGE_TYPES.upgradeTonnageBand]: 'upgradeTonnageBand'
-}
+// RA-659: RA-681's labels. An update's and a new ORS's say whether the ORS is
+// approved or only registered, from the item's selected flag (missing reads
+// as registered), and each label is its own kind of change: the manage page
+// has a row, and the list a filter option, per kind, never one for both
+// (agreed with Rafa, 2026-12-03). Their order: new, added to the
+// accreditation, updated, then withdrawn from the accreditation (RA-676),
+// each registered before approved; the tonnage band last.
+const CHANGE_KINDS = [
+  {
+    id: 'new-registered-ors',
+    changeType: CHANGE_TYPES.addNewOverseasSite,
+    selected: false,
+    labelKey: 'newRegisteredOrs'
+  },
+  {
+    id: 'new-approved-ors',
+    changeType: CHANGE_TYPES.addNewOverseasSite,
+    selected: true,
+    labelKey: 'newApprovedOrs'
+  },
+  {
+    id: 'add-overseas-site',
+    changeType: CHANGE_TYPES.addOverseasSite,
+    labelKey: 'addOverseasSite'
+  },
+  {
+    id: 'update-registered-ors',
+    changeType: CHANGE_TYPES.updateOverseasSite,
+    selected: false,
+    labelKey: 'updateRegisteredOrs'
+  },
+  {
+    id: 'update-approved-ors',
+    changeType: CHANGE_TYPES.updateOverseasSite,
+    selected: true,
+    labelKey: 'updateApprovedOrs'
+  },
+  {
+    id: 'withdraw-overseas-site',
+    changeType: CHANGE_TYPES.withdrawOverseasSite,
+    labelKey: 'withdrawOverseasSite'
+  },
+  {
+    id: 'upgrade-tonnage-band',
+    changeType: CHANGE_TYPES.upgradeTonnageBand,
+    labelKey: 'upgradeTonnageBand'
+  }
+]
+
+const KIND_ORDER = CHANGE_KINDS.map(({ id }) => id)
 
 // Later journeys (such as removing an ORS) add types the pages may not know
-// yet; they still get a row.
-export function changeTypeLabel(changeType, t) {
-  const key = Object.hasOwn(TYPE_LABEL_KEYS, changeType)
-    ? TYPE_LABEL_KEYS[changeType]
-    : 'other'
-  return t(`pages.manageChangeRequests.types.${key}`)
+// yet; they still get a row, of their own kind.
+function kindOf(changeType, selected) {
+  return (
+    CHANGE_KINDS.find(
+      (kind) =>
+        kind.changeType === changeType &&
+        (kind.selected === undefined || kind.selected === (selected === true))
+    ) ?? { id: changeType, labelKey: 'other' }
+  )
 }
 
+const labelOf = (kind, t) =>
+  t(`pages.manageChangeRequests.types.${kind.labelKey}`)
+
+export function changeTypeLabel(changeType, t, selected = false) {
+  return labelOf(kindOf(changeType, selected), t)
+}
+
+export function changeKindLabel(kindId, t) {
+  const kind = CHANGE_KINDS.find(({ id }) => id === kindId) ?? {
+    labelKey: 'other'
+  }
+  return labelOf(kind, t)
+}
+
+const kindIdOf = (row) => kindOf(row.changeType, row.selected).id
+
 const FILTER_KEYS = 'pages.manageChangeRequests.filters'
-const TYPE_ORDER = Object.values(CHANGE_TYPES)
 const FILTER_STATUSES = new Set(ITEM_STATUS_ORDER)
 
 /**
  * RA-697: a registration-only operator, with no accreditation, can only have
- * ORS updates.
+ * ORS updates. RA-659: and new ORSs. Neither is of an approved ORS.
  */
-export function changeTypesFor({ isRegistrationOnly }) {
-  return isRegistrationOnly ? [CHANGE_TYPES.updateOverseasSite] : TYPE_ORDER
+export function changeKindsFor({ isRegistrationOnly }) {
+  return isRegistrationOnly
+    ? ['new-registered-ors', 'update-registered-ors']
+    : KIND_ORDER
 }
 
 const knownOrNull = (value, known) =>
@@ -108,17 +194,17 @@ const knownOrNull = (value, known) =>
 
 // `?status=` and `?type=` aren't validated by the route, so an unknown value,
 // or the placeholder's empty one, just means no filter.
-export function readFilters(query = {}, types = TYPE_ORDER) {
+export function readFilters(query = {}, kinds = KIND_ORDER) {
   return {
     status: knownOrNull(query.status, FILTER_STATUSES),
-    type: knownOrNull(query.type, new Set(types))
+    type: knownOrNull(query.type, new Set(kinds))
   }
 }
 
 export function filterItems(rows, { status, type }) {
   return rows.filter(
     (row) =>
-      (!status || row.status === status) && (!type || row.changeType === type)
+      (!status || row.status === status) && (!type || kindIdOf(row) === type)
   )
 }
 
@@ -132,7 +218,7 @@ const optionsFor = (values, selected, placeholder, labelFor) => [
 ]
 
 // Status options are sentence case, as in Figma, not the upper-case tag labels.
-export function filterOptions({ status, type }, t, types = TYPE_ORDER) {
+export function filterOptions({ status, type }, t, kinds = KIND_ORDER) {
   return {
     status: optionsFor(
       ITEM_STATUS_ORDER,
@@ -141,51 +227,33 @@ export function filterOptions({ status, type }, t, types = TYPE_ORDER) {
       (value) => t(`${FILTER_KEYS}.statuses.${value}`)
     ),
     type: optionsFor(
-      types,
+      kinds,
       type,
       t(`${FILTER_KEYS}.typePlaceholder`),
-      (value) => changeTypeLabel(value, t)
+      (value) => changeKindLabel(value, t)
     )
   }
 }
 
-const typeRank = rankIn(TYPE_ORDER)
+const kindRank = rankIn(KIND_ORDER)
 
-/**
- * RA-600 (Figma: Returning to pay later): one row per in year change
- * application with anything still active, with the types it holds (in the
- * usual order), its most urgent active status and its charge. Most urgent
- * first, then the most recent.
- */
-export function summariseByApplication(requests) {
-  return requests
-    .map((request) => {
-      const active = flattenItems([request]).filter((row) =>
-        ACTIVE_ITEM_STATUSES.has(row.status)
-      )
-      if (!active.length) {
-        return null
-      }
-      const status = active.reduce((best, row) =>
-        statusRank(row.status) < statusRank(best.status) ? row : best
-      ).status
-      return {
-        requestId: request.requestId,
-        submitted: request.status === ITEM_STATUSES.submitted,
-        hasSites: (request.sites ?? []).length > 0,
-        charged: (request.charge?.chargeableSites ?? 0) > 0,
-        changeTypes: [...new Set(active.map((row) => row.changeType))].sort(
-          (a, b) => typeRank(a) - typeRank(b)
-        ),
-        status,
-        chargePence: request.charge?.totalPence ?? null,
-        time: sortTime(active[0])
-      }
-    })
-    .filter(Boolean)
-    .sort(
-      (a, b) => statusRank(a.status) - statusRank(b.status) || b.time - a.time
-    )
+// RA-697: the dashboard shows only work in progress, so final items count for
+// nothing, and a kind with only final items gets no entry.
+export function summariseByKind(rows) {
+  const byKind = new Map()
+  for (const row of rows) {
+    if (!ACTIVE_ITEM_STATUSES.has(row.status)) {
+      continue
+    }
+    const kind = kindIdOf(row)
+    const current = byKind.get(kind)
+    if (!current || statusRank(row.status) < statusRank(current)) {
+      byKind.set(kind, row.status)
+    }
+  }
+  return [...byKind]
+    .map(([kind, status]) => ({ kind, status }))
+    .sort((a, b) => kindRank(a.kind) - kindRank(b.kind))
 }
 
 /**
@@ -206,4 +274,14 @@ export function findItem(requests, itemId) {
     }
   }
   return null
+}
+
+// RA-659: an In progress item is one the operator has yet to submit, so this
+// list calls it Ready to submit, as the manage ORS list does. Other pages keep
+// the shared In progress label.
+export function itemStatusTag(status, t) {
+  const tag = applicationStatusTag(status, t)
+  return status === 'InProgress'
+    ? { ...tag, text: t('pages.manageChangeRequests.readyToSubmitTag') }
+    : tag
 }

@@ -948,15 +948,9 @@
         "link": "Manage overseas reprocessing sites"
       },
       "changeRequests": {
-        "title": "In year change applications",
-        "noActive": "You currently have no active change requests.",
-        "viewAll": "View your in year change applications",
-        "applicationType": "Application type",
-        "charge": "Charge"
-      },
-      "outstandingPayment": {
-        "body": "You still need to pay for the in year change application that you submitted.",
-        "alreadyPaid": "If you’ve already paid then you do not need to do anything else at this stage."
+        "title": "In-year change applications",
+        "noActive": "You currently have no active change applications.",
+        "viewAll": "View your in-year change applications"
       },
       "applyBanner": {
         "title": "Important",
@@ -968,39 +962,38 @@
     },
     "manageOverseasSites": {
       "heading": "Manage overseas reprocessing sites",
-      "intro": "You can add new overseas reprocessing sites, change existing site details or withdraw sites from your accreditation.",
-      "introRegistrationOnly": "You can add new overseas reprocessing sites or change existing site details.",
+      "intro": "Add new overseas reprocessing sites, change site details, withdraw sites from your accreditation and view or pay for your applications.",
+      "introRegistrationOnly": "Add new overseas reprocessing sites, change site details and view your applications.",
+      "addNewSite": "Add a new overseas reprocessing site",
       "empty": "You have no overseas reprocessing sites.",
       "table": {
-        "siteName": "Site name",
+        "siteName": "ORS",
         "status": "Status",
         "actions": "Actions"
       },
       "interimDisclosure": "Interim sites",
-      "viewChangeRequests": "View change requests",
       "returnToHome": "Return to home",
       "requestsBanner": {
-        "title": "In year change request",
-        "body": {
-          "one": "You currently have 1 change request ready for submission.",
-          "other": "You currently have {{count}} change requests ready for submission."
-        },
-        "link": "View change request"
+        "title": "Important",
+        "body": "You have an in-year change application that’s ready to submit.",
+        "link": "View this application"
       },
       "pendingBanner": {
-        "title": "Change in review",
+        "title": "Important",
         "body": {
-          "one": "Your regulator is reviewing your application for 1 overseas reprocessing site. You will not be able to apply for any other changes to this site until your regulator makes their decision.",
-          "other": "Your regulator is reviewing your applications for {{count}} overseas reprocessing sites. You will not be able to apply for any other changes to these sites until your regulator makes their decisions."
+          "one": "Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to this overseas reprocessing site until they make their determination.",
+          "other": "Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to these overseas reprocessing sites until they make their determinations."
         }
       },
       "status": {
         "approved": "Approved",
         "registered": "Registered",
-        "pending": "Pending",
-        "inProgress": "In progress"
+        "pending": "Submitted",
+        "inProgress": "Ready to submit"
       },
       "addToAccreditation": "Add to accreditation",
+      "payForChange": "Pay for this application",
+      "viewChangeApplication": "View this application",
       "view": "View",
       "cancel": "Cancel",
       "change": "Change",
@@ -1052,23 +1045,23 @@
         "besEvidence": "Upload evidence of broadly equivalent standards"
       },
       "requests": {
-        "title": "In year change application",
+        "title": "In-year change application",
         "siteName": "ORS",
         "type": "Application type",
         "charge": "Charge",
         "action": "Action",
-        "newOrs": "Accreditation: new ORS",
         "chargeEach": "Each new overseas reprocessing site that you add to your {{year}} accreditation for {{material}} ({{accreditationNumber}}) is charged at {{perSite}}.",
         "paymentDetailsLater": "Payment details will be given after the application is submitted to the regulator.",
         "totalAmount": "Total charge",
         "addAnother": "Add to this application",
-        "none": "You have no accreditation requests in progress.",
+        "none": "You have no in-year change applications in progress.",
         "incomplete": "{{site}} ({{orsId}}) is missing information",
+        "incompleteNewSite": "{{site}} is missing information",
         "remove": "Remove"
       },
       "pay": {
-        "title": "In year change application submitted",
-        "panelTitle": "In year change application submitted",
+        "title": "In-year change application submitted",
+        "panelTitle": "In-year change application submitted",
         "panelReference": "Your reference number:",
         "furtherActionHeading": "Further action needed",
         "furtherActionBody": "Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
@@ -1076,7 +1069,7 @@
         "applicationType": "Application type",
         "charge": "Charge",
         "details": "Details",
-        "newOrs": "Accreditation: new ORS",
+        "newOrs": "Add registered ORS to accreditation",
         "chargeDetails": {
           "one": "Add 1 new overseas reprocessing site to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}}.",
           "other": "Add {{count}} new overseas reprocessing sites to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}} each."
@@ -1110,7 +1103,7 @@
         "dateAndTime": "Date and time",
         "totalPayment": "Total payment",
         "whatNextHeading": "What happens next?",
-        "whatNextBody": "Your in year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
+        "whatNextBody": "Your in-year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
         "returnToHome": "Return to home page",
         "tryAgain": "Try the payment again",
         "regulators": {
@@ -1129,14 +1122,14 @@
         "notAppliedBody": "Your card payment was taken but could not be applied to this application. We will refund it. If you have any questions, contact your regulator."
       },
       "application": {
-        "heading": "In year change application",
+        "heading": "In-year change application",
         "status": "Status:",
         "submitted": "Submitted",
         "paid": "Paid",
         "paymentInProgress": "Payment in progress",
         "paymentUnknown": "Payment status unknown",
         "ors": "ORS",
-        "updateOrs": "ORS update",
+        "updateOrs": "Update approved ORS",
         "payBody": "Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
         "alreadyPaidBody": "If you’ve already paid then you do not need to do anything else at this stage.",
         "totalCharge": "Total charge",
@@ -1144,7 +1137,7 @@
         "paidBody": "The charge for this application has been paid. Your regulator will assess your application.",
         "viewPaymentSummary": "View payment summary",
         "action": "Action",
-        "backToApplication": "Back to your in year change application",
+        "backToApplication": "Back to your in-year change application",
         "cancel": "Cancel",
         "payingByBankTransfer": "Your regulator is recording your bank transfer for this application."
       },
@@ -1189,7 +1182,7 @@
           "title": "Success",
           "body": "{{field}} updated"
         },
-        "requestUpdated": "Request updated",
+        "requestUpdated": "Application updated",
         "queryInstruction": "Change the details you can change and upload any new evidence. Then save and continue to send your response.",
         "nothingChanged": "Change at least one detail or upload new evidence before you continue.",
         "besRequired": "Upload evidence of broadly equivalent standards before you continue.",
@@ -1207,7 +1200,7 @@
           "confirm": "Confirm and submit"
         }
       },
-      "heading": "In year change applications",
+      "heading": "In-year change applications",
       "filters": {
         "heading": "Filter by",
         "status": "Status",
@@ -1217,7 +1210,7 @@
         "clearFilters": "Clear filters",
         "statuses": {
           "Queried": "Queried",
-          "InProgress": "In progress",
+          "InProgress": "Ready to submit",
           "Submitted": "Submitted",
           "Updated": "Updated",
           "DulyMade": "Duly made",
@@ -1228,6 +1221,7 @@
       },
       "table": {
         "siteName": "ORS",
+        "charge": "Charge",
         "type": "Type",
         "status": "Status",
         "action": "Action"
@@ -1235,12 +1229,16 @@
       "notApplicable": "Not applicable",
       "view": "View",
       "viewHidden": "{{type}} for {{site}}",
+      "readyToSubmitTag": "Ready to submit",
       "types": {
-        "addOverseasSite": "Accreditation: new ORS",
-        "updateOverseasSite": "ORS update",
-        "withdrawOverseasSite": "Accreditation: ORS withdraw",
+        "addOverseasSite": "Add registered ORS to accreditation",
+        "updateRegisteredOrs": "Update registered ORS",
+        "updateApprovedOrs": "Update approved ORS",
+        "newRegisteredOrs": "New registered ORS",
+        "newApprovedOrs": "New approved ORS",
+        "withdrawOverseasSite": "Withdraw approved ORS",
         "upgradeTonnageBand": "Tonnage band upgrade",
-        "other": "Change request"
+        "other": "Change application"
       },
       "noResults": {
         "title": "There are no matching results",
@@ -1262,9 +1260,9 @@
         "interimSitesNone": "Interim sites",
         "noInterimSites": "No interim sites have been added.",
         "requestDetails": {
-          "heading": "Request details",
+          "heading": "Application details",
           "type": "Type",
-          "sent": "Request sent",
+          "sent": "Application sent",
           "submittedBy": "Submitted by",
           "validFrom": "Valid from",
           "validTo": "Valid to",
@@ -1409,11 +1407,13 @@
       },
       "saveAndContinue": "Save and continue",
       "submitted": {
-        "title": "In year change application submitted",
-        "references": "Your references",
-        "next": "Your regulator must approve your application for the changes to take effect. There is no charge for changing an overseas reprocessing site's details.",
-        "nextWithdrawal": "A regulator will assess your application and email you when they've made their determination.",
-        "backLink": "Back to manage overseas reprocessing sites"
+        "title": "In-year change application submitted",
+        "reference": "Your reference number:",
+        "whatHappensNextHeading": "What happens next",
+        "whatYouCanDoNowHeading": "What you can do now",
+        "checkStatus": "Check the status of your change application",
+        "makeAnotherChange": "Make another change",
+        "returnToHome": "Return to home"
       }
     }
   },
@@ -1445,18 +1445,18 @@
       "yearLabel": "Year:"
     },
     "applicationStatuses": {
-      "Saved": "NOT STARTED",
-      "Started": "IN PROGRESS",
-      "InProgress": "IN PROGRESS",
-      "NotStarted": "NOT STARTED",
-      "Submitted": "SUBMITTED",
-      "DulyMade": "DULY MADE",
-      "Queried": "QUERIED",
-      "Updated": "UPDATED",
-      "AwaitingDecision": "AWAITING DECISION",
-      "Approved": "GRANTED",
-      "Rejected": "REFUSED",
-      "Withdrawn": "WITHDRAWN"
+      "Saved": "Not started",
+      "Started": "In progress",
+      "InProgress": "In progress",
+      "NotStarted": "Not started",
+      "Submitted": "Submitted",
+      "DulyMade": "Duly made",
+      "Queried": "Queried",
+      "Updated": "Updated",
+      "AwaitingDecision": "Awaiting decision",
+      "Approved": "Granted",
+      "Rejected": "Refused",
+      "Withdrawn": "Withdrawn"
     },
     "errors": {
       "serviceTitle": "Sorry, there is a problem with the service",

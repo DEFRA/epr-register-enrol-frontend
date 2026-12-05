@@ -9,15 +9,31 @@ import {
   changeRequestsSummary,
   registeredSiteActions
 } from '../../accreditation/manage-overseas-sites/view-model.js'
-import { requestsUrl } from '../../accreditation/manage-overseas-sites/urls.js'
 import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
+import {
+  owedRequestIds,
+  readPaymentStatuses
+} from '../helpers/payment-statuses.js'
 import {
   loadManagePage,
   manageCaption,
   serviceProblem
 } from '../helpers/manage-page.js'
-import { manageUrl, overseasSitesUrl } from '../helpers/manage-urls.js'
+import {
+  changeApplicationUrl,
+  manageUrl,
+  newSiteUrl,
+  overseasSitesUrl,
+  submittedApplicationUrl
+} from '../helpers/manage-urls.js'
+import {
+  ACTIVE_ITEM_STATUSES,
+  ITEM_STATUSES,
+  REQUEST_STATUSES,
+  isNewOrs
+} from '../../common/constants/changeRequests.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
+import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import {
   buildPagination,
   countText,
@@ -40,13 +56,16 @@ function toOrsView(site, isApproved) {
   }
 }
 
-// RA-814: hasActions says whether the Actions cell has anything in it, so the
-// template need not list every action a later flow adds.
-function withActions(view, actions) {
+// RA-814: hasActions says whether the Actions cell has any link in it, so the
+// template need not list every action a later flow adds. RA-659: the pending
+// and inProgress tags are in the Status cell, so they do not count.
+function withActions(view, { pending, inProgress, ...links }) {
   return {
     ...view,
-    ...actions,
-    hasActions: Object.values(actions).some(Boolean)
+    pending,
+    inProgress,
+    ...links,
+    hasActions: Object.values(links).some(Boolean)
   }
 }
 
@@ -76,17 +95,16 @@ function registeredSiteView(site, applicationId, changeRequests) {
   if (!changeRequests) {
     return view
   }
-  const actions = registeredSiteActions(
-    applicationId,
-    site.siteId,
-    changeRequests.pendingRequestStatus(site.siteId),
-    changeRequests.isInDraftRequest(site.siteId)
+  // RA-698: an open query holds only the queried ORS, which is pending.
+  return withActions(
+    view,
+    registeredSiteActions(
+      applicationId,
+      site.siteId,
+      changeRequests.pendingRequestStatus(site.siteId),
+      changeRequests.isInDraftRequest(site.siteId)
+    )
   )
-  // RA-698: no ORS can be added while the regulator has a query open.
-  return withActions(view, {
-    ...actions,
-    addUrl: changeRequests.hasOpenQuery ? null : actions.addUrl
-  })
 }
 
 // RA-814: by ORS ID as a number, so "010" follows "9". A blank or
@@ -113,10 +131,10 @@ function byOrsId(a, b) {
 // application journey, an ORS with no selected value is not approved: on an
 // issued accreditation only an explicit selection counts.
 // RA-492: with the change requests, each registered ORS offers "Add to
-// accreditation"; one in the draft request shows "In progress" and View, and
-// one in a submitted request shows "Pending" and no action (AC09). It stays
+// accreditation"; one in the draft request shows "Ready to submit" and View, and
+// one in a submitted request shows "Submitted" and no action (AC09). It stays
 // Registered until the regulator approves it. RA-682: each approved ORS offers
-// Change, or shows "Pending", or "In progress" and View, for its own update.
+// Change, or shows "Submitted", or "Ready to submit" and View, for its own update.
 // Without the change requests the rows are RA-425's alone.
 function accreditationSites(sites, applicationId, changeRequests) {
   return sites
@@ -149,8 +167,8 @@ async function accreditationList(request, context) {
   enterAccreditationSession(request, context)
   const changeRequests = view && changeRequestsSummary(view)
   return {
+    view,
     changeRequests,
-    requestsUrl: requestsUrl(application.applicationId),
     sites: accreditationSites(
       application.overseasSites.sites,
       application.applicationId,
@@ -170,13 +188,98 @@ async function registrationOnlyList(request, context) {
   }
   const changeRequests = changeRequestsSummary(view)
   return {
+    view,
     changeRequests,
-    requestsUrl: null,
     sites: view.sites
       .map((entry) => entry.site)
       .sort(byOrsId)
       .map((site) => registeredSiteView(site, null, changeRequests))
   }
+}
+
+/**
+ * RA-659: the new ORSs the operator's requests are adding, after the existing
+ * ORSs, each with RA-814's tag in its Status cell: "Ready to submit" while in
+ * the draft, "Submitted" once submitted. Its View, like every Ready to submit
+ * row's, goes to the change application (set by the handler). It has no
+ * Approved or Registered status yet, and no ORS ID until submitted.
+ */
+function newSiteRows(view) {
+  return (view?.requests ?? [])
+    .flatMap((changeRequest) =>
+      (changeRequest.sites ?? []).map((item) => ({
+        item,
+        requestId: changeRequest.requestId
+      }))
+    )
+    .filter(
+      ({ item }) => isNewOrs(item) && ACTIVE_ITEM_STATUSES.has(item.status)
+    )
+    .map(({ item, requestId }) => {
+      const inProgress = item.status === ITEM_STATUSES.inProgress
+      return {
+        siteId: `new-${item.itemId}`,
+        orsId: item.orsId ?? '',
+        siteName: item.siteName,
+        address: orsAddressLine(item.effective ?? item.answers ?? {}),
+        interimSites: [],
+        isNew: true,
+        requestId,
+        ...withActions(
+          {},
+          {
+            pending: !inProgress,
+            inProgress
+          }
+        )
+      }
+    })
+}
+
+// RA-659: the submitted request holding an existing ORS's pending change.
+function pendingRequestId(view, site) {
+  const holdsSite = (item) =>
+    !isNewOrs(item) &&
+    ACTIVE_ITEM_STATUSES.has(item.status) &&
+    item.status !== ITEM_STATUSES.inProgress &&
+    isItemForSite(item, site)
+  return (
+    (view?.requests ?? []).find(
+      (changeRequest) =>
+        changeRequest.status !== REQUEST_STATUSES.inProgress &&
+        (changeRequest.sites ?? []).some(holdsSite)
+    )?.requestId ?? null
+  )
+}
+
+/**
+ * RA-659: a Submitted row whose application still owes its charge links to
+ * RA-600's application page to pay, in place of RA-777's banner (see the
+ * RA-777 comment on the change). Without the payment statuses no row links
+ * to pay.
+ */
+async function withPayLinks(request, context, view, sites, currentLocale) {
+  if (!sites.some((site) => site.pending)) {
+    return sites
+  }
+  const owed = owedRequestIds(await readPaymentStatuses(request, context))
+  return sites.map((site) => {
+    if (!site.pending) {
+      return site
+    }
+    const requestId = site.requestId ?? pendingRequestId(view, site)
+    return owed.has(requestId)
+      ? {
+          ...site,
+          payUrl: submittedApplicationUrl(
+            request.params,
+            requestId,
+            currentLocale
+          ),
+          hasActions: true
+        }
+      : site
+  })
 }
 
 export const manageOverseasSitesController = {
@@ -198,18 +301,29 @@ export const manageOverseasSitesController = {
     }
 
     const heading = t('pages.manageOverseasSites.heading')
-    const { sites, changeRequests } = list
+    const { changeRequests } = list
+    const requestsUrl = changeApplicationUrl(request.params, currentLocale)
+    // RA-659: a Ready to submit row's View goes where the requests
+    // banner's link does, the change application, for every kind of change.
+    const sites = await withPayLinks(
+      request,
+      context,
+      list.view,
+      [...list.sites, ...newSiteRows(list.view)].map((site) =>
+        site.inProgress
+          ? { ...site, viewUrl: requestsUrl, hasActions: true }
+          : site
+      ),
+      currentLocale
+    )
     const readyForSubmissionCount = changeRequests?.readyForSubmissionCount ?? 0
     // RA-814: the list is ordered before it is paged, and the banners count
     // the whole list, so they read the same on every page. The pending count
     // takes approved sites' updates (RA-682) as well as registered sites'
     // additions.
     const pendingCount = sites.filter((site) => site.pending).length
-    // User, 2026-11-27: the pending banner gives way to the requests banner,
-    // but only where that banner links to the requests. Registration-only
-    // operators have no requests page yet, so they keep both.
-    const showPendingBanner =
-      pendingCount > 0 && !(readyForSubmissionCount > 0 && list.requestsUrl)
+    // RA-492: the pending banner gives way to the requests banner.
+    const showPendingBanner = pendingCount > 0 && readyForSubmissionCount === 0
     const paged = paginate(sites, request.query.page)
     const pageUrl = overseasSitesUrl(request.params, currentLocale)
 
@@ -238,7 +352,14 @@ export const manageOverseasSitesController = {
       showPendingBanner,
       isRegistrationOnly: context.isRegistrationOnly,
       readyForSubmissionCount,
-      requestsUrl: list.requestsUrl
+      requestsUrl,
+      // RA-659: any registered exporter can add a new ORS, given the change
+      // requests. An open query (RA-698) stops only the queried ORS being
+      // changed (AC05 hides adding one within the query response alone; user,
+      // 2026-12-03).
+      addNewSiteUrl: changeRequests
+        ? newSiteUrl(request.params, currentLocale)
+        : null
     })
   }
 }

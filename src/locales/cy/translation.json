@@ -947,15 +947,9 @@
         "link": "[Welsh] Manage overseas reprocessing sites"
       },
       "changeRequests": {
-        "title": "[Welsh] In year change applications",
-        "noActive": "[Welsh] You currently have no active change requests.",
-        "viewAll": "[Welsh] View your in year change applications",
-        "applicationType": "[Welsh] Application type",
-        "charge": "[Welsh] Charge"
-      },
-      "outstandingPayment": {
-        "body": "[Welsh] You still need to pay for the in year change application that you submitted.",
-        "alreadyPaid": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage."
+        "title": "[Welsh] In-year change applications",
+        "noActive": "[Welsh] You currently have no active change applications.",
+        "viewAll": "[Welsh] View your in-year change applications"
       },
       "applyBanner": {
         "title": "[Welsh] Important",
@@ -967,39 +961,38 @@
     },
     "manageOverseasSites": {
       "heading": "[Welsh] Manage overseas reprocessing sites",
-      "intro": "[Welsh] You can add new overseas reprocessing sites, change existing site details or withdraw sites from your accreditation.",
-      "introRegistrationOnly": "[Welsh] You can add new overseas reprocessing sites or change existing site details.",
+      "intro": "[Welsh] Add new overseas reprocessing sites, change site details, withdraw sites from your accreditation and view or pay for your applications.",
+      "introRegistrationOnly": "[Welsh] Add new overseas reprocessing sites, change site details and view your applications.",
+      "addNewSite": "[Welsh] Add a new overseas reprocessing site",
       "empty": "[Welsh] You have no overseas reprocessing sites.",
       "table": {
-        "siteName": "[Welsh] Site name",
+        "siteName": "[Welsh] ORS",
         "status": "[Welsh] Status",
         "actions": "[Welsh] Actions"
       },
       "interimDisclosure": "[Welsh] Interim sites",
-      "viewChangeRequests": "[Welsh] View change requests",
       "returnToHome": "[Welsh] Return to home",
       "requestsBanner": {
-        "title": "[Welsh] In year change request",
-        "body": {
-          "one": "[Welsh] You currently have 1 change request ready for submission.",
-          "other": "[Welsh] You currently have {{count}} change requests ready for submission."
-        },
-        "link": "[Welsh] View change request"
+        "title": "[Welsh] Important",
+        "body": "[Welsh] You have an in-year change application that’s ready to submit.",
+        "link": "[Welsh] View this application"
       },
       "pendingBanner": {
-        "title": "[Welsh] Change in review",
+        "title": "[Welsh] Important",
         "body": {
-          "one": "[Welsh] Your regulator is reviewing your application for 1 overseas reprocessing site. You will not be able to apply for any other changes to this site until your regulator makes their decision.",
-          "other": "[Welsh] Your regulator is reviewing your applications for {{count}} overseas reprocessing sites. You will not be able to apply for any other changes to these sites until your regulator makes their decisions."
+          "one": "[Welsh] Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to this overseas reprocessing site until they make their determination.",
+          "other": "[Welsh] Your in-year change application is being assessed by your regulator. You will not be able to apply for any other changes to these overseas reprocessing sites until they make their determinations."
         }
       },
       "status": {
         "approved": "[Welsh] Approved",
         "registered": "[Welsh] Registered",
-        "pending": "[Welsh] Pending",
-        "inProgress": "[Welsh] In progress"
+        "pending": "[Welsh] Submitted",
+        "inProgress": "[Welsh] Ready to submit"
       },
       "addToAccreditation": "[Welsh] Add to accreditation",
+      "payForChange": "[Welsh] Pay for this application",
+      "viewChangeApplication": "[Welsh] View this application",
       "view": "[Welsh] View",
       "cancel": "[Welsh] Cancel",
       "change": "[Welsh] Change",
@@ -1051,23 +1044,23 @@
         "besEvidence": "[Welsh] Upload evidence of broadly equivalent standards"
       },
       "requests": {
-        "title": "[Welsh] In year change application",
+        "title": "[Welsh] In-year change application",
         "siteName": "[Welsh] ORS",
         "type": "[Welsh] Application type",
         "charge": "[Welsh] Charge",
         "action": "[Welsh] Action",
-        "newOrs": "[Welsh] Accreditation: new ORS",
         "chargeEach": "[Welsh] Each new overseas reprocessing site that you add to your {{year}} accreditation for {{material}} ({{accreditationNumber}}) is charged at {{perSite}}.",
         "paymentDetailsLater": "[Welsh] Payment details will be given after the application is submitted to the regulator.",
         "totalAmount": "[Welsh] Total charge",
         "addAnother": "[Welsh] Add to this application",
-        "none": "[Welsh] You have no accreditation requests in progress.",
+        "none": "[Welsh] You have no in-year change applications in progress.",
         "incomplete": "[Welsh] {{site}} ({{orsId}}) is missing information",
+        "incompleteNewSite": "[Welsh] {{site}} is missing information",
         "remove": "[Welsh] Remove"
       },
       "pay": {
-        "title": "[Welsh] In year change application submitted",
-        "panelTitle": "[Welsh] In year change application submitted",
+        "title": "[Welsh] In-year change application submitted",
+        "panelTitle": "[Welsh] In-year change application submitted",
         "panelReference": "[Welsh] Your reference number:",
         "furtherActionHeading": "[Welsh] Further action needed",
         "furtherActionBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
@@ -1075,7 +1068,7 @@
         "applicationType": "[Welsh] Application type",
         "charge": "[Welsh] Charge",
         "details": "[Welsh] Details",
-        "newOrs": "[Welsh] Accreditation: new ORS",
+        "newOrs": "[Welsh] Add registered ORS to accreditation",
         "chargeDetails": {
           "one": "[Welsh] Add 1 new overseas reprocessing site to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}}.",
           "other": "[Welsh] Add {{count}} new overseas reprocessing sites to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}} each."
@@ -1109,7 +1102,7 @@
         "dateAndTime": "[Welsh] Date and time",
         "totalPayment": "[Welsh] Total payment",
         "whatNextHeading": "[Welsh] What happens next?",
-        "whatNextBody": "[Welsh] Your in year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
+        "whatNextBody": "[Welsh] Your in-year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
         "returnToHome": "[Welsh] Return to home page",
         "tryAgain": "[Welsh] Try the payment again",
         "regulators": {
@@ -1128,14 +1121,14 @@
         "notAppliedBody": "[Welsh] Your card payment was taken but could not be applied to this application. We will refund it. If you have any questions, contact your regulator."
       },
       "application": {
-        "heading": "[Welsh] In year change application",
+        "heading": "[Welsh] In-year change application",
         "status": "[Welsh] Status:",
         "submitted": "[Welsh] Submitted",
         "paid": "[Welsh] Paid",
         "paymentInProgress": "[Welsh] Payment in progress",
         "paymentUnknown": "[Welsh] Payment status unknown",
         "ors": "[Welsh] ORS",
-        "updateOrs": "[Welsh] ORS update",
+        "updateOrs": "[Welsh] Update approved ORS",
         "payBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
         "alreadyPaidBody": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage.",
         "totalCharge": "[Welsh] Total charge",
@@ -1143,7 +1136,7 @@
         "paidBody": "[Welsh] The charge for this application has been paid. Your regulator will assess your application.",
         "viewPaymentSummary": "[Welsh] View payment summary",
         "action": "[Welsh] Action",
-        "backToApplication": "[Welsh] Back to your in year change application",
+        "backToApplication": "[Welsh] Back to your in-year change application",
         "cancel": "[Welsh] Cancel",
         "payingByBankTransfer": "[Welsh] Your regulator is recording your bank transfer for this application."
       },
@@ -1188,7 +1181,7 @@
           "title": "[Welsh] Success",
           "body": "[Welsh] {{field}} updated"
         },
-        "requestUpdated": "[Welsh] Request updated",
+        "requestUpdated": "[Welsh] Application updated",
         "queryInstruction": "[Welsh] Change the details you can change and upload any new evidence. Then save and continue to send your response.",
         "nothingChanged": "[Welsh] Change at least one detail or upload new evidence before you continue.",
         "besRequired": "[Welsh] Upload evidence of broadly equivalent standards before you continue.",
@@ -1206,7 +1199,7 @@
           "confirm": "[Welsh] Confirm and submit"
         }
       },
-      "heading": "[Welsh] In year change applications",
+      "heading": "[Welsh] In-year change applications",
       "filters": {
         "heading": "[Welsh] Filter by",
         "status": "[Welsh] Status",
@@ -1216,7 +1209,7 @@
         "clearFilters": "[Welsh] Clear filters",
         "statuses": {
           "Queried": "[Welsh] Queried",
-          "InProgress": "[Welsh] In progress",
+          "InProgress": "[Welsh] Ready to submit",
           "Submitted": "[Welsh] Submitted",
           "Updated": "[Welsh] Updated",
           "DulyMade": "[Welsh] Duly made",
@@ -1227,6 +1220,7 @@
       },
       "table": {
         "siteName": "[Welsh] ORS",
+        "charge": "[Welsh] Charge",
         "type": "[Welsh] Type",
         "status": "[Welsh] Status",
         "action": "[Welsh] Action"
@@ -1234,12 +1228,16 @@
       "notApplicable": "[Welsh] Not applicable",
       "view": "[Welsh] View",
       "viewHidden": "[Welsh] {{type}} for {{site}}",
+      "readyToSubmitTag": "[Welsh] Ready to submit",
       "types": {
-        "addOverseasSite": "[Welsh] Accreditation: new ORS",
-        "updateOverseasSite": "[Welsh] ORS update",
+        "addOverseasSite": "[Welsh] Add registered ORS to accreditation",
+        "updateRegisteredOrs": "[Welsh] Update registered ORS",
+        "updateApprovedOrs": "[Welsh] Update approved ORS",
+        "newRegisteredOrs": "[Welsh] New registered ORS",
+        "newApprovedOrs": "[Welsh] New approved ORS",
         "withdrawOverseasSite": "Achrediad: tynnu safle ailbrosesu tramor yn ôl",
         "upgradeTonnageBand": "[Welsh] Tonnage band upgrade",
-        "other": "[Welsh] Change request"
+        "other": "[Welsh] Change application"
       },
       "noResults": {
         "title": "[Welsh] There are no matching results",
@@ -1261,9 +1259,9 @@
         "interimSitesNone": "[Welsh] Interim sites",
         "noInterimSites": "[Welsh] No interim sites have been added.",
         "requestDetails": {
-          "heading": "[Welsh] Request details",
+          "heading": "[Welsh] Application details",
           "type": "[Welsh] Type",
-          "sent": "[Welsh] Request sent",
+          "sent": "[Welsh] Application sent",
           "submittedBy": "[Welsh] Submitted by",
           "validFrom": "[Welsh] Valid from",
           "validTo": "[Welsh] Valid to",
@@ -1408,11 +1406,13 @@
       },
       "saveAndContinue": "[Welsh] Save and continue",
       "submitted": {
-        "title": "[Welsh] In year change application submitted",
-        "references": "[Welsh] Your references",
-        "next": "[Welsh] Your regulator must approve your application for the changes to take effect. There is no charge for changing an overseas reprocessing site's details.",
-        "nextWithdrawal": "Bydd rheoleiddiwr yn asesu eich cais ac yn anfon e-bost atoch pan fydd wedi gwneud penderfyniad.",
-        "backLink": "[Welsh] Back to manage overseas reprocessing sites"
+        "title": "[Welsh] In-year change application submitted",
+        "reference": "[Welsh] Your reference number:",
+        "whatHappensNextHeading": "[Welsh] What happens next",
+        "whatYouCanDoNowHeading": "[Welsh] What you can do now",
+        "checkStatus": "[Welsh] Check the status of your change application",
+        "makeAnotherChange": "[Welsh] Make another change",
+        "returnToHome": "[Welsh] Return to home"
       }
     }
   },
@@ -1444,17 +1444,17 @@
       "yearLabel": "[Welsh] Year:"
     },
     "applicationStatuses": {
-      "Saved": "[Welsh] NOT STARTED",
-      "Started": "[Welsh] IN PROGRESS",
-      "InProgress": "[Welsh] IN PROGRESS",
-      "Submitted": "[Welsh] SUBMITTED",
-      "DulyMade": "[Welsh] DULY MADE",
-      "Queried": "[Welsh] QUERIED",
-      "Updated": "[Welsh] UPDATED",
-      "AwaitingDecision": "[Welsh] AWAITING DECISION",
-      "Approved": "[Welsh] GRANTED",
-      "Rejected": "[Welsh] REFUSED",
-      "Withdrawn": "[Welsh] WITHDRAWN"
+      "Saved": "[Welsh] Not started",
+      "Started": "[Welsh] In progress",
+      "InProgress": "[Welsh] In progress",
+      "Submitted": "[Welsh] Submitted",
+      "DulyMade": "[Welsh] Duly made",
+      "Queried": "[Welsh] Queried",
+      "Updated": "[Welsh] Updated",
+      "AwaitingDecision": "[Welsh] Awaiting decision",
+      "Approved": "[Welsh] Granted",
+      "Rejected": "[Welsh] Refused",
+      "Withdrawn": "[Welsh] Withdrawn"
     },
     "regulatorQuery": {
       "heading": "[Welsh] Regulator query",

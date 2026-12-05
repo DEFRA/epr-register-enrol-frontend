@@ -40,7 +40,7 @@ describe('#buildQueryTaskListViewModel', () => {
     expect(vm.tasks).toHaveLength(3)
 
     const businessPlan = vm.tasks.find((t) => t.testId === 'task-business-plan')
-    expect(businessPlan.statusTagText).toBe('QUERIED')
+    expect(businessPlan.statusTagText).toBe('Queried')
     expect(businessPlan.locked).toBe(false)
     expect(businessPlan.readOnly).toBe(false)
     expect(businessPlan.url).toBe(
@@ -99,7 +99,7 @@ describe('#buildQueryTaskListViewModel', () => {
   })
 
   // RA-590. The officer's free-text note is internal-only, so this page's view
-  // model must not carry it at all - the per-task QUERIED tags already tell the
+  // model must not carry it at all - the per-task Queried tags already tell the
   // operator which sections are under query.
   test('does not expose the officer query note in the view model', () => {
     const vm = buildQueryTaskListViewModel(makeApplication(), t)
@@ -148,7 +148,7 @@ describe('#buildQueryTaskListViewModel', () => {
     expect(combined.url).toBe(
       `/accreditation/select-overseas-sites/${APPLICATION_ID}`
     )
-    expect(combined.statusTagText).toBe('QUERIED')
+    expect(combined.statusTagText).toBe('Queried')
     expect(combined.locked).toBe(false)
   })
 

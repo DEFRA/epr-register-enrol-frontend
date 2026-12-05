@@ -1,27 +1,23 @@
 import Joi from 'joi'
 
 import { manageRouteOptions } from '../../manage/helpers/manage-page.js'
-import { manageUrl } from '../../manage/helpers/manage-urls.js'
-import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
-import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
-import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
 import { MAX_FILE_BYTES } from '../upload-bes-evidence/controller.js'
-import { PAYMENT_RETURN_TOKEN, manageParams } from './urls.js'
+import { PAYMENT_RETURN_TOKEN } from './urls.js'
 import {
   addSiteToRequestController,
   addToAccreditationGetController,
   addToAccreditationPostController,
+  applicationRedirectController,
+  bankTransferRedirectController,
   cancelAddToAccreditationController,
   removeBesEvidenceFileController,
-  declarationGetController,
-  declarationPostController
+  declarationRedirectController,
+  paymentReturnRedirectController,
+  paymentSummaryRedirectController,
+  payRedirectController,
+  requestsRedirectController,
+  submittedRedirectController
 } from './controller.js'
-import { paymentGetController } from './bank-transfer-controller.js'
-import {
-  requestsGetController,
-  requestsPostController
-} from './requests-controller.js'
-import { organisationIdFrom, organisationNumberFrom } from './session.js'
 import {
   besEvidenceStatusPre,
   besEvidenceGetController,
@@ -38,8 +34,7 @@ import {
   cancelUpdateController,
   detailsGetController,
   stepGetController,
-  stepPostController,
-  submittedGetController
+  stepPostController
 } from './update/controller.js'
 import {
   interimAdditionGetController,
@@ -63,12 +58,6 @@ import {
   withdrawGetController,
   withdrawPostController
 } from './withdraw-controller.js'
-import { payGetController, payPostController } from './pay-controller.js'
-import {
-  applicationGetController,
-  paymentReturnController,
-  paymentSummaryGetController
-} from './payment-outcome-controller.js'
 
 const BASE = '/accreditation/manage-overseas-sites/{applicationId}'
 const SITE = `${BASE}/add/{siteId}`
@@ -77,46 +66,10 @@ const WITHDRAW = `${BASE}/withdraw/{siteId}`
 
 const MULTIPART_OVERHEAD_BYTES = 1024 * 1024
 
-// RA-698: while the regulator has a query open on one of the operator's ORS
-// changes, no ORS can be added, so every page here goes back to the manage
-// page. A view that cannot be read leaves the page to handle that itself, but
-// the failure is logged.
-async function redirectWhenQueryOpen(request, h) {
-  const organisationId = organisationIdFrom(request)
-  let view
-  try {
-    view = await accreditationChangesService.getView(
-      organisationId,
-      request.params.applicationId
-    )
-  } catch (err) {
-    logStructuredError(
-      request.logger,
-      err,
-      { applicationId: request.params.applicationId },
-      'Could not read the change request view to check for an open query'
-    )
-    return h.continue
-  }
-  if (!view?.hasOpenQuery) {
-    return h.continue
-  }
-  const { currentLocale } = getLocaleAndTranslator(request)
-  return h
-    .redirect(
-      manageUrl(
-        manageParams(view, organisationNumberFrom(request)),
-        currentLocale
-      )
-    )
-    .takeover()
-}
-
 // A malformed id in the URL is a bad request (Hapi's default for invalid
 // params). siteId is converted to the integer the backend uses.
 const routeOptions = {
   ...manageRouteOptions,
-  pre: [{ method: redirectWhenQueryOpen }],
   validate: {
     params: Joi.object({
       language: Joi.string(),
@@ -142,7 +95,7 @@ const uploadOptions = {
 
 const statusOptions = {
   ...routeOptions,
-  pre: [...besEvidenceStatusPre, ...routeOptions.pre]
+  pre: besEvidenceStatusPre
 }
 
 // `updated` names the success banner's translation key, so only known ones pass.
@@ -164,16 +117,13 @@ const updateOptions = {
 const updateUploadOptions = { ...updateOptions, payload: uploadOptions.payload }
 const updateStatusOptions = {
   ...updateOptions,
-  pre: [...updateBesStatusPre, ...routeOptions.pre]
+  pre: updateBesStatusPre
 }
 
 // The request the declaration just submitted. A value that is not an id is
 // refused; an id that matches no submitted request falls back to the newest.
-// RA-698's open-query redirect stops ORSs being added, not paying for ones
-// already submitted, so these pages and GOV.UK Pay's return skip it.
 const submittedOptions = {
   ...routeOptions,
-  pre: [],
   validate: {
     ...routeOptions.validate,
     query: Joi.object({ request: Joi.string().guid() }).unknown()
@@ -233,33 +183,45 @@ const ROUTES = [
     besEvidenceStatusController,
     statusOptions
   ),
-  route('GET', `${BASE}/requests`, requestsGetController),
-  route('POST', `${BASE}/requests`, requestsPostController),
-  route('GET', `${BASE}/declaration`, declarationGetController),
-  route('POST', `${BASE}/declaration`, declarationPostController),
-  route('GET', `${BASE}/payment`, paymentGetController, submittedOptions),
-  route('GET', `${BASE}/pay`, payGetController, submittedOptions),
-  route('POST', `${BASE}/pay`, payPostController, submittedOptions),
+  // RA-659: the change application, its declaration and RA-600's
+  // payment pages moved to the manage path; the old addresses redirect there.
+  route('GET', `${BASE}/requests`, requestsRedirectController),
+  route('POST', `${BASE}/requests`, requestsRedirectController),
+  route('GET', `${BASE}/declaration`, declarationRedirectController),
+  route('POST', `${BASE}/declaration`, declarationRedirectController),
+  route(
+    'GET',
+    `${BASE}/payment`,
+    bankTransferRedirectController,
+    submittedOptions
+  ),
+  route('GET', `${BASE}/pay`, payRedirectController, submittedOptions),
+  route('POST', `${BASE}/pay`, payRedirectController, submittedOptions),
   route(
     'GET',
     `${BASE}/payment/return/{token}`,
-    paymentReturnController,
+    paymentReturnRedirectController,
     paymentReturnOptions
   ),
-  route('GET', `${BASE}/submitted`, submittedGetController, submittedOptions),
+  route(
+    'GET',
+    `${BASE}/submitted`,
+    submittedRedirectController,
+    submittedOptions
+  ),
   // RA-676: withdrawing an approved ORS.
   route('GET', WITHDRAW, withdrawGetController),
   route('POST', WITHDRAW, withdrawPostController),
   route(
     'GET',
     `${BASE}/application`,
-    applicationGetController,
+    applicationRedirectController,
     submittedOptions
   ),
   route(
     'GET',
     `${BASE}/payment-summary`,
-    paymentSummaryGetController,
+    paymentSummaryRedirectController,
     submittedOptions
   ),
   route('GET', UPDATE, detailsGetController, updateOptions),

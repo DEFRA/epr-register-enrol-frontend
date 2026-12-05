@@ -17,6 +17,9 @@ const APP = 'a26000000000000000050025'
 const BASE = `/accreditation/manage-overseas-sites/${APP}`
 const UPDATE = `${BASE}/update/902501`
 const MANAGE = '/manage/50025/R26EX0500250001PL/Plastic/overseas-sites'
+// RA-659: the change application is on the manage path.
+const CHANGE_APPLICATION =
+  '/manage/50025/R26EX0500250001PL/Plastic/change-application'
 const CHANGE_ID = '7a1c2d0e-0000-4000-8000-000000000001'
 
 const SITE = {
@@ -166,6 +169,58 @@ describe('#updateOverseasSite (RA-682)', () => {
     expect(statusCode).toBe(statusCodes.notFound)
   })
 
+  describe('while the regulator has a query open on another ORS (RA-698)', () => {
+    // RA-698 AC05/AC09: an open query holds only the queried ORS (here
+    // 009, in a submitted request), so this ORS can still be managed.
+    function withQueryOnAnotherOrs(view) {
+      const queried = {
+        requestId: 'req-0',
+        status: 'Submitted',
+        sites: [
+          {
+            siteId: 902509,
+            orsId: '009',
+            siteName: 'Krakow Recykling',
+            changeType: 'update-overseas-site',
+            status: 'Queried'
+          }
+        ]
+      }
+      return {
+        ...view,
+        sites: [
+          ...view.sites.filter((site) => site.siteId !== 902509),
+          {
+            siteId: 902509,
+            orsId: '009',
+            accreditationStatus: 'Accredited',
+            pendingRequestId: 'req-0',
+            pendingRequestStatus: 'Submitted',
+            lockedFields: [],
+            site: {
+              siteId: 902509,
+              siteName: 'Krakow Recykling',
+              country: 'Poland'
+            }
+          }
+        ],
+        requests: [...view.requests, queried],
+        hasOpenQuery: true
+      }
+    }
+
+    test('the site details page renders, with its change links', async () => {
+      mockGet(withQueryOnAnotherOrs(makeView()))
+      const { statusCode, result } = await server.inject(UPDATE)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('Gdansk Recykling (001)')
+      expect(result).toContain(
+        `href="${UPDATE}/details/site-name" data-testid="row-site-name-action"`
+      )
+    })
+  })
+
   describe('Site details', () => {
     test('AC02: editable rows link to their steps and locked rows have none', async () => {
       mockGet(makeView())
@@ -231,7 +286,7 @@ describe('#updateOverseasSite (RA-682)', () => {
       )
       const { result } = await server.inject(`${UPDATE}?updated=site-name`)
 
-      expect(result).toMatch(/data-testid="site-status-tag">In progress/)
+      expect(result).toMatch(/data-testid="site-status-tag">Ready to submit/)
       expect(result).toContain('Site name updated.')
       expect(result).toMatch(
         /data-testid="row-site-name-value">Gdansk Recycling</
@@ -243,7 +298,7 @@ describe('#updateOverseasSite (RA-682)', () => {
       expect(result).toContain(`data-testid="interim-new-${CHANGE_ID}-state"`)
       expect(result).toContain('Krakow Depot')
       expect(result).toContain(
-        `href="${BASE}/requests" data-testid="save-and-continue"`
+        `href="${CHANGE_APPLICATION}" data-testid="save-and-continue"`
       )
     })
 
@@ -271,7 +326,7 @@ describe('#updateOverseasSite (RA-682)', () => {
       mockGet(makeView({ pending: 'Submitted' }))
       const { result } = await server.inject(UPDATE)
 
-      expect(result).toMatch(/data-testid="site-status-tag">Pending/)
+      expect(result).toMatch(/data-testid="site-status-tag">Submitted/)
       expect(result).toContain('data-testid="pending-inset"')
       expect(result).not.toContain('data-testid="row-site-name-action"')
       expect(result).not.toContain('data-testid="add-interim-site"')
@@ -514,8 +569,6 @@ describe('#updateOverseasSite (RA-682)', () => {
 
     test('a failed first save takes the empty update back out of the draft', async () => {
       vi.spyOn(apiClient, 'get')
-        // the open-query check reads the view before the controller does
-        .mockResolvedValueOnce(makeView())
         .mockResolvedValueOnce(makeView())
         .mockResolvedValue(
           makeView({
@@ -540,8 +593,6 @@ describe('#updateOverseasSite (RA-682)', () => {
 
     test('an update another tab started and changed is left in the draft when this save fails', async () => {
       vi.spyOn(apiClient, 'get')
-        // the open-query check reads the view before the controller does
-        .mockResolvedValueOnce(makeView())
         .mockResolvedValueOnce(makeView())
         .mockResolvedValue(makeView({ item: updateItem() }))
       vi.spyOn(apiClient, 'post').mockResolvedValue({})
@@ -557,8 +608,6 @@ describe('#updateOverseasSite (RA-682)', () => {
 
     test("a failure taking the empty update back out still leaves the save's own failure to the error page", async () => {
       vi.spyOn(apiClient, 'get')
-        // the open-query check reads the view before the controller does
-        .mockResolvedValueOnce(makeView())
         .mockResolvedValueOnce(makeView())
         .mockResolvedValue(
           makeView({
@@ -909,7 +958,8 @@ describe('#updateOverseasSite (RA-682)', () => {
   })
 
   describe('Cancel and submitted', () => {
-    test('cancel takes the update out of the draft and returns to the requests', async () => {
+    test('cancel takes the update out of the draft and returns to the change application', async () => {
+      mockGet(makeView())
       const del = vi.spyOn(apiClient, 'delete').mockResolvedValue({})
       const { headers } = await server.inject({
         method: 'POST',
@@ -918,16 +968,17 @@ describe('#updateOverseasSite (RA-682)', () => {
       expect(del).toHaveBeenCalledWith(
         expect.stringMatching(/requests\/current\/sites\/902501$/)
       )
-      expect(headers.location).toBe(`${BASE}/requests`)
+      expect(headers.location).toBe(CHANGE_APPLICATION)
     })
 
-    test('cancelling an update already gone still returns to the requests', async () => {
+    test('cancelling an update already gone still returns to the change application', async () => {
+      mockGet(makeView())
       vi.spyOn(apiClient, 'delete').mockRejectedValue(apiError(404))
       const { headers } = await server.inject({
         method: 'POST',
         url: `${UPDATE}/cancel`
       })
-      expect(headers.location).toBe(`${BASE}/requests`)
+      expect(headers.location).toBe(CHANGE_APPLICATION)
     })
 
     test('cancel passes on any other failure', async () => {
@@ -939,120 +990,16 @@ describe('#updateOverseasSite (RA-682)', () => {
       expect(statusCode).toBe(statusCodes.internalServerError)
     })
 
-    test('AC06: the submitted page shows the newest free request, not a newer charged one', async () => {
-      mockGet(
-        makeView({
-          requests: [
-            {
-              status: 'Submitted',
-              sites: [{ caseManagementReference: 'IYC-ORS-2026-00009' }],
-              charge: { chargeableSites: 1 }
-            },
-            {
-              status: 'Submitted',
-              sites: [],
-              charge: { chargeableSites: 0 }
-            },
-            {
-              status: 'Submitted',
-              sites: [
-                { caseManagementReference: 'IYC-ORS-2026-00007' },
-                { caseManagementReference: null }
-              ],
-              charge: { chargeableSites: 0 }
-            }
-          ]
-        })
-      )
-      const { result } = await server.inject(`${BASE}/submitted`)
-      expect(result).toContain('In year change application submitted')
-      expect(result).toContain('IYC-ORS-2026-00007')
-      expect(result).not.toContain('IYC-ORS-2026-00009')
-    })
-
-    test('the submitted page shows the request the declaration names', async () => {
+    test('the old submitted page redirects to the manage path, naming the same request', async () => {
       const id = '7a1c2d0e-0000-4000-8000-000000000002'
-      mockGet(
-        makeView({
-          requests: [
-            {
-              requestId: '7a1c2d0e-0000-4000-8000-000000000003',
-              status: 'Submitted',
-              sites: [{ caseManagementReference: 'IYC-ORS-2026-00011' }],
-              charge: { chargeableSites: 0 }
-            },
-            {
-              requestId: id,
-              status: 'Submitted',
-              sites: [{ caseManagementReference: 'IYC-ORS-2026-00010' }],
-              charge: { chargeableSites: 0 }
-            }
-          ]
-        })
-      )
-      const { result } = await server.inject(`${BASE}/submitted?request=${id}`)
-      expect(result).toContain('IYC-ORS-2026-00010')
-      expect(result).not.toContain('IYC-ORS-2026-00011')
-    })
-
-    // RA-676: a request of withdrawals only says a regulator will assess it, as
-    // the submit-confirmation design.
-    test('the submitted page for a withdrawal-only request says a regulator will assess it', async () => {
-      mockGet(
-        makeView({
-          requests: [
-            {
-              requestId: '7a1c2d0e-0000-4000-8000-000000000012',
-              status: 'Submitted',
-              sites: [
-                {
-                  changeType: 'withdraw-overseas-site',
-                  caseManagementReference: 'IYC-ORS-2026-00020'
-                }
-              ],
-              charge: { chargeableSites: 0 }
-            }
-          ]
-        })
-      )
-      const { result } = await server.inject(`${BASE}/submitted`)
-      expect(result).toContain('IYC-ORS-2026-00020')
-      expect(result).toContain(
-        'A regulator will assess your application and email you when they&#39;ve made their determination.'
-      )
-      expect(result).not.toContain('There is no charge for changing')
-    })
-
-    test('the submitted page for a withdrawal with an update keeps the update text', async () => {
-      mockGet(
-        makeView({
-          requests: [
-            {
-              status: 'Submitted',
-              sites: [
-                { changeType: 'withdraw-overseas-site' },
-                { changeType: 'update-overseas-site' }
-              ],
-              charge: { chargeableSites: 0 }
-            }
-          ]
-        })
-      )
-      const { result } = await server.inject(`${BASE}/submitted`)
-      expect(result).toContain('There is no charge for changing')
-    })
-
-    test('the submitted page refuses a request that is not an id', async () => {
-      const { statusCode } = await server.inject(
-        `${BASE}/submitted?request=nonsense`
-      )
-      expect(statusCode).toBe(statusCodes.badRequest)
-    })
-
-    test('with nothing submitted the submitted page goes back to Manage ORS', async () => {
       mockGet(makeView())
-      const { headers } = await server.inject(`${BASE}/submitted`)
-      expect(headers.location).toBe(MANAGE)
+      const { statusCode, headers } = await server.inject(
+        `${BASE}/submitted?request=${id}`
+      )
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(
+        `${CHANGE_APPLICATION}/submitted?request=${id}`
+      )
     })
   })
 })

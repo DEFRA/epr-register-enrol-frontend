@@ -5,8 +5,6 @@ import { ACCREDITATION_SESSION_KEYS } from '../constants/accreditationSessionKey
  * Manage overseas reprocessing sites page does before the in-year pages are
  * reached, so those pages' tests link back to /manage the way a deployed
  * journey does rather than through the fallback to the view's ReEx id.
- * onPreHandler runs before route prerequisites, so redirectWhenQueryOpen sees
- * it too.
  *
  * @param {import('@hapi/hapi').Server} server
  * @param {string} organisationNumber

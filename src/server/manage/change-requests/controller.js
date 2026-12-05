@@ -1,5 +1,6 @@
-import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
+import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
+import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
 import {
   buildPagination,
   countText,
@@ -18,23 +19,33 @@ import {
 } from '../helpers/manage-urls.js'
 import {
   changeTypeLabel,
-  changeTypesFor,
+  changeKindsFor,
   filterItems,
   filterOptions,
   flattenItems,
+  itemStatusTag,
   readFilters,
   sortItems
 } from './change-request-items.js'
 
 function toRowView(row, { t, params, currentLocale }) {
-  const typeLabel = changeTypeLabel(row.changeType, t)
+  const typeLabel = changeTypeLabel(row.changeType, t, row.selected)
   return {
     itemId: row.itemId,
     isTonnage: row.isTonnage,
     siteName: row.siteName,
+    // RA-659: the ORS ID in its own column, as on the manage ORS list (Figma
+    // 800:37654 has "Name (007)"; design to be told). A new ORS has none until
+    // submitted, nor does an older registered ORS: the column is then left empty.
+    orsId: row.orsId ?? '',
+    // RA-659: an empty value is "-", as a change with no charge.
+    charge:
+      row.chargePence == null
+        ? '-'
+        : formatCurrency(row.chargePence / PENCE_PER_POUND),
     siteAddress: row.siteAddress,
     typeLabel,
-    statusTag: applicationStatusTag(row.status, t),
+    statusTag: itemStatusTag(row.status, t),
     viewUrl: changeRequestItemUrl(params, row.itemId, currentLocale),
     // A tonnage upgrade has no site, so its type alone names the row.
     viewHiddenText: row.isTonnage
@@ -65,8 +76,8 @@ export const manageChangeRequestsController = {
     const { params } = request
     const heading = t('pages.manageChangeRequests.heading')
     const listUrl = changeRequestsUrl(params, currentLocale)
-    const types = changeTypesFor(context)
-    const filters = readFilters(request.query, types)
+    const kinds = changeKindsFor(context)
+    const filters = readFilters(request.query, kinds)
     const paged = paginate(
       filterItems(
         sortItems(flattenItems(view.requests ?? [], view.sites ?? [])),
@@ -86,7 +97,7 @@ export const manageChangeRequestsController = {
         context.registrationId
       ),
       listUrl,
-      filterOptions: filterOptions(filters, t, types),
+      filterOptions: filterOptions(filters, t, kinds),
       rows: paged.rows.map((row) =>
         toRowView(row, { t, params, currentLocale })
       ),
