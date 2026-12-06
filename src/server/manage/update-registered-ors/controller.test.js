@@ -1,0 +1,278 @@
+import { describe, test, expect, vi } from 'vitest'
+
+import { statusCodes } from '../../common/constants/status-codes.js'
+import { apiClient } from '../../common/api-client.js'
+import {
+  MANAGE_REGISTRATION_ID as REGISTRATION_ID,
+  MANAGE_MATERIAL as MATERIAL,
+  MANAGE_URL,
+  registrationOnlyExporter
+} from '../../common/test-helpers/manage-api.js'
+import { setupManagePageServer } from '../../common/test-helpers/manage-page.js'
+
+vi.mock('../../common/helpers/reex-organisation-service.js', () => ({
+  operatorCanAccessOrganisation: vi.fn()
+}))
+
+// RA-683: changing a registered ORS's details on the registration's draft.
+const ORS = `${MANAGE_URL}/update-registered-ors/004`
+const CYA = `${ORS}/check-your-answers`
+const MANAGE_SITES = `${MANAGE_URL}/overseas-sites`
+const CHANGE_APPLICATION = `${MANAGE_URL}/change-application`
+const REGISTRATION_API = `/api/v1/accreditation-changes/reex-org-123/registrations/${REGISTRATION_ID}/${MATERIAL}`
+const SITE_UPDATE_API = `${REGISTRATION_API}/requests/current/site-updates/4`
+
+const registeredSite = {
+  siteId: 4,
+  orsId: '004',
+  siteName: 'Porto Plastics',
+  addressLine1: '1 Rua',
+  townOrCity: 'Porto',
+  country: 'Portugal',
+  coordinates: '41.1, -8.6',
+  contactName: 'Rui Costa',
+  contactEmail: 'rui@example.com',
+  contactPhone: '+351 1',
+  operationCodes: ['R3'],
+  validFrom: '2026-03-02T00:00:00.000Z',
+  selected: false
+}
+
+const updateItem = (overrides = {}) => ({
+  siteId: 4,
+  orsId: '004',
+  siteName: 'Porto Plastics',
+  itemId: 'bbbbbbbb-0000-4000-8000-000000000001',
+  changeType: 'update-overseas-site',
+  selected: false,
+  status: 'InProgress',
+  proposed: { ...registeredSite, siteName: 'Madrid Plastics' },
+  isComplete: true,
+  ...overrides
+})
+
+const draftOf = (sites) => ({
+  requestId: 'req-1',
+  status: 'InProgress',
+  sites,
+  isComplete: true,
+  charge: { chargeableSites: 0, chargePerSitePence: 32800, totalPence: 0 },
+  tonnageBandUpgrade: null
+})
+
+const apiError = (status, response) =>
+  Object.assign(new Error(`HTTP ${status}`), { status, response })
+
+function mockReads({
+  draft = null,
+  entry = { siteId: 4, site: registeredSite, pendingRequestStatus: null }
+} = {}) {
+  return vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+    if (url.startsWith('/api/v1/registrations/')) {
+      return registrationOnlyExporter
+    }
+    if (url === `${REGISTRATION_API}/requests/current`) {
+      if (!draft) {
+        throw apiError(statusCodes.notFound)
+      }
+      return draft
+    }
+    if (url === REGISTRATION_API) {
+      return { sites: entry ? [entry] : [], requests: [] }
+    }
+    return []
+  })
+}
+
+describe('#updateRegisteredOrs (RA-683)', () => {
+  const page = setupManagePageServer()
+  const { get } = page
+  const post = (url, payload) =>
+    page.server.inject({ method: 'POST', url, payload })
+
+  test.each([ORS, `${ORS}/location`, CYA])(
+    'GET %s is 404 while in-year changes are off',
+    async (url) => {
+      page.setInYearChangesEnabled(false)
+      mockReads()
+      expect((await get(url)).statusCode).toBe(statusCodes.notFound)
+    }
+  )
+
+  test('the details page shows the ORS with a Change link per detail', async () => {
+    mockReads()
+    const post = vi.spyOn(apiClient, 'post')
+    const { statusCode, result } = await get(ORS)
+
+    expect(statusCode).toBe(statusCodes.ok)
+    expect(post).not.toHaveBeenCalled()
+    expect(result).toMatch(/data-testid="header-value-location">Portugal</)
+    expect(result).toMatch(/data-testid="header-value-site-id">004</)
+    expect(result).toMatch(
+      /data-testid="header-value-date-added">2 March 2026</
+    )
+    expect(result).toMatch(/data-testid="value-site-name">\s*Porto Plastics/)
+    expect(result).toMatch(
+      /data-testid="value-contact-email">\s*rui@example.com/
+    )
+    expect(result).toMatch(/data-testid="value-recycling-operations">\s*R3/)
+    for (const [id, step] of [
+      ['site-name', 'site-name'],
+      ['location', 'location'],
+      ['contact-name', 'contact-details'],
+      ['contact-email', 'contact-details'],
+      ['contact-phone', 'contact-details'],
+      ['recycling-operations', 'recycling-operations']
+    ]) {
+      expect(result).toContain(
+        `href="${ORS}/${step}" data-testid="change-${id}"`
+      )
+    }
+  })
+
+  test('the details page shows the draft update`s proposed details', async () => {
+    mockReads({ draft: draftOf([updateItem()]) })
+    const { result } = await get(ORS)
+    expect(result).toMatch(/data-testid="value-site-name">\s*Madrid Plastics/)
+  })
+
+  test('an ORS the registration does not hold goes back to the manage page', async () => {
+    mockReads({ entry: null })
+    const { statusCode, headers } = await get(ORS)
+    expect(statusCode).toBe(statusCodes.redirect)
+    expect(headers.location).toBe(MANAGE_SITES)
+  })
+
+  test('an ORS another request holds goes back to the manage page', async () => {
+    mockReads({
+      entry: {
+        siteId: 4,
+        site: registeredSite,
+        pendingRequestStatus: 'Submitted'
+      }
+    })
+    const { statusCode, headers } = await get(ORS)
+    expect(statusCode).toBe(statusCodes.redirect)
+    expect(headers.location).toBe(MANAGE_SITES)
+  })
+
+  test('an approved ORS is not changed here', async () => {
+    mockReads({
+      entry: {
+        siteId: 4,
+        site: { ...registeredSite, selected: true },
+        pendingRequestStatus: null
+      }
+    })
+    expect((await get(ORS)).headers.location).toBe(MANAGE_SITES)
+  })
+
+  test('Save and continue starts the update and goes to check your answers', async () => {
+    mockReads()
+    const spy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+    const { statusCode, headers } = await post(ORS, {})
+    expect(spy).toHaveBeenCalledWith(SITE_UPDATE_API, {})
+    expect(statusCode).toBe(statusCodes.redirect)
+    expect(headers.location).toBe(CYA)
+  })
+
+  test('a question page starts from the ORS`s own details, back to the details page', async () => {
+    mockReads()
+    const { statusCode, result } = await get(`${ORS}/contact-details`)
+    expect(statusCode).toBe(statusCodes.ok)
+    expect(result).toContain('value="rui@example.com"')
+    expect(result).toMatch(
+      new RegExp(`href="${ORS}"[^>]*data-testid="back-link"`)
+    )
+  })
+
+  test('saving a step starts the update, saves the step and goes to check your answers', async () => {
+    mockReads()
+    const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+    const patchSpy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+    const { statusCode, headers } = await post(`${ORS}/site-name`, {
+      siteName: ' Lisbon Plastics '
+    })
+    expect(postSpy).toHaveBeenCalledWith(SITE_UPDATE_API, {})
+    expect(patchSpy).toHaveBeenCalledWith(SITE_UPDATE_API, {
+      siteName: 'Lisbon Plastics'
+    })
+    expect(statusCode).toBe(statusCodes.redirect)
+    expect(headers.location).toBe(CYA)
+  })
+
+  test('with the update already started, a step only saves', async () => {
+    mockReads({ draft: draftOf([updateItem()]) })
+    const postSpy = vi.spyOn(apiClient, 'post')
+    const patchSpy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+    await post(`${ORS}/location`, {
+      addressLine1: '2 Calle',
+      townOrCity: 'Madrid',
+      country: 'Spain',
+      coordinates: '40.4168, -3.7038'
+    })
+    expect(postSpy).not.toHaveBeenCalled()
+    expect(patchSpy).toHaveBeenCalledWith(
+      SITE_UPDATE_API,
+      expect.objectContaining({ country: 'Spain', townOrCity: 'Madrid' })
+    )
+  })
+
+  test('a missing name is refused without saving', async () => {
+    mockReads()
+    const spy = vi.spyOn(apiClient, 'post')
+    const { statusCode } = await post(`${ORS}/site-name`, { siteName: ' ' })
+    expect(statusCode).toBe(statusCodes.badRequest)
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  test('a refusal from the backend is shown on the field', async () => {
+    mockReads({ draft: draftOf([updateItem()]) })
+    vi.spyOn(apiClient, 'patch').mockRejectedValue(
+      apiError(statusCodes.badRequest, {
+        errors: { ContactEmail: ['Enter a valid email address.'] }
+      })
+    )
+    const { statusCode } = await post(`${ORS}/contact-details`, {
+      siteContactName: 'Rui',
+      siteContactEmail: 'rui@example.com',
+      siteContactPhone: ''
+    })
+    expect(statusCode).toBe(statusCodes.badRequest)
+  })
+
+  test('a conflict sends the operator back to the manage page', async () => {
+    mockReads({ draft: draftOf([updateItem()]) })
+    vi.spyOn(apiClient, 'patch').mockRejectedValue(
+      apiError(statusCodes.conflict)
+    )
+    const { headers } = await post(`${ORS}/site-name`, {
+      siteName: 'X Plastics'
+    })
+    expect(headers.location).toBe(MANAGE_SITES)
+  })
+
+  test('check your answers shows the proposed details and goes on to the change application', async () => {
+    mockReads({ draft: draftOf([updateItem()]) })
+    const { statusCode, result } = await get(CYA)
+    expect(statusCode).toBe(statusCodes.ok)
+    expect(result).toMatch(/data-testid="value-site-name">\s*Madrid Plastics/)
+    expect(result).toContain(
+      `href="${CHANGE_APPLICATION}" role="button" draggable="false" class="govuk-button" data-module="govuk-button" data-testid="continue-button"`
+    )
+  })
+
+  test('check your answers with no update started goes to the details page', async () => {
+    mockReads()
+    expect((await get(CYA)).headers.location).toBe(ORS)
+  })
+
+  test('Remove takes the update out of the draft and goes to the change application', async () => {
+    mockReads({ draft: draftOf([updateItem()]) })
+    const spy = vi.spyOn(apiClient, 'delete').mockResolvedValue(undefined)
+    const { statusCode, headers } = await post(`${ORS}/remove`, {})
+    expect(spy).toHaveBeenCalledWith(SITE_UPDATE_API)
+    expect(statusCode).toBe(statusCodes.redirect)
+    expect(headers.location).toBe(CHANGE_APPLICATION)
+  })
+})

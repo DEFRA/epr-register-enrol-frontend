@@ -458,9 +458,9 @@ describe('#manageOverseasSitesController', () => {
 
     // RA-492's "Add to accreditation" on registered ORSs and RA-682's Change on
     // approved ones are the only site actions, with RA-676's Withdraw and
-    // beside RA-659's add a new ORS. RA-814: the design's Remove and a
-    // registered ORS's Change belong to later tickets.
-    test('has no remove, registered Change or interim-site actions', () => {
+    // beside RA-659's add a new ORS, and RA-683's Change on registered ones.
+    // RA-814: the design's Remove belongs to a later ticket.
+    test('has no remove or interim-site actions', () => {
       expect(result).not.toMatch(
         /change-interim-site|remove-button|add-interim-site/
       )
@@ -468,7 +468,10 @@ describe('#manageOverseasSitesController', () => {
       expect(result.match(/data-testid="change-site-\d+"/g)).toEqual([
         'data-testid="change-site-1"',
         'data-testid="change-site-2"',
-        'data-testid="change-site-3"'
+        'data-testid="change-site-3"',
+        'data-testid="change-site-4"',
+        'data-testid="change-site-5"',
+        'data-testid="change-site-7"'
       ])
       expect(result.match(/class="govuk-button[^"]*"/g)).toEqual([
         'class="govuk-button govuk-button--secondary"',
@@ -1249,9 +1252,36 @@ describe('#manageOverseasSitesController', () => {
       expect(actions(result, 1)).not.toContain('data-testid="change-site-1"')
     })
 
-    test('a registered ORS never offers Change', async () => {
+    test('RA-683: a free registered ORS offers Change to its details page', async () => {
       const { result } = await getWithChanges(noChangeRequests)
 
+      expect(actions(result, 4)).toContain(
+        `href="${MANAGE_URL}/update-registered-ors/004" data-testid="change-site-4"`
+      )
+    })
+
+    test('RA-683: a registered ORS held by a request has no Change', async () => {
+      const { result } = await getWithChanges(changes({ 4: 'Submitted' }, []))
+
+      expect(actions(result, 4)).not.toContain('change-site-4')
+      expect(statusCell(result, 4)).toMatch(/Submitted/)
+    })
+
+    test('RA-683: a registered ORS with its details change in the draft is Ready to submit, with View on its check your answers', async () => {
+      const { result } = await getWithChanges(
+        changes({ 4: 'InProgress' }, [
+          {
+            siteId: 4,
+            changeType: 'update-overseas-site',
+            selected: false
+          }
+        ])
+      )
+
+      expect(statusCell(result, 4)).toMatch(/Ready to submit/)
+      expect(actions(result, 4)).toContain(
+        `href="${MANAGE_URL}/update-registered-ors/004/check-your-answers" data-testid="view-request-4"`
+      )
       expect(actions(result, 4)).not.toContain('change-site-4')
     })
 

@@ -24,7 +24,10 @@ import {
   manageUrl,
   newSiteUrl,
   overseasSitesUrl,
-  submittedApplicationUrl
+  submittedApplicationUrl,
+  UPDATE_ORS_STEPS,
+  updateRegisteredOrsStepUrl,
+  updateRegisteredOrsUrl
 } from '../helpers/manage-urls.js'
 import {
   ACTIVE_ITEM_STATUSES,
@@ -90,21 +93,32 @@ function approvedSiteView(site, applicationId, changeRequests) {
 
 // RA-492: where a registered ORS stands in the in-year change requests.
 // RA-697: applicationId is null for registration only.
-function registeredSiteView(site, applicationId, changeRequests) {
+// RA-683: Change opens the ORS's details page, while no change holds it (the
+// link goes while it is in the draft or submitted); a draft change to its
+// details is Ready to submit, with View on its check your answers.
+function registeredSiteView(site, applicationId, changeRequests, orsUrls) {
   const view = toOrsView(site, false)
   if (!changeRequests) {
     return view
   }
   // RA-698: an open query holds only the queried ORS, which is pending.
-  return withActions(
-    view,
-    registeredSiteActions(
-      applicationId,
-      site.siteId,
-      changeRequests.pendingRequestStatus(site.siteId),
-      changeRequests.isInDraftRequest(site.siteId)
-    )
+  const actions = registeredSiteActions(
+    applicationId,
+    site.siteId,
+    changeRequests.pendingRequestStatus(site.siteId),
+    changeRequests.isInDraftRequest(site.siteId)
   )
+  const canChange = site.orsId && orsUrls
+  const free = !actions.pending && !actions.inProgress
+  const updating =
+    canChange &&
+    actions.inProgress &&
+    changeRequests.isRegisteredUpdateInDraft(site.siteId)
+  return withActions(view, {
+    ...actions,
+    changeUrl: canChange && free ? orsUrls.details(site.orsId) : null,
+    ownViewUrl: updating ? orsUrls.checkYourAnswers(site.orsId) : null
+  })
 }
 
 // RA-814: by ORS ID as a number, so "010" follows "9". A blank or
@@ -136,21 +150,21 @@ function byOrsId(a, b) {
 // Registered until the regulator approves it. RA-682: each approved ORS offers
 // Change, or shows "Submitted", or "Ready to submit" and View, for its own update.
 // Without the change requests the rows are RA-425's alone.
-function accreditationSites(sites, applicationId, changeRequests) {
+function accreditationSites(sites, applicationId, changeRequests, orsUrls) {
   return sites
     .filter((site) => site.selected === true || !site.isNewSite)
     .sort(byOrsId)
     .map((site) =>
       site.selected === true
         ? approvedSiteView(site, applicationId, changeRequests)
-        : registeredSiteView(site, applicationId, changeRequests)
+        : registeredSiteView(site, applicationId, changeRequests, orsUrls)
     )
 }
 
 // RA-492: without the change requests the page shows RA-425's view without
 // RA-492's actions, tags or banners, so an outage of the change requests
 // never takes down the list of sites.
-async function accreditationList(request, context) {
+async function accreditationList(request, context, orsUrls) {
   const { application } = context
   // The backend always sends overseasSites for an Approved exporter
   // accreditation, so without it the data is incomplete, and an empty list
@@ -172,7 +186,8 @@ async function accreditationList(request, context) {
     sites: accreditationSites(
       application.overseasSites.sites,
       application.applicationId,
-      changeRequests
+      changeRequests,
+      orsUrls
     )
   }
 }
@@ -181,7 +196,7 @@ async function accreditationList(request, context) {
 // requests, so without it there is no list to show. Every ORS in it is
 // registered, and none approved. With no accreditation there is no
 // accreditation session for RA-492's pages.
-async function registrationOnlyList(request, context) {
+async function registrationOnlyList(request, context, orsUrls) {
   const view = await fetchChangeRequestsView(request, context)
   if (!Array.isArray(view?.sites)) {
     return null
@@ -193,7 +208,7 @@ async function registrationOnlyList(request, context) {
     sites: view.sites
       .map((entry) => entry.site)
       .sort(byOrsId)
-      .map((site) => registeredSiteView(site, null, changeRequests))
+      .map((site) => registeredSiteView(site, null, changeRequests, orsUrls))
   }
 }
 
@@ -293,9 +308,20 @@ export const manageOverseasSitesController = {
       return response
     }
 
+    const orsUrls = {
+      details: (orsId) =>
+        updateRegisteredOrsUrl(request.params, orsId, currentLocale),
+      checkYourAnswers: (orsId) =>
+        updateRegisteredOrsStepUrl(
+          request.params,
+          orsId,
+          UPDATE_ORS_STEPS.checkYourAnswers,
+          currentLocale
+        )
+    }
     const list = context.isRegistrationOnly
-      ? await registrationOnlyList(request, context)
-      : await accreditationList(request, context)
+      ? await registrationOnlyList(request, context, orsUrls)
+      : await accreditationList(request, context, orsUrls)
     if (!list) {
       return serviceProblem(request, h, t)
     }
@@ -309,11 +335,16 @@ export const manageOverseasSitesController = {
       request,
       context,
       list.view,
-      [...list.sites, ...newSiteRows(list.view)].map((site) =>
-        site.inProgress
-          ? { ...site, viewUrl: requestsUrl, hasActions: true }
-          : site
-      ),
+      [...list.sites, ...newSiteRows(list.view)].map((site) => {
+        if (!site.inProgress) {
+          return site
+        }
+        return {
+          ...site,
+          viewUrl: site.ownViewUrl ?? requestsUrl,
+          hasActions: true
+        }
+      }),
       currentLocale
     )
     const readyForSubmissionCount = changeRequests?.readyForSubmissionCount ?? 0

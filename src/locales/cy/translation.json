@@ -1414,6 +1414,17 @@
         "makeAnotherChange": "[Welsh] Make another change",
         "returnToHome": "[Welsh] Return to home"
       }
+    },
+    "updateRegisteredOrs": {
+      "title": "[Welsh] Update overseas reprocessing site",
+      "heading": "[Welsh] Update overseas reprocessing site",
+      "header": {
+        "location": "[Welsh] Location",
+        "siteId": "[Welsh] Site ID",
+        "dateAdded": "[Welsh] Date added"
+      },
+      "notProvided": "[Welsh] Not provided",
+      "saveAndContinue": "[Welsh] Save and continue"
     }
   },
   "navigation": {

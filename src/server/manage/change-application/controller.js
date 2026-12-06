@@ -42,6 +42,8 @@ import {
   NEW_SITE_STEPS,
   newSiteStepUrl,
   overseasSitesUrl,
+  UPDATE_ORS_STEPS,
+  updateRegisteredOrsStepUrl,
   submittedApplicationBankTransferUrl,
   submittedApplicationPayUrl
 } from '../helpers/manage-urls.js'
@@ -117,7 +119,18 @@ const sitesUrl = (request, currentLocale) =>
 const accreditationOf = (site, context) =>
   site.accreditationApplicationId ?? context.application?.applicationId ?? null
 
+// RA-683: an update of a registered ORS has its own pages on the manage path.
+const isRegisteredUpdate = (site) => isOrsUpdate(site) && site.selected !== true
+
 function itemUrl(site, context, request, currentLocale) {
+  if (isRegisteredUpdate(site) && site.orsId) {
+    return updateRegisteredOrsStepUrl(
+      request.params,
+      site.orsId,
+      UPDATE_ORS_STEPS.checkYourAnswers,
+      currentLocale
+    )
+  }
   if (isNewOrs(site)) {
     return newSiteStepUrl(
       request.params,
@@ -139,6 +152,14 @@ function itemUrl(site, context, request, currentLocale) {
 }
 
 function removeUrl(site, context, request, currentLocale) {
+  if (isRegisteredUpdate(site) && site.orsId) {
+    return updateRegisteredOrsStepUrl(
+      request.params,
+      site.orsId,
+      UPDATE_ORS_STEPS.remove,
+      currentLocale
+    )
+  }
   if (isNewOrs(site)) {
     return newSiteStepUrl(
       request.params,
