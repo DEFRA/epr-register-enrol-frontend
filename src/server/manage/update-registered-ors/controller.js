@@ -1,5 +1,5 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
-import { isOrsUpdate } from '../../common/constants/changeRequests.js'
+import { isRegisteredOrsUpdate } from '../../common/constants/changeRequests.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { orsFullAddressLine } from '../../common/helpers/orsAddress.js'
@@ -41,7 +41,7 @@ const registrationKey = ({ context }) => [
 ]
 
 const isRegisteredUpdateFor = (item, site) =>
-  isOrsUpdate(item) && item.selected !== true && isItemForSite(item, site)
+  isRegisteredOrsUpdate(item) && isItemForSite(item, site)
 
 function formatDate(value) {
   const date = value ? new Date(value) : null

@@ -5,6 +5,7 @@ import {
   CHANGE_TYPES,
   isNewOrs,
   isOrsUpdate,
+  isRegisteredOrsUpdate,
   isOrsWithdrawal
 } from '../../common/constants/changeRequests.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
@@ -120,10 +121,8 @@ const accreditationOf = (site, context) =>
   site.accreditationApplicationId ?? context.application?.applicationId ?? null
 
 // RA-683: an update of a registered ORS has its own pages on the manage path.
-const isRegisteredUpdate = (site) => isOrsUpdate(site) && site.selected !== true
-
 function itemUrl(site, context, request, currentLocale) {
-  if (isRegisteredUpdate(site) && site.orsId) {
+  if (isRegisteredOrsUpdate(site) && site.orsId) {
     return updateRegisteredOrsStepUrl(
       request.params,
       site.orsId,
@@ -152,7 +151,7 @@ function itemUrl(site, context, request, currentLocale) {
 }
 
 function removeUrl(site, context, request, currentLocale) {
-  if (isRegisteredUpdate(site) && site.orsId) {
+  if (isRegisteredOrsUpdate(site) && site.orsId) {
     return updateRegisteredOrsStepUrl(
       request.params,
       site.orsId,
