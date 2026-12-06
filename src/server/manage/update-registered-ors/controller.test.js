@@ -275,4 +275,74 @@ describe('#updateRegisteredOrs (RA-683)', () => {
     expect(statusCode).toBe(statusCodes.redirect)
     expect(headers.location).toBe(CHANGE_APPLICATION)
   })
+  describe('when the registration cannot be read', () => {
+    const unreadable = () =>
+      vi.spyOn(apiClient, 'get').mockRejectedValue(apiError(502))
+
+    test.each([ORS, `${ORS}/site-name`, CYA])(
+      'GET %s shows the service problem page',
+      async (url) => {
+        unreadable()
+        expect((await get(url)).statusCode).not.toBe(statusCodes.ok)
+      }
+    )
+
+    test.each([ORS, `${ORS}/site-name`, `${ORS}/remove`])(
+      'POST %s shows the service problem page',
+      async (url) => {
+        unreadable()
+        const patch = vi.spyOn(apiClient, 'patch')
+        const { statusCode } = await post(url, { siteName: 'X Plastics' })
+        expect(statusCode).not.toBe(statusCodes.redirect)
+        expect(patch).not.toHaveBeenCalled()
+      }
+    )
+  })
+
+  test('Save and continue goes back to the manage page when another change holds the ORS', async () => {
+    mockReads()
+    vi.spyOn(apiClient, 'post').mockRejectedValue(
+      apiError(statusCodes.conflict)
+    )
+    expect((await post(ORS, {})).headers.location).toBe(MANAGE_SITES)
+  })
+
+  test('Save and continue fails on an error it does not know', async () => {
+    mockReads()
+    vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(500))
+    expect((await post(ORS, {})).statusCode).toBe(500)
+  })
+
+  test('saving a step fails on an error it does not know', async () => {
+    mockReads({ draft: draftOf([updateItem()]) })
+    vi.spyOn(apiClient, 'patch').mockRejectedValue(apiError(500))
+    const { statusCode } = await post(`${ORS}/site-name`, {
+      siteName: 'X Plastics'
+    })
+    expect(statusCode).toBe(500)
+  })
+
+  test('Remove still goes to the change application when the update is already gone', async () => {
+    mockReads({ draft: draftOf([updateItem()]) })
+    vi.spyOn(apiClient, 'delete').mockRejectedValue(
+      apiError(statusCodes.notFound)
+    )
+    expect((await post(`${ORS}/remove`, {})).headers.location).toBe(
+      CHANGE_APPLICATION
+    )
+  })
+
+  test('Remove fails on an error it does not know', async () => {
+    mockReads({ draft: draftOf([updateItem()]) })
+    vi.spyOn(apiClient, 'delete').mockRejectedValue(apiError(500))
+    expect((await post(`${ORS}/remove`, {})).statusCode).toBe(500)
+  })
+
+  test('Remove with no update started takes no action', async () => {
+    mockReads()
+    const spy = vi.spyOn(apiClient, 'delete')
+    const { headers } = await post(`${ORS}/remove`, {})
+    expect(spy).not.toHaveBeenCalled()
+    expect(headers.location).toBe(CHANGE_APPLICATION)
+  })
 })
