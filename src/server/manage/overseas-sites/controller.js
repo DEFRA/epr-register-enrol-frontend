@@ -297,6 +297,18 @@ async function withPayLinks(request, context, view, sites, currentLocale) {
   })
 }
 
+// RA-683: where a registered ORS's Change and View go.
+const updateOrsUrls = (params, locale) => ({
+  details: (orsId) => updateRegisteredOrsUrl(params, orsId, locale),
+  checkYourAnswers: (orsId) =>
+    updateRegisteredOrsStepUrl(
+      params,
+      orsId,
+      UPDATE_ORS_STEPS.checkYourAnswers,
+      locale
+    )
+})
+
 export const manageOverseasSitesController = {
   async handler(request, h) {
     const { context, t, currentLocale, response } = await loadManagePage(
@@ -308,17 +320,7 @@ export const manageOverseasSitesController = {
       return response
     }
 
-    const orsUrls = {
-      details: (orsId) =>
-        updateRegisteredOrsUrl(request.params, orsId, currentLocale),
-      checkYourAnswers: (orsId) =>
-        updateRegisteredOrsStepUrl(
-          request.params,
-          orsId,
-          UPDATE_ORS_STEPS.checkYourAnswers,
-          currentLocale
-        )
-    }
+    const orsUrls = updateOrsUrls(request.params, currentLocale)
     const list = context.isRegistrationOnly
       ? await registrationOnlyList(request, context, orsUrls)
       : await accreditationList(request, context, orsUrls)

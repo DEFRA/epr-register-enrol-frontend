@@ -27,6 +27,8 @@ import {
 // saved change (or by Save and continue), so looking at the page changes
 // nothing.
 
+const CANCEL_KEY = 'pages.manageOverseasSites.cancel'
+
 const VIEWS = {
   details: 'manage/update-registered-ors/details',
   checkYourAnswers: 'manage/new-overseas-site/check-your-answers'
@@ -53,6 +55,25 @@ function formatDate(value) {
     : ''
 }
 
+// The registered ORS the operator can change, and the draft's update of it, if
+// started; null when it is not one, or another change (or a submitted request)
+// holds it.
+function findChangeable(view, draft, orsId) {
+  const entry = (view?.sites ?? []).find(
+    (candidate) => String(candidate.site?.orsId) === String(orsId)
+  )
+  if (!entry || entry.site.selected === true) {
+    return null
+  }
+  const item =
+    (draft?.sites ?? []).find((candidate) =>
+      isRegisteredUpdateFor(candidate, entry.site)
+    ) ?? null
+  return !item && (entry.pendingRequestStatus ?? null) !== null
+    ? null
+    : { entry, item }
+}
+
 // The page's context: the manage page's, the registered ORS (404-equivalent
 // redirect to the manage page when it is not one the operator can change) and
 // the draft's update of it, if started.
@@ -67,20 +88,11 @@ async function load(request, h) {
   const { t, currentLocale, context, draft, view } = loaded
   const sitesUrl = overseasSitesUrl(request.params, currentLocale)
   const { orsId } = request.params
-  const entry = (view?.sites ?? []).find(
-    (candidate) => String(candidate.site?.orsId) === String(orsId)
-  )
-  if (!entry || entry.site.selected === true) {
+  const found = findChangeable(view, draft, orsId)
+  if (!found) {
     return { response: h.redirect(sitesUrl) }
   }
-  const item =
-    (draft?.sites ?? []).find((candidate) =>
-      isRegisteredUpdateFor(candidate, entry.site)
-    ) ?? null
-  // The draft's other changes to this ORS (or a submitted request's) hold it.
-  if (!item && (entry.pendingRequestStatus ?? null) !== null) {
-    return { response: h.redirect(sitesUrl) }
-  }
+  const { entry, item } = found
   request.app.applicationHeader = { captionText: manageCaption(context, t) }
   const ctx = {
     request,
@@ -116,7 +128,7 @@ const stepItem = (ctx) => ({
 function linksFor(ctx) {
   return {
     continueButton: ctx.t('common.continue'),
-    cancelLink: ctx.t('pages.manageOverseasSites.cancel'),
+    cancelLink: ctx.t(CANCEL_KEY),
     backLink: detailsUrl(ctx),
     cancelUrl: ctx.sitesUrl
   }
@@ -164,8 +176,8 @@ function stepController(name) {
     get: run((ctx, h) => step.render(h, ctx, step.read(stepItem(ctx)), {})),
     post: run(async (ctx, h) => {
       const values = step.parse(ctx.request.payload)
-      const invalid = (errors) =>
-        step.render(h, ctx, values, errors).code(statusCodes.badRequest)
+      const invalid = (found) =>
+        step.render(h, ctx, values, found).code(statusCodes.badRequest)
       const errors = step.validate(ctx, values)
       if (Object.keys(errors).length > 0) {
         return invalid(errors)
@@ -275,7 +287,7 @@ export const detailsController = {
       notProvided: pageText(ctx, 'notProvided'),
       changeLabel: ctx.t('pages.manageOverseasSites.change'),
       continueButton: pageText(ctx, 'saveAndContinue'),
-      cancelLink: ctx.t('pages.manageOverseasSites.cancel'),
+      cancelLink: ctx.t(CANCEL_KEY),
       cancelUrl: ctx.sitesUrl
     })
   }
@@ -319,7 +331,7 @@ export const checkYourAnswersController = {
       changeLabel: ctx.t('pages.manageOverseasSites.change'),
       continueButton: ctx.t('common.continue'),
       continueUrl: changeApplicationUrl(request.params, ctx.currentLocale),
-      cancelLink: ctx.t('pages.manageOverseasSites.cancel'),
+      cancelLink: ctx.t(CANCEL_KEY),
       cancelUrl: ctx.sitesUrl
     })
   }
