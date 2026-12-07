@@ -36,16 +36,7 @@ import {
   stepGetController,
   stepPostController
 } from './update/controller.js'
-import {
-  interimAdditionGetController,
-  interimAdditionPostController,
-  interimChangeGetController,
-  interimChangePostController,
-  interimNewGetController,
-  interimNewPostController,
-  interimRemoveController,
-  interimUndoController
-} from './update/interim-controller.js'
+import { updateInterimSitePage } from './update/interim-controller.js'
 import {
   besEvidenceFileDeleteController as updateBesFileDeleteController,
   besEvidenceGetController as updateBesGetController,
@@ -247,54 +238,7 @@ const ROUTES = [
     updateBesFileDeleteController,
     updateOptions
   ),
-  route(
-    'GET',
-    `${UPDATE}/interim-sites/new`,
-    interimNewGetController,
-    updateOptions
-  ),
-  route(
-    'POST',
-    `${UPDATE}/interim-sites/new`,
-    interimNewPostController,
-    updateOptions
-  ),
-  route(
-    'GET',
-    `${UPDATE}/interim-sites/{interimSiteId}`,
-    interimChangeGetController,
-    updateOptions
-  ),
-  route(
-    'POST',
-    `${UPDATE}/interim-sites/{interimSiteId}`,
-    interimChangePostController,
-    updateOptions
-  ),
-  route(
-    'POST',
-    `${UPDATE}/interim-sites/{interimSiteId}/remove`,
-    interimRemoveController,
-    updateOptions
-  ),
-  route(
-    'GET',
-    `${UPDATE}/interim-site-changes/{changeId}`,
-    interimAdditionGetController,
-    updateOptions
-  ),
-  route(
-    'POST',
-    `${UPDATE}/interim-site-changes/{changeId}`,
-    interimAdditionPostController,
-    updateOptions
-  ),
-  route(
-    'POST',
-    `${UPDATE}/interim-site-changes/{changeId}/undo`,
-    interimUndoController,
-    updateOptions
-  )
+  ...updateInterimSitePage.routes(UPDATE, updateOptions)
 ]
 
 export const manageOverseasSites = {

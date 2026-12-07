@@ -29,8 +29,7 @@ import { UPDATED_KEYS } from './steps.js'
 
 export const VIEWS = {
   details: 'accreditation/manage-overseas-sites/update/details',
-  step: 'accreditation/manage-overseas-sites/update/step',
-  interim: 'accreditation/manage-overseas-sites/update/interim'
+  step: 'accreditation/manage-overseas-sites/update/step'
 }
 
 /**

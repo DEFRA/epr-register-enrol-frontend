@@ -179,7 +179,9 @@ export function interimLine(details) {
 /**
  * AC04: the ORS's interim sites as the update would leave them: each active
  * one, changed or marked for removal, then the ones being added. Each says
- * what the operator can do with it, none when the ORS is pending.
+ * what the operator can do with it, none when the ORS is pending. RA-667:
+ * Undo only reverts a change, Add puts back a removed site, and an added
+ * site is taken out with Remove.
  */
 export function buildInterimRows({ t, applicationId, update }) {
   const { entry, item, pending } = update
@@ -210,7 +212,11 @@ export function buildInterimRows({ t, applicationId, update }) {
           ? null
           : `${interimSiteUrl(applicationId, siteId, interim.siteId)}/remove`,
       undoUrl:
-        pending || !change
+        pending || state !== 'change'
+          ? null
+          : `${interimSiteAdditionUrl(applicationId, siteId, change.changeId)}/undo`,
+      restoreUrl:
+        pending || state !== 'remove'
           ? null
           : `${interimSiteAdditionUrl(applicationId, siteId, change.changeId)}/undo`
     }
@@ -224,10 +230,11 @@ export function buildInterimRows({ t, applicationId, update }) {
       changeUrl: pending
         ? null
         : interimSiteAdditionUrl(applicationId, siteId, change.changeId),
-      removeUrl: null,
-      undoUrl: pending
+      removeUrl: pending
         ? null
-        : `${interimSiteAdditionUrl(applicationId, siteId, change.changeId)}/undo`
+        : `${interimSiteAdditionUrl(applicationId, siteId, change.changeId)}/remove`,
+      undoUrl: null,
+      restoreUrl: null
     }))
   return [...existing, ...added]
 }

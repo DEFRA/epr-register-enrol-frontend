@@ -1397,6 +1397,7 @@
         "toBeRemoved": "To be removed",
         "remove": "Remove",
         "undo": "Undo",
+        "restore": "Add",
         "add": "Add an interim site",
         "addHeading": "Add an interim site",
         "changeHeading": "Change an interim site",

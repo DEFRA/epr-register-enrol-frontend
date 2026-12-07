@@ -122,6 +122,14 @@
                       </form>
                     </li>
                   {% endif %}
+                  {% if interim.restoreUrl %}
+                    <li class="govuk-summary-list__actions-list-item">
+                      <form method="post" action="{{ interim.restoreUrl }}" class="govuk-!-display-inline">
+                        <input type="hidden" name="crumb" value="{{ crumb }}">
+                        <button type="submit" class="select-overseas-sites-link-button select-overseas-sites-link-button--blue govuk-body govuk-!-margin-bottom-0" data-testid="{{ interim.key }}-restore">{{ t('pages.updateOverseasSite.interim.restore') }}<span class="govuk-visually-hidden"> {{ interim.line }}</span></button>
+                      </form>
+                    </li>
+                  {% endif %}
                 </ul>
               </dd>
             </div>
