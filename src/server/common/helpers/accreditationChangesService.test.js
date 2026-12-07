@@ -107,3 +107,47 @@ describe('queried item calls (RA-698)', () => {
     })
   })
 })
+
+describe('new approved ORS interim sites (RA-667)', () => {
+  const NEW_SITE =
+    '/api/v1/accreditation-changes/50019/registrations/reg-1/plastic/requests/current/new-sites/item%2F1'
+
+  test('add, edit and remove an interim site keyed by the new-site item', async () => {
+    const body = { siteName: 'Vigo Depot' }
+    await accreditationChangesService.addNewSiteInterim(
+      '50019',
+      'reg-1',
+      'plastic',
+      'item/1',
+      body
+    )
+    expect(apiClient.post).toHaveBeenCalledWith(
+      `${NEW_SITE}/interim-sites`,
+      body
+    )
+
+    await accreditationChangesService.changeNewSiteInterim(
+      '50019',
+      'reg-1',
+      'plastic',
+      'item/1',
+      'c/1',
+      body
+    )
+    expect(apiClient.patch).toHaveBeenCalledWith(
+      `${NEW_SITE}/interim-site-changes/c%2F1`,
+      body
+    )
+
+    await accreditationChangesService.removeNewSiteInterim(
+      '50019',
+      'reg-1',
+      'plastic',
+      'item/1',
+      'c/1'
+    )
+    expect(apiClient.delete).toHaveBeenCalledWith(
+      `${NEW_SITE}/interim-site-changes/c%2F1`
+    )
+  })
+})

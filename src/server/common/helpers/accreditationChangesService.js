@@ -133,6 +133,50 @@ export const accreditationChangesService = {
     )
   },
 
+  /**
+   * RA-667: a new approved ORS's interim sites, keyed by its item: add, then
+   * edit or remove (the draft entry goes) an added one. 422 when the new ORS
+   * isn't being added to the accreditation.
+   */
+  addNewSiteInterim(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    body
+  ) {
+    return apiClient.post(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/interim-sites`,
+      body
+    )
+  },
+
+  changeNewSiteInterim(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    changeId,
+    body
+  ) {
+    return apiClient.patch(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/interim-site-changes/${encodeURIComponent(changeId)}`,
+      body
+    )
+  },
+
+  removeNewSiteInterim(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    changeId
+  ) {
+    return apiClient.delete(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/interim-site-changes/${encodeURIComponent(changeId)}`
+    )
+  },
+
   deleteNewSiteBesFile(
     organisationId,
     registrationId,

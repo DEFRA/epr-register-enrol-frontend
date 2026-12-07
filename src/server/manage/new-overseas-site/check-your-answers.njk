@@ -25,6 +25,14 @@
         {% endfor %}
       </dl>
 
+      {# RA-667: a new approved ORS's interim sites. #}
+      {% if interim %}
+        {% set interimSites = interim.interimSites %}
+        {% set showNoInterimSites = interim.showNoInterimSites %}
+        {% set addInterimSiteUrl = interim.addInterimSiteUrl %}
+        {% include "in-year-interim-sites/template.njk" %}
+      {% endif %}
+
       <a href="{{ continueUrl }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button" data-testid="continue-button">{{ continueButton }}</a>
       <p class="govuk-body"><a href="{{ cancelUrl }}" class="govuk-link" data-testid="cancel-link">{{ cancelLink }}</a></p>
     </div>

@@ -915,3 +915,187 @@ describe('#newOverseasSite conditions of export for steel (RA-667)', () => {
     )
   })
 })
+
+// RA-667 task 012: a new approved ORS's interim sites, on its check your
+// answers page and the generalised interim page, keyed by its item.
+describe('#newOverseasSite interim sites (RA-667)', () => {
+  const page = setupManagePageServer()
+  const { get } = page
+  const post = (url, payload) =>
+    page.server.inject({ method: 'POST', url, payload })
+
+  const CHANGE_ID = 'cccccccc-0000-4000-8000-000000000001'
+  const INTERIM_API = `${NEW_SITES_API}/${ITEM_ID}`
+  const NEW_INTERIM = `${ITEM}/interim-sites/new`
+  const ADDITION = `${ITEM}/interim-site-changes/${CHANGE_ID}`
+  const DETAILS = {
+    siteName: 'Vigo Depot',
+    addressLine1: '1 Calle Mayor',
+    townOrCity: 'Vigo',
+    country: 'Spain',
+    operationCodes: ['R3', 'R13'],
+    contactName: 'Luis Perez',
+    contactEmail: 'luis@example.com',
+    contactPhone: '0123456789'
+  }
+
+  const approvedSite = (interimSiteChanges = []) =>
+    newSite({
+      selected: true,
+      besEvidenceRequired: false,
+      interimSiteChanges,
+      answers: {
+        ...newSite().answers,
+        baselCodes: ['B3011'],
+        rejectedLoadsArrangements: 'Returned to the UK.'
+      }
+    })
+
+  const added = {
+    changeId: CHANGE_ID,
+    action: 'add',
+    interimSiteId: null,
+    proposed: DETAILS
+  }
+
+  describe('check your answers', () => {
+    test('with none: the empty state and the add button', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const { result } = await get(CYA)
+
+      expect(result).toContain('Interim sites (0)')
+      expect(result).toContain('No interim sites have been added.')
+      expect(result).toMatch(
+        new RegExp(`href="${NEW_INTERIM}"[^>]*data-testid="add-interim-site"`)
+      )
+      expect(result).toContain('Add an interim site')
+    })
+
+    test('lists each added one as "name, country, R codes" with Change | Remove and no tag', async () => {
+      mockReads({ draft: draftOf([approvedSite([added])]) })
+      const { result } = await get(CYA)
+
+      const key = `interim-new-${CHANGE_ID}`
+      expect(result).toContain('Interim sites (1)')
+      expect(result).toMatch(
+        new RegExp(
+          `data-testid="${key}-line">\\s*Vigo Depot, Spain, R3, R13\\s*</dt>`
+        )
+      )
+      expect(result).toContain(`href="${ADDITION}" data-testid="${key}-change"`)
+      expect(result).toContain(`action="${ADDITION}/remove"`)
+      expect(result).toContain(`data-testid="${key}-remove"`)
+      expect(result).not.toContain(`data-testid="${key}-state"`)
+      expect(result).not.toContain(`data-testid="${key}-undo"`)
+      expect(result).not.toContain('No interim sites have been added.')
+    })
+
+    test('a registered-only new ORS has no interim section', async () => {
+      mockReads()
+      const { result } = await get(CYA)
+
+      expect(result).not.toContain('data-testid="interim-sites-heading"')
+      expect(result).not.toContain('data-testid="add-interim-site"')
+    })
+
+    test('in Welsh, the interim links keep the Welsh path', async () => {
+      mockReads({ draft: draftOf([approvedSite([added])]) })
+      const { result } = await get(`/cy${CYA}`)
+
+      expect(result).toContain(`href="/cy${NEW_INTERIM}"`)
+      expect(result).toContain(`action="/cy${ADDITION}/remove"`)
+    })
+  })
+
+  describe('the interim page', () => {
+    test('adds one through the item-keyed route, back to check your answers', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const { result } = await get(NEW_INTERIM)
+      expect(result).toContain('Add an interim site')
+      expect(result).toMatch(
+        new RegExp(`href="${CYA}"[^>]*data-testid="back-link"`)
+      )
+
+      const spy = vi
+        .spyOn(apiClient, 'post')
+        .mockResolvedValue(draftOf([approvedSite([added])]))
+      const { statusCode, headers } = await post(NEW_INTERIM, DETAILS)
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(CYA)
+      expect(spy).toHaveBeenCalledWith(
+        `${INTERIM_API}/interim-sites`,
+        expect.objectContaining({ siteName: 'Vigo Depot', country: 'Spain' })
+      )
+    })
+
+    test('shows the page’s errors without calling the backend', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const spy = vi.spyOn(apiClient, 'post')
+      const { statusCode } = await post(NEW_INTERIM, {
+        ...DETAILS,
+        siteName: ''
+      })
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    test('edits an added one', async () => {
+      mockReads({ draft: draftOf([approvedSite([added])]) })
+      const { result } = await get(ADDITION)
+      expect(result).toContain('value="Vigo Depot"')
+
+      const spy = vi
+        .spyOn(apiClient, 'patch')
+        .mockResolvedValue(draftOf([approvedSite([added])]))
+      const { headers } = await post(ADDITION, {
+        ...DETAILS,
+        siteName: 'Vigo Hub'
+      })
+
+      expect(headers.location).toBe(CYA)
+      expect(spy).toHaveBeenCalledWith(
+        `${INTERIM_API}/interim-site-changes/${CHANGE_ID}`,
+        expect.objectContaining({ siteName: 'Vigo Hub' })
+      )
+    })
+
+    test('removes an added one', async () => {
+      mockReads({ draft: draftOf([approvedSite([added])]) })
+      const spy = vi
+        .spyOn(apiClient, 'delete')
+        .mockResolvedValue(draftOf([approvedSite()]))
+      const { headers } = await post(`${ADDITION}/remove`)
+
+      expect(headers.location).toBe(CYA)
+      expect(spy).toHaveBeenCalledWith(
+        `${INTERIM_API}/interim-site-changes/${CHANGE_ID}`
+      )
+    })
+
+    test('a registered-only new ORS has no interim sites: back to check your answers', async () => {
+      mockReads()
+      const { statusCode, headers } = await get(NEW_INTERIM)
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(CYA)
+    })
+
+    test.each([
+      ['GET', '/interim-sites/902511'],
+      ['POST', '/interim-sites/902511/remove'],
+      ['POST', `/interim-site-changes/${CHANGE_ID}/undo`]
+    ])(
+      'allows only add, edit and remove of an added one (%s %s is 404)',
+      async (method, path) => {
+        mockReads({ draft: draftOf([approvedSite([added])]) })
+        const { statusCode } = await page.server.inject({
+          method,
+          url: `${ITEM}${path}`
+        })
+        expect(statusCode).toBe(statusCodes.notFound)
+      }
+    )
+  })
+})

@@ -45,6 +45,7 @@ import {
   besEvidenceStatusController as newSiteBesStatusController,
   besEvidenceStatusPre as newSiteBesStatusPre
 } from './new-overseas-site/bes.js'
+import { newSiteInterimPage } from './new-overseas-site/interim.js'
 import {
   payGetController,
   payPostController
@@ -79,6 +80,17 @@ const itemRouteOptions = {
         Joi.string().guid()
       ),
       fileId: Joi.string()
+    })
+  }
+}
+
+// RA-667: an added interim site of a new approved ORS, by its change id.
+const newSiteInterimOptions = {
+  ...itemRouteOptions,
+  validate: {
+    ...itemRouteOptions.validate,
+    params: itemRouteOptions.validate.params.keys({
+      changeId: Joi.string().guid()
     })
   }
 }
@@ -186,7 +198,16 @@ const newSiteRoutes = [
     `${NEW_SITE_ITEM}/bes-evidence/status`,
     newSiteBesStatusController,
     { ...itemRouteOptions, pre: newSiteBesStatusPre }
-  )
+  ),
+  // RA-667: a new approved ORS's interim sites.
+  ...newSiteInterimPage
+    .routes(NEW_SITE_ITEM, newSiteInterimOptions)
+    .map(({ method, path, handler, options }) => ({
+      method,
+      path,
+      controller: { handler },
+      options
+    }))
 ]
 
 const ROUTES = [

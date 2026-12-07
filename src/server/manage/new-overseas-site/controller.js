@@ -36,6 +36,7 @@ import {
   newSiteStepUrl,
   overseasSitesUrl
 } from '../helpers/manage-urls.js'
+import { newSiteInterimSection } from './interim-section.js'
 
 // RA-659: adding a brand-new ORS to the registration, on the manage path for
 // any registered exporter, accredited or not. Each step saves to the
@@ -711,6 +712,7 @@ export const checkYourAnswersController = {
         previousStep(ctx, ctx.item, NEW_SITE_STEPS.checkYourAnswers)
       ),
       rows: cyaRows(ctx),
+      interim: newSiteInterimSection(t, ctx.item, request.params),
       notProvided: text(ctx, 'cya.notProvided'),
       changeLabel: t('pages.manageOverseasSites.change'),
       continueButton: t('common.continue'),
