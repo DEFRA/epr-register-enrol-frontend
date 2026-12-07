@@ -26,10 +26,17 @@ export function orsValue(ctx, field) {
   return ctx.entry?.site?.[SITE_FIELD[field] ?? field] ?? ''
 }
 
+/**
+ * The id an interim site of the query is addressed by: an existing one's
+ * siteId, or (RA-667) the change id of one the item adds, which has no siteId
+ * until it is granted.
+ */
+export const queriedInterimId = (site) => site.changeId ?? site.siteId
+
 /** The item's `query` entry for one of the ORS's interim sites, or undefined. */
 export function findQueriedInterimSite(item, interimSiteId) {
   return item.query?.interimSites?.find(
-    (site) => String(site.siteId) === String(interimSiteId)
+    (site) => String(queriedInterimId(site)) === String(interimSiteId)
   )
 }
 

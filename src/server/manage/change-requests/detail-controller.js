@@ -277,6 +277,21 @@ function withInterimValues(interimSite, item) {
   return merged
 }
 
+/**
+ * RA-667: the interim sites a queried item adds, as its open query lists them
+ * (by their add change's id, with the operator's answers over the details
+ * they were submitted with), so they can be answered like the ORS's own.
+ */
+const queriedAddedInterimSites = (item) =>
+  (item.query?.interimSites ?? [])
+    .filter((queried) => queried.changeId != null)
+    .map((queried) => ({
+      ...queried.values,
+      siteId: queried.changeId,
+      country: queried.country,
+      operationCodes: queried.operationCodes
+    }))
+
 // RA-682's interim site changes are an Update approved ORS's only; an Update
 // registered ORS keeps listing the ORS's interim sites.
 const isApprovedOrsUpdate = (item) => isOrsUpdate(item) && item.selected
@@ -379,21 +394,24 @@ function orsDetail({ view, found, year, t, currentLocale, respond }) {
     interimChanges: isApprovedOrsUpdate(item)
       ? interimChangeRows(entry.site, item, t)
       : null,
-    interimSites: activeInterimSites(entry.site)
-      .map((interimSite) => withInterimValues(interimSite, item))
-      .map((interimSite) => ({
-        siteId: interimSite.siteId,
-        line: interimSiteLine(interimSite),
-        name: interimSite.siteName,
-        changeUrl: respond
-          ? interimSiteUrl(
-              respond.params,
-              respond.itemId,
-              interimSite.siteId,
-              currentLocale
-            )
-          : null
-      })),
+    interimSites: [
+      ...activeInterimSites(entry.site).map((interimSite) =>
+        withInterimValues(interimSite, item)
+      ),
+      ...queriedAddedInterimSites(item)
+    ].map((interimSite) => ({
+      siteId: interimSite.siteId,
+      line: interimSiteLine(interimSite),
+      name: interimSite.siteName,
+      changeUrl: respond
+        ? interimSiteUrl(
+            respond.params,
+            respond.itemId,
+            interimSite.siteId,
+            currentLocale
+          )
+        : null
+    })),
     ...itemDetail({ found, year, t, currentLocale })
   }
 }

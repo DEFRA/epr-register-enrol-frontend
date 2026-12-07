@@ -79,6 +79,22 @@ const INTERIM = {
   lockedFields: ['country', 'operationCodes']
 }
 
+// RA-667: an interim site the queried item adds, keyed by its add change.
+const ADDED_CHANGE_ID = '7c1e2d3f-4a5b-4c6d-8e7f-901a2b3c4d5e'
+const ADDED_INTERIM = {
+  ...INTERIM,
+  siteId: null,
+  siteNumber: null,
+  changeId: ADDED_CHANGE_ID,
+  country: 'Belgium',
+  operationCodes: ['R12'],
+  values: {
+    ...INTERIM.values,
+    siteName: 'Antwerp Hub',
+    townOrCity: 'Antwerp'
+  }
+}
+
 const EDITABLE = [
   'siteName',
   'addressLine1',
@@ -488,6 +504,74 @@ describe('responding to a queried item (RA-698)', () => {
       load()
 
       const response = await page.get(`${ITEM_URL}/interim-sites/1/site-name`)
+
+      expect(response.headers.location).toBe(ITEM_URL)
+    })
+  })
+
+  describe('an interim site the item adds (RA-667)', () => {
+    const ADDED_URL = `${ITEM_URL}/interim-sites/${ADDED_CHANGE_ID}`
+    const loadWithAdded = () =>
+      load(queriedItem({}, { interimSites: [INTERIM, ADDED_INTERIM] }))
+
+    test('the detail page lists it with a Change link', async () => {
+      loadWithAdded()
+
+      const { result } = await page.get(ITEM_URL)
+
+      expect(result).toContain(
+        `data-testid="change-interim-site-${ADDED_CHANGE_ID}"`
+      )
+      expect(result).toContain(ADDED_URL)
+      expect(result).toContain('Antwerp Hub, Belgium, R12')
+    })
+
+    test('its summary locks country and recycling operations', async () => {
+      loadWithAdded()
+
+      const { result } = await page.get(ADDED_URL)
+
+      expect(result).toContain('Antwerp Hub')
+      expect(result).toContain(`${ADDED_URL}/site-name`)
+      expect(result).toContain('data-testid="change-contact-email"')
+      expect(result).not.toContain('data-testid="change-country"')
+      expect(result).not.toContain('data-testid="change-operation-codes"')
+      expect(result).toContain('Belgium')
+    })
+
+    test('POST its name patches the addition by its change id', async () => {
+      loadWithAdded()
+
+      const response = await post(`${ADDED_URL}/site-name`, {
+        siteName: 'Antwerp Hub BV'
+      })
+
+      expect(patch).toHaveBeenCalledWith(
+        `${CHANGES}/items/${ITEM_ID}/interim-sites/${ADDED_CHANGE_ID}/answers`,
+        { siteName: 'Antwerp Hub BV' }
+      )
+      expect(response.headers.location).toBe(ADDED_URL)
+    })
+
+    test('POST its contact with a blank phone shows the shared error', async () => {
+      loadWithAdded()
+
+      const response = await post(`${ADDED_URL}/contact-details`, {
+        siteContactName: 'An',
+        siteContactEmail: 'an@example.com',
+        siteContactPhone: ''
+      })
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect(patch).not.toHaveBeenCalled()
+    })
+
+    test('an addition the item does not have goes back to the detail page', async () => {
+      loadWithAdded()
+
+      const response = await page.get(
+        `${ITEM_URL}/interim-sites/00000000-0000-4000-8000-000000000000/site-name`
+      )
 
       expect(response.headers.location).toBe(ITEM_URL)
     })

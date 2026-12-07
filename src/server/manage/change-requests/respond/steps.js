@@ -1,11 +1,6 @@
 import { COUNTRIES } from '../../../common/data/countries.js'
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import {
-  INTERIM_CONTACT_PHONE_RULES,
-  SITE_FIELD_MAX_LENGTHS,
-  exceedsMaxLength
-} from '../../../common/constants/siteFieldLimits.js'
-import {
   accreditationChangesService,
   validationErrors
 } from '../../../common/helpers/accreditationChangesService.js'
@@ -15,7 +10,11 @@ import {
   validateRepatriatedLoads,
   validateSiteName
 } from '../../../common/helpers/overseasSiteAnswerValidation.js'
-import { validateSiteContactDetails } from '../../../common/helpers/siteContactDetails.js'
+import {
+  validateInterimContactDetails,
+  validateInterimSiteLocation,
+  validateInterimSiteName
+} from '../../../common/helpers/interimSiteValidation.js'
 import { findQueriedInterimSite, loadQueriedItem, orsValue } from './load.js'
 import { interimSiteUrl } from './urls.js'
 
@@ -215,51 +214,8 @@ const ORS_STEPS = {
 
 // --- An interim site's steps ------------------------------------------------
 
-const INTERIM_CONTACT_OPTIONS = {
-  keyPrefix: 'pages.addInterimSite.siteContactDetails.validation',
-  phoneRequired: true,
-  nameRejectsDigits: false,
-  phoneRules: INTERIM_CONTACT_PHONE_RULES
-}
-
-const INTERIM_LOCATION_RULES = [
-  ['addressLine1', SITE_FIELD_MAX_LENGTHS.addressLine, 'addressLine1TooLong'],
-  ['addressLine2', SITE_FIELD_MAX_LENGTHS.addressLine, 'addressLine2TooLong'],
-  ['townOrCity', SITE_FIELD_MAX_LENGTHS.townOrCity, 'townOrCityTooLong'],
-  [
-    'stateOrRegion',
-    SITE_FIELD_MAX_LENGTHS.stateOrRegion,
-    'stateOrRegionTooLong'
-  ],
-  ['postcode', SITE_FIELD_MAX_LENGTHS.postcode, 'postcodeTooLong']
-]
-
-// The add-interim-site location page's rules, which it keeps inline.
-function validateInterimLocation(t, values) {
-  const text = (key) => t(`pages.addInterimSite.siteLocation.validation.${key}`)
-  const errors = {}
-  if (!values.addressLine1) {
-    errors.addressLine1 = text('addressLine1Required')
-  }
-  if (!values.townOrCity) {
-    errors.townOrCity = text('townOrCityRequired')
-  }
-  for (const [field, maxLength, key] of INTERIM_LOCATION_RULES) {
-    if (!errors[field] && exceedsMaxLength(values[field], maxLength)) {
-      errors[field] = text(key)
-    }
-  }
-  return errors
-}
-
-function validateInterimName(t, siteName) {
-  if (!siteName) {
-    return t('pages.addInterimSite.siteName.validation.required')
-  }
-  return exceedsMaxLength(siteName, SITE_FIELD_MAX_LENGTHS.siteName)
-    ? t('pages.addInterimSite.siteName.validation.tooLong')
-    : null
-}
+// The add-interim-site journey's own rules (interimSiteValidation.js), so an
+// answer is held to what that journey accepts.
 
 const interimValue = (interim, field) => interim.values?.[field] ?? ''
 
@@ -270,7 +226,7 @@ const INTERIM_STEPS = {
     read: (_ctx, interim) => ({ siteName: interimValue(interim, 'siteName') }),
     parse: (payload) => ({ siteName: trimmed(payload, 'siteName') }),
     validate: (t, values) => {
-      const error = validateInterimName(t, values.siteName)
+      const error = validateInterimSiteName(t, values.siteName)
       return error ? { siteName: error } : {}
     },
     render: (h, ctx, values, errors, back) =>
@@ -291,7 +247,7 @@ const INTERIM_STEPS = {
     read: (_ctx, interim) =>
       addressFields((field) => interimValue(interim, field)),
     parse: (payload) => addressFields((field) => trimmed(payload, field)),
-    validate: (t, values) => validateInterimLocation(t, values),
+    validate: (t, values) => validateInterimSiteLocation(t, values),
     render: (h, ctx, values, errors, back) =>
       h.view(INTERIM_VIEWS.location, {
         pageTitle: ctx.t('pages.addInterimSite.siteLocation.title'),
@@ -319,8 +275,7 @@ const INTERIM_STEPS = {
       siteContactEmail: trimmed(payload, 'siteContactEmail'),
       siteContactPhone: trimmed(payload, 'siteContactPhone')
     }),
-    validate: (t, values) =>
-      validateSiteContactDetails(t, values, INTERIM_CONTACT_OPTIONS),
+    validate: (t, values) => validateInterimContactDetails(t, values),
     render: (h, ctx, values, errors, back) =>
       h.view(INTERIM_VIEWS.contact, {
         pageTitle: ctx.t('pages.addInterimSite.siteContactDetails.title'),

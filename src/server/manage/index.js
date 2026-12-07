@@ -67,7 +67,11 @@ const itemRouteOptions = {
       registrationNumber: Joi.string().required(),
       materialType: Joi.string().required(),
       itemId: Joi.string().guid().required(),
-      interimSiteId: Joi.number().integer().positive(),
+      // RA-667: an existing interim site's id, or an added one's change id.
+      interimSiteId: Joi.alternatives(
+        Joi.number().integer().positive(),
+        Joi.string().guid()
+      ),
       fileId: Joi.string()
     })
   }
