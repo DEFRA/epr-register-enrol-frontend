@@ -111,6 +111,36 @@ export const accreditationChangesService = {
   },
 
   /**
+   * RA-683: starts a change to a registered ORS's details on the registration's
+   * draft, by the ORS's site id. Starting one already in the draft returns the
+   * draft. 404 for no such ORS, 409 when another change holds it.
+   */
+  addSiteUpdate(organisationId, registrationId, materialType, siteId) {
+    return apiClient.post(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/site-updates/${encodeURIComponent(siteId)}`,
+      {}
+    )
+  },
+
+  /**
+   * RA-683: saves a step of a registered ORS's update. A partial body, as for
+   * a new ORS; every detail can change.
+   */
+  patchSiteUpdate(organisationId, registrationId, materialType, siteId, body) {
+    return apiClient.patch(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/site-updates/${encodeURIComponent(siteId)}`,
+      body
+    )
+  },
+
+  /** RA-683: takes a registered ORS's update out of the draft. */
+  removeSiteUpdate(organisationId, registrationId, materialType, siteId) {
+    return apiClient.delete(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/site-updates/${encodeURIComponent(siteId)}`
+    )
+  },
+
+  /**
    * RA-492: adds a registered ORS to the draft. RA-682: with
    * `CHANGE_TYPES.updateOverseasSite`, starts a change to an accredited ORS's
    * details instead. Starting one already in the draft returns the draft.
