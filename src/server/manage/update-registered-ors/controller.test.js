@@ -241,16 +241,37 @@ describe('#updateRegisteredOrs (RA-683)', () => {
     expect(statusCode).toBe(statusCodes.badRequest)
   })
 
-  test('a conflict sends the operator back to the manage page', async () => {
-    mockReads({ draft: draftOf([updateItem()]) })
-    vi.spyOn(apiClient, 'patch').mockRejectedValue(
-      apiError(statusCodes.conflict)
-    )
-    const { headers } = await post(`${ORS}/site-name`, {
-      siteName: 'X Plastics'
+  // The manage page as the operator is redirected to it, with their session.
+  const followToSites = async (response) => {
+    expect(response.headers.location).toBe(MANAGE_SITES)
+    const cookie = [response.headers['set-cookie']]
+      .flat()
+      .filter(Boolean)
+      .map((value) => value.split(';')[0])
+      .join('; ')
+    const { result } = await page.server.inject({
+      method: 'GET',
+      url: MANAGE_SITES,
+      headers: { cookie }
     })
-    expect(headers.location).toBe(MANAGE_SITES)
-  })
+    return result
+  }
+  const SAVE_PROBLEM =
+    /data-testid="ors-problem">Your change could not be saved/
+  const REMOVE_PROBLEM =
+    /data-testid="ors-problem">Your change could not be removed/
+
+  test.each([statusCodes.conflict, statusCodes.notFound])(
+    'a %s on saving a step says why on the manage page',
+    async (status) => {
+      mockReads({ draft: draftOf([updateItem()]) })
+      vi.spyOn(apiClient, 'patch').mockRejectedValue(apiError(status))
+      const response = await post(`${ORS}/site-name`, {
+        siteName: 'X Plastics'
+      })
+      expect(await followToSites(response)).toMatch(SAVE_PROBLEM)
+    }
+  )
 
   test('check your answers shows the proposed details and goes on to the change application', async () => {
     mockReads({ draft: draftOf([updateItem()]) })
@@ -299,12 +320,12 @@ describe('#updateRegisteredOrs (RA-683)', () => {
     )
   })
 
-  test('Save and continue goes back to the manage page when another change holds the ORS', async () => {
+  test('Save and continue says why when another change holds the ORS', async () => {
     mockReads()
     vi.spyOn(apiClient, 'post').mockRejectedValue(
       apiError(statusCodes.conflict)
     )
-    expect((await post(ORS, {})).headers.location).toBe(MANAGE_SITES)
+    expect(await followToSites(await post(ORS, {}))).toMatch(SAVE_PROBLEM)
   })
 
   test('Save and continue fails on an error it does not know', async () => {
@@ -322,14 +343,13 @@ describe('#updateRegisteredOrs (RA-683)', () => {
     expect(statusCode).toBe(500)
   })
 
-  test('Remove still goes to the change application when the update is already gone', async () => {
+  test('Remove says why when the update cannot be removed', async () => {
     mockReads({ draft: draftOf([updateItem()]) })
     vi.spyOn(apiClient, 'delete').mockRejectedValue(
       apiError(statusCodes.notFound)
     )
-    expect((await post(`${ORS}/remove`, {})).headers.location).toBe(
-      CHANGE_APPLICATION
-    )
+    const response = await post(`${ORS}/remove`, {})
+    expect(await followToSites(response)).toMatch(REMOVE_PROBLEM)
   })
 
   test('Remove fails on an error it does not know', async () => {

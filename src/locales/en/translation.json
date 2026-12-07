@@ -1425,7 +1425,11 @@
         "dateAdded": "Date added"
       },
       "notProvided": "Not provided",
-      "saveAndContinue": "Save and continue"
+      "saveAndContinue": "Save and continue",
+      "problem": {
+        "save": "Your change could not be saved. Another change may already hold this overseas site, or the application may already have been sent. Check the site’s status below.",
+        "remove": "Your change could not be removed. It may already have been removed or sent. Check the site’s status below."
+      }
     }
   },
   "navigation": {

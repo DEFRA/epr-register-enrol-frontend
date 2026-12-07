@@ -18,6 +18,7 @@ import {
   refusalErrors,
   text
 } from '../new-overseas-site/controller.js'
+import { FLASH_ORS_PROBLEM } from '../overseas-sites/controller.js'
 
 // RA-683: changing a registered ORS's details, on the registration's draft
 // whether or not the operator is accredited. The details page shows the ORS
@@ -160,6 +161,16 @@ const toChangeApplication = (ctx, h) =>
 const gone = (err) =>
   err.status === statusCodes.notFound || err.status === statusCodes.conflict
 
+// The operator's own action was refused: log it, and tell them on the manage
+// page rather than dropping it silently.
+function refused(ctx, h, err, problem) {
+  ctx.request.logger.error(
+    `Registered ORS update refused: ${problem} status=${err.status} orsId=${ctx.site.orsId} registrationId=${ctx.context.registrationId}`
+  )
+  ctx.request.yar.flash(FLASH_ORS_PROBLEM, pageText(ctx, `problem.${problem}`))
+  return h.redirect(ctx.sitesUrl)
+}
+
 function stepController(name) {
   const step = STEPS[name]
   const run = (action) => ({
@@ -189,7 +200,7 @@ function stepController(name) {
           return invalid(refusalErrors(ctx, step, err))
         }
         if (gone(err)) {
-          return h.redirect(ctx.sitesUrl)
+          return refused(ctx, h, err, 'save')
         }
         throw err
       }
@@ -305,7 +316,7 @@ export const detailsPostController = {
       if (!gone(err)) {
         throw err
       }
-      return h.redirect(ctx.sitesUrl)
+      return refused(ctx, h, err, 'save')
     }
     return h.redirect(stepUrl(ctx, UPDATE_ORS_STEPS.checkYourAnswers))
   }
@@ -355,6 +366,7 @@ export const removeController = {
         if (!gone(err)) {
           throw err
         }
+        return refused(ctx, h, err, 'remove')
       }
     }
     return toChangeApplication(ctx, h)

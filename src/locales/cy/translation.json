@@ -1424,7 +1424,11 @@
         "dateAdded": "[Welsh] Date added"
       },
       "notProvided": "[Welsh] Not provided",
-      "saveAndContinue": "[Welsh] Save and continue"
+      "saveAndContinue": "[Welsh] Save and continue",
+      "problem": {
+        "save": "[Welsh] Your change could not be saved. Another change may already hold this overseas site, or the application may already have been sent. Check the site’s status below.",
+        "remove": "[Welsh] Your change could not be removed. It may already have been removed or sent. Check the site’s status below."
+      }
     }
   },
   "navigation": {

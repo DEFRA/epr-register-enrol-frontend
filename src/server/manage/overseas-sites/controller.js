@@ -297,6 +297,10 @@ async function withPayLinks(request, context, view, sites, currentLocale) {
   })
 }
 
+// RA-683: why a registered ORS's change could not be made, shown here after
+// the update pages send the operator back.
+export const FLASH_ORS_PROBLEM = 'registeredOrsProblem'
+
 // RA-683: where a registered ORS's Change and View go.
 const updateOrsUrls = (params, locale) => ({
   details: (orsId) => updateRegisteredOrsUrl(params, orsId, locale),
@@ -366,6 +370,7 @@ export const manageOverseasSitesController = {
       caption: manageCaption(context, t),
       year: context.year,
       backLink: manageUrl(request.params, currentLocale),
+      problem: request.yar.flash(FLASH_ORS_PROBLEM)[0] ?? null,
       // RA-425: "home" is the Re/Ex material page.
       homeUrl: reExBackLinkUrl(
         context.reExOrganisationId,
