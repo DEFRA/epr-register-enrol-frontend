@@ -11,10 +11,22 @@ import {
 import { validateSiteLocationFields } from '../../common/helpers/overseasSiteLocationValidation.js'
 import {
   applicableCodesForMaterialType,
+  validateBaselCodes,
   validateOrsContactDetails,
   validateRecyclingOperationCodes,
+  validateRepatriatedLoads,
   validateSiteName
 } from '../../common/helpers/overseasSiteAnswerValidation.js'
+import {
+  buildViewData as buildBaselViewData,
+  readBaselCodesForm
+} from '../../accreditation/add-overseas-site/basel-convention-and-oecd-code/controller.js'
+import { buildViewData as buildRepatriatedLoadsViewData } from '../../accreditation/add-overseas-site/repatriated-loads/controller.js'
+import { buildViewData as buildConditionsViewData } from '../../accreditation/add-overseas-site/conditions-of-export/controller.js'
+import {
+  besUploadsOf,
+  isFieldAskedFor
+} from '../../accreditation/manage-overseas-sites/view-model.js'
 import { orsFullAddressLine } from '../../common/helpers/orsAddress.js'
 import { loadChangeApplication } from '../change-application/controller.js'
 import { manageCaption } from '../helpers/manage-page.js'
@@ -29,13 +41,24 @@ import {
 // any registered exporter, accredited or not. Each step saves to the
 // registration's draft, so the operator can leave and come back: the name
 // starts the ORS, then location, contact and recycling operations, then check
-// your answers. Figma's "add to an existing accreditation?" page is left out
-// (RA-667). The pages are the add-overseas-site journey's, with its
+// your answers. The pages are the add-overseas-site journey's, with its
 // validation.
+//
+// RA-667: with a current-year approved accreditation, recycling operations
+// are followed by "add it to an existing accreditation?". Yes (the item's
+// selected) goes on through RA-492's accreditation answers: Basel codes,
+// rejected loads, conditions of export (steel and aluminium only) and BES
+// evidence (only when the site needs it). Which steps an item has, and so
+// each step's back and next, follow from journey().
 
 const FROM_CYA = 'check-your-answers'
 
 const VIEWS = {
+  addToAccreditation: 'manage/new-overseas-site/add-to-accreditation',
+  baselCodes:
+    'accreditation/add-overseas-site/basel-convention-and-oecd-code/index',
+  rejectedLoads: 'accreditation/add-overseas-site/repatriated-loads/index',
+  conditions: 'accreditation/add-overseas-site/conditions-of-export/index',
   siteName: 'accreditation/add-overseas-site/site-name/index',
   location: 'accreditation/add-overseas-site/site-location/index',
   contact: 'accreditation/add-overseas-site/site-contact-details/index',
@@ -102,9 +125,7 @@ const STEPS = {
         ...ctx.links,
         siteName: values.siteName,
         error: errors.siteName ?? null
-      }),
-    previous: null,
-    next: NEW_SITE_STEPS.location
+      })
   },
 
   [NEW_SITE_STEPS.location]: {
@@ -126,9 +147,7 @@ const STEPS = {
         countries: COUNTRIES,
         fields,
         errors
-      }),
-    previous: NEW_SITE_STEPS.siteName,
-    next: NEW_SITE_STEPS.contactDetails
+      })
   },
 
   [NEW_SITE_STEPS.contactDetails]: {
@@ -155,9 +174,7 @@ const STEPS = {
         ...ctx.links,
         fields,
         errors
-      }),
-    previous: NEW_SITE_STEPS.location,
-    next: NEW_SITE_STEPS.recyclingOperations
+      })
   },
 
   [NEW_SITE_STEPS.recyclingOperations]: {
@@ -190,17 +207,185 @@ const STEPS = {
           })
         ),
         error: errors.recyclingOperationCodes ?? null
-      }),
-    previous: NEW_SITE_STEPS.contactDetails,
-    next: NEW_SITE_STEPS.checkYourAnswers
+      })
+  },
+
+  // --- RA-667 ---
+
+  [NEW_SITE_STEPS.addToAccreditation]: {
+    fields: { addToAccreditation: 'selected' },
+    read: (item) => ({ addToAccreditation: item.selected ? 'yes' : null }),
+    parse: (payload) => ({
+      addToAccreditation: ['yes', 'no'].includes(payload?.addToAccreditation)
+        ? payload.addToAccreditation
+        : null
+    }),
+    validate: (ctx, values) =>
+      values.addToAccreditation
+        ? {}
+        : { addToAccreditation: text(ctx, 'addToAccreditation.required') },
+    body: (values) => ({ selected: values.addToAccreditation === 'yes' }),
+    // The backend's answer decides the next step; one that sends none is
+    // taken as saved.
+    assume: (item, values) => ({
+      ...item,
+      selected: values.addToAccreditation === 'yes'
+    }),
+    render: (h, ctx, values, errors) =>
+      h.view(VIEWS.addToAccreditation, {
+        pageTitle: text(ctx, 'addToAccreditation.title'),
+        heading: text(ctx, 'addToAccreditation.heading'),
+        yesLabel: text(ctx, 'addToAccreditation.yes'),
+        noLabel: text(ctx, 'addToAccreditation.no'),
+        ...ctx.links,
+        selected: values.addToAccreditation,
+        error: errors.addToAccreditation ?? null
+      })
+  },
+
+  [NEW_SITE_STEPS.baselCodes]: {
+    // A refusal is shown against the first code.
+    fields: { 0: 'baselCodes' },
+    read: (item) => {
+      const codes = item.answers?.baselCodes ?? []
+      return codes.length > 0 ? [...codes] : ['']
+    },
+    parse: (payload) => readBaselCodesForm(payload).values,
+    edited: (payload) => {
+      const form = readBaselCodesForm(payload)
+      return form.edited ? form.values : null
+    },
+    validate: (ctx, values) => validateBaselCodes(values, ctx.t),
+    body: (values) => ({ baselCodes: values.filter(Boolean) }),
+    render: (h, ctx, values, errors) =>
+      h.view(VIEWS.baselCodes, {
+        ...buildBaselViewData(ctx.t, null, values, errors),
+        ...ctx.links
+      })
+  },
+
+  [NEW_SITE_STEPS.rejectedLoads]: {
+    fields: { repatriatedLoads: 'rejectedLoadsArrangements' },
+    read: (item) => ({
+      repatriatedLoads: item.answers?.rejectedLoadsArrangements ?? ''
+    }),
+    parse: (payload) => ({
+      repatriatedLoads: trimmed(payload, 'repatriatedLoads')
+    }),
+    validate: (ctx, values) => {
+      const invalid = validateRepatriatedLoads(ctx.t, values.repatriatedLoads)
+      if (!invalid) {
+        return {}
+      }
+      return invalid.tooManyWords
+        ? { repatriatedLoads: invalid.message, tooManyWords: true }
+        : { repatriatedLoads: invalid.message }
+    },
+    render: (h, ctx, values, errors) =>
+      h.view(VIEWS.rejectedLoads, {
+        ...buildRepatriatedLoadsViewData(
+          ctx.t,
+          null,
+          values.repatriatedLoads,
+          errors.repatriatedLoads ?? null,
+          errors.tooManyWords ?? false
+        ),
+        ...ctx.links
+      })
+  },
+
+  [NEW_SITE_STEPS.conditionsOfExport]: {
+    fields: { conditionsOfExport: 'conditionsOfExport' },
+    read: (item) => ({
+      conditionsOfExport: RADIO_VALUE[item.answers?.conditionsOfExport] ?? null
+    }),
+    parse: (payload) => ({
+      conditionsOfExport: ['yes', 'no'].includes(payload?.conditionsOfExport)
+        ? payload.conditionsOfExport
+        : null
+    }),
+    validate: (ctx, values) =>
+      values.conditionsOfExport
+        ? {}
+        : {
+            conditionsOfExport: ctx.t(
+              'pages.addOverseasSite.conditionsOfExport.validation.required'
+            )
+          },
+    body: (values) => ({
+      conditionsOfExport: values.conditionsOfExport === 'yes'
+    }),
+    render: (h, ctx, values, errors) =>
+      h.view(VIEWS.conditions, {
+        ...buildConditionsViewData(
+          ctx.t,
+          null,
+          values.conditionsOfExport,
+          errors.conditionsOfExport ?? null
+        ),
+        ...ctx.links
+      })
   }
+}
+
+// The template's radio values for a saved answer; none selected when unset.
+const RADIO_VALUE = { true: 'yes', false: 'no' }
+
+// --- The journey --------------------------------------------------------------
+
+/**
+ * The steps the item has, in order. RA-667: the accreditation question only
+ * with a current-year approved accreditation; the accreditation answers only
+ * once the item is selected, conditions of export only for steel and
+ * aluminium, and BES evidence only when the site needs it. A draft never
+ * asked the question (started before RA-667) is not selected, so has none.
+ */
+export function journey(ctx, item) {
+  const steps = [
+    NEW_SITE_STEPS.siteName,
+    NEW_SITE_STEPS.location,
+    NEW_SITE_STEPS.contactDetails,
+    NEW_SITE_STEPS.recyclingOperations
+  ]
+  if (ctx.context.application) {
+    steps.push(NEW_SITE_STEPS.addToAccreditation)
+  }
+  if (item?.selected) {
+    steps.push(NEW_SITE_STEPS.baselCodes, NEW_SITE_STEPS.rejectedLoads)
+    if (isFieldAskedFor('conditionsOfExport', ctx.context.materialType)) {
+      steps.push(NEW_SITE_STEPS.conditionsOfExport)
+    }
+    if (item.besEvidenceRequired) {
+      steps.push(NEW_SITE_STEPS.besEvidence)
+    }
+  }
+  steps.push(NEW_SITE_STEPS.checkYourAnswers)
+  return steps
+}
+
+function neighbour(ctx, item, step, offset) {
+  const steps = journey(ctx, item)
+  return steps[steps.indexOf(step) + offset] ?? null
+}
+
+export const previousStep = (ctx, item, step) => neighbour(ctx, item, step, -1)
+
+export const nextStep = (ctx, item, step) => neighbour(ctx, item, step, 1)
+
+// RA-667: the accreditation answers the backend reports missing, as the step
+// that gives each.
+const MISSING_FIELD_STEPS = {
+  baselCodes: NEW_SITE_STEPS.baselCodes,
+  rejectedLoadsArrangements: NEW_SITE_STEPS.rejectedLoads,
+  conditionsOfExport: NEW_SITE_STEPS.conditionsOfExport,
+  besEvidence: NEW_SITE_STEPS.besEvidence
 }
 
 // --- Loading ------------------------------------------------------------------
 
-const isFromCya = (request) => request.query?.from === FROM_CYA
+export const isFromCya = (request) => request.query?.from === FROM_CYA
 
-function stepUrl(ctx, step) {
+export function stepUrl(ctx, step) {
   return newSiteStepUrl(
     ctx.request.params,
     ctx.item.itemId,
@@ -212,27 +397,28 @@ function stepUrl(ctx, step) {
 // Back goes to the step before, or to check your answers when the step was
 // opened from there; Cancel leaves the journey for the manage ORS page, with
 // what has been saved kept in the draft.
-function backFor(ctx, step, sitesUrl) {
+function backFor(ctx, name, sitesUrl) {
   if (!ctx.item) {
     return sitesUrl
   }
   if (isFromCya(ctx.request)) {
     return stepUrl(ctx, NEW_SITE_STEPS.checkYourAnswers)
   }
-  return step.previous ? stepUrl(ctx, step.previous) : sitesUrl
+  const previous = previousStep(ctx, ctx.item, name)
+  return previous ? stepUrl(ctx, previous) : sitesUrl
 }
 
-function linksFor(ctx, step) {
+export function linksFor(ctx, name) {
   const sitesUrl = overseasSitesUrl(ctx.request.params, ctx.currentLocale)
   return {
     continueButton: ctx.t('common.continue'),
     cancelLink: ctx.t('pages.manageOverseasSites.cancel'),
-    backLink: backFor(ctx, step, sitesUrl),
+    backLink: backFor(ctx, name, sitesUrl),
     cancelUrl: sitesUrl
   }
 }
 
-const findNewSite = (draft, itemId) =>
+export const findNewSite = (draft, itemId) =>
   draft?.sites?.find(
     (site) =>
       isNewOrs(site) &&
@@ -246,7 +432,7 @@ const findNewSite = (draft, itemId) =>
  * change application's refusals, or, for an item no longer in the draft, the
  * change application.
  */
-async function load(request, h) {
+export async function load(request, h) {
   const { itemId } = request.params
   const loaded = await loadChangeApplication(request, h, {
     draft: Boolean(itemId),
@@ -264,7 +450,7 @@ async function load(request, h) {
   }
   // The shared step templates caption themselves from here.
   request.app.applicationHeader = { captionText: manageCaption(context, t) }
-  return { ctx: { request, t, currentLocale, context, item } }
+  return { ctx: { request, t, currentLocale, context, draft, item } }
 }
 
 // The form's errors from the backend's refusal: against each field it names,
@@ -285,13 +471,17 @@ function refusalErrors(ctx, step, err) {
 }
 
 const bodyFor = (step, values) =>
-  Object.fromEntries(
-    Object.entries(step.fields).map(([formKey, apiKey]) => [
-      apiKey,
-      values[formKey]
-    ])
-  )
+  step.body
+    ? step.body(values)
+    : Object.fromEntries(
+        Object.entries(step.fields).map(([formKey, apiKey]) => [
+          apiKey,
+          values[formKey]
+        ])
+      )
 
+// Saves the step, and returns the item as saved: the backend's view of it,
+// else (RA-667) as the step takes it to be.
 async function save(ctx, step, values) {
   const body = bodyFor(step, values)
   if (!ctx.item) {
@@ -299,32 +489,54 @@ async function save(ctx, step, values) {
       ...registrationKey(ctx),
       body
     )
-    return created.itemId
+    return { itemId: created.itemId }
   }
-  await accreditationChangesService.patchNewSite(
+  const view = await accreditationChangesService.patchNewSite(
     ...registrationKey(ctx),
     ctx.item.itemId,
     body
   )
-  return ctx.item.itemId
+  return (
+    findNewSite(view, ctx.item.itemId) ??
+    step.assume?.(ctx.item, values) ??
+    ctx.item
+  )
 }
 
-function stepControllers(name) {
-  const step = STEPS[name]
-  const run = (action) => ({
+/**
+ * Runs a step's handler once the page's context loads, with its links. RA-667:
+ * a step the item doesn't have (the accreditation question without an
+ * approved accreditation, an accreditation answer on a site not added to it,
+ * conditions of export for other materials, BES evidence the site doesn't
+ * need) goes to check your answers.
+ */
+export function stepHandler(name, action) {
+  return {
     async handler(request, h) {
       const { ctx, response } = await load(request, h)
       if (response) {
         return response
       }
-      ctx.links = linksFor(ctx, step)
+      if (ctx.item && !journey(ctx, ctx.item).includes(name)) {
+        return h.redirect(stepUrl(ctx, NEW_SITE_STEPS.checkYourAnswers))
+      }
+      ctx.links = linksFor(ctx, name)
       return action(ctx, h)
     }
-  })
+  }
+}
 
+function stepControllers(name) {
+  const step = STEPS[name]
   return {
-    get: run((ctx, h) => step.render(h, ctx, step.read(ctx.item), {})),
-    post: run(async (ctx, h) => {
+    get: stepHandler(name, (ctx, h) =>
+      step.render(h, ctx, step.read(ctx.item), {})
+    ),
+    post: stepHandler(name, async (ctx, h) => {
+      const edited = step.edited?.(ctx.request.payload)
+      if (edited) {
+        return step.render(h, ctx, edited, {})
+      }
       const values = step.parse(ctx.request.payload)
       const invalid = (stepErrors) =>
         step.render(h, ctx, values, stepErrors).code(statusCodes.badRequest)
@@ -333,9 +545,9 @@ function stepControllers(name) {
       if (Object.keys(errors).length > 0) {
         return invalid(errors)
       }
-      let itemId
+      let saved
       try {
-        itemId = await save(ctx, step, values)
+        saved = await save(ctx, step, values)
       } catch (err) {
         if (err.status === statusCodes.badRequest) {
           return invalid(refusalErrors(ctx, step, err))
@@ -354,9 +566,14 @@ function stepControllers(name) {
       }
       const next = isFromCya(ctx.request)
         ? NEW_SITE_STEPS.checkYourAnswers
-        : step.next
+        : nextStep(ctx, saved, name)
       return h.redirect(
-        newSiteStepUrl(ctx.request.params, itemId, next, ctx.currentLocale)
+        newSiteStepUrl(
+          ctx.request.params,
+          saved.itemId,
+          next,
+          ctx.currentLocale
+        )
       )
     })
   }
@@ -378,6 +595,7 @@ function cyaRows(ctx) {
     id,
     label,
     value: value ?? '',
+    step,
     changeUrl: changeUrl(step)
   })
   return [
@@ -422,8 +640,60 @@ function cyaRows(ctx) {
       respondLabel('rows.recyclingOperation'),
       (answers.operationCodes ?? []).join(', '),
       NEW_SITE_STEPS.recyclingOperations
-    )
+    ),
+    ...accreditationRows(ctx, row)
   ]
+}
+
+// RA-667: a site added to the accreditation lists its accreditation answers
+// too, each on the step the journey gives it. The accreditation question
+// itself has no row: it can't be changed from here.
+function accreditationRows(ctx, row) {
+  const { item } = ctx
+  const steps = journey(ctx, item)
+  const answers = item.answers ?? {}
+  const rowText = (key) => text(ctx, `cya.rows.${key}`)
+  const yesNo = { true: ctx.t('common.yes'), false: ctx.t('common.no') }
+  return [
+    row(
+      'basel-codes',
+      rowText('baselCodes'),
+      (answers.baselCodes ?? []).join(', '),
+      NEW_SITE_STEPS.baselCodes
+    ),
+    row(
+      'rejected-loads',
+      rowText('repatriatedLoads'),
+      answers.rejectedLoadsArrangements,
+      NEW_SITE_STEPS.rejectedLoads
+    ),
+    row(
+      'conditions-of-export',
+      rowText('conditionsOfExport'),
+      yesNo[answers.conditionsOfExport],
+      NEW_SITE_STEPS.conditionsOfExport
+    ),
+    row(
+      'bes-evidence',
+      rowText('besEvidence'),
+      besUploadsOf(item)
+        .map((file) => file.filename)
+        .join(', '),
+      NEW_SITE_STEPS.besEvidence
+    )
+  ].filter((entry) => steps.includes(entry.step))
+}
+
+// RA-667: a site added to the accreditation goes on to the change application
+// only once its accreditation answers are complete; until then Continue goes
+// to the first one missing.
+function continueUrlFor(ctx) {
+  const missing = (ctx.item.missingFields ?? [])
+    .map((field) => MISSING_FIELD_STEPS[field])
+    .find((step) => step && journey(ctx, ctx.item).includes(step))
+  return missing
+    ? stepUrl(ctx, missing)
+    : changeApplicationUrl(ctx.request.params, ctx.currentLocale)
 }
 
 export const checkYourAnswersController = {
@@ -436,12 +706,15 @@ export const checkYourAnswersController = {
     return h.view(VIEWS.checkYourAnswers, {
       pageTitle: text(ctx, 'cya.heading'),
       heading: text(ctx, 'cya.heading'),
-      backLink: stepUrl(ctx, NEW_SITE_STEPS.recyclingOperations),
+      backLink: stepUrl(
+        ctx,
+        previousStep(ctx, ctx.item, NEW_SITE_STEPS.checkYourAnswers)
+      ),
       rows: cyaRows(ctx),
       notProvided: text(ctx, 'cya.notProvided'),
       changeLabel: t('pages.manageOverseasSites.change'),
       continueButton: t('common.continue'),
-      continueUrl: changeApplicationUrl(request.params, ctx.currentLocale),
+      continueUrl: continueUrlFor(ctx),
       cancelLink: t('pages.manageOverseasSites.cancel'),
       cancelUrl: overseasSitesUrl(request.params, ctx.currentLocale)
     })

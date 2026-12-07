@@ -40,6 +40,12 @@ import {
   removeController as newSiteRemoveController
 } from './new-overseas-site/controller.js'
 import {
+  besEvidenceGetController as newSiteBesGetController,
+  besEvidencePostController as newSiteBesPostController,
+  besEvidenceStatusController as newSiteBesStatusController,
+  besEvidenceStatusPre as newSiteBesStatusPre
+} from './new-overseas-site/bes.js'
+import {
   payGetController,
   payPostController
 } from '../accreditation/manage-overseas-sites/pay-controller.js'
@@ -166,7 +172,21 @@ const newSiteRoutes = [
     `${NEW_SITE_ITEM}/check-your-answers`,
     newSiteCheckYourAnswersController
   ),
-  respond('POST', `${NEW_SITE_ITEM}/remove`, newSiteRemoveController)
+  respond('POST', `${NEW_SITE_ITEM}/remove`, newSiteRemoveController),
+  // RA-667: a new approved ORS's BES evidence.
+  respond('GET', `${NEW_SITE_ITEM}/bes-evidence`, newSiteBesGetController),
+  respond(
+    'POST',
+    `${NEW_SITE_ITEM}/bes-evidence`,
+    newSiteBesPostController,
+    uploadOptions
+  ),
+  respond(
+    'GET',
+    `${NEW_SITE_ITEM}/bes-evidence/status`,
+    newSiteBesStatusController,
+    { ...itemRouteOptions, pre: newSiteBesStatusPre }
+  )
 ]
 
 const ROUTES = [

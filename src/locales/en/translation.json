@@ -794,7 +794,8 @@
           "recyclingOperation": "Recycling operation",
           "baselCodes": "Basel Convention codes",
           "repatriatedLoads": "Arrangements for rejected or returned loads",
-          "conditionsOfExport": "Conditions of export"
+          "conditionsOfExport": "Conditions of export",
+          "besEvidence": "Evidence of broadly equivalent standards"
         },
         "notProvided": "Not provided",
         "interimSitesHeading": "Interim sites",
@@ -818,6 +819,13 @@
         "title": "Success",
         "heading": "Overseas reprocessing site added to your application",
         "body": "You can continue to add more sites or proceed with your application."
+      },
+      "addToAccreditation": {
+        "title": "Add to an existing accreditation",
+        "heading": "Do you want to add this overseas reprocessing site to an existing accreditation?",
+        "yes": "Yes, add it to an existing accreditation",
+        "no": "No, only add it as registered",
+        "required": "Select whether to add this overseas reprocessing site to an existing accreditation"
       }
     },
     "addInterimSite": {

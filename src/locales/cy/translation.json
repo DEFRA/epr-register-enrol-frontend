@@ -793,7 +793,8 @@
           "recyclingOperation": "[Welsh] Recycling operation",
           "baselCodes": "[Welsh] Basel Convention codes",
           "repatriatedLoads": "[Welsh] Arrangements for rejected or returned loads",
-          "conditionsOfExport": "[Welsh] Conditions of export"
+          "conditionsOfExport": "[Welsh] Conditions of export",
+          "besEvidence": "[Welsh] Evidence of broadly equivalent standards"
         },
         "notProvided": "[Welsh] Not provided",
         "interimSitesHeading": "[Welsh] Interim sites",
@@ -817,6 +818,13 @@
         "title": "[Welsh] Success",
         "heading": "[Welsh] Overseas reprocessing site added to your application",
         "body": "[Welsh] You can continue to add more sites or proceed with your application."
+      },
+      "addToAccreditation": {
+        "title": "[Welsh] Add to an existing accreditation",
+        "heading": "[Welsh] Do you want to add this overseas reprocessing site to an existing accreditation?",
+        "yes": "[Welsh] Yes, add it to an existing accreditation",
+        "no": "[Welsh] No, only add it as registered",
+        "required": "[Welsh] Select whether to add this overseas reprocessing site to an existing accreditation"
       }
     },
     "addInterimSite": {

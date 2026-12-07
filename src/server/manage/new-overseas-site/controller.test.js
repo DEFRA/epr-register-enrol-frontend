@@ -492,3 +492,426 @@ describe('#newOverseasSite (RA-659)', () => {
     })
   })
 })
+
+// RA-667: with a current-year approved accreditation, the new ORS journey
+// asks whether to add the site to it, and on Yes collects RA-492's
+// accreditation answers.
+describe('#newOverseasSite add to accreditation (RA-667)', () => {
+  const page = setupManagePageServer()
+  const { get } = page
+  const post = (url, payload) =>
+    page.server.inject({ method: 'POST', url, payload })
+
+  const approvedSite = (overrides = {}) =>
+    newSite({
+      selected: true,
+      besEvidenceRequired: false,
+      ...overrides,
+      answers: {
+        ...newSite().answers,
+        baselCodes: ['B3011', 'B3020'],
+        rejectedLoadsArrangements: 'Returned to the UK.',
+        ...overrides.answers
+      }
+    })
+
+  // The backend's view after a PATCH, holding the saved item.
+  const patchReturns = (site) =>
+    vi.spyOn(apiClient, 'patch').mockResolvedValue(draftOf([site]))
+
+  const summaryValues = (html) =>
+    Object.fromEntries(
+      [
+        ...html.matchAll(/data-testid="value-([^"]+)">\s*([\s\S]*?)\s*<\/dd>/g)
+      ].map(([, id, value]) => [id, value.replace(/<[^>]+>/g, '').trim()])
+    )
+
+  describe('the question', () => {
+    test('follows the recycling operations when there is an approved accreditation', async () => {
+      mockReads()
+      vi.spyOn(apiClient, 'patch').mockResolvedValue(draftOf([newSite()]))
+      const { headers } = await post(`${ITEM}/recycling-operations`, {
+        recyclingOperationCodes: ['R3']
+      })
+
+      expect(headers.location).toBe(`${ITEM}/add-to-accreditation`)
+    })
+
+    test('asks it, unanswered, back to the recycling operations', async () => {
+      mockReads()
+      const { statusCode, result } = await get(`${ITEM}/add-to-accreditation`)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain(
+        'Do you want to add this overseas reprocessing site to an existing accreditation?'
+      )
+      expect(result).toContain('Yes, add it to an existing accreditation')
+      expect(result).toContain('No, only add it as registered')
+      expect(result).not.toMatch(/value="yes"\s+checked/)
+      expect(result).toMatch(
+        new RegExp(
+          `href="${ITEM}/recycling-operations"[^>]*data-testid="back-link"`
+        )
+      )
+    })
+
+    test('is skipped without an approved accreditation, the site staying registered', async () => {
+      registrationOnly()
+      const { headers } = await get(`${ITEM}/add-to-accreditation`)
+
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('refuses no answer without saving', async () => {
+      mockReads()
+      const spy = vi.spyOn(apiClient, 'patch')
+      const { statusCode, result } = await post(
+        `${ITEM}/add-to-accreditation`,
+        {}
+      )
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toContain(
+        'Select whether to add this overseas reprocessing site to an existing accreditation'
+      )
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    test('Yes selects the site and goes on to the Basel codes', async () => {
+      mockReads()
+      const spy = patchReturns(newSite({ selected: true }))
+      const { headers } = await post(`${ITEM}/add-to-accreditation`, {
+        addToAccreditation: 'yes'
+      })
+
+      expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`, {
+        selected: true
+      })
+      expect(headers.location).toBe(`${ITEM}/basel-codes`)
+    })
+
+    test('No leaves it registered and goes to check your answers', async () => {
+      mockReads()
+      const spy = patchReturns(newSite())
+      const { headers } = await post(`${ITEM}/add-to-accreditation`, {
+        addToAccreditation: 'no'
+      })
+
+      expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`, {
+        selected: false
+      })
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('a Yes the regulator can’t take (no approved accreditation any more) goes to the change application', async () => {
+      mockReads()
+      vi.spyOn(apiClient, 'patch').mockRejectedValue(
+        apiError(statusCodes.conflict)
+      )
+      const { headers } = await post(`${ITEM}/add-to-accreditation`, {
+        addToAccreditation: 'yes'
+      })
+
+      expect(headers.location).toBe(CHANGE_APPLICATION)
+    })
+  })
+
+  describe('the accreditation answers', () => {
+    test.each([
+      'basel-codes',
+      'rejected-loads',
+      'conditions-of-export',
+      'bes-evidence'
+    ])('%s is not asked of a registered-only site', async (step) => {
+      mockReads()
+      const { headers } = await get(`${ITEM}/${step}`)
+
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('Basel codes show the saved codes, back to the question', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const { statusCode, result } = await get(`${ITEM}/basel-codes`)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('value="B3011"')
+      expect(result).toContain('value="B3020"')
+      expect(result).toMatch(
+        new RegExp(
+          `href="${ITEM}/add-to-accreditation"[^>]*data-testid="back-link"`
+        )
+      )
+    })
+
+    test('Basel codes: Add another code shows another field without saving', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const spy = vi.spyOn(apiClient, 'patch')
+      const { statusCode } = await post(`${ITEM}/basel-codes`, {
+        action: 'addCode',
+        visibleCount: '1',
+        'code-0': 'B3011'
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    test('Basel codes: refuses none, then saves them and goes on to the rejected loads', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const refused = await post(`${ITEM}/basel-codes`, {
+        action: 'continue',
+        visibleCount: '1',
+        'code-0': ''
+      })
+      expect(refused.statusCode).toBe(statusCodes.badRequest)
+
+      const spy = patchReturns(approvedSite())
+      const { headers } = await post(`${ITEM}/basel-codes`, {
+        action: 'continue',
+        visibleCount: '2',
+        'code-0': 'B3011',
+        'code-1': 'B3020'
+      })
+
+      expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`, {
+        baselCodes: ['B3011', 'B3020']
+      })
+      expect(headers.location).toBe(`${ITEM}/rejected-loads`)
+    })
+
+    test('rejected loads: required, then saved, then (plastic) check your answers', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const refused = await post(`${ITEM}/rejected-loads`, {
+        repatriatedLoads: ''
+      })
+      expect(refused.statusCode).toBe(statusCodes.badRequest)
+
+      const spy = patchReturns(approvedSite())
+      const { headers } = await post(`${ITEM}/rejected-loads`, {
+        repatriatedLoads: ' Returned to the UK. '
+      })
+
+      expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`, {
+        rejectedLoadsArrangements: 'Returned to the UK.'
+      })
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('rejected loads go on to the BES evidence when the site needs it', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      patchReturns(approvedSite({ besEvidenceRequired: true }))
+      const { headers } = await post(`${ITEM}/rejected-loads`, {
+        repatriatedLoads: 'Returned to the UK.'
+      })
+
+      expect(headers.location).toBe(`${ITEM}/bes-evidence`)
+    })
+
+    test('conditions of export are not asked for plastic', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const { headers } = await get(`${ITEM}/conditions-of-export`)
+
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('the BES evidence page is RA-492’s upload page', async () => {
+      mockReads({
+        draft: draftOf([approvedSite({ besEvidenceRequired: true })])
+      })
+      const { statusCode, result } = await get(`${ITEM}/bes-evidence`)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('data-testid="upload-form"')
+      expect(result).toContain('data-testid="save-come-back-button"')
+      expect(result).toMatch(
+        new RegExp(`href="${ITEM}/rejected-loads"[^>]*data-testid="back-link"`)
+      )
+    })
+
+    test('BES evidence: Save and come back later returns to check your answers', async () => {
+      mockReads({
+        draft: draftOf([approvedSite({ besEvidenceRequired: true })])
+      })
+      const { headers } = await page.server.inject({
+        method: 'POST',
+        url: `${ITEM}/bes-evidence`,
+        payload: 'action=saveAndComeLater',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' }
+      })
+
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('the BES status page without an upload started here goes back to the upload page', async () => {
+      mockReads({
+        draft: draftOf([approvedSite({ besEvidenceRequired: true })])
+      })
+      const { headers } = await get(`${ITEM}/bes-evidence/status`)
+
+      expect(headers.location).toBe(`${ITEM}/bes-evidence`)
+    })
+  })
+
+  describe('check your answers', () => {
+    test('a registered-only site has no accreditation rows and no question row', async () => {
+      mockReads()
+      const { result } = await get(CYA)
+
+      expect(Object.keys(summaryValues(result))).toEqual([
+        'site-name',
+        'location',
+        'coordinates',
+        'contact-name',
+        'contact-email',
+        'contact-phone',
+        'recycling-operations'
+      ])
+      expect(result).not.toContain('existing accreditation')
+      expect(result).toMatch(
+        new RegExp(
+          `href="${ITEM}/add-to-accreditation"[^>]*data-testid="back-link"`
+        )
+      )
+    })
+
+    test('a site added to the accreditation lists its answers, each with Change', async () => {
+      mockReads({
+        draft: draftOf([
+          approvedSite({
+            besEvidenceRequired: true,
+            besEvidence: {
+              besEvidenceUploads: [{ fileId: 'f1', filename: 'bes.pdf' }]
+            }
+          })
+        ])
+      })
+      const { result } = await get(CYA)
+
+      const values = summaryValues(result)
+      expect(values).toMatchObject({
+        'basel-codes': 'B3011, B3020',
+        'rejected-loads': 'Returned to the UK.',
+        'bes-evidence': 'bes.pdf'
+      })
+      expect(values).not.toHaveProperty('conditions-of-export')
+      for (const [id, step] of [
+        ['basel-codes', 'basel-codes'],
+        ['rejected-loads', 'rejected-loads'],
+        ['bes-evidence', 'bes-evidence']
+      ]) {
+        expect(result).toContain(
+          `href="${ITEM}/${step}${FROM_CYA}" data-testid="change-${id}"`
+        )
+      }
+      expect(result).not.toContain('existing accreditation')
+      expect(result).toMatch(
+        new RegExp(`href="${ITEM}/bes-evidence"[^>]*data-testid="back-link"`)
+      )
+      expect(result).toMatch(
+        new RegExp(
+          `href="${CHANGE_APPLICATION}"[^>]*data-testid="continue-button"`
+        )
+      )
+    })
+
+    test('continues to the first missing accreditation answer, not the change application', async () => {
+      mockReads({
+        draft: draftOf([
+          approvedSite({
+            answers: { rejectedLoadsArrangements: null },
+            missingFields: ['rejectedLoadsArrangements'],
+            isComplete: false
+          })
+        ])
+      })
+      const { result } = await get(CYA)
+
+      expect(summaryValues(result)['rejected-loads']).toBe('Not provided')
+      expect(result).toMatch(
+        new RegExp(
+          `href="${ITEM}/rejected-loads"[^>]*data-testid="continue-button"`
+        )
+      )
+    })
+  })
+})
+
+// RA-667: conditions of export are asked of steel and aluminium only.
+describe('#newOverseasSite conditions of export for steel (RA-667)', () => {
+  const page = setupManagePageServer()
+  const { get } = page
+  const post = (url, payload) =>
+    page.server.inject({ method: 'POST', url, payload })
+
+  const STEEL_URL = MANAGE_URL.replace(/\/Plastic$/, '/Steel')
+  const STEEL_ITEM = `${STEEL_URL}/new-overseas-site/${ITEM_ID}`
+  const STEEL_API = REGISTRATION_API.replace(/\/Plastic$/, '/Steel')
+
+  function mockSteel(site) {
+    return vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+      if (url.startsWith('/api/v1/registrations/')) {
+        return approvedRegistration
+      }
+      if (url === `${STEEL_API}/requests/current`) {
+        return draftOf([site])
+      }
+      const app = makeManageApp({
+        material: 'steel',
+        overseasSites: { sites: [] }
+      })
+      return url.endsWith(app.id) ? app : [app]
+    })
+  }
+
+  const steelSite = (overrides) =>
+    newSite({
+      selected: true,
+      ...overrides,
+      answers: {
+        ...newSite().answers,
+        baselCodes: ['B3011'],
+        rejectedLoadsArrangements: 'Returned.',
+        ...overrides?.answers
+      }
+    })
+
+  test('rejected loads go on to the conditions of export', async () => {
+    mockSteel(steelSite())
+    vi.spyOn(apiClient, 'patch').mockResolvedValue(draftOf([steelSite()]))
+    const { headers } = await post(`${STEEL_ITEM}/rejected-loads`, {
+      repatriatedLoads: 'Returned.'
+    })
+
+    expect(headers.location).toBe(`${STEEL_ITEM}/conditions-of-export`)
+  })
+
+  test('the answer is saved and, when the site then needs BES evidence, goes on to it', async () => {
+    mockSteel(steelSite())
+    const spy = vi
+      .spyOn(apiClient, 'patch')
+      .mockResolvedValue(draftOf([steelSite({ besEvidenceRequired: true })]))
+    const { headers } = await post(`${STEEL_ITEM}/conditions-of-export`, {
+      conditionsOfExport: 'no'
+    })
+
+    expect(spy).toHaveBeenCalledWith(
+      `${STEEL_API}/requests/current/new-sites/${ITEM_ID}`,
+      {
+        conditionsOfExport: false
+      }
+    )
+    expect(headers.location).toBe(`${STEEL_ITEM}/bes-evidence`)
+  })
+
+  test('check your answers shows the conditions of export with Change', async () => {
+    mockSteel(steelSite({ answers: { conditionsOfExport: true } }))
+    const { result } = await get(`${STEEL_ITEM}/check-your-answers`)
+
+    expect(result).toMatch(
+      /data-testid="value-conditions-of-export">\s*Yes\s*</
+    )
+    expect(result).toContain(
+      `href="${STEEL_ITEM}/conditions-of-export${FROM_CYA}" data-testid="change-conditions-of-export"`
+    )
+  })
+})

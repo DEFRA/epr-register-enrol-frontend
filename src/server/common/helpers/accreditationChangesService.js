@@ -110,6 +110,41 @@ export const accreditationChangesService = {
     )
   },
 
+  /** RA-667: a new approved ORS's BES upload, keyed by its item. */
+  newSiteBesEvidenceInitiateUrl(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId
+  ) {
+    return `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/bes-evidence/initiate`
+  },
+
+  addNewSiteBesFile(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    body
+  ) {
+    return apiClient.post(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/bes-evidence/files`,
+      body
+    )
+  },
+
+  deleteNewSiteBesFile(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    fileId
+  ) {
+    return apiClient.delete(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/bes-evidence/files/${encodeURIComponent(fileId)}`
+    )
+  },
+
   /**
    * RA-492: adds a registered ORS to the draft. RA-682: with
    * `CHANGE_TYPES.updateOverseasSite`, starts a change to an accredited ORS's
