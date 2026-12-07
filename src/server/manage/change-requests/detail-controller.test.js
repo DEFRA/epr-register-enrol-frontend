@@ -109,6 +109,9 @@ const orsItem = (itemId, status, extra = {}) => ({
     country: 'Netherlands',
     coordinates: '51.9, 4.4',
     operationCodes: ['R3', 'R4'],
+    // RA-667: the ORS's own Basel/OECD codes and rejected loads, or the item's.
+    baselCodes: ['B3011', 'B3020'],
+    rejectedLoadsArrangements: 'Returned to the UK by sea',
     conditionsOfExport: true
   },
   besEvidenceRequired: false,

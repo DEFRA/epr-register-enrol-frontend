@@ -25,6 +25,12 @@ export const EDITABLE_FIELDS = {
   country: { row: 'location', step: 'location' },
   coordinates: { row: 'coordinates', step: 'location' },
   operationCodes: { row: 'recycling-operation', step: 'recycling-operation' },
+  // RA-667: as re-accreditation asks, through the application's own pages.
+  baselCodes: { row: 'basel-codes', step: 'basel-codes' },
+  rejectedLoadsArrangements: {
+    row: 'repatriated-loads',
+    step: 'rejected-loads'
+  },
   conditionsOfExport: {
     row: 'conditions-of-export',
     step: 'conditions-of-export'
@@ -222,12 +228,8 @@ export function siteDetailRows(t, site, effective) {
     fixed('contact-email', 'contactEmail', site.contactEmail),
     fixed('contact-phone', 'contactPhone', site.contactPhone),
     answer('operationCodes', 'recyclingOperation'),
-    fixed(
-      'basel-codes',
-      'baselCodes',
-      [site.code1, site.code2, site.code3].filter(Boolean).join(', ')
-    ),
-    fixed('repatriated-loads', 'repatriatedLoads', site.repatriatedLoads),
+    answer('baselCodes', 'baselCodes'),
+    answer('rejectedLoadsArrangements', 'repatriatedLoads'),
     answer('conditionsOfExport', 'conditionsOfExport')
   ]
 }

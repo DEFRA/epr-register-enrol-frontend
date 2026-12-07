@@ -3,11 +3,18 @@ import { COUNTRIES } from '../../common/data/countries.js'
 import { validateSiteLocationFields } from '../../common/helpers/overseasSiteLocationValidation.js'
 import {
   applicableCodesForMaterialType,
-  validateRecyclingOperationCodes
+  validateBaselCodes,
+  validateRecyclingOperationCodes,
+  validateRepatriatedLoads
 } from '../../common/helpers/overseasSiteAnswerValidation.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { buildViewData as buildRecyclingViewData } from '../add-overseas-site/recycling-operation-details/controller.js'
 import { buildViewData as buildConditionsViewData } from '../add-overseas-site/conditions-of-export/controller.js'
+import {
+  buildViewData as buildBaselViewData,
+  readBaselCodesForm
+} from '../add-overseas-site/basel-convention-and-oecd-code/controller.js'
+import { buildViewData as buildRepatriatedLoadsViewData } from '../add-overseas-site/repatriated-loads/controller.js'
 import {
   uploadRejectionErrorFromQuery,
   buildViewData as buildBesViewData
@@ -36,7 +43,8 @@ import { isFieldAskedFor } from './view-model.js'
 // RA-492: the "Add information" / "Change" steps behind the Add to
 // accreditation summary. Each captures one of the fields the backend lets
 // the operator supply for a registered ORS (country, coordinates, R code,
-// conditions of export, BES evidence), renders the add-overseas-site
+// RA-667's Basel/OECD codes and rejected loads, conditions of export, BES
+// evidence), renders the add-overseas-site
 // journey's own template for it, and PATCHes the draft request before
 // returning to the summary. A field already recorded on the ORS is locked:
 // its step redirects to the summary and the backend refuses it too.
@@ -46,6 +54,9 @@ const VIEWS = {
   recycling:
     'accreditation/add-overseas-site/recycling-operation-details/index',
   conditions: 'accreditation/add-overseas-site/conditions-of-export/index',
+  baselCodes:
+    'accreditation/add-overseas-site/basel-convention-and-oecd-code/index',
+  rejectedLoads: 'accreditation/add-overseas-site/repatriated-loads/index',
   bes: 'accreditation/upload-bes-evidence/index'
 }
 
@@ -257,6 +268,101 @@ export const recyclingOperationPostController = stepHandler(
     return h.redirect(stepUrls(request).summary)
   }
 )
+
+// --- RA-667: Basel Convention / OECD codes ---------------------------------
+
+function baselCodesView(h, t, request, values, errors) {
+  return h.view(VIEWS.baselCodes, {
+    ...buildBaselViewData(t, request.params.applicationId, values, errors),
+    ...stepUrls(request)
+  })
+}
+
+export const baselCodesGetController = stepHandler(
+  ['baselCodes'],
+  async (request, h, t, draft) => {
+    const codes = effectiveValue(draft, 'baselCodes') ?? []
+    return baselCodesView(h, t, request, codes.length > 0 ? codes : [''], {})
+  }
+)
+
+export const baselCodesPostController = stepHandler(
+  ['baselCodes'],
+  async (request, h, t) => {
+    const { edited, values } = readBaselCodesForm(request.payload)
+    if (edited) {
+      return baselCodesView(h, t, request, values, {})
+    }
+    const errors = validateBaselCodes(values, t)
+    if (Object.keys(errors).length === 0) {
+      const error = refusal(
+        t,
+        await patchSite(request, { baselCodes: values.filter(Boolean) }),
+        'baselCodes'
+      )
+      if (!error) {
+        return h.redirect(stepUrls(request).summary)
+      }
+      errors[0] = error
+    }
+    return baselCodesView(h, t, request, values, errors).code(
+      statusCodes.badRequest
+    )
+  }
+)
+
+// --- RA-667: Arrangements for rejected or returned loads -------------------
+
+function rejectedLoadsView(h, t, request, text, invalid) {
+  return h.view(VIEWS.rejectedLoads, {
+    ...buildRepatriatedLoadsViewData(
+      t,
+      request.params.applicationId,
+      text,
+      invalid?.message ?? null,
+      invalid?.tooManyWords ?? false
+    ),
+    ...stepUrls(request)
+  })
+}
+
+export const rejectedLoadsGetController = stepHandler(
+  ['rejectedLoadsArrangements'],
+  async (request, h, t, draft) =>
+    rejectedLoadsView(
+      h,
+      t,
+      request,
+      effectiveValue(draft, 'rejectedLoadsArrangements') ?? '',
+      null
+    )
+)
+
+export const rejectedLoadsPostController = stepHandler(
+  ['rejectedLoadsArrangements'],
+  async (request, h, t) => {
+    const text = (request.payload?.repatriatedLoads ?? '').trim()
+    const invalid =
+      validateRepatriatedLoads(t, text) ??
+      refusalAsInvalid(
+        refusal(
+          t,
+          await patchSite(request, { rejectedLoadsArrangements: text }),
+          'rejectedLoadsArrangements'
+        )
+      )
+    if (invalid) {
+      return rejectedLoadsView(h, t, request, text, invalid).code(
+        statusCodes.badRequest
+      )
+    }
+    return h.redirect(stepUrls(request).summary)
+  }
+)
+
+function refusalAsInvalid(message) {
+  return message ? { message, tooManyWords: false } : null
+}
 
 // --- Conditions of export --------------------------------------------------
 

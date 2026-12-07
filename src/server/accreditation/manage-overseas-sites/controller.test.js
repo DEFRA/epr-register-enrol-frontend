@@ -30,7 +30,13 @@ function siteEntry(overrides = {}) {
     accreditationStatus: 'Registered',
     pendingRequestId: null,
     pendingRequestStatus: null,
-    lockedFields: ['country', 'coordinates', 'operationCodes'],
+    lockedFields: [
+      'country',
+      'coordinates',
+      'operationCodes',
+      'baselCodes',
+      'rejectedLoadsArrangements'
+    ],
     site: {
       siteId: 900182,
       orsId: '002',
@@ -59,6 +65,8 @@ function requestSite(overrides = {}) {
       country: 'Denmark',
       coordinates: '55.1, 10.2',
       operationCodes: ['R3'],
+      baselCodes: ['B3011'],
+      rejectedLoadsArrangements: 'Returned',
       conditionsOfExport: null
     },
     besEvidenceRequired: true,
@@ -498,6 +506,80 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(result).not.toContain('data-testid="row-bes-evidence"')
     })
 
+    // RA-667: Basel/OECD codes and rejected loads, as re-accreditation asks.
+    test('summary: Basel codes and rejected loads the ORS holds are locked', async () => {
+      mockGet(makeView())
+      const { result } = await server.inject(`${BASE}/add/900182`)
+
+      expect(result).toMatch(/data-testid="row-basel-codes-value">\s*B3011\s*</)
+      expect(result).toMatch(
+        /data-testid="row-repatriated-loads-value">\s*Returned\s*</
+      )
+      expect(result).not.toContain('data-testid="row-basel-codes-action"')
+      expect(result).not.toContain('data-testid="row-repatriated-loads-action"')
+    })
+
+    test('summary: Basel codes and rejected loads the ORS lacks say Add information and are required', async () => {
+      const missing = makeView({
+        active: [
+          requestSite({
+            effective: { country: 'Denmark' },
+            missingFields: ['baselCodes', 'rejectedLoadsArrangements']
+          })
+        ]
+      })
+      missing.sites[1].lockedFields = ['country']
+      mockGet(missing)
+      const { statusCode, result } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/add/900182`
+      })
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toMatch(
+        /data-testid="row-basel-codes-action">Add information/
+      )
+      expect(result).toContain(`href="${BASE}/add/900182/basel-codes"`)
+      expect(result).toMatch(
+        /data-testid="row-repatriated-loads-action">Add information/
+      )
+      expect(result).toContain(`href="${BASE}/add/900182/rejected-loads"`)
+      expect(result).toContain('href="#row-basel-codes"')
+      expect(result).toContain('href="#row-repatriated-loads"')
+      expect(result).toContain('Add the Basel Convention and OECD codes')
+      expect(result).toContain(
+        'Add the arrangements for rejected or returned loads'
+      )
+    })
+
+    test('summary: Basel codes and rejected loads given in this request say Change', async () => {
+      const answered = makeView({
+        active: [
+          requestSite({
+            answers: {
+              baselCodes: ['A1181', 'GC030'],
+              rejectedLoadsArrangements: 'Back to the UK'
+            },
+            effective: {
+              country: 'Denmark',
+              baselCodes: ['A1181', 'GC030'],
+              rejectedLoadsArrangements: 'Back to the UK'
+            }
+          })
+        ]
+      })
+      answered.sites[1].lockedFields = ['country']
+      mockGet(answered)
+      const page = await server.inject(`${BASE}/add/900182`)
+      expect(page.result).toMatch(/data-testid="row-basel-codes-action">Change/)
+      expect(page.result).toMatch(
+        /data-testid="row-basel-codes-value">\s*A1181, GC030\s*</
+      )
+      expect(page.result).toMatch(
+        /data-testid="row-repatriated-loads-value">\s*Back to the UK\s*</
+      )
+    })
+
     test('AC02: Continue with missing information stays on the summary and identifies each field', async () => {
       mockGet(makeView({ materialType: 'Steel' }))
       const { statusCode, result } = await server.inject({
@@ -760,6 +842,184 @@ describe('#manageOverseasSites (RA-492)', () => {
       })
       expect(statusCode).toBe(statusCodes.badRequest)
       expect(result).toContain('data-testid="file-error"')
+    })
+  })
+
+  // RA-667: the application journey's Basel/OECD code and repatriated-loads
+  // pages, for an ORS that holds neither.
+  describe('Basel codes and rejected loads steps', () => {
+    function unlockedView(answers = {}) {
+      const view = makeView({
+        active: [
+          requestSite({
+            answers,
+            effective: { country: 'Denmark', ...answers },
+            missingFields: ['baselCodes', 'rejectedLoadsArrangements']
+          })
+        ]
+      })
+      view.sites[1].lockedFields = ['country']
+      return view
+    }
+
+    test.each(['basel-codes', 'rejected-loads'])(
+      'the %s step of an ORS that holds the answer redirects to the summary',
+      async (step) => {
+        mockGet(makeView())
+        const patch = vi.spyOn(apiClient, 'patch')
+        const page = await server.inject(`${BASE}/add/900182/${step}`)
+        const posted = await server.inject({
+          method: 'POST',
+          url: `${BASE}/add/900182/${step}`,
+          payload: {}
+        })
+        expect(page.headers.location).toBe(`${BASE}/add/900182`)
+        expect(posted.headers.location).toBe(`${BASE}/add/900182`)
+        expect(patch).not.toHaveBeenCalled()
+      }
+    )
+
+    test('Basel codes renders the application page with the answers given, back to the summary', async () => {
+      mockGet(unlockedView({ baselCodes: ['A1181', 'GC030'] }))
+      const { statusCode, result } = await server.inject(
+        `${BASE}/add/900182/basel-codes`
+      )
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="basel-code-1-input"]').val()).toBe('A1181')
+      expect($('[data-testid="basel-code-2-input"]').val()).toBe('GC030')
+      expect($('[data-testid="add-code-button"]').length).toBe(1)
+      expect($('[data-testid="cancel-link"]').attr('href')).toBe(
+        `${BASE}/add/900182`
+      )
+    })
+
+    test('Basel codes: Add another code shows a further field, up to 3', async () => {
+      mockGet(unlockedView())
+      const patch = vi.spyOn(apiClient, 'patch')
+      const { result } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/add/900182/basel-codes`,
+        payload: {
+          action: 'addCode',
+          visibleCount: '2',
+          'code-0': 'A1181',
+          'code-1': 'GC030'
+        }
+      })
+      const $ = cheerio.load(result)
+      expect($('[data-testid="basel-code-3-input"]').length).toBe(1)
+      expect($('[data-testid="add-code-button"]').length).toBe(0)
+      expect(patch).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      [{ 'code-0': '' }, 'Enter at least one Basel Convention or OECD code'],
+      [{ 'code-0': 'XYZ' }, 'Enter a valid Basel Convention or OECD code'],
+      [
+        { 'code-0': 'A1181', 'code-1': 'a1181', visibleCount: '2' },
+        'You have entered this code more than once'
+      ]
+    ])(
+      'Basel codes validates as the application does (%o)',
+      async (fields, message) => {
+        mockGet(unlockedView())
+        const patch = vi.spyOn(apiClient, 'patch')
+        const { statusCode, result } = await server.inject({
+          method: 'POST',
+          url: `${BASE}/add/900182/basel-codes`,
+          payload: { action: 'continue', visibleCount: '1', ...fields }
+        })
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain(message)
+        expect(patch).not.toHaveBeenCalled()
+      }
+    )
+
+    test('Basel codes patches the codes given and returns to the summary', async () => {
+      mockGet(unlockedView())
+      const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+      const { headers } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/add/900182/basel-codes`,
+        payload: {
+          action: 'continue',
+          visibleCount: '3',
+          'code-0': 'a1181',
+          'code-1': '',
+          'code-2': 'GC030'
+        }
+      })
+      expect(patch).toHaveBeenCalledWith(
+        expect.stringMatching(/\/requests\/current\/sites\/900182$/),
+        { baselCodes: ['A1181', 'GC030'] }
+      )
+      expect(headers.location).toBe(`${BASE}/add/900182`)
+    })
+
+    test('Basel codes shows the backend refusal on the page', async () => {
+      mockGet(unlockedView())
+      vi.spyOn(apiClient, 'patch').mockRejectedValue(
+        apiError(
+          400,
+          JSON.stringify({ errors: { baselCodes: ['Already recorded'] } })
+        )
+      )
+      const { statusCode, result } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/add/900182/basel-codes`,
+        payload: { action: 'continue', visibleCount: '1', 'code-0': 'A1181' }
+      })
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toContain('Already recorded')
+    })
+
+    test('rejected loads renders the application page with the answer given', async () => {
+      mockGet(unlockedView({ rejectedLoadsArrangements: 'Back to the UK' }))
+      const { statusCode, result } = await server.inject(
+        `${BASE}/add/900182/rejected-loads`
+      )
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="repatriated-loads-textarea"]').val()).toBe(
+        'Back to the UK'
+      )
+      expect($('[data-testid="cancel-link"]').attr('href')).toBe(
+        `${BASE}/add/900182`
+      )
+    })
+
+    test.each([
+      ['', 'Describe the arrangements for loads that are rejected'],
+      [Array(501).fill('word').join(' '), '500 words or fewer']
+    ])(
+      'rejected loads validates as the application does',
+      async (text, message) => {
+        mockGet(unlockedView())
+        const patch = vi.spyOn(apiClient, 'patch')
+        const { statusCode, result } = await server.inject({
+          method: 'POST',
+          url: `${BASE}/add/900182/rejected-loads`,
+          payload: { repatriatedLoads: text }
+        })
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain(message)
+        expect(patch).not.toHaveBeenCalled()
+      }
+    )
+
+    test('rejected loads patches the arrangements and returns to the summary', async () => {
+      mockGet(unlockedView())
+      const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+      const { headers } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/add/900182/rejected-loads`,
+        payload: { repatriatedLoads: '  Back to the UK  ' }
+      })
+      expect(patch).toHaveBeenCalledWith(expect.any(String), {
+        rejectedLoadsArrangements: 'Back to the UK'
+      })
+      expect(headers.location).toBe(`${BASE}/add/900182`)
     })
   })
 

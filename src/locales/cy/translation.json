@@ -1040,6 +1040,8 @@
         "country": "[Welsh] Add the country",
         "coordinates": "[Welsh] Add the coordinates",
         "operationCodes": "[Welsh] Add the recycling operation",
+        "baselCodes": "[Welsh] Add the Basel Convention and OECD codes",
+        "rejectedLoadsArrangements": "[Welsh] Add the arrangements for rejected or returned loads",
         "conditionsOfExport": "[Welsh] Add whether the site meets the conditions of export",
         "besEvidence": "[Welsh] Upload evidence of broadly equivalent standards"
       },

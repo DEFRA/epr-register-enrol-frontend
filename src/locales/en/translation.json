@@ -1041,6 +1041,8 @@
         "country": "Add the country",
         "coordinates": "Add the coordinates",
         "operationCodes": "Add the recycling operation",
+        "baselCodes": "Add the Basel Convention and OECD codes",
+        "rejectedLoadsArrangements": "Add the arrangements for rejected or returned loads",
         "conditionsOfExport": "Add whether the site meets the conditions of export",
         "besEvidence": "Upload evidence of broadly equivalent standards"
       },

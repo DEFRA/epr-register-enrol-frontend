@@ -31,7 +31,7 @@ function renderPage(h, viewData) {
   )
 }
 
-function buildViewData(t, applicationId, values, errors) {
+export function buildViewData(t, applicationId, values, errors) {
   const codes = values.map((value, index) => ({
     index,
     value,
@@ -73,6 +73,35 @@ function fieldsFromPayload(payload, visibleCount) {
   return Array.from({ length: visibleCount }, (_, i) =>
     (payload?.[`code-${i}`] ?? '').trim().toUpperCase()
   )
+}
+
+/**
+ * The page's posted codes and what its button asks for. "Add another code"
+ * and "Remove" only change the fields shown (`edited`, with the fields to
+ * show again); Continue (`edited` false) submits `values`. RA-667: shared with
+ * RA-492's in-year Basel codes step.
+ */
+export function readBaselCodesForm(payload) {
+  const action = payload?.action ?? 'continue'
+  const rawVisibleCount = Number.parseInt(payload?.visibleCount, 10)
+  const visibleCount = Math.min(
+    Math.max(Number.isNaN(rawVisibleCount) ? 1 : rawVisibleCount, 1),
+    MAX_CODES
+  )
+  const values = fieldsFromPayload(payload, visibleCount)
+
+  if (action === 'addCode') {
+    return {
+      edited: true,
+      values: values.length < MAX_CODES ? [...values, ''] : values
+    }
+  }
+  if (action.startsWith('removeCode-')) {
+    const removeIndex = Number.parseInt(action.replace('removeCode-', ''), 10)
+    const kept = values.filter((_, i) => i !== removeIndex)
+    return { edited: true, values: kept.length > 0 ? kept : [''] }
+  }
+  return { edited: false, values }
 }
 
 export const addOrsBaselCodeGetController = {
@@ -118,29 +147,9 @@ export const addOrsBaselCodePostController = {
       return guardRedirect
     }
 
-    const action = request.payload?.action ?? 'continue'
-    const rawVisibleCount = Number.parseInt(request.payload?.visibleCount, 10)
-    const visibleCount = Math.min(
-      Math.max(Number.isNaN(rawVisibleCount) ? 1 : rawVisibleCount, 1),
-      MAX_CODES
-    )
-    const values = fieldsFromPayload(request.payload, visibleCount)
-
-    if (action === 'addCode') {
-      const newValues = [...values]
-      if (newValues.length < MAX_CODES) {
-        newValues.push('')
-      }
-      return renderPage(h, buildViewData(t, applicationId, newValues, {}))
-    }
-
-    if (action.startsWith('removeCode-')) {
-      const removeIndex = Number.parseInt(action.replace('removeCode-', ''), 10)
-      const newValues = values.filter((_, i) => i !== removeIndex)
-      if (newValues.length === 0) {
-        newValues.push('')
-      }
-      return renderPage(h, buildViewData(t, applicationId, newValues, {}))
+    const { edited, values } = readBaselCodesForm(request.payload)
+    if (edited) {
+      return renderPage(h, buildViewData(t, applicationId, values, {}))
     }
 
     const errors = validateBaselCodes(values, t)

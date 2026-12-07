@@ -23,12 +23,16 @@ import {
   besEvidenceGetController,
   besEvidencePostController,
   besEvidenceStatusController,
+  baselCodesGetController,
+  baselCodesPostController,
   conditionsOfExportGetController,
   conditionsOfExportPostController,
   locationGetController,
   locationPostController,
   recyclingOperationGetController,
-  recyclingOperationPostController
+  recyclingOperationPostController,
+  rejectedLoadsGetController,
+  rejectedLoadsPostController
 } from './steps-controller.js'
 import {
   cancelUpdateController,
@@ -150,6 +154,10 @@ const ROUTES = [
     `${SITE}/recycling-operation`,
     recyclingOperationPostController
   ),
+  route('GET', `${SITE}/basel-codes`, baselCodesGetController),
+  route('POST', `${SITE}/basel-codes`, baselCodesPostController),
+  route('GET', `${SITE}/rejected-loads`, rejectedLoadsGetController),
+  route('POST', `${SITE}/rejected-loads`, rejectedLoadsPostController),
   route('GET', `${SITE}/conditions-of-export`, conditionsOfExportGetController),
   route(
     'POST',
