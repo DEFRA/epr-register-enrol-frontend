@@ -222,6 +222,38 @@ describe('responding to a queried item (RA-698)', () => {
       expect(result).toContain(`${ITEM_URL}/interim-sites/901802`)
     })
 
+    // RA-667: the backend doesn't list an interim site the item removes.
+    test('gives no Change link to an interim site the query does not list', async () => {
+      load(queriedItem({}, { interimSites: [] }))
+
+      const { result } = await page.get(ITEM_URL)
+
+      expect(result).toContain('Calais Storage SARL')
+      expect(result).not.toContain('change-interim-site-901802')
+    })
+
+    // RA-667: the backend lists one the item changes at its requested values.
+    test("lists an interim site at the query's values for it", async () => {
+      load(
+        queriedItem(
+          {},
+          {
+            interimSites: [
+              {
+                ...INTERIM,
+                values: { ...INTERIM.values, siteName: 'Calais Requested' }
+              }
+            ]
+          }
+        )
+      )
+
+      const { result } = await page.get(ITEM_URL)
+
+      expect(result).toContain('Calais Requested')
+      expect(result).toContain('data-testid="change-interim-site-901802"')
+    })
+
     test('has no Change links once the item is Updated', async () => {
       load(queriedItem({ status: 'Updated' }))
 

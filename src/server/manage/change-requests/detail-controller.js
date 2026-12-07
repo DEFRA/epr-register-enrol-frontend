@@ -33,6 +33,7 @@ import {
 } from '../helpers/manage-page.js'
 import { changeRequestsUrl } from '../helpers/manage-urls.js'
 import { changeTypeLabel, findItem } from './change-request-items.js'
+import { findQueriedInterimSite } from './respond/load.js'
 import { FLASH_PROBLEM, FLASH_UPDATED } from './respond/steps.js'
 import { interimSiteUrl, respondUrl } from './respond/urls.js'
 
@@ -405,14 +406,17 @@ function orsDetail({ view, found, year, t, currentLocale, respond }) {
       siteId: interimSite.siteId,
       line: interimSiteLine(interimSite),
       name: interimSite.siteName,
-      changeUrl: respond
-        ? interimSiteUrl(
-            respond.params,
-            respond.itemId,
-            interimSite.siteId,
-            currentLocale
-          )
-        : null
+      // RA-667: the query lists only the interim sites the item lets the
+      // operator answer, so not one the item removes.
+      changeUrl:
+        respond && findQueriedInterimSite(item, interimSite.siteId)
+          ? interimSiteUrl(
+              respond.params,
+              respond.itemId,
+              interimSite.siteId,
+              currentLocale
+            )
+          : null
     })),
     ...itemDetail({ found, year, t, currentLocale })
   }
