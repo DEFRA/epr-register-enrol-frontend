@@ -467,16 +467,10 @@
         "registeredSitesAdded": "[Welsh] Registered sites added"
       },
       "interimSite": {
-        "removeButton": "[Welsh] Withdraw from application",
+        "removeButton": "[Welsh] Remove",
+        "addButton": "[Welsh] Add",
         "disclosure": "[Welsh] Interim sites",
-        "addAnother": "[Welsh] Add another interim site",
-        "withdrawnDisclosure": "[Welsh] Withdrawn interim sites",
-        "restoreButton": "[Welsh] Add to application",
-        "withdrawnBanner": {
-          "title": "[Welsh] Interim site withdrawn",
-          "body": "[Welsh] You withdrew",
-          "undo": "[Welsh] Undo"
-        }
+        "addAnother": "[Welsh] Add another interim site"
       },
       "incompleteTag": "[Welsh] Incomplete",
       "validation": {

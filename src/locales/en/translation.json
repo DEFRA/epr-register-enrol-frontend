@@ -468,16 +468,10 @@
         "registeredSitesAdded": "Registered sites added"
       },
       "interimSite": {
-        "removeButton": "Withdraw from application",
+        "removeButton": "Remove",
+        "addButton": "Add",
         "disclosure": "Interim sites",
-        "addAnother": "Add another interim site",
-        "withdrawnDisclosure": "Withdrawn interim sites",
-        "restoreButton": "Add to application",
-        "withdrawnBanner": {
-          "title": "Interim site withdrawn",
-          "body": "You withdrew",
-          "undo": "Undo"
-        }
+        "addAnother": "Add another interim site"
       },
       "incompleteTag": "Incomplete",
       "validation": {

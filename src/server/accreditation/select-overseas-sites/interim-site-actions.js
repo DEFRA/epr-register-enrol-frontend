@@ -4,7 +4,7 @@ import { logStructuredError } from '../../common/helpers/logging/log-structured-
 import { statusCodes } from '../../common/constants/status-codes.js'
 
 /**
- * RA-603: the per-interim-site write actions, withdraw and restore.
+ * RA-603/RA-667: the per-interim-site write actions, Remove and Add.
  *
  * Their own module because they are one cohesive concern and because
  * controller.js had reached the 500-line limit. They take the two
@@ -12,10 +12,8 @@ import { statusCodes } from '../../common/constants/status-codes.js'
  * `renderSaveError`) as an injected `deps` object rather than importing them,
  * so nothing here points back at the controller and there is no import cycle.
  */
-export const INTERIM_SITE_WITHDRAWN_FLASH = 'interimSiteWithdrawn'
-
-// RA-603: withdrawing and restoring an interim site differ only in which
-// endpoint they call, what they log, and whether they leave a flash behind.
+// RA-603: removing and restoring an interim site differ only in which
+// endpoint they call and what they log.
 // Locating the interim site, tolerating it already being gone, translating a 409
 // into a reload and falling back to the save-error page are identical in both,
 // and keeping two copies was the easiest way for them to drift apart.
@@ -28,15 +26,7 @@ export const INTERIM_SITE_WITHDRAWN_FLASH = 'interimSiteWithdrawn'
 async function runInterimSiteAction(
   ctx,
   deps,
-  {
-    organisationId,
-    applicationId,
-    rawSites,
-    interimSiteId,
-    act,
-    describe,
-    onSuccess
-  }
+  { organisationId, applicationId, rawSites, interimSiteId, act, describe }
 ) {
   const { h, t, logger, request } = ctx
   const { selectOverseasSitesUrl, renderSaveError } = deps
@@ -68,12 +58,11 @@ async function runInterimSiteAction(
     return renderSaveError(h, t, applicationId, rawSites)
   }
 
-  onSuccess?.(request, found)
   return h.redirect(selectOverseasSitesUrl(applicationId))
 }
 
-// The withdrawal is soft - the backend stamps removedAt and keeps the record for
-// reporting (AC05) - so this is reversible, and restoreInterimSite reverses it.
+// RA-667: the backend decides hard or soft. A never-approved site is deleted; a
+// previously approved one gets removedAt, and restoreInterimSite ("Add") reverses it.
 export function removeInterimSite(
   ctx,
   deps,
@@ -89,20 +78,11 @@ export function removeInterimSite(
     interimSiteId,
     act: (...args) => accreditationApiService.withdrawInterimSite(...args),
     describe: (found) =>
-      `Error removing interim site ${found.interimSite.siteId} from overseas site ${found.site.siteId} for application ${applicationId}`,
-    // RA-603 C4: name the site so the banner can offer it back specifically, and
-    // carry its id so the Undo needs no lookup. A withdrawal is reversible right
-    // up until the operator navigates away; after that the withdrawn-sites
-    // disclosure is the way back.
-    onSuccess: (request, found) =>
-      request.yar.flash(INTERIM_SITE_WITHDRAWN_FLASH, {
-        interimSiteId: found.interimSite.siteId,
-        siteName: found.interimSite.siteName
-      })
+      `Error removing interim site ${found.interimSite.siteId} from overseas site ${found.site.siteId} for application ${applicationId}`
   })
 }
 
-// RA-603 C4: puts a withdrawn interim site back. The backend clears removedAt
+// RA-667 "Add": puts a removed previously approved interim site back. The backend clears removedAt
 // and nothing else, so the site returns with the siteId, siteNumber and
 // createdAt it always had - the same record resuming, not a replacement, which
 // is the whole reason withdrawal was made soft in the first place.

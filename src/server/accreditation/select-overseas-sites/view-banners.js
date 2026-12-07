@@ -9,7 +9,6 @@ const BANNER_DEFAULTS = {
   interimSiteSuccessBanner: false,
   promoteSuccessBanner: false,
   editSuccessBanner: false,
-  withdrawnInterimSite: null,
   querySummary: null,
   regulatorQueryFields: null,
   readOnly: false,

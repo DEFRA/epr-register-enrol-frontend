@@ -44,15 +44,25 @@ export function activeInterimSites(site) {
 }
 
 /**
- * The interim sites the operator has withdrawn.
+ * RA-667: the interim sites the application journey lists, each flagged
+ * `removed` or not.
  *
- * Only used to offer them back (RA-603 C4). Everything else on the page works
- * from {@link activeInterimSites}.
+ * Active sites, plus previously approved ones (carried over, so `isNewSite` is
+ * false) the operator removed, which can be added back while the application
+ * is open. A removed never-approved site is deleted by the backend now; one
+ * soft-withdrawn before that change stays hidden, as does anything whose
+ * `isNewSite` is unknown.
  */
-export function withdrawnInterimSites(site) {
-  return allInterimSites(site).filter(
-    (interimSite) => interimSite?.removedAt != null
-  )
+export function applicationInterimSites(site) {
+  return allInterimSites(site)
+    .filter(
+      (interimSite) =>
+        interimSite?.removedAt == null || interimSite.isNewSite === false
+    )
+    .map((interimSite) => ({
+      ...interimSite,
+      removed: interimSite.removedAt != null
+    }))
 }
 
 /**

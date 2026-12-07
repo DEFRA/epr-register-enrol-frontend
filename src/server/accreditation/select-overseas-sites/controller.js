@@ -18,14 +18,10 @@ import {
 } from '../../common/helpers/queriedSectionAccess.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
-import {
-  activeInterimSites,
-  withdrawnInterimSites
-} from '../../common/helpers/interimSites.js'
+import { applicationInterimSites } from '../../common/helpers/interimSites.js'
 import {
   removeInterimSite,
-  restoreInterimSite,
-  INTERIM_SITE_WITHDRAWN_FLASH
+  restoreInterimSite
 } from './interim-site-actions.js'
 import { INCOMPLETE_SITES_FLASH } from '../../common/helpers/overseasSiteCompleteness.js'
 import {
@@ -68,10 +64,6 @@ const ORS_SUCCESS_FLASH = 'orsSuccess'
 const INTERIM_SITE_SUCCESS_FLASH = 'interimSiteSuccess'
 const ORS_PROMOTE_SUCCESS_FLASH = 'orsPromoteSuccess'
 const ORS_EDIT_SUCCESS_FLASH = 'orsEditSuccess'
-// RA-603 C4: unlike the other four this flash carries DATA, not just a boolean.
-// Undoing a withdrawal needs to know which interim site was withdrawn, and
-// naming it in the banner is what makes the offer meaningful rather than a bare
-// "undo something".
 
 // Partitions the flat sites array into the four display sections. Membership is a strict
 // partition given how the flags are set: new sites always start selected:true, promoted
@@ -137,18 +129,14 @@ function decorateInterimSites(applicationId, interimSites) {
   }))
 }
 
-// RA-603 AC05: `interimSites` is what the operator has; `withdrawnInterimSites`
-// is what they have taken off and can put back. Withdrawn sites are kept out of
-// the main list entirely rather than greyed out in it — AC05 keeps them for
-// reporting, not for display — which is also why the "Interim sites (n)"
-// count is taken from the active list alone.
+// RA-667: one list. A removed previously approved interim site stays in it,
+// flagged `removed`, so its row can offer "Add".
 function decorateSite(applicationId, site) {
   return {
     ...site,
-    interimSites: decorateInterimSites(applicationId, activeInterimSites(site)),
-    withdrawnInterimSites: decorateInterimSites(
+    interimSites: decorateInterimSites(
       applicationId,
-      withdrawnInterimSites(site)
+      applicationInterimSites(site)
     ),
     addInterimSiteUrl: addInterimSiteUrl(applicationId, site.siteId)
   }
@@ -171,9 +159,7 @@ function resolveFlashBanners(yar) {
     interimSiteSuccessBanner: !!(yar.flash(INTERIM_SITE_SUCCESS_FLASH) ?? [])
       .length,
     promoteSuccessBanner: !!(yar.flash(ORS_PROMOTE_SUCCESS_FLASH) ?? []).length,
-    editSuccessBanner: !!(yar.flash(ORS_EDIT_SUCCESS_FLASH) ?? []).length,
-    withdrawnInterimSite:
-      (yar.flash(INTERIM_SITE_WITHDRAWN_FLASH) ?? [])[0] ?? null
+    editSuccessBanner: !!(yar.flash(ORS_EDIT_SUCCESS_FLASH) ?? []).length
   }
 }
 
@@ -360,8 +346,7 @@ export const selectOverseasSitesGetController = {
       successBanner,
       interimSiteSuccessBanner,
       promoteSuccessBanner,
-      editSuccessBanner,
-      withdrawnInterimSite
+      editSuccessBanner
     } = resolveFlashBanners(request.yar)
 
     const { blocked, readOnly } = resolveQueriedSectionAccess(
@@ -394,7 +379,6 @@ export const selectOverseasSitesGetController = {
         interimSiteSuccessBanner,
         promoteSuccessBanner,
         editSuccessBanner,
-        withdrawnInterimSite,
         ...queriedBannerData(t, queried, isCombinedOrsBesQuery(application)),
         readOnly,
         isQueriedApplication: application.applicationStatus === 'Queried',
