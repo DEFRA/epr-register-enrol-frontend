@@ -1920,6 +1920,43 @@ describe('#manageOverseasSitesController', () => {
       expect(result).not.toContain('data-testid="pending-change-banner"')
     })
 
+    // RA-667 task 011: a granted New approved ORS is selected on the
+    // accreditation, so its row is the ORS's own, Approved, with an approved
+    // row's Change, and the new-ORS row has gone.
+    test('a granted new approved ORS shows as Approved, with Change', async () => {
+      const granted = ors(8, {
+        orsId: '017',
+        siteName: 'Lisbon Plastics',
+        selected: true,
+        validFrom: '2026-03-02T00:00:00.000Z'
+      })
+      mockManageGets(
+        [
+          makeApp({
+            overseasSites: {
+              sectionStatus: 'Completed',
+              sites: [...SITES, granted]
+            }
+          })
+        ],
+        approvedRegistration,
+        withNewSites(noChangeRequests, [
+          newOrs(SUBMITTED_ITEM, 'Approved', { orsId: '017', selected: true })
+        ])
+      )
+      const { result } = await get(PAGE_URL)
+
+      expect(result).not.toContain('site-row-new-')
+      expect(cells(siteRow(result, 8))[1]).toMatch(
+        /class="govuk-tag govuk-tag--green"[^>]*data-testid="ors-status-tag-8"[^>]*>\s*Approved\s*</
+      )
+      expect(actions(result, 8)).toContain('data-testid="change-site-8"')
+      expect(actions(result, 8)).not.toContain(
+        'data-testid="add-to-accreditation-8"'
+      )
+      expect(result).not.toContain('data-testid="pending-change-banner"')
+    })
+
     test('a granted new ORS shows as Registered on a registration-only exporter', async () => {
       const granted = ors(17, {
         siteName: 'Lisbon Plastics',
