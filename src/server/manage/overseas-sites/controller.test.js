@@ -95,12 +95,14 @@ const SITES = [
     siteName: 'Registered Only Ltd',
     interimSites: [interimSite(40, { siteName: 'Registration Interim' })]
   }),
-  // RA-676: a withdrawn ORS stays registered and lists the interim sites it lost.
+  // RA-667: a withdrawn ORS stays registered and keeps its interim sites as
+  // they were: the active one shows, the one the operator removed does not.
   ors(5, {
     selected: false,
     interimSites: [
-      interimSite(60, {
-        siteName: 'Lost With Withdrawal',
+      interimSite(60, { siteName: 'Kept On Withdrawal' }),
+      interimSite(61, {
+        siteName: 'Removed By Operator',
         removedAt: '2027-02-01T09:00:00Z'
       })
     ]
@@ -437,8 +439,10 @@ describe('#manageOverseasSitesController', () => {
       expect(disclosure(result, 2)).toMatch(/Interim sites \(1\)/)
     })
 
-    test('lists a registered ORS withdrawn interim sites, but not an approved ORS', () => {
-      expect(disclosure(result, 5)).toContain('Lost With Withdrawal')
+    test('lists a registered ORS active interim sites only', () => {
+      expect(disclosure(result, 5)).toContain('Kept On Withdrawal')
+      expect(disclosure(result, 5)).toMatch(/Interim sites \(1\)/)
+      expect(result).not.toContain('Removed By Operator')
     })
 
     test('shows no disclosure for an ORS with no current interim sites', () => {

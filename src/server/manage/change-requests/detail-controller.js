@@ -11,10 +11,7 @@ import { TONNAGE_OPTIONS } from '../../common/constants/tonnageBands.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { endOfYear } from '../../common/helpers/currentYear.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
-import {
-  activeInterimSites,
-  allInterimSites
-} from '../../common/helpers/interimSites.js'
+import { activeInterimSites } from '../../common/helpers/interimSites.js'
 import { orsFullAddressLine } from '../../common/helpers/orsAddress.js'
 import {
   buildSiteDetailRows,
@@ -337,7 +334,9 @@ function orsDetail({ view, found, year, t, currentLocale, respond }) {
       files,
       respond
     }),
-    interimSites: detailInterimSites(entry.site, item)
+    // RA-667: everywhere, active means not removed. A withdrawal leaves the
+    // ORS's interim sites alone, so its detail lists the active ones too.
+    interimSites: activeInterimSites(entry.site)
       .map((interimSite) => withInterimValues(interimSite, item))
       .map((interimSite) => ({
         siteId: interimSite.siteId,
@@ -354,26 +353,6 @@ function orsDetail({ view, found, year, t, currentLocale, respond }) {
       })),
     ...itemDetail({ found, year, t, currentLocale })
   }
-}
-
-// RA-676: a granted withdrawal still lists the interim sites it withdrew, which are
-// no longer active, as of the withdrawal date.
-function detailInterimSites(site, item) {
-  if (!isOrsWithdrawal(item) || item.status !== ITEM_STATUSES.approved) {
-    return activeInterimSites(site)
-  }
-  const recorded = item.withdrawnInterimSiteIds
-  if (Array.isArray(recorded)) {
-    return allInterimSites(site).filter((interim) =>
-      recorded.includes(interim.siteId)
-    )
-  }
-  // An item granted before the grant recorded them: the date is all there is.
-  const effective = Date.parse(item.validFrom)
-  return allInterimSites(site).filter(
-    (interim) =>
-      interim.removedAt && Date.parse(interim.removedAt) === effective
-  )
 }
 
 // RA-697: the bands and their labels are the accreditation journey's.

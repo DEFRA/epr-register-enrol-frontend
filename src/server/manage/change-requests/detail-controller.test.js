@@ -204,8 +204,7 @@ const CURRENT_VIEW = {
           }),
           orsItem(ITEM.grantedWithdrawal, 'Approved', {
             changeType: 'withdraw-overseas-site',
-            validFrom: '2027-02-01T09:00:00Z',
-            withdrawnInterimSiteIds: [901804]
+            validFrom: '2027-02-01T09:00:00Z'
           }),
           orsItem(ITEM.withdrawn, 'Withdrawn', {
             validFrom: '2027-03-02T09:00:00Z',
@@ -854,13 +853,19 @@ describe('#manageChangeRequestDetailController', () => {
       expect(valueOf(result, 'request-valid-to')).toBe('10 Jul 2027')
     })
 
-    test('a granted ORS withdrawal is valid to its effective date, and lists only the interim sites it withdrew, not another withdrawn the same day', async () => {
+    // RA-667: a withdrawal leaves the ORS's interim sites alone, so it lists
+    // the active ones, never one the operator removed, even on the same day.
+    test('a granted ORS withdrawal is valid to its effective date, and lists the ORS active interim sites only', async () => {
       const result = await getPage(ITEM.grantedWithdrawal)
 
       expect(valueOf(result, 'request-valid-from')).toBe('Not applicable')
       expect(valueOf(result, 'request-valid-to')).toBe('1 Feb 2027')
       expect(valueOf(result, 'interim-sites-heading')).toBe('Interim sites (1)')
-      expect(valueOf(result, 'interim-site-901804')).toContain('Old Depot GmbH')
+      expect(valueOf(result, 'interim-site-901802')).toContain(
+        'Calais Storage SARL'
+      )
+      expect(result).not.toContain('Old Depot GmbH')
+      expect(result).not.toContain('Earlier Update Depot')
     })
 
     test.each([
