@@ -163,6 +163,12 @@ const INTERIM_TAGS = {
   remove: { key: 'interim.toBeRemoved', colour: 'red' }
 }
 
+/** The "Changed" / "New" / "To be removed" tag for an interim site change. */
+export function interimChangeTag(t, action) {
+  const tag = INTERIM_TAGS[action]
+  return tag ? { text: updateText(t, tag.key), colour: tag.colour } : null
+}
+
 /** An interim site on one line: its name, country and operation codes. */
 export function interimLine(details) {
   return [details.siteName, details.country, ...(details.operationCodes ?? [])]
@@ -179,13 +185,7 @@ export function interimLine(details) {
  */
 export function buildInterimRows({ t, applicationId, update }) {
   const { entry, item, pending } = update
-  const tag = (state) =>
-    INTERIM_TAGS[state]
-      ? {
-          text: updateText(t, INTERIM_TAGS[state].key),
-          colour: INTERIM_TAGS[state].colour
-        }
-      : null
+  const tag = (state) => interimChangeTag(t, state)
   const siteId = entry.siteId
   const changes = item?.interimSiteChanges ?? []
   const changeFor = (interimSiteId) =>

@@ -5,14 +5,22 @@ import { applicationStatusTag } from '../../common/constants/applicationStatusTa
 import {
   ITEM_STATUSES,
   isNewOrs,
+  isOrsUpdate,
   isOrsWithdrawal
 } from '../../common/constants/changeRequests.js'
 import { TONNAGE_OPTIONS } from '../../common/constants/tonnageBands.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { endOfYear } from '../../common/helpers/currentYear.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
-import { activeInterimSites } from '../../common/helpers/interimSites.js'
+import {
+  activeInterimSites,
+  allInterimSites
+} from '../../common/helpers/interimSites.js'
 import { orsFullAddressLine } from '../../common/helpers/orsAddress.js'
+import {
+  interimChangeTag,
+  interimLine
+} from '../../accreditation/manage-overseas-sites/update/view-model.js'
 import {
   buildSiteDetailRows,
   manageSitesText
@@ -269,6 +277,38 @@ function withInterimValues(interimSite, item) {
   return merged
 }
 
+// RA-682's interim site changes are an Update approved ORS's only; an Update
+// registered ORS keeps listing the ORS's interim sites.
+const isApprovedOrsUpdate = (item) => isOrsUpdate(item) && item.selected
+
+/**
+ * RA-667: an ORS update's interim site changes, tagged as the Update approved
+ * ORS details page tags them: changes and removals first, then additions. A
+ * granted removal is gone from the ORS, so the change's own details name it,
+ * and the ORS's record only stands in when the change has none.
+ */
+function interimChangeRows(site, item, t) {
+  const changes = item.interimSiteChanges ?? []
+  const ordered = [
+    ...changes.filter((change) => change.action !== 'add'),
+    ...changes.filter((change) => change.action === 'add')
+  ]
+  return ordered.map((change) => {
+    const details =
+      change.proposed ??
+      change.previous ??
+      allInterimSites(site).find(
+        (interim) => String(interim.siteId) === String(change.interimSiteId)
+      ) ??
+      {}
+    return {
+      key: `interim-change-${change.changeId}`,
+      line: interimLine(details),
+      tag: interimChangeTag(t, change.action)
+    }
+  })
+}
+
 function findItemSite(view, item) {
   return view.sites?.find((entry) => isItemForSite(item, entry))
 }
@@ -336,6 +376,9 @@ function orsDetail({ view, found, year, t, currentLocale, respond }) {
     }),
     // RA-667: everywhere, active means not removed. A withdrawal leaves the
     // ORS's interim sites alone, so its detail lists the active ones too.
+    interimChanges: isApprovedOrsUpdate(item)
+      ? interimChangeRows(entry.site, item, t)
+      : null,
     interimSites: activeInterimSites(entry.site)
       .map((interimSite) => withInterimValues(interimSite, item))
       .map((interimSite) => ({

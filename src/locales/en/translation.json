@@ -1255,6 +1255,9 @@
         "interimSiteHidden": "interim site {{name}}",
         "interimSitesNone": "Interim sites",
         "noInterimSites": "No interim sites have been added.",
+        "interimChanges": "Interim site changes ({{count}})",
+        "interimChangesNone": "Interim site changes",
+        "noInterimChanges": "This request makes no changes to interim sites.",
         "requestDetails": {
           "heading": "Application details",
           "type": "Type",
