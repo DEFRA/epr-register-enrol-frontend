@@ -43,7 +43,7 @@ async function resubmit(request, h, ctx, { fullName, jobTitle }) {
   try {
     await accreditationChangesService.resubmitItem(
       ctx.organisationId,
-      ctx.applicationId,
+      ctx.itemScope,
       ctx.item.itemId,
       { fullName, jobTitle, email: getUser(request)?.email ?? null }
     )

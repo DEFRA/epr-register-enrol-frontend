@@ -1176,3 +1176,154 @@ describe('responding to a queried item (RA-698)', () => {
     })
   })
 })
+
+// RA-667 task 013: a new ORS isn't on an accreditation until it is granted, so
+// its query is answered on the registration's item routes, from the item's own
+// answers, and a registration-only operator can answer one too.
+describe('responding to a queried new ORS (RA-667)', () => {
+  const page = setupManagePageServer()
+  const post = (url, payload = {}) =>
+    page.server.inject({ method: 'POST', url, payload })
+  const REGISTRATION =
+    '/api/v1/accreditation-changes/reex-org-123/registrations/REG001/Plastic'
+
+  let patch
+  let postSpy
+  let del
+
+  beforeEach(() => {
+    patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+    postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+    del = vi.spyOn(apiClient, 'delete').mockResolvedValue({})
+  })
+
+  const newOrsItem = ({ selected = true, ...extra } = {}) =>
+    queriedItem(
+      {
+        changeType: 'add-new-overseas-site',
+        siteId: -1,
+        orsId: '016',
+        siteName: 'Lisbon Plastics',
+        selected,
+        answers: {
+          siteName: 'Lisbon Plastics',
+          addressLine1: '1 Rua Nova',
+          townOrCity: 'Lisbon',
+          country: 'India',
+          contactName: 'Ana Silva'
+        },
+        effective: {
+          siteName: 'Lisbon Plastics',
+          addressLine1: '1 Rua Nova',
+          townOrCity: 'Lisbon',
+          country: 'India',
+          contactName: 'Ana Silva'
+        },
+        ...extra
+      },
+      {
+        editableFields: selected
+          ? EDITABLE
+          : EDITABLE.filter(
+              (f) => f !== 'rejectedLoadsArrangements' && f !== 'besEvidence'
+            ),
+        interimSites: selected ? [ADDED_INTERIM] : []
+      }
+    )
+
+  const newOrsView = (item) => ({ ...viewWith(item), sites: [] })
+
+  const loadAccredited = (item = newOrsItem()) =>
+    mockManageGets([app], undefined, newOrsView(item))
+
+  const loadRegistrationOnly = (item = newOrsItem({ selected: false })) =>
+    mockManageGets([], registrationOnlyExporter, newOrsView(item))
+
+  test('the detail page offers Change links for the new ORS and the interim site it adds', async () => {
+    loadAccredited()
+
+    const { result } = await page.get(ITEM_URL)
+
+    expect(result).toContain('data-testid="row-site-name-action"')
+    expect(result).toContain(`${ITEM_URL}/interim-sites/${ADDED_CHANGE_ID}`)
+    expect(result).toContain('data-testid="save-and-continue-button"')
+  })
+
+  test("the name page shows the new ORS's own name", async () => {
+    loadAccredited()
+
+    const { result } = await page.get(`${ITEM_URL}/site-name`)
+
+    expect(result).toContain('value="Lisbon Plastics"')
+  })
+
+  test("POST the name patches the item on the registration's routes", async () => {
+    loadAccredited()
+
+    const response = await post(`${ITEM_URL}/site-name`, {
+      siteName: 'Lisbon Recycling'
+    })
+
+    expect(patch).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/answers`,
+      { siteName: 'Lisbon Recycling' }
+    )
+    expect(response.headers.location).toBe(ITEM_URL)
+  })
+
+  test("POST an added interim site's name patches it by its change id", async () => {
+    loadAccredited()
+
+    await post(`${ITEM_URL}/interim-sites/${ADDED_CHANGE_ID}/site-name`, {
+      siteName: 'Antwerp Depot'
+    })
+
+    expect(patch).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/interim-sites/${ADDED_CHANGE_ID}/answers`,
+      { siteName: 'Antwerp Depot' }
+    )
+  })
+
+  test("removing a new BES file deletes it on the registration's routes", async () => {
+    loadAccredited()
+
+    await post(`${ITEM_URL}/bes-evidence/new-file/delete`)
+
+    expect(del).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/bes-evidence/files/new-file`
+    )
+  })
+
+  test("the declaration resubmits on the registration's routes", async () => {
+    loadAccredited()
+
+    const response = await post(`${ITEM_URL}/declaration`, {
+      fullName: 'Jane Smith',
+      jobTitle: 'Director',
+      declaration: 'confirmed'
+    })
+
+    expect(postSpy).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/resubmit`,
+      expect.objectContaining({ fullName: 'Jane Smith' }),
+      { timeout: 20000 }
+    )
+    expect(response.statusCode).toBe(statusCodes.redirect)
+  })
+
+  test('a registration-only operator can answer a query on a new registered ORS', async () => {
+    loadRegistrationOnly()
+
+    const detail = await page.get(ITEM_URL)
+    await post(`${ITEM_URL}/site-name`, { siteName: 'Lisbon Recycling' })
+
+    expect(detail.result).toContain('data-testid="row-site-name-action"')
+    expect(detail.result).not.toContain(
+      'data-testid="row-repatriated-loads-action"'
+    )
+    expect(patch).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/answers`,
+      { siteName: 'Lisbon Recycling' }
+    )
+  })
+})

@@ -1,6 +1,9 @@
 import Boom from '@hapi/boom'
 
-import { ITEM_STATUSES } from '../../../common/constants/changeRequests.js'
+import {
+  ITEM_STATUSES,
+  isNewOrs
+} from '../../../common/constants/changeRequests.js'
 import { isItemForSite } from '../../../common/helpers/changeRequestSite.js'
 import { fetchChangeRequestsView } from '../../helpers/change-requests-view.js'
 import {
@@ -42,10 +45,14 @@ export function findQueriedInterimSite(item, interimSiteId) {
 
 /**
  * RA-698: what every queried-item page needs, or `{ response }` when the page
- * must not render. A page is for the accredited operator's own Queried ORS
- * item only: anything else (a tonnage item, a registration-only item with no
- * accreditation to answer on, an unknown item) is a 404, and an item that is
- * no longer Queried goes back to its own page, which is read only.
+ * must not render. A page is for the operator's own Queried ORS item only:
+ * anything else (a tonnage item, an unknown item) is a 404, and an item that
+ * is no longer Queried goes back to its own page, which is read only.
+ *
+ * RA-667: a new ORS isn't on an accreditation until it is granted, so its
+ * item is answered on the registration's routes (`itemScope`), and a
+ * registration-only operator can answer one. Any other registration-only item
+ * has no accreditation to answer on, so is a 404.
  */
 export async function loadQueriedItem(request, h) {
   const { context, t, currentLocale, response } = await loadManagePage(
@@ -56,20 +63,26 @@ export async function loadQueriedItem(request, h) {
   if (response) {
     return { response }
   }
-  if (context.isRegistrationOnly) {
-    throw Boom.notFound()
-  }
-
   const view = await fetchChangeRequestsView(request, context)
   if (!view) {
     return { response: serviceProblem(request, h, t) }
   }
   const found = findItem(view.requests ?? [], request.params.itemId)
-  if (!found || found.isTonnage) {
+  if (
+    !found ||
+    found.isTonnage ||
+    (context.isRegistrationOnly && !isNewOrs(found.item))
+  ) {
     throw Boom.notFound()
   }
 
   const { item } = found
+  const itemScope = isNewOrs(item)
+    ? {
+        registrationId: context.registrationId,
+        materialType: context.materialType
+      }
+    : context.application.applicationId
   const itemUrl = respondUrl(request.params, item.itemId, currentLocale)
   if (item.status !== ITEM_STATUSES.queried || !item.query) {
     return { response: h.redirect(itemUrl) }
@@ -90,7 +103,13 @@ export async function loadQueriedItem(request, h) {
       itemUrl,
       params: request.params,
       organisationId: context.reExOrganisationId,
-      applicationId: context.application.applicationId
+      applicationId: context.application?.applicationId ?? null,
+      itemScope,
+      // What a BES upload's object key is filed under: the accreditation, or a
+      // new ORS's registration.
+      uploadScopeId: isNewOrs(item)
+        ? context.registrationId
+        : context.application.applicationId
     }
   }
 }

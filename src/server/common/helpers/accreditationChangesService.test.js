@@ -151,3 +151,33 @@ describe('new approved ORS interim sites (RA-667)', () => {
     )
   })
 })
+
+// RA-667 task 013: a new ORS isn't on an accreditation until it is granted, so
+// its queried item is keyed by the registration instead.
+describe('queried new ORS calls (RA-667)', () => {
+  const ITEM = '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b01'
+  const SCOPE = { registrationId: 'REG 1', materialType: 'Plastic' }
+  const BASE = `/api/v1/accreditation-changes/50019/registrations/REG%201/Plastic/items/${ITEM}`
+
+  test('every call is keyed by the registration', async () => {
+    await accreditationChangesService.patchItem('50019', SCOPE, ITEM, {
+      siteName: 'New name'
+    })
+    expect(apiClient.patch).toHaveBeenCalledWith(`${BASE}/answers`, {
+      siteName: 'New name'
+    })
+    expect(
+      accreditationChangesService.itemBesEvidenceInitiateUrl(
+        '50019',
+        SCOPE,
+        ITEM
+      )
+    ).toBe(`${BASE}/bes-evidence/initiate`)
+    await accreditationChangesService.resubmitItem('50019', SCOPE, ITEM, {})
+    expect(apiClient.post).toHaveBeenCalledWith(
+      `${BASE}/resubmit`,
+      {},
+      { timeout: 20000 }
+    )
+  })
+})

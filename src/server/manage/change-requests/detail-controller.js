@@ -329,10 +329,12 @@ function findItemSite(view, item) {
 }
 
 // RA-698: the operator may answer an accredited operator's own Queried item.
+// RA-667: and a registration-only operator a new ORS, which is answered on the
+// registration's routes.
 function respondDetails({ found, context, params, currentLocale }) {
   const { item } = found
   if (
-    context.isRegistrationOnly ||
+    (context.isRegistrationOnly && !isNewOrs(item)) ||
     item.status !== ITEM_STATUSES.queried ||
     !item.query
   ) {

@@ -299,19 +299,19 @@ function patchBody(step, values) {
 }
 
 function sendPatch(ctx, interimSiteId, body) {
-  const { organisationId, applicationId } = ctx
+  const { organisationId, itemScope } = ctx
   const { itemId } = ctx.item
   return interimSiteId
     ? accreditationChangesService.patchItemInterimSite(
         organisationId,
-        applicationId,
+        itemScope,
         itemId,
         interimSiteId,
         body
       )
     : accreditationChangesService.patchItem(
         organisationId,
-        applicationId,
+        itemScope,
         itemId,
         body
       )

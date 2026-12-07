@@ -14,9 +14,15 @@ const current = (organisationId, applicationId) =>
   `${base(organisationId, applicationId)}/requests/current`
 
 // RA-698: a queried item sits in a submitted request, so its routes are keyed
-// by the item, not by the draft.
-const item = (organisationId, applicationId, itemId) =>
-  `${base(organisationId, applicationId)}/items/${encodeURIComponent(itemId)}`
+// by the item, not by the draft. Its scope is the accreditation's id or,
+// RA-667, for a new ORS (which isn't on an accreditation until it is granted)
+// the registration as `{ registrationId, materialType }`.
+const item = (organisationId, scope, itemId) =>
+  `${
+    typeof scope === 'object' && scope !== null
+      ? registration(organisationId, scope.registrationId, scope.materialType)
+      : base(organisationId, scope)
+  }/items/${encodeURIComponent(itemId)}`
 
 /**
  * RA-697: one change within a request. A site entry on a request's `sites`
