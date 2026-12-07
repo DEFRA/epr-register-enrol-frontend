@@ -3,7 +3,7 @@
 {#
   RA-492: Add to accreditation summary (Figma f04/f09). Rows with no
   action are locked (already on the ORS) or not changeable in an in-year
-  request. Interim sites are not part of RA-492.
+  request.
 #}
 {% block content %}
   <div class="govuk-grid-row">
@@ -67,6 +67,9 @@
           </div>
         {% endfor %}
       </dl>
+
+      {# RA-667: the ORS's interim sites, managed as RA-682's are. #}
+      {% include "in-year-interim-sites/template.njk" %}
 
       <form method="post" novalidate>
         <input type="hidden" name="crumb" value="{{ crumb }}">

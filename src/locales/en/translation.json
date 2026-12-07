@@ -1400,7 +1400,8 @@
         "add": "Add an interim site",
         "addHeading": "Add an interim site",
         "changeHeading": "Change an interim site",
-        "operations": "Recycling operations"
+        "operations": "Recycling operations",
+        "none": "No interim sites have been added."
       },
       "besEvidence": {
         "upload": "Upload"

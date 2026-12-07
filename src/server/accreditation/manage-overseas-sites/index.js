@@ -41,6 +41,7 @@ import {
   stepPostController
 } from './update/controller.js'
 import { updateInterimSitePage } from './update/interim-controller.js'
+import { addInterimSitePage } from './add-interim-controller.js'
 import {
   besEvidenceFileDeleteController as updateBesFileDeleteController,
   besEvidenceGetController as updateBesGetController,
@@ -106,6 +107,18 @@ const updateOptions = {
     query: Joi.object({
       updated: Joi.string().valid(...Object.keys(UPDATED_KEYS))
     }).unknown()
+  }
+}
+
+// RA-667: the interim pages' ids, without the update's banner query.
+const interimOptions = {
+  ...routeOptions,
+  validate: {
+    ...routeOptions.validate,
+    params: routeOptions.validate.params.keys({
+      interimSiteId: Joi.number().integer().positive(),
+      changeId: Joi.string().guid()
+    })
   }
 }
 
@@ -246,7 +259,9 @@ const ROUTES = [
     updateBesFileDeleteController,
     updateOptions
   ),
-  ...updateInterimSitePage.routes(UPDATE, updateOptions)
+  ...updateInterimSitePage.routes(UPDATE, updateOptions),
+  // RA-667: the added ORS's interim sites, from its summary.
+  ...addInterimSitePage.routes(SITE, interimOptions)
 ]
 
 export const manageOverseasSites = {

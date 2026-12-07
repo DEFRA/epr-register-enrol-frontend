@@ -16,8 +16,6 @@ import {
   siteDetailRows
 } from '../view-model.js'
 import {
-  interimSiteAdditionUrl,
-  interimSiteUrl,
   updateBesEvidenceFileDeleteUrl,
   updateBesEvidenceUrl,
   updateStepUrl
@@ -181,12 +179,12 @@ export function interimLine(details) {
  * one, changed or marked for removal, then the ones being added. Each says
  * what the operator can do with it, none when the ORS is pending. RA-667:
  * Undo only reverts a change, Add puts back a removed site, and an added
- * site is taken out with Remove.
+ * site is taken out with Remove. `urls` (urls.js's updateInterimUrls or
+ * addInterimUrls) say where each action goes.
  */
-export function buildInterimRows({ t, applicationId, update }) {
+export function buildInterimRows({ t, update, urls }) {
   const { entry, item, pending } = update
   const tag = (state) => interimChangeTag(t, state)
-  const siteId = entry.siteId
   const changes = item?.interimSiteChanges ?? []
   const changeFor = (interimSiteId) =>
     changes.find((c) => String(c.interimSiteId) === String(interimSiteId))
@@ -198,21 +196,19 @@ export function buildInterimRows({ t, applicationId, update }) {
       line: interimLine(change?.proposed ?? interim),
       tag: tag(state),
       changeUrl:
-        pending || state === 'remove'
-          ? null
-          : interimSiteUrl(applicationId, siteId, interim.siteId),
+        pending || state === 'remove' ? null : urls.existing(interim.siteId),
       removeUrl:
         pending || state === 'remove'
           ? null
-          : `${interimSiteUrl(applicationId, siteId, interim.siteId)}/remove`,
+          : `${urls.existing(interim.siteId)}/remove`,
       undoUrl:
         pending || state !== 'change'
           ? null
-          : `${interimSiteAdditionUrl(applicationId, siteId, change.changeId)}/undo`,
+          : `${urls.addition(change.changeId)}/undo`,
       restoreUrl:
         pending || state !== 'remove'
           ? null
-          : `${interimSiteAdditionUrl(applicationId, siteId, change.changeId)}/undo`
+          : `${urls.addition(change.changeId)}/undo`
     }
   })
   const added = changes
@@ -221,12 +217,8 @@ export function buildInterimRows({ t, applicationId, update }) {
       key: `interim-new-${change.changeId}`,
       line: interimLine(change.proposed),
       tag: tag('add'),
-      changeUrl: pending
-        ? null
-        : interimSiteAdditionUrl(applicationId, siteId, change.changeId),
-      removeUrl: pending
-        ? null
-        : `${interimSiteAdditionUrl(applicationId, siteId, change.changeId)}/remove`,
+      changeUrl: pending ? null : urls.addition(change.changeId),
+      removeUrl: pending ? null : `${urls.addition(change.changeId)}/remove`,
       undoUrl: null,
       restoreUrl: null
     }))

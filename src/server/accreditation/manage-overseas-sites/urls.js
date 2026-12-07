@@ -50,6 +50,15 @@ export function stepUrl(applicationId, siteId, step) {
   return `${addToAccreditationUrl(applicationId, siteId)}/${step}`
 }
 
+// RA-667: the ORS's interim sites, from the add-to-accreditation summary.
+export const addInterimUrls = (applicationId, siteId) => ({
+  new: `${addToAccreditationUrl(applicationId, siteId)}/interim-sites/new`,
+  existing: (interimSiteId) =>
+    `${addToAccreditationUrl(applicationId, siteId)}/interim-sites/${interimSiteId}`,
+  addition: (changeId) =>
+    `${addToAccreditationUrl(applicationId, siteId)}/interim-site-changes/${encodeURIComponent(changeId)}`
+})
+
 export function besEvidenceFileDeleteUrl(applicationId, siteId, fileId) {
   return stepUrl(
     applicationId,
@@ -102,6 +111,14 @@ export function interimSiteUrl(applicationId, siteId, interimSiteId) {
 export function interimSiteAdditionUrl(applicationId, siteId, changeId) {
   return `${updateUrl(applicationId, siteId)}/interim-site-changes/${encodeURIComponent(changeId)}`
 }
+
+export const updateInterimUrls = (applicationId, siteId) => ({
+  new: newInterimSiteUrl(applicationId, siteId),
+  existing: (interimSiteId) =>
+    interimSiteUrl(applicationId, siteId, interimSiteId),
+  addition: (changeId) =>
+    interimSiteAdditionUrl(applicationId, siteId, changeId)
+})
 
 // RA-676: withdrawing an accredited ORS from the accreditation. One page, which
 // confirms the withdrawal and, posted, adds it to the draft request.

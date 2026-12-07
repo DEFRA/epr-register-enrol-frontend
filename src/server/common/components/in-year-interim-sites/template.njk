@@ -1,0 +1,59 @@
+{#
+  RA-682's interim sites section, shared with RA-492's add-to-accreditation
+  summary (RA-667). Takes interimSites (buildInterimRows), addInterimSiteUrl
+  and, to say so when there are none, showNoInterimSites.
+#}
+<h2 class="govuk-heading-m govuk-!-margin-top-8" id="row-interim-sites" data-testid="interim-sites-heading">{{ t('pages.updateOverseasSite.interim.heading', { count: interimSites.length }) }}</h2>
+{% if interimSites.length %}
+  <dl class="govuk-summary-list" data-testid="interim-sites">
+    {% for interim in interimSites %}
+      <div class="govuk-summary-list__row" data-testid="{{ interim.key }}">
+        <dt class="govuk-summary-list__key govuk-!-font-weight-regular" data-testid="{{ interim.key }}-line">
+          {{ interim.line }}
+          {% if interim.tag %}
+            <strong class="govuk-tag govuk-tag--{{ interim.tag.colour }} govuk-!-margin-left-2" data-testid="{{ interim.key }}-state">{{ interim.tag.text }}</strong>
+          {% endif %}
+        </dt>
+        <dd class="govuk-summary-list__actions">
+          <ul class="govuk-summary-list__actions-list">
+            {% if interim.changeUrl %}
+              <li class="govuk-summary-list__actions-list-item">
+                <a class="govuk-link" href="{{ interim.changeUrl }}" data-testid="{{ interim.key }}-change">{{ t('pages.manageOverseasSites.change') }}<span class="govuk-visually-hidden"> {{ interim.line }}</span></a>
+              </li>
+            {% endif %}
+            {% if interim.removeUrl %}
+              <li class="govuk-summary-list__actions-list-item">
+                <form method="post" action="{{ interim.removeUrl }}" class="govuk-!-display-inline">
+                  <input type="hidden" name="crumb" value="{{ crumb }}">
+                  <button type="submit" class="select-overseas-sites-link-button select-overseas-sites-link-button--red govuk-body govuk-!-margin-bottom-0" data-testid="{{ interim.key }}-remove">{{ t('pages.updateOverseasSite.interim.remove') }}<span class="govuk-visually-hidden"> {{ interim.line }}</span></button>
+                </form>
+              </li>
+            {% endif %}
+            {% if interim.undoUrl %}
+              <li class="govuk-summary-list__actions-list-item">
+                <form method="post" action="{{ interim.undoUrl }}" class="govuk-!-display-inline">
+                  <input type="hidden" name="crumb" value="{{ crumb }}">
+                  <button type="submit" class="select-overseas-sites-link-button select-overseas-sites-link-button--blue govuk-body govuk-!-margin-bottom-0" data-testid="{{ interim.key }}-undo">{{ t('pages.updateOverseasSite.interim.undo') }}<span class="govuk-visually-hidden"> {{ interim.line }}</span></button>
+                </form>
+              </li>
+            {% endif %}
+            {% if interim.restoreUrl %}
+              <li class="govuk-summary-list__actions-list-item">
+                <form method="post" action="{{ interim.restoreUrl }}" class="govuk-!-display-inline">
+                  <input type="hidden" name="crumb" value="{{ crumb }}">
+                  <button type="submit" class="select-overseas-sites-link-button select-overseas-sites-link-button--blue govuk-body govuk-!-margin-bottom-0" data-testid="{{ interim.key }}-restore">{{ t('pages.updateOverseasSite.interim.restore') }}<span class="govuk-visually-hidden"> {{ interim.line }}</span></button>
+                </form>
+              </li>
+            {% endif %}
+          </ul>
+        </dd>
+      </div>
+    {% endfor %}
+  </dl>
+{% elif showNoInterimSites %}
+  <p class="govuk-body" data-testid="no-interim-sites">{{ t('pages.updateOverseasSite.interim.none') }}</p>
+{% endif %}
+
+{% if addInterimSiteUrl %}
+  <p class="govuk-body"><a class="govuk-button govuk-button--secondary" href="{{ addInterimSiteUrl }}" data-testid="add-interim-site">{{ t('pages.updateOverseasSite.interim.add') }}</a></p>
+{% endif %}

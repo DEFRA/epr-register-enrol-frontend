@@ -16,7 +16,7 @@ import { refusedFields } from '../refusals.js'
 import {
   changeApplicationUrlFor,
   manageSitesUrl,
-  newInterimSiteUrl,
+  updateInterimUrls,
   updateUrl
 } from '../urls.js'
 import {
@@ -204,10 +204,14 @@ export function detailsView(
       update,
       materialType: view.materialType
     }),
-    interimSites: buildInterimRows({ t, applicationId, update }),
+    interimSites: buildInterimRows({
+      t,
+      update,
+      urls: updateInterimUrls(applicationId, entry.siteId)
+    }),
     addInterimSiteUrl: pending
       ? null
-      : newInterimSiteUrl(applicationId, entry.siteId),
+      : updateInterimUrls(applicationId, entry.siteId).new,
     continueUrl: item ? changeApplicationUrlFor(view, currentLocale) : null,
     pending
   })

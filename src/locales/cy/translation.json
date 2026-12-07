@@ -1399,7 +1399,8 @@
         "add": "[Welsh] Add an interim site",
         "addHeading": "[Welsh] Add an interim site",
         "changeHeading": "[Welsh] Change an interim site",
-        "operations": "[Welsh] Recycling operations"
+        "operations": "[Welsh] Recycling operations",
+        "none": "[Welsh] No interim sites have been added."
       },
       "besEvidence": {
         "upload": "[Welsh] Upload"
