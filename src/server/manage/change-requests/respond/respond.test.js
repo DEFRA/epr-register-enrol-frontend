@@ -1326,4 +1326,24 @@ describe('responding to a queried new ORS (RA-667)', () => {
       { siteName: 'Lisbon Recycling' }
     )
   })
+
+  // RA-667 task 014: and resubmits it, with no BES step to pass.
+  test('a registration-only operator resubmits a new registered ORS on the registration routes', async () => {
+    loadRegistrationOnly()
+
+    const declaration = await page.get(`${ITEM_URL}/declaration`)
+    const response = await post(`${ITEM_URL}/declaration`, {
+      fullName: 'Jane Smith',
+      jobTitle: 'Director',
+      declaration: 'confirmed'
+    })
+
+    expect(declaration.statusCode).toBe(statusCodes.ok)
+    expect(postSpy).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/resubmit`,
+      expect.objectContaining({ fullName: 'Jane Smith' }),
+      { timeout: 20000 }
+    )
+    expect(response.statusCode).toBe(statusCodes.redirect)
+  })
 })
