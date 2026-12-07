@@ -5,6 +5,7 @@ import {
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
+import { requiresConditionsOfExport } from '../../common/helpers/overseasSiteAnswerValidation.js'
 import {
   addSiteToRequestUrl,
   addToAccreditationUrl,
@@ -29,6 +30,17 @@ export const EDITABLE_FIELDS = {
     step: 'conditions-of-export'
   },
   besEvidence: { row: 'bes-evidence', step: 'bes-evidence' }
+}
+
+/**
+ * RA-667: whether a backend answer field is asked of this material. Conditions
+ * of export apply to steel and aluminium only, in every in-year flow, as the
+ * backend's ConditionsOfExportRule.
+ */
+export function isFieldAskedFor(field, materialType) {
+  return (
+    field !== 'conditionsOfExport' || requiresConditionsOfExport(materialType)
+  )
 }
 
 /** A translation from this journey's `pages.manageOverseasSites` keys. */
@@ -240,10 +252,17 @@ export function buildSiteDetailRows({ t, entry, requestSite }) {
  * this request, and no action at all for a field already recorded on the
  * ORS (locked) or one the backend cannot change.
  */
-export function buildSummaryRows({ t, applicationId, entry, requestSite }) {
+export function buildSummaryRows({
+  t,
+  applicationId,
+  entry,
+  requestSite,
+  materialType
+}) {
   const locked = new Set(entry.lockedFields)
-  const rows = siteDetailRows(t, entry.site, requestSite.effective).map(
-    (row) =>
+  const rows = siteDetailRows(t, entry.site, requestSite.effective)
+    .filter((row) => isFieldAskedFor(row.field, materialType))
+    .map((row) =>
       row.field && !locked.has(row.field)
         ? {
             ...editableRow({
@@ -257,7 +276,7 @@ export function buildSummaryRows({ t, applicationId, entry, requestSite }) {
             value: row.value
           }
         : readOnlyRow(row)
-  )
+    )
   const label = (key) => manageSitesText(t, `rows.${key}`)
 
   const { held, added } = grantedBesUploads(entry.site, requestSite)

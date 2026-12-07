@@ -31,6 +31,7 @@ import {
 import { organisationIdFrom } from './session.js'
 import { refusal, refusedFields } from './refusals.js'
 import { addToAccreditationUrl, stepUrl } from './urls.js'
+import { isFieldAskedFor } from './view-model.js'
 
 // RA-492: the "Add information" / "Change" steps behind the Add to
 // accreditation summary. Each captures one of the fields the backend lets
@@ -61,7 +62,11 @@ async function loadStep(request, h, fields) {
     return { redirect: await redirectToManageSites(request, h, view) }
   }
   const locked = new Set(draft.entry.lockedFields)
-  const open = fields.filter((field) => !locked.has(field))
+  // RA-667: a field not asked of the material (conditions of export for
+  // anything but steel and aluminium) is as closed as a locked one.
+  const open = fields.filter(
+    (field) => !locked.has(field) && isFieldAskedFor(field, view.materialType)
+  )
   if (open.length === 0) {
     return {
       redirect: h.redirect(addToAccreditationUrl(applicationId, siteId))

@@ -144,7 +144,13 @@ function renderSummary(
   { view, applicationId, entry, requestSite, errors }
 ) {
   const siteName = entry.site.siteName
-  const rows = buildSummaryRows({ t, applicationId, entry, requestSite })
+  const rows = buildSummaryRows({
+    t,
+    applicationId,
+    entry,
+    requestSite,
+    materialType: view.materialType
+  })
   const errorByRow = Object.fromEntries(
     (errors ?? []).map((error) => [error.row, error.text])
   )

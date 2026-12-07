@@ -192,7 +192,10 @@ describe('#manageOverseasSites BES evidence (RA-492)', () => {
   })
 
   test('an answer refused because the site was already sent shows why', async () => {
-    vi.spyOn(apiClient, 'get').mockResolvedValue(view)
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      ...view,
+      materialType: 'Steel'
+    })
     vi.spyOn(apiClient, 'patch').mockRejectedValue(
       Object.assign(new Error('409'), {
         status: 409,
@@ -211,7 +214,10 @@ describe('#manageOverseasSites BES evidence (RA-492)', () => {
   })
 
   test('a backend failure saving an answer is not hidden', async () => {
-    vi.spyOn(apiClient, 'get').mockResolvedValue(view)
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      ...view,
+      materialType: 'Steel'
+    })
     vi.spyOn(apiClient, 'patch').mockRejectedValue(
       Object.assign(new Error('500'), { status: 500 })
     )

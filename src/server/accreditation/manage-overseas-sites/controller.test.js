@@ -83,7 +83,8 @@ function chargeOf(n) {
   }
 }
 
-function makeView({ sites, active, requests } = {}) {
+// RA-667: conditions of export are asked only of steel and aluminium.
+function makeView({ sites, active, requests, materialType = 'Plastic' } = {}) {
   const activeRequest =
     active === null
       ? null
@@ -102,7 +103,7 @@ function makeView({ sites, active, requests } = {}) {
     applicationId: APP,
     registrationId: 'aaa000000000000000050018',
     registrationReference: 'R26EX0500180001PL',
-    materialType: 'Plastic',
+    materialType,
     accreditationReference: 'A26EX0500180001PL',
     year: 2026,
     sites: sites ?? [
@@ -215,7 +216,7 @@ describe('#manageOverseasSites (RA-492)', () => {
     })
 
     test('summary: locked fields have no action, never-filled fields say Add information', async () => {
-      mockGet(makeView())
+      mockGet(makeView({ materialType: 'Steel' }))
       const { statusCode, result } = await server.inject(`${BASE}/add/900182`)
 
       expect(statusCode).toBe(statusCodes.ok)
@@ -445,9 +446,31 @@ describe('#manageOverseasSites (RA-492)', () => {
       )
     })
 
+    // RA-667: conditions of export apply to steel and aluminium only.
+    test('summary: for another material there is no conditions of export row', async () => {
+      mockGet(
+        makeView({ active: [requestSite({ missingFields: ['besEvidence'] })] })
+      )
+      const { result } = await server.inject(`${BASE}/add/900182`)
+
+      expect(result).not.toContain('data-testid="row-conditions-of-export')
+      expect(result).toContain('data-testid="row-bes-evidence"')
+    })
+
+    test.each(['Steel', 'Aluminium'])(
+      'summary: for %s the conditions of export row shows',
+      async (materialType) => {
+        mockGet(makeView({ materialType }))
+        const { result } = await server.inject(`${BASE}/add/900182`)
+
+        expect(result).toContain('data-testid="row-conditions-of-export"')
+      }
+    )
+
     test('summary: a field the operator filled in this request says Change', async () => {
       mockGet(
         makeView({
+          materialType: 'Steel',
           active: [
             requestSite({
               answers: { conditionsOfExport: false },
@@ -476,7 +499,7 @@ describe('#manageOverseasSites (RA-492)', () => {
     })
 
     test('AC02: Continue with missing information stays on the summary and identifies each field', async () => {
-      mockGet(makeView())
+      mockGet(makeView({ materialType: 'Steel' }))
       const { statusCode, result } = await server.inject({
         method: 'POST',
         url: `${BASE}/add/900182`
@@ -628,7 +651,7 @@ describe('#manageOverseasSites (RA-492)', () => {
     })
 
     test('conditions of export renders the add-overseas-site page and patches the answer', async () => {
-      mockGet(makeView())
+      mockGet(makeView({ materialType: 'Steel' }))
       const page = await server.inject(
         `${BASE}/add/900182/conditions-of-export`
       )
@@ -648,7 +671,7 @@ describe('#manageOverseasSites (RA-492)', () => {
     })
 
     test('conditions of export requires an answer', async () => {
-      mockGet(makeView())
+      mockGet(makeView({ materialType: 'Steel' }))
       const { statusCode } = await server.inject({
         method: 'POST',
         url: `${BASE}/add/900182/conditions-of-export`,
@@ -658,7 +681,7 @@ describe('#manageOverseasSites (RA-492)', () => {
     })
 
     test('conditions of export refused without a named field stays on the page with a general message', async () => {
-      mockGet(makeView())
+      mockGet(makeView({ materialType: 'Steel' }))
       vi.spyOn(apiClient, 'patch').mockRejectedValue(
         apiError(400, JSON.stringify({ title: 'Bad request' }))
       )
@@ -671,6 +694,27 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(result).toContain(
         'This information could not be saved. Check it and try again.'
       )
+    })
+
+    // RA-667: conditions of export apply to steel and aluminium only.
+    test('conditions of export: for another material the step goes back to the summary without saving', async () => {
+      mockGet(
+        makeView({ active: [requestSite({ missingFields: ['besEvidence'] })] })
+      )
+      const patch = vi.spyOn(apiClient, 'patch')
+
+      const page = await server.inject(
+        `${BASE}/add/900182/conditions-of-export`
+      )
+      const posted = await server.inject({
+        method: 'POST',
+        url: `${BASE}/add/900182/conditions-of-export`,
+        payload: { conditionsOfExport: 'yes' }
+      })
+
+      expect(page.headers.location).toBe(`${BASE}/add/900182`)
+      expect(posted.headers.location).toBe(`${BASE}/add/900182`)
+      expect(patch).not.toHaveBeenCalled()
     })
 
     test('recycling operation shows the backend rejection on the page', async () => {

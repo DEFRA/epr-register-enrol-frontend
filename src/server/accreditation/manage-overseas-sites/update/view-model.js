@@ -7,12 +7,12 @@ import {
 } from '../../../common/constants/changeRequests.js'
 import { formatSiteAddress } from '../../../common/helpers/formatSiteAddress.js'
 import { activeInterimSites } from '../../../common/helpers/interimSites.js'
-import { requiresConditionsOfExport } from '../../../common/helpers/overseasSiteAnswerValidation.js'
 import { besEvidenceRequired } from '../../upload-evidence-for-overseas-site/controller.js'
 import {
   findRequestSite,
   findSite,
   grantedBesUploads,
+  isFieldAskedFor,
   siteDetailRows
 } from '../view-model.js'
 import {
@@ -65,13 +65,6 @@ function locationValue(site) {
   return site.addressLine1
     ? formatSiteAddress(site)
     : (site.siteAddress ?? formatSiteAddress(site))
-}
-
-// RA-682: conditions of export apply to steel and aluminium only.
-function shownRow(id, materialType) {
-  return (
-    id !== 'conditions-of-export' || requiresConditionsOfExport(materialType)
-  )
 }
 
 // RA-847: never blank, so a row with no Upload isn't read as missing evidence.
@@ -143,7 +136,8 @@ export function buildDetailRows({ t, applicationId, update, materialType }) {
     ORS_ANSWER_FIELDS.map((field) => [field, site[field]])
   )
   const rows = siteDetailRows(t, shown, locked)
-    .filter(({ id }) => shownRow(id, materialType))
+    // RA-682: conditions of export apply to steel and aluminium only.
+    .filter(({ field }) => isFieldAskedFor(field, materialType))
     .map(({ id, label, value }) => ({
       id,
       label: ROW_LABELS[id] ? updateText(t, ROW_LABELS[id]) : label,
