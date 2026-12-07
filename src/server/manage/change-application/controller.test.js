@@ -847,4 +847,70 @@ describe('#changeApplication (RA-659)', () => {
       expect(headers.location).toBe(DECLARATION)
     })
   })
+
+  // RA-667: a new ORS added to the accreditation is charged as an add.
+  describe('new approved ORSs (RA-667)', () => {
+    const APPROVED_ITEM = 'dddddddd-0000-4000-8000-000000000001'
+    const REGISTERED_ITEM = 'dddddddd-0000-4000-8000-000000000002'
+    const newOrs = (itemId, selected, siteName) =>
+      complete({
+        siteId: selected ? -1 : -2,
+        orsId: null,
+        siteName,
+        itemId,
+        changeType: 'add-new-overseas-site',
+        selected,
+        accreditationApplicationId: selected ? APP : null,
+        effective: { addressLine1: '1 Rua Nova', country: 'Portugal' }
+      })
+    const mixed = () =>
+      draftOf(
+        [
+          newOrs(APPROVED_ITEM, true, 'Lisbon Plastics'),
+          newOrs(REGISTERED_ITEM, false, 'Porto Plastics')
+        ],
+        1
+      )
+
+    test('a mixed application shows £328.00 for the approved one, "-" for the registered one, and a total of £328.00', async () => {
+      mockReads({ draft: mixed() })
+      const { result } = await get(PAGE)
+
+      expect(result).toContain(
+        `data-testid="request-type-${APPROVED_ITEM}">New approved ORS<`
+      )
+      expect(result).toContain(
+        `data-testid="request-charge-${APPROVED_ITEM}">£328.00<`
+      )
+      expect(result).toContain(
+        `data-testid="request-type-${REGISTERED_ITEM}">New registered ORS<`
+      )
+      expect(result).toContain(
+        `data-testid="request-charge-${REGISTERED_ITEM}">-<`
+      )
+      expect(result).toContain('data-testid="charge-inset"')
+      expect(result).toMatch(/data-testid="charge-total">£328.00</)
+    })
+
+    test('submitting it sends the payment reference and goes on to pay', async () => {
+      mockReads({ draft: mixed() })
+      const requestId = '7a1c2d0e-0000-4000-8000-000000000667'
+      const submit = vi
+        .spyOn(apiClient, 'post')
+        .mockResolvedValue({ requestId, charge: chargeOf(1) })
+      const { headers } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+
+      expect(submit).toHaveBeenCalledWith(
+        `${REGISTRATION_API}/requests/current/submit`,
+        expect.objectContaining({ paymentReference: 'PR/PK/EXP/50018' }),
+        { timeout: 20000 }
+      )
+      expect(headers.location).toBe(
+        `${SUBMITTED_APPLICATIONS}/${requestId}/pay`
+      )
+    })
+  })
 })

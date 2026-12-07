@@ -3,11 +3,11 @@
 
 import {
   ACTIVE_ITEM_STATUSES,
-  CHANGE_TYPES,
   MISSING_CHANGES,
   ORS_ANSWER_FIELDS,
   ORS_UPDATE_DETAIL_FIELDS,
   SITE_ACCREDITATION_STATUSES,
+  isChargeableItem,
   isOrsUpdate,
   isOrsWithdrawal,
   orsUpdateDetailsOf
@@ -106,9 +106,7 @@ function requestView(request, siteList) {
   const sites = request.sites.map((entry) =>
     requestSiteView(siteFor(siteList, entry) ?? {}, entry)
   )
-  const chargeableSites = request.sites.filter(
-    (entry) => entry.changeType === CHANGE_TYPES.addOverseasSite
-  ).length
+  const chargeableSites = request.sites.filter(isChargeableItem).length
   return {
     requestId: request.requestId,
     status: request.status,

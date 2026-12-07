@@ -86,6 +86,16 @@ export function isNewOrs(item) {
   return item?.changeType === CHANGE_TYPES.addNewOverseasSite
 }
 
+// RA-682 AC05: only adding an ORS to the accreditation is charged: a
+// registered ORS (RA-492) or, RA-667, a new ORS added to it (selected, a "New
+// approved ORS"). A new registered ORS is free. As the backend's IsChargeable.
+export function isChargeableItem(item) {
+  return (
+    item?.changeType === CHANGE_TYPES.addOverseasSite ||
+    (isNewOrs(item) && item.selected === true)
+  )
+}
+
 // RA-676: an item withdrawing an accredited ORS, with its interim sites.
 export function isOrsWithdrawal(item) {
   return item?.changeType === CHANGE_TYPES.withdrawOverseasSite

@@ -1804,6 +1804,33 @@ describe('#manageOverseasSitesController', () => {
       expect(result).toContain('data-testid="requests-banner"')
     })
 
+    // RA-667: a new approved ORS's row is a new ORS's, Ready to submit then
+    // Submitted, never Approved until it is granted.
+    test.each([
+      ['InProgress', /Ready to submit/],
+      ['Submitted', /\s*Submitted\s*/]
+    ])(
+      'lists a %s new approved ORS like a new registered one',
+      async (status, tag) => {
+        mockManageGets(
+          [makeApp()],
+          approvedRegistration,
+          withNewSites(noChangeRequests, [
+            newOrs(DRAFT_ITEM, status, { selected: true })
+          ])
+        )
+        const { result } = await get(PAGE_URL)
+
+        const row = siteRow(result, `new-${DRAFT_ITEM}`)
+        expect(cells(row)[1]).toMatch(
+          new RegExp(
+            `data-testid="site-status-tag-new-[^"]+"[^>]*>${tag.source}<`
+          )
+        )
+        expect(row).not.toContain('ors-status-tag')
+      }
+    )
+
     test('lists a submitted new ORS with only Submitted in Status, and no link when nothing is owed', async () => {
       mockManageGets(
         [],
