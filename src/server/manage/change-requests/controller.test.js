@@ -1278,6 +1278,23 @@ describe('#manageChangeRequestsController', () => {
       }
     )
 
+    // RA-667 po9.41: its interim site, an addition, tagged New with no number.
+    test('lists the seeded submitted New approved ORS’s interim site as New', async () => {
+      const year = currentYear()
+      const itemId = `0000${year}-0000-0001-a000-050018000014`
+      const { statusCode, result } = await get(
+        `${listUrl(MANAGE_EXPORTER_ORG.orgId, exporterRegistrationNumber(year, MANAGE_EXPORTER_ORG.orgId), 'Plastic')}/${itemId}`
+      )
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toMatch(
+        /data-testid="interim-sites-heading"[^>]*>\s*Interim site changes \(1\)\s*</
+      )
+      expect(result).toMatch(
+        /-line">Singapore Transfer Terminal, Singapore, R13<\/span>\s*<strong[^>]*-state">New</
+      )
+    })
+
     test('shows the no-results message for the org with no change requests', async () => {
       const { statusCode, result } = await get(
         listUrl(

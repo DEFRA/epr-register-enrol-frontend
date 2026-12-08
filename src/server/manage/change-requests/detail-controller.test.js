@@ -1293,6 +1293,63 @@ describe('#manageChangeRequestDetailController', () => {
       expect(result).not.toContain('data-testid="interim-site-901802"')
     })
 
+    // RA-667 po9.41: a New approved ORS's interim sites are all additions,
+    // numbered only when it is granted (task 012), so tagged New with no number.
+    test('lists a New approved ORS item’s interim sites as New, with no site number', async () => {
+      const newApprovedOrs = {
+        siteId: -1,
+        orsId: '016',
+        siteName: 'Lisbon Plastics',
+        itemId: ITEM.submitted,
+        changeType: 'add-new-overseas-site',
+        selected: true,
+        status: 'Submitted',
+        validFrom: null,
+        withdrawnAt: null,
+        missingFields: [],
+        isComplete: true,
+        besEvidenceRequired: false,
+        besEvidence: null,
+        answers: {
+          addressLine1: '1 Rua Nova',
+          townOrCity: 'Lisbon',
+          country: 'Portugal'
+        },
+        effective: { country: 'Portugal' },
+        interimSiteChanges: [
+          {
+            changeId: 'c-new',
+            action: 'add',
+            interimSiteId: null,
+            previous: null,
+            proposed: {
+              siteName: 'Porto Store',
+              country: 'Portugal',
+              operationCodes: ['R13']
+            }
+          }
+        ]
+      }
+      const view = {
+        ...CURRENT_VIEW,
+        requests: [
+          submittedRequest('N001', '2027-04-01T09:00:00Z', {
+            sites: [newApprovedOrs]
+          })
+        ]
+      }
+
+      const result = await getPage(ITEM.submitted, view)
+
+      expect(valueOf(result, 'interim-sites-heading')).toBe(
+        'Interim site changes (1)'
+      )
+      expect({
+        line: valueOf(result, 'interim-change-c-new-line'),
+        tag: valueOf(result, 'interim-change-c-new-state')
+      }).toEqual({ line: 'Porto Store, Portugal, R13', tag: 'New' })
+    })
+
     test('is read only: no Change, Remove, Add or Undo', async () => {
       const result = await getPage(ITEM.submitted, updateView(changes))
 
