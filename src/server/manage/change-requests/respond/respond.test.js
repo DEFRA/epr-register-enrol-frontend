@@ -153,7 +153,7 @@ const viewWith = (item) => ({
     {
       siteId: SITE.siteId,
       orsId: SITE.orsId,
-      accreditationStatus: 'Accredited',
+      accreditationStatus: 'Approved',
       pendingRequestStatus: item.status,
       lockedFields: [],
       site: SITE

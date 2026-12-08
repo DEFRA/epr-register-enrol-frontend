@@ -79,7 +79,7 @@ function makeView({ item = null, pending = null, site = SITE } = {}) {
       {
         siteId: 902501,
         orsId: '001',
-        accreditationStatus: 'Accredited',
+        accreditationStatus: 'Approved',
         pendingRequestStatus: pending ?? (item ? 'InProgress' : null),
         lockedFields: [],
         site

@@ -159,7 +159,7 @@ export function buildView(
       accreditationStatus:
         site.selected === false
           ? SITE_ACCREDITATION_STATUSES.registered
-          : SITE_ACCREDITATION_STATUSES.accredited,
+          : SITE_ACCREDITATION_STATUSES.approved,
       pendingRequestId: pending?.requestId ?? null,
       pendingRequestStatus: pending?.status ?? null,
       // RA-676 Q9: an ORS withdrawn from the accreditation locks nothing when

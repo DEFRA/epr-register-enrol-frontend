@@ -113,7 +113,7 @@ function makeView({ item = null, pending = null, requests } = {}) {
       {
         siteId: 902501,
         orsId: '001',
-        accreditationStatus: 'Accredited',
+        accreditationStatus: 'Approved',
         pendingRequestStatus: pending ?? (item ? 'InProgress' : null),
         lockedFields: [],
         site: SITE
@@ -193,7 +193,7 @@ describe('#updateOverseasSite (RA-682)', () => {
           {
             siteId: 902509,
             orsId: '009',
-            accreditationStatus: 'Accredited',
+            accreditationStatus: 'Approved',
             pendingRequestId: 'req-0',
             pendingRequestStatus: 'Submitted',
             lockedFields: [],

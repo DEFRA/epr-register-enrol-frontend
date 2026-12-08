@@ -118,7 +118,7 @@ function makeView({ sites, active, requests, materialType = 'Plastic' } = {}) {
       siteEntry({
         siteId: 900181,
         orsId: '001',
-        accreditationStatus: 'Accredited',
+        accreditationStatus: 'Approved',
         site: { siteName: 'Rotterdam Recycling', country: 'Netherlands' }
       }),
       siteEntry({

@@ -10,9 +10,10 @@ export const CHANGE_TYPES = {
   addNewOverseasSite: 'add-new-overseas-site'
 }
 
-// A site's accreditationStatus on the accreditation-changes view.
+// A site's accreditationStatus on the accreditation-changes view. RA-667: a
+// selected ORS is Approved, an unselected one Registered; never "Accredited".
 export const SITE_ACCREDITATION_STATUSES = {
-  accredited: 'Accredited',
+  approved: 'Approved',
   registered: 'Registered'
 }
 

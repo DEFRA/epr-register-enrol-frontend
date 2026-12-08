@@ -179,7 +179,7 @@ function addSite(ctx) {
   const withdrawing = isOrsWithdrawal(ctx.body)
   const listed = ctx.view().sites.find((s) => s.siteId === target.siteId)
   const accredited =
-    listed.accreditationStatus === SITE_ACCREDITATION_STATUSES.accredited
+    listed.accreditationStatus === SITE_ACCREDITATION_STATUSES.approved
   // RA-697: only one change per ORS can be active, so a registration-only
   // request counts too, its draft included: that draft is never this
   // accreditation's own, so the site can't join it here.

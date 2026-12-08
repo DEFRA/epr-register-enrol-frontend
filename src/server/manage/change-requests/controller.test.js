@@ -44,7 +44,7 @@ const SUBMITTER = { fullName: 'Sam Patel', email: 'sam.patel@example.com' }
 const accreditationSite = (siteId, siteName, addressLine1, country) => ({
   siteId,
   orsId: String(siteId).padStart(3, '0'),
-  accreditationStatus: 'Accredited',
+  accreditationStatus: 'Approved',
   pendingRequestId: null,
   pendingRequestStatus: null,
   lockedFields: [],

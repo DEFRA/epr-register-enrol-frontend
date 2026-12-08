@@ -74,7 +74,7 @@ describe('stubAccreditationChanges (RA-492)', () => {
   test('add, fill in, submit: the site becomes pending and cannot be added again', async () => {
     const view = await call('get', '')
     expect(view.sites.map((s) => s.accreditationStatus)).toEqual([
-      'Accredited',
+      'Approved',
       'Registered'
     ])
     await expect(
@@ -409,7 +409,7 @@ describe('stubAccreditationChanges ORS withdrawals (RA-676)', () => {
     // The ORS stays approved, and is now pending.
     const view = await call('get', '')
     expect(view.sites.find((s) => s.siteId === 1)).toMatchObject({
-      accreditationStatus: 'Accredited',
+      accreditationStatus: 'Approved',
       pendingRequestStatus: 'Submitted'
     })
     await expect(withdraw()).rejects.toMatchObject({ status: 409 })
@@ -965,9 +965,9 @@ describe('seeded stub change requests (RA-697)', () => {
         s.pendingRequestStatus
       ])
     ).toEqual([
-      ['001', 'Accredited', 'Submitted'],
-      ['002', 'Accredited', 'Submitted'],
-      ['003', 'Accredited', 'Submitted'],
+      ['001', 'Approved', 'Submitted'],
+      ['002', 'Approved', 'Submitted'],
+      ['003', 'Approved', 'Submitted'],
       ['004', 'Registered', 'InProgress']
     ])
     expect([...view.pendingOrsIds].sort()).toEqual(['001', '002', '003', '004'])
@@ -1047,7 +1047,7 @@ describe('seeded stub change requests (RA-697)', () => {
     const view = await changesFor(50020, `a${year}0000000000000050020`)
 
     expect(view.sites.map((s) => [s.orsId, s.accreditationStatus])).toEqual([
-      ['001', 'Accredited'],
+      ['001', 'Approved'],
       ['002', 'Registered']
     ])
     expect(view.requests).toEqual([])

@@ -38,7 +38,7 @@ export function updateText(t, key, params) {
  */
 export function resolveUpdate(view, siteId) {
   const entry = findSite(view, siteId)
-  if (entry?.accreditationStatus !== SITE_ACCREDITATION_STATUSES.accredited) {
+  if (entry?.accreditationStatus !== SITE_ACCREDITATION_STATUSES.approved) {
     return null
   }
   const item = findRequestSite(view, siteId)

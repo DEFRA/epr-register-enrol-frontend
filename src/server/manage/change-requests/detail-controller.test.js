@@ -97,7 +97,7 @@ const ROTTERDAM = {
 const accreditationSite = (site) => ({
   siteId: site.siteId,
   orsId: site.orsId,
-  accreditationStatus: 'Accredited',
+  accreditationStatus: 'Approved',
   pendingRequestId: null,
   pendingRequestStatus: null,
   lockedFields: ['country', 'coordinates'],
