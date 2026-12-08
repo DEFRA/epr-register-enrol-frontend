@@ -1,4 +1,4 @@
-// RA-492/RA-667: the stub accreditation-changes API's rules for the answers
+// The stub accreditation-changes API's rules for the answers
 // an add supplies for a registered ORS, as the backend's ChangeRequestRules,
 // ConditionsOfExportRule and UpdateOverseasSiteRules have them.
 
@@ -6,7 +6,7 @@ import { hasValue } from './helpers/hasValue.js'
 import { requiresConditionsOfExport } from './helpers/overseasSiteAnswerValidation.js'
 
 // Each locked once the ORS holds it, else required, in the backend's order.
-// RA-667: Basel/OECD codes and rejected loads too; conditions of export are
+// Basel/OECD codes and rejected loads too; conditions of export are
 // asked of steel and aluminium only.
 export const LOCKABLE = [
   'country',
@@ -25,7 +25,7 @@ const heldBaselCodes = (site) =>
   [site.code1, site.code2, site.code3].filter(hasValue)
 
 /**
- * What the ORS holds for an answer. RA-667: its code1-3 are its Basel/OECD
+ * What the ORS holds for an answer. Its code1-3 are its Basel/OECD
  * codes (null when it has none), and its repatriatedLoads its rejected loads.
  */
 export function heldValue(site, field) {
@@ -83,9 +83,9 @@ const UNCHANGED = {
 }
 
 /**
- * RA-682 AC02: the locked fields an update's PATCH would change on the
+ * The locked fields an update's PATCH would change on the
  * approved ORS, as validation errors. The form echoes them back read-only, so
- * one sent as the ORS holds it is accepted. RA-667: Basel codes and rejected
+ * one sent as the ORS holds it is accepted. Basel codes and rejected
  * loads are locked too.
  */
 export function changedLockedOrsFields(site, body) {

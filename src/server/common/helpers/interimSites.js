@@ -44,7 +44,7 @@ export function activeInterimSites(site) {
 }
 
 /**
- * RA-667: the interim sites the application journey lists, each flagged
+ * The interim sites the application journey lists, each flagged
  * `removed` or not.
  *
  * Active sites, plus previously approved ones (carried over, so `isNewSite` is

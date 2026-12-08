@@ -1,4 +1,4 @@
-// RA-667 po9.40: the stub accreditation-changes API's view of a new ORS (an
+// The stub accreditation-changes API's view of a new ORS (an
 // add-new-overseas-site item), as the backend's ChangeRequestRules.ToView and
 // NewOverseasSiteRules give it. Display only: the stub serves no new-ORS
 // writes, queries or submit, so querying is always tested through a real

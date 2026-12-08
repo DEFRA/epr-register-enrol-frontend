@@ -447,11 +447,11 @@ describe('stubAccreditationChanges ORS withdrawals (RA-676)', () => {
   })
 })
 
-// RA-667 (po9.6, po9.8): the add answers follow the backend's rules.
+// The add answers follow the backend's rules.
 // Conditions of export are asked of steel and aluminium only
 // (ConditionsOfExportRule). Basel/OECD codes and rejected loads are locked once
 // the ORS holds them (its code1-3 and repatriatedLoads), else required, and an
-// update (RA-682) refuses them changed.
+// update refuses them changed.
 describe('stubAccreditationChanges add answers (RA-667)', () => {
   let base
   let d
@@ -1023,7 +1023,7 @@ describe('persistentStubApiClient accreditation-changes routing (RA-492)', () =>
       'rejectedLoadsArrangements',
       'conditionsOfExport'
     ])
-    // RA-667: as the backend seed, Delhi has no Basel/OECD code or rejected
+    // As the backend seed, Delhi has no Basel/OECD code or rejected
     // loads, and Plastic is never asked the conditions of export.
     await client.post(`${base}/requests/current/sites`, { siteId: 901911 })
     const delhi = await client.get(base)
@@ -1107,7 +1107,7 @@ describe('seeded stub change requests (RA-697)', () => {
   test("the exporter's ids, references and dates match the backend seed", async () => {
     const { requests } = await changesFor(50018, exporterApp)
 
-    // RA-667 po9.40: and the stub-only request of new ORSs.
+    // And the stub-only request of new ORSs.
     expect(requests).toHaveLength(14)
     const first = requests.at(-1)
     expect(first).toMatchObject({
@@ -1160,7 +1160,7 @@ describe('seeded stub change requests (RA-697)', () => {
   test("Dragon's new ORS accreditation is the one draft, and every ORS is pending", async () => {
     const view = await changesFor(50018, exporterApp)
 
-    // RA-667 po9.40: with the stub-only new ORSs after it.
+    // With the stub-only new ORSs after it.
     expect(view.activeRequest.sites[0]).toMatchObject({
       orsId: '004',
       changeType: 'add-overseas-site',
@@ -1182,7 +1182,7 @@ describe('seeded stub change requests (RA-697)', () => {
       ['003', 'Approved', 'Submitted'],
       ['004', 'Registered', 'InProgress']
     ])
-    // RA-667 po9.40: and the stub-only submitted new ORSs, 005 and 006.
+    // And the stub-only submitted new ORSs, 005 and 006.
     expect([...view.pendingOrsIds].sort()).toEqual([
       '001',
       '002',
@@ -1212,7 +1212,7 @@ describe('seeded stub change requests (RA-697)', () => {
   test("the exporter's registration-only ORS update on Dragon is merged in, with the refused withdrawal, 15 items", async () => {
     const view = await changesFor(50018, exporterApp)
 
-    // RA-667 po9.40: and the four stub-only new ORSs.
+    // And the four stub-only new ORSs.
     expect(itemsOf(view.requests)).toHaveLength(19)
     const registrationOnly = view.requests.find(
       (r) => r.requestId === `0000${year}-0000-0000-a000-050018000012`
@@ -1276,7 +1276,7 @@ describe('seeded stub change requests (RA-697)', () => {
   })
 })
 
-// RA-667 po9.40: stub only, as the backend's dev seed has no new ORSs. Display
+// Stub only, as the backend's dev seed has no new ORSs. Display
 // only: the stub serves no new-ORS writes, queries or submit.
 describe('seeded stub new ORSs (RA-667)', () => {
   const year = currentYear()
@@ -1412,7 +1412,7 @@ describe('seeded stub new ORSs (RA-667)', () => {
     ])
   })
 
-  // RA-659 bnb.7: read only, so the change application and a new ORS's check
+  // Read only, so the change application and a new ORS's check
   // your answers page show the draft; its writes and submit are the backend's.
   test("the registration's requests/current is its one draft, the accreditation's, new ORSs included", async () => {
     const draft = await (
@@ -1588,7 +1588,7 @@ describe('registration-only stub change requests (RA-697)', () => {
         siteId: 1
       })
     ).rejects.toMatchObject({ status: 404 })
-    // RA-659 bnb.7: nor the draft's submit or new ORSs.
+    // Nor the draft's submit or new ORSs.
     await expect(
       client.post(
         `${registrationUrl(50018, 'aaa000000000000000050018')}/requests/current/submit`,

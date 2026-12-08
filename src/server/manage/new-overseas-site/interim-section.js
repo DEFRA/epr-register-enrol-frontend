@@ -1,7 +1,7 @@
 import { buildInterimRows } from '../../accreditation/manage-overseas-sites/update/view-model.js'
 import { NEW_SITE_STEPS, newSiteStepUrl } from '../helpers/manage-urls.js'
 
-// RA-667: where a new approved ORS's interim sites are managed, from the
+// Where a new approved ORS's interim sites are managed, from the
 // route's params (its `language` keeps the Welsh path).
 
 export const newSiteCyaUrl = (params) =>

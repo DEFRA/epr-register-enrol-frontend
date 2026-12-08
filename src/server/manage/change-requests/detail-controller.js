@@ -77,7 +77,7 @@ function validity(item, year, notApplicable, currentLocale) {
   }
 }
 
-// RA-667: validity dates apply only to approved ORSs, so a New or Update
+// Validity dates apply only to approved ORSs, so a New or Update
 // registered ORS has none, whatever its status.
 const isRegisteredOnly = (item) =>
   (isNewOrs(item) || isOrsUpdate(item)) && item.selected !== true
@@ -288,7 +288,7 @@ function withInterimValues(interimSite, item) {
 }
 
 /**
- * RA-667: the interim sites a queried item adds, as its open query lists them
+ * The interim sites a queried item adds, as its open query lists them
  * (by their add change's id, with the operator's answers over the details
  * they were submitted with), so they can be answered like the ORS's own.
  */
@@ -302,7 +302,7 @@ const queriedAddedInterimSites = (item) =>
       operationCodes: queried.operationCodes
     }))
 
-// RA-682's interim site changes are an Update approved ORS's, and RA-667's an
+// Interim site changes are an Update approved ORS's, an
 // Add registered ORS's and a New approved ORS's (all additions, numbered only
 // when granted); an Update registered ORS keeps listing the ORS's interim
 // sites. A queried item keeps the list, whose sites the operator answers.
@@ -313,7 +313,7 @@ const listsInterimChanges = (item, respond) =>
   !respond
 
 /**
- * RA-667: an ORS update's interim site changes, tagged as the Update approved
+ * An ORS update's interim site changes, tagged as the Update approved
  * ORS details page tags them: changes and removals first, then additions. A
  * granted removal is gone from the ORS, so the change's own details name it,
  * and the ORS's record only stands in when the change has none.
@@ -345,7 +345,7 @@ function findItemSite(view, item) {
 }
 
 // RA-698: the operator may answer an accredited operator's own Queried item.
-// RA-667: and a registration-only operator a new ORS, which is answered on the
+// And a registration-only operator a new ORS, which is answered on the
 // registration's routes.
 function respondDetails({ found, context, params, currentLocale }) {
   const { item } = found
@@ -416,7 +416,7 @@ function orsDetail({
       respond,
       materialType
     }),
-    // RA-667: everywhere, active means not removed. A withdrawal leaves the
+    // Everywhere, active means not removed. A withdrawal leaves the
     // ORS's interim sites alone, so its detail lists the active ones too.
     interimChanges: listsInterimChanges(item, respond)
       ? interimChangeRows(entry.site, item, t)
@@ -430,7 +430,7 @@ function orsDetail({
       siteId: interimSite.siteId,
       line: interimSiteLine(interimSite),
       name: interimSite.siteName,
-      // RA-667: the query lists only the interim sites the item lets the
+      // The query lists only the interim sites the item lets the
       // operator answer, so not one the item removes.
       changeUrl:
         respond && findQueriedInterimSite(item, interimSite.siteId)

@@ -390,7 +390,7 @@ describe('overseasSiteRows component', () => {
     })
   })
 
-  // RA-667. A previously approved interim site the operator removed stays in
+  // A previously approved interim site the operator removed stays in
   // the list, offering "Add" in place of "Change | Remove". There is no
   // separate withdrawn-sites disclosure.
   describe('a removed previously approved interim site', () => {

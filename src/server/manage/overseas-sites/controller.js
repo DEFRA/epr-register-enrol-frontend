@@ -40,7 +40,7 @@ import {
 // RA-425: withdrawn interim sites are filtered per ORS, so withdrawing a
 // shared interim site from one ORS leaves it showing under the others.
 // RA-495 (user, 2026-11-20): registered ORSs show their interim sites too.
-// RA-667: active ones only, as for approved ORSs: a withdrawal leaves an ORS's
+// Active ones only, as for approved ORSs: a withdrawal leaves an ORS's
 // interim sites alone, and only an operator's Remove sets removedAt.
 // RA-814: approved (on the accreditation) or registered; a change request
 // never changes it.

@@ -87,7 +87,7 @@
   {{ readOnlySummary(rows, 'site-summary') }}
 
   {% if interimChanges %}
-  {# RA-667: an ORS update's interim site changes, tagged as on the Update approved ORS details page. #}
+  {# An ORS update's interim site changes, tagged as on the Update approved ORS details page. #}
   <h2 class="govuk-heading-m govuk-!-margin-top-8" data-testid="interim-sites-heading">{% if interimChanges.length %}{{ t('pages.manageChangeRequests.detail.interimChanges', { count: interimChanges.length }) }}{% else %}{{ t('pages.manageChangeRequests.detail.interimChangesNone') }}{% endif %}</h2>
   {% if interimChanges.length %}
     <dl class="govuk-summary-list" data-testid="interim-changes">

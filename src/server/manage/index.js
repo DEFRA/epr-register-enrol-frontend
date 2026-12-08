@@ -75,7 +75,7 @@ const itemRouteOptions = {
       registrationNumber: Joi.string().required(),
       materialType: Joi.string().required(),
       itemId: Joi.string().guid().required(),
-      // RA-667: an existing interim site's id, or an added one's change id.
+      // An existing interim site's id, or an added one's change id.
       interimSiteId: Joi.alternatives(
         Joi.number().integer().positive(),
         Joi.string().guid()
@@ -85,7 +85,6 @@ const itemRouteOptions = {
   }
 }
 
-// RA-667: an added interim site of a new approved ORS, by its change id.
 const newSiteInterimOptions = {
   ...itemRouteOptions,
   validate: {
@@ -186,7 +185,6 @@ const newSiteRoutes = [
     newSiteCheckYourAnswersController
   ),
   respond('POST', `${NEW_SITE_ITEM}/remove`, newSiteRemoveController),
-  // RA-667: a new approved ORS's BES evidence.
   respond('GET', `${NEW_SITE_ITEM}/bes-evidence`, newSiteBesGetController),
   respond(
     'POST',
@@ -205,7 +203,6 @@ const newSiteRoutes = [
     `${NEW_SITE_ITEM}/bes-evidence/{fileId}/delete`,
     newSiteBesDeleteController
   ),
-  // RA-667: a new approved ORS's interim sites.
   ...newSiteInterimPage
     .routes(NEW_SITE_ITEM, newSiteInterimOptions)
     .map(({ method, path, handler, options }) => ({

@@ -86,7 +86,7 @@
               <span data-testid="interim-site-name-{{ suffix }}">{{ interimSite.siteName }}</span>{% if interimSite.country %}, <span data-testid="interim-site-country-{{ suffix }}">{{ interimSite.country }}</span>{% endif %}{% if interimSite.operationCodes.length %}, <span data-testid="interim-site-operation-codes-{{ suffix }}">{{ interimSite.operationCodes | join(', ') }}</span>{% endif %}
             </span>
             {% if not params.readOnly and interimSite.removed %}
-              {# RA-667: a previously approved site the operator removed. "Add" #}
+              {# A previously approved site the operator removed. "Add" #}
               {# clears removedAt; nothing else about it changes.               #}
               <span class="select-overseas-sites-interim-actions">
                 <form method="post" data-testid="restore-form-interim-site-{{ suffix }}">

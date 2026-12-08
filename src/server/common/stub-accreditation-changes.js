@@ -271,7 +271,7 @@ function patchSite(ctx, siteId) {
     }
     return currentRequest(ctx)
   }
-  // RA-667: as the backend's ConditionsOfExportRule.
+  // As the backend's ConditionsOfExportRule.
   if (
     ctx.body?.conditionsOfExport != null &&
     !requiresConditionsOfExport(ctx.application.materialType)
@@ -465,7 +465,7 @@ function registrationState(orgId, registrationId, materialType, year, sites) {
   )
 }
 
-// RA-659 bnb.7: the registration's one draft, read against its accreditation's
+// The registration's one draft, read against its accreditation's
 // ORSs when it has one (whose store holds it) or else the registration's. No
 // writes or submit: those are always tested through the real backend.
 async function registrationDraft(

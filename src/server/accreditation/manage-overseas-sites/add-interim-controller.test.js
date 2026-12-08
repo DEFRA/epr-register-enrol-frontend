@@ -14,7 +14,7 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/api-client.js'
 import { setFeatureFlag } from '../../common/test-helpers/feature-flags.js'
 
-// RA-667: "Add registered ORS to accreditation" (RA-492) manages the ORS's
+// "Add registered ORS to accreditation" manages the ORS's
 // interim sites on its summary, with the generalised interim page: add,
 // change (country and recycling operations locked), Remove, Add (put back a
 // removed one) and Undo (a change).

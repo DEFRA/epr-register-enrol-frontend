@@ -1577,7 +1577,7 @@ describe('#manageRegistrationAccreditationController', () => {
           /data-testid="change-requests-summary-status-([^"]+)"[^>]*>\s*([^<]+?)\s*</g
         )
       ].map(([, type, status]) => [type, status])
-      // RA-667 po9.40: the stub's new ORSs, In progress in the draft.
+      // The stub's new ORSs, In progress in the draft.
       expect(statuses).toEqual([
         ['new-registered-ors', 'In progress'],
         ['new-approved-ors', 'In progress'],

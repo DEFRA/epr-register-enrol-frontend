@@ -45,9 +45,9 @@ import { newSiteInterimSection } from './interim-section.js'
 // your answers. The pages are the add-overseas-site journey's, with its
 // validation.
 //
-// RA-667: with a current-year approved accreditation, recycling operations
+// With a current-year approved accreditation, recycling operations
 // are followed by "add it to an existing accreditation?". Yes (the item's
-// selected) goes on through RA-492's accreditation answers: Basel codes,
+// selected) goes on through the add-to-accreditation answers: Basel codes,
 // rejected loads, conditions of export (steel and aluminium only) and BES
 // evidence (only when the site needs it). Which steps an item has, and so
 // each step's back and next, follow from journey().
@@ -211,11 +211,9 @@ const STEPS = {
       })
   },
 
-  // --- RA-667 ---
-
   [NEW_SITE_STEPS.addToAccreditation]: {
     fields: { addToAccreditation: 'selected' },
-    // po9.19: nothing is selected until the question has been answered.
+    // An unanswered question pre-selects neither radio, not No.
     read: (item) => ({
       addToAccreditation: item.accreditationAnswered
         ? RADIO_VALUE[Boolean(item.selected)]
@@ -341,11 +339,11 @@ const RADIO_VALUE = { true: 'yes', false: 'no' }
 // --- The journey --------------------------------------------------------------
 
 /**
- * The steps the item has, in order. RA-667: the accreditation question only
+ * The steps the item has, in order. The accreditation question only
  * with a current-year approved accreditation; the accreditation answers only
  * once the item is selected, conditions of export only for steel and
  * aluminium, and BES evidence only when the site needs it. A draft never
- * asked the question (started before RA-667) is not selected, so has none.
+ * asked the question (started before it was added) is not selected, so has none.
  */
 export function journey(ctx, item) {
   const steps = [
@@ -379,8 +377,8 @@ export const previousStep = (ctx, item, step) => neighbour(ctx, item, step, -1)
 
 export const nextStep = (ctx, item, step) => neighbour(ctx, item, step, 1)
 
-// RA-667: the accreditation answers the backend reports missing, as the step
-// that gives each. po9.19: the question itself, while unanswered.
+// The accreditation answers the backend reports missing, as the step
+// that gives each, and the question itself while unanswered.
 const MISSING_FIELD_STEPS = {
   addToAccreditation: NEW_SITE_STEPS.addToAccreditation,
   baselCodes: NEW_SITE_STEPS.baselCodes,
@@ -489,7 +487,7 @@ const bodyFor = (step, values) =>
       )
 
 // Saves the step, and returns the item as saved: the backend's view of it,
-// else (RA-667) as the step takes it to be.
+// else as the step takes it to be.
 async function save(ctx, step, values) {
   const body = bodyFor(step, values)
   if (!ctx.item) {
@@ -512,8 +510,8 @@ async function save(ctx, step, values) {
 }
 
 /**
- * Runs a step's handler once the page's context loads, with its links. RA-667:
- * a step the item doesn't have (the accreditation question without an
+ * Runs a step's handler once the page's context loads, with its links.
+ * A step the item doesn't have (the accreditation question without an
  * approved accreditation, an accreditation answer on a site not added to it,
  * conditions of export for other materials, BES evidence the site doesn't
  * need) goes to check your answers.
@@ -653,7 +651,7 @@ function cyaRows(ctx) {
   ]
 }
 
-// RA-667: a site added to the accreditation lists its accreditation answers
+// A site added to the accreditation lists its accreditation answers
 // too, each on the step the journey gives it. The accreditation question
 // itself has no row: it can't be changed from here.
 function accreditationRows(ctx, row) {
@@ -702,9 +700,9 @@ function accreditationRows(ctx, row) {
 const besFileDeleteUrl = (ctx, fileId) =>
   `${stepUrl(ctx, NEW_SITE_STEPS.besEvidence)}/${encodeURIComponent(fileId)}/delete`
 
-// RA-667: a site added to the accreditation goes on to the change application
+// A site added to the accreditation goes on to the change application
 // only once its accreditation answers are complete; until then Continue goes
-// to the first one missing. po9.19: so does a site that hasn't answered the
+// to the first one missing. So does a site that hasn't answered the
 // question, where it's asked.
 function continueUrlFor(ctx) {
   const missing = (ctx.item.missingFields ?? [])
@@ -716,7 +714,7 @@ function continueUrlFor(ctx) {
 }
 
 /**
- * Check your answers for the loaded item. RA-667: `errors` ({ row, text })
+ * Check your answers for the loaded item. `errors` ({ row, text })
  * are a change refused from it (an interim site's remove, a BES file's), each
  * linked to its row.
  */

@@ -110,7 +110,7 @@ const updateOptions = {
   }
 }
 
-// RA-667: the interim pages' ids, without the update's banner query.
+// The interim pages' ids, without the update's banner query.
 const interimOptions = {
   ...routeOptions,
   validate: {
@@ -260,7 +260,6 @@ const ROUTES = [
     updateOptions
   ),
   ...updateInterimSitePage.routes(UPDATE, updateOptions),
-  // RA-667: the added ORS's interim sites, from its summary.
   ...addInterimSitePage.routes(SITE, interimOptions)
 ]
 

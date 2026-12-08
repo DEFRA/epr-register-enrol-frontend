@@ -43,7 +43,7 @@ import { isFieldAskedFor } from './view-model.js'
 // RA-492: the "Add information" / "Change" steps behind the Add to
 // accreditation summary. Each captures one of the fields the backend lets
 // the operator supply for a registered ORS (country, coordinates, R code,
-// RA-667's Basel/OECD codes and rejected loads, conditions of export, BES
+// Basel/OECD codes and rejected loads, conditions of export, BES
 // evidence), renders the add-overseas-site
 // journey's own template for it, and PATCHes the draft request before
 // returning to the summary. A field already recorded on the ORS is locked:
@@ -73,7 +73,7 @@ async function loadStep(request, h, fields) {
     return { redirect: await redirectToManageSites(request, h, view) }
   }
   const locked = new Set(draft.entry.lockedFields)
-  // RA-667: a field not asked of the material (conditions of export for
+  // A field not asked of the material (conditions of export for
   // anything but steel and aluminium) is as closed as a locked one.
   const open = fields.filter(
     (field) => !locked.has(field) && isFieldAskedFor(field, view.materialType)
@@ -269,7 +269,7 @@ export const recyclingOperationPostController = stepHandler(
   }
 )
 
-// --- RA-667: Basel Convention / OECD codes ---------------------------------
+// --- Basel Convention / OECD codes -----------------------------------------
 
 function baselCodesView(h, t, request, values, errors) {
   return h.view(VIEWS.baselCodes, {
@@ -311,7 +311,7 @@ export const baselCodesPostController = stepHandler(
   }
 )
 
-// --- RA-667: Arrangements for rejected or returned loads -------------------
+// --- Arrangements for rejected or returned loads ---------------------------
 
 function rejectedLoadsView(h, t, request, text, invalid) {
   return h.view(VIEWS.rejectedLoads, {

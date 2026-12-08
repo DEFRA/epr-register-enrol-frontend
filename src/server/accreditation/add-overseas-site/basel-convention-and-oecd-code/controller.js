@@ -78,8 +78,8 @@ function fieldsFromPayload(payload, visibleCount) {
 /**
  * The page's posted codes and what its button asks for. "Add another code"
  * and "Remove" only change the fields shown (`edited`, with the fields to
- * show again); Continue (`edited` false) submits `values`. RA-667: shared with
- * RA-492's in-year Basel codes step.
+ * show again); Continue (`edited` false) submits `values`. Shared with
+ * the in-year add-to-accreditation Basel codes step.
  */
 export function readBaselCodesForm(payload) {
   const action = payload?.action ?? 'continue'

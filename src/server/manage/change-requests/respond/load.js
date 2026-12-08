@@ -31,7 +31,7 @@ export function orsValue(ctx, field) {
 
 /**
  * The id an interim site of the query is addressed by: an existing one's
- * siteId, or (RA-667) the change id of one the item adds, which has no siteId
+ * siteId, or the change id of one the item adds, which has no siteId
  * until it is granted.
  */
 export const queriedInterimId = (site) => site.changeId ?? site.siteId
@@ -49,7 +49,7 @@ export function findQueriedInterimSite(item, interimSiteId) {
  * anything else (a tonnage item, an unknown item) is a 404, and an item that
  * is no longer Queried goes back to its own page, which is read only.
  *
- * RA-667: a new ORS isn't on an accreditation until it is granted, so its
+ * A new ORS isn't on an accreditation until it is granted, so its
  * item is answered on the registration's routes (`itemScope`), and a
  * registration-only operator can answer one. Any other registration-only item
  * has no accreditation to answer on, so is a 404.

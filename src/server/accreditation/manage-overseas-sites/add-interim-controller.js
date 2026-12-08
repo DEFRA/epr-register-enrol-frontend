@@ -69,8 +69,8 @@ function refusedOnSummary(h, request, locale, { view, draft }, result) {
 
 const service = accreditationChangesService
 
-// RA-667: adding a registered ORS to the accreditation (RA-492) manages its
-// interim sites as RA-682's update does, through the same backend routes,
+// Adding a registered ORS to the accreditation manages its
+// interim sites as an approved ORS update does, through the same backend routes,
 // keyed by the ORS's siteId.
 export const addInterimSitePage = interimSitePage({
   resolver: {

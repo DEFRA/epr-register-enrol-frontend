@@ -10,7 +10,7 @@ export const CHANGE_TYPES = {
   addNewOverseasSite: 'add-new-overseas-site'
 }
 
-// A site's accreditationStatus on the accreditation-changes view. RA-667: a
+// A site's accreditationStatus on the accreditation-changes view. A
 // selected ORS is Approved, an unselected one Registered; never "Accredited".
 export const SITE_ACCREDITATION_STATUSES = {
   approved: 'Approved',
@@ -87,8 +87,8 @@ export function isNewOrs(item) {
   return item?.changeType === CHANGE_TYPES.addNewOverseasSite
 }
 
-// RA-682 AC05: only adding an ORS to the accreditation is charged: a
-// registered ORS (RA-492) or, RA-667, a new ORS added to it (selected, a "New
+// Only adding an ORS to the accreditation is charged: a
+// registered ORS or a new ORS added to it (selected, a "New
 // approved ORS"). A new registered ORS is free. As the backend's IsChargeable.
 export function isChargeableItem(item) {
   return (

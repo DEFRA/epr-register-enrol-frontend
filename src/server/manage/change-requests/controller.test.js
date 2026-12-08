@@ -1152,7 +1152,7 @@ describe('#manageChangeRequestsController', () => {
       ])
       expect(statuses(second.result)).toHaveLength(9)
       expect(second.result).toContain('Showing 11-19 of 19')
-      // RA-667 po9.40: the stub's new ORSs, In progress then Submitted.
+      // The stub's new ORSs, In progress then Submitted.
       expect(cellTexts(first.result, 'type').slice(1, 7)).toEqual([
         'Add registered ORS to accreditation',
         'New approved ORS',
@@ -1237,7 +1237,7 @@ describe('#manageChangeRequestsController', () => {
       )
     })
 
-    // RA-667 po9.40: the stub's submitted New approved and New registered ORSs.
+    // The stub's submitted New approved and New registered ORSs.
     test.each([
       [
         1,
@@ -1278,7 +1278,7 @@ describe('#manageChangeRequestsController', () => {
       }
     )
 
-    // RA-667 po9.41: its interim site, an addition, tagged New with no number.
+    // Its interim site, an addition, tagged New with no number.
     test('lists the seeded submitted New approved ORS’s interim site as New', async () => {
       const year = currentYear()
       const itemId = `0000${year}-0000-0001-a000-050018000014`

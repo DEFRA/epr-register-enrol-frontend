@@ -115,7 +115,7 @@ const orsItem = (itemId, status, extra = {}) => ({
     country: 'Netherlands',
     coordinates: '51.9, 4.4',
     operationCodes: ['R3', 'R4'],
-    // RA-667: the ORS's own Basel/OECD codes and rejected loads, or the item's.
+    // The ORS's own Basel/OECD codes and rejected loads, or the item's.
     baselCodes: ['B3011', 'B3020'],
     rejectedLoadsArrangements: 'Returned to the UK by sea',
     conditionsOfExport: true
@@ -194,8 +194,7 @@ const CURRENT_VIEW = {
       }
     ),
     submittedRequest('R003', '2027-04-01T09:00:00Z', {
-      // RA-698 queries an Add registered ORS item; an update can't be queried
-      // until RA-856.
+      // Only an Add registered ORS item can be queried so far.
       sites: [orsItem(ITEM.queried, 'Queried', ADD_REGISTERED)],
       tonnage: null
     }),
@@ -460,7 +459,7 @@ describe('#manageChangeRequestDetailController', () => {
       )
     })
 
-    // RA-667: conditions of export are asked of steel and aluminium only, so
+    // Conditions of export are asked of steel and aluminium only, so
     // the row shows for those materials and no other.
     test('has no conditions of export row for a material other than steel or aluminium', async () => {
       const result = await getPage(ITEM.queried)
@@ -566,7 +565,7 @@ describe('#manageChangeRequestDetailController', () => {
       expect(result).not.toContain('Calais Storage SARL')
     })
 
-    // RA-667: an Update registered ORS lists the ORS's interim sites; an
+    // An Update registered ORS lists the ORS's interim sites; an
     // Add registered ORS and an Update approved ORS list their changes.
     const updateRegisteredView = (site) => ({
       ...CURRENT_VIEW,
@@ -900,7 +899,7 @@ describe('#manageChangeRequestDetailController', () => {
       expect(valueOf(result, 'request-valid-to')).toBe('10 Jul 2027')
     })
 
-    // RA-667: a withdrawal leaves the ORS's interim sites alone, so it lists
+    // A withdrawal leaves the ORS's interim sites alone, so it lists
     // the active ones, never one the operator removed, even on the same day.
     test('a granted ORS withdrawal is valid to its effective date, and lists the ORS active interim sites only', async () => {
       const result = await getPage(ITEM.grantedWithdrawal)
@@ -930,7 +929,7 @@ describe('#manageChangeRequestDetailController', () => {
       }
     )
 
-    // RA-667: validity dates apply only to approved ORSs, so a registered-only
+    // Validity dates apply only to approved ORSs, so a registered-only
     // request (a New or Update registered ORS) has no Valid from or Valid to
     // rows, in any status. A missing selected flag reads as registered.
     const NEW_REGISTERED = {
@@ -1105,7 +1104,7 @@ describe('#manageChangeRequestDetailController', () => {
       })
     })
 
-    // RA-667: a registered-only ORS has no validity dates.
+    // A registered-only ORS has no validity dates.
     test('shows the request details, with no validity dates', async () => {
       const { result } = await getRegistrationOnly(ITEM.granted)
 
@@ -1234,7 +1233,7 @@ describe('#manageChangeRequestDetailController', () => {
     })
   })
 
-  // RA-667: an Update approved ORS request shows the interim site changes it
+  // An Update approved ORS request shows the interim site changes it
   // makes, as the Update approved ORS details page tags them, not the ORS's
   // current interim sites.
   describe('update interim site changes', () => {
@@ -1329,7 +1328,7 @@ describe('#manageChangeRequestDetailController', () => {
       expect(result).not.toContain('data-testid="interim-site-901802"')
     })
 
-    // RA-667: an Add registered ORS item manages the ORS's interim sites too.
+    // An Add registered ORS item manages the ORS's interim sites too.
     test('lists an Add registered ORS item’s interim site changes with their tags', async () => {
       const view = {
         ...CURRENT_VIEW,
@@ -1365,8 +1364,8 @@ describe('#manageChangeRequestDetailController', () => {
       expect(result).not.toContain('data-testid="interim-site-901802"')
     })
 
-    // RA-667 po9.41: a New approved ORS's interim sites are all additions,
-    // numbered only when it is granted (task 012), so tagged New with no number.
+    // A New approved ORS's interim sites are all additions,
+    // numbered only when it is granted, so tagged New with no number.
     test('lists a New approved ORS item’s interim sites as New, with no site number', async () => {
       const newApprovedOrs = {
         siteId: -1,

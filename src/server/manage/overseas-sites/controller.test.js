@@ -95,7 +95,7 @@ const SITES = [
     siteName: 'Registered Only Ltd',
     interimSites: [interimSite(40, { siteName: 'Registration Interim' })]
   }),
-  // RA-667: a withdrawn ORS stays registered and keeps its interim sites as
+  // A withdrawn ORS stays registered and keeps its interim sites as
   // they were: the active one shows, the one the operator removed does not.
   ors(5, {
     selected: false,
@@ -859,7 +859,7 @@ describe('#manageOverseasSitesController', () => {
       expect(result).toContain('Saigon Port Storage')
     })
 
-    // RA-667 po9.40: the stub's new ORSs, after the existing ORSs.
+    // The stub's new ORSs, after the existing ORSs.
     test('lists the stub exporter’s new ORSs, Submitted with their ORS ids and Ready to submit without', async () => {
       const { result } = await get(
         `/manage/${MANAGE_EXPORTER_ORG.orgId}/${exporterRegistrationNumber(currentYear(), MANAGE_EXPORTER_ORG.orgId)}/Plastic/overseas-sites`
@@ -1825,7 +1825,7 @@ describe('#manageOverseasSitesController', () => {
       expect(result).toContain('data-testid="requests-banner"')
     })
 
-    // RA-667: a new approved ORS's row is a new ORS's, Ready to submit then
+    // A new approved ORS's row is a new ORS's, Ready to submit then
     // Submitted, never Approved until it is granted.
     test.each([
       ['InProgress', /Ready to submit/],
@@ -1905,8 +1905,8 @@ describe('#manageOverseasSitesController', () => {
     })
 
     // RA-659 task 007: once granted, the backend lists the new ORS among the
-    // registration's sites, with no Valid from as it is registered only
-    // (bnb.22), and its item is Approved: the row is the ORS's own,
+    // registration's sites, with no Valid from as it is registered only,
+    // and its item is Approved: the row is the ORS's own,
     // Registered, with a Registered row's actions, and the new-ORS row has
     // gone.
     test('a granted new ORS shows as Registered on an accredited exporter, with Add to accreditation', async () => {
@@ -1942,7 +1942,7 @@ describe('#manageOverseasSitesController', () => {
       expect(result).not.toContain('data-testid="pending-change-banner"')
     })
 
-    // RA-667 task 011: a granted New approved ORS is selected on the
+    // A granted New approved ORS is selected on the
     // accreditation, so its row is the ORS's own, Approved, with an approved
     // row's Change, and the new-ORS row has gone.
     test('a granted new approved ORS shows as Approved, with Change', async () => {

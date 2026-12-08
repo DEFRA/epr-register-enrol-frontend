@@ -50,7 +50,7 @@ export function stepUrl(applicationId, siteId, step) {
   return `${addToAccreditationUrl(applicationId, siteId)}/${step}`
 }
 
-// RA-667: the ORS's interim sites, from the add-to-accreditation summary.
+// The ORS's interim sites, from the add-to-accreditation summary.
 export const addInterimUrls = (applicationId, siteId) => ({
   new: `${addToAccreditationUrl(applicationId, siteId)}/interim-sites/new`,
   existing: (interimSiteId) =>

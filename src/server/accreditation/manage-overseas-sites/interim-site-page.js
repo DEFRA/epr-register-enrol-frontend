@@ -13,7 +13,7 @@ import {
 import { validateInterim } from './update/validation.js'
 
 /**
- * The in-year interim site page (RA-682, generalised for RA-667). A flow
+ * The in-year interim site page. A flow
  * plugs in:
  * - `resolver`: `load(request, h)` gives the site the interim sites belong to
  *   (or `{ redirect }`), `existing(loaded, interimSiteId)` an existing interim

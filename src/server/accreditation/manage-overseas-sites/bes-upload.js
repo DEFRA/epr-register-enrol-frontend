@@ -87,7 +87,8 @@ function checkBesUpload(t, payload, files) {
   return error ? { errors: { validToError: error } } : { validFrom, validTo }
 }
 
-// RA-492's and RA-682's uploads, keyed by the accreditation's site.
+// A registered ORS's add or an approved ORS's update uploads, keyed by the
+// accreditation's site.
 function siteTarget(request) {
   const { applicationId, siteId } = request.params
   return {
@@ -137,7 +138,7 @@ async function uploadToRequest(
  * The upload page's POST: checks the file and its dates, sends the file to
  * the CDP uploader through the change request's own initiate endpoint and
  * goes on to `statusUrl`. `render(payload, errors)` shows the page again.
- * RA-667: `target` ({ initiateUrl, s3Path, key }) sends it somewhere other
+ * `target` ({ initiateUrl, s3Path, key }) sends it somewhere other
  * than the accreditation's site, such as a new ORS's item.
  */
 export async function postBesUpload(
@@ -175,7 +176,7 @@ export async function postBesUpload(
  * The status page's pre-handlers. An upload this session did not start for
  * the route's site (expired, another tab, or another site) is never attached
  * there, so the operator goes back to that site's upload page instead.
- * RA-667: `keyOf(params)` is the upload's key, as `postBesUpload`'s target.
+ * `keyOf(params)` is the upload's key, as `postBesUpload`'s target.
  */
 export function besUploadStatusPre(
   uploadUrlFor,

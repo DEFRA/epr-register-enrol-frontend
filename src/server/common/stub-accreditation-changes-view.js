@@ -27,7 +27,7 @@ import { newOrsItemView } from './stub-new-ors.js'
 
 const CHARGE_PER_SITE_PENCE = ORS_FEE * PENCE_PER_POUND
 
-// RA-667: conditions of export only excuse a site for a material they apply to.
+// Conditions of export only excuse a site for a material they apply to.
 function besRequired(site, effective, materialType) {
   const conditionsMet =
     requiresConditionsOfExport(materialType) &&
@@ -105,7 +105,7 @@ function requestSiteView(site, entry, materialType) {
     itemId: entry.itemId,
     changeType: entry.changeType,
     selected: entry.selected === true,
-    // RA-667 po9.19: as the backend's, which answers Yes for any selected item.
+    // As the backend's, which answers Yes for any selected item.
     accreditationAnswered:
       entry.accreditationAnswered === true || entry.selected === true,
     status: entry.status,

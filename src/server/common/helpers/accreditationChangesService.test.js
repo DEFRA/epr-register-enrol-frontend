@@ -152,7 +152,7 @@ describe('new approved ORS interim sites (RA-667)', () => {
   })
 })
 
-// RA-667 task 013: a new ORS isn't on an accreditation until it is granted, so
+// A new ORS isn't on an accreditation until it is granted, so
 // its queried item is keyed by the registration instead.
 describe('queried new ORS calls (RA-667)', () => {
   const ITEM = '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b01'

@@ -177,7 +177,7 @@ export function interimLine(details) {
 /**
  * AC04: the ORS's interim sites as the update would leave them: each active
  * one, changed or marked for removal, then the ones being added. Each says
- * what the operator can do with it, none when the ORS is pending. RA-667:
+ * what the operator can do with it, none when the ORS is pending.
  * Undo only reverts a change, Add puts back a removed site, and an added
  * site is taken out with Remove. `urls` (urls.js's updateInterimUrls or
  * addInterimUrls) say where each action goes.

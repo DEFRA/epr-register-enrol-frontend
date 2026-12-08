@@ -3,7 +3,7 @@ import { createServer } from '../../server.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { INTERIM_ACTIONS, interimSitePage } from './interim-site-page.js'
 
-// RA-667: the interim site page driven by a second flow, keyed by itemId with
+// The interim site page driven by a second flow, keyed by itemId with
 // its own URLs and only the actions a new site allows.
 const BASE = '/test-new-site/{itemId}'
 const ITEM = '/test-new-site/item-1'

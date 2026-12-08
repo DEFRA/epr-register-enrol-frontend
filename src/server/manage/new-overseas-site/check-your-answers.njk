@@ -28,7 +28,6 @@
             <dt class="govuk-summary-list__key">{{ row.label }}</dt>
             <dd class="govuk-summary-list__value" data-testid="value-{{ row.id }}">
               {% if row.files.length %}
-                {# RA-667: as RA-492's summary lists a site's BES files, each with Delete. #}
                 {% for file in row.files %}
                   <div class="govuk-!-margin-bottom-2" data-testid="evidence-row-{{ file.fileId }}">
                     <span data-testid="filename-{{ file.fileId }}">{{ file.filename }}</span>
@@ -51,7 +50,6 @@
         {% endfor %}
       </dl>
 
-      {# RA-667: a new approved ORS's interim sites. #}
       {% if interim %}
         {% set interimSites = interim.interimSites %}
         {% set showNoInterimSites = interim.showNoInterimSites %}

@@ -493,9 +493,9 @@ describe('#newOverseasSite (RA-659)', () => {
   })
 })
 
-// RA-667: with a current-year approved accreditation, the new ORS journey
-// asks whether to add the site to it, and on Yes collects RA-492's
-// accreditation answers.
+// With a current-year approved accreditation, the new ORS journey
+// asks whether to add the site to it, and on Yes collects the
+// add-to-accreditation answers.
 describe('#newOverseasSite add to accreditation (RA-667)', () => {
   const page = setupManagePageServer()
   const { get } = page
@@ -555,7 +555,7 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
       )
     })
 
-    // po9.19: the saved answer, Yes or No, is pre-selected on return.
+    // The saved answer, Yes or No, is pre-selected on return.
     test.each([
       ['No', false, 'no'],
       ['Yes', true, 'yes']
@@ -942,7 +942,7 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
       })
     })
 
-    // po9.19: an unanswered question (as an older draft's) is answered before
+    // An unanswered question (as an older draft's) is answered before
     // the change application.
     test('continues to the question while it is unanswered', async () => {
       mockReads({
@@ -981,7 +981,7 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
   })
 })
 
-// RA-667: conditions of export are asked of steel and aluminium only.
+// Conditions of export are asked of steel and aluminium only.
 describe('#newOverseasSite conditions of export for steel (RA-667)', () => {
   const page = setupManagePageServer()
   const { get } = page
@@ -1061,7 +1061,7 @@ describe('#newOverseasSite conditions of export for steel (RA-667)', () => {
   })
 })
 
-// RA-667 task 012: a new approved ORS's interim sites, on its check your
+// A new approved ORS's interim sites, on its check your
 // answers page and the generalised interim page, keyed by its item.
 describe('#newOverseasSite interim sites (RA-667)', () => {
   const page = setupManagePageServer()

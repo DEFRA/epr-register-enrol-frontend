@@ -279,7 +279,7 @@ function inYearChangeOrs(siteId, orsId, siteName, country, extra) {
 
 // RA-492: one accredited ORS and four registered-only ones: two complete
 // (RA-739: Lyon, then Rotterdam with an interim site), and two each missing a
-// different set of the fields the in-year add journey asks for (RA-667: Delhi
+// different set of the fields the in-year add journey asks for (Delhi
 // has no Basel/OECD code or rejected loads either).
 function inYearChangeSites(year) {
   return [

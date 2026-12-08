@@ -12,9 +12,9 @@ import { refusedStatus } from '../../accreditation/manage-overseas-sites/update/
 import { load, renderCheckYourAnswers } from './controller.js'
 import { newSiteCyaUrl } from './interim-section.js'
 
-// RA-667: a new approved ORS's interim sites. It has none of its own yet, so
+// A new approved ORS's interim sites. It has none of its own yet, so
 // it only adds them: an added one is changed or removed (its draft entry
-// goes). The generalised RA-682 page, keyed by the new-site item.
+// goes). The generalised interim site page, keyed by the new-site item.
 
 const cyaUrl = newSiteCyaUrl
 
@@ -53,7 +53,7 @@ async function save(request, h, loaded, call) {
 }
 
 // A refused remove is shown on check your answers, where it was taken, as
-// RA-492's summary and RA-682's details show theirs.
+// the add-to-accreditation summary and the update details page show theirs.
 function refusedOnCya(h, request, locale, { ctx }, result) {
   return renderCheckYourAnswers(ctx, h, [
     {

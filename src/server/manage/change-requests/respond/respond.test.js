@@ -79,7 +79,7 @@ const INTERIM = {
   lockedFields: ['country', 'operationCodes']
 }
 
-// RA-667: an interim site the queried item adds, keyed by its add change.
+// An interim site the queried item adds, keyed by its add change.
 const ADDED_CHANGE_ID = '7c1e2d3f-4a5b-4c6d-8e7f-901a2b3c4d5e'
 const ADDED_INTERIM = {
   ...INTERIM,
@@ -222,8 +222,8 @@ describe('responding to a queried item (RA-698)', () => {
       expect(result).toContain(`${ITEM_URL}/interim-sites/901802`)
     })
 
-    // RA-667 lists an Update approved ORS item's interim site changes in place
-    // of the ORS's interim sites, but a queried one keeps the list, as a
+    // The details page lists an Update approved ORS item's interim site
+    // changes in place of the ORS's interim sites, but a queried one keeps the list, as a
     // queried add does, so the operator can answer for each interim site.
     test('gives each interim site a Change link on a queried Update approved ORS item', async () => {
       load(
@@ -241,7 +241,7 @@ describe('responding to a queried item (RA-698)', () => {
       expect(result).not.toContain('data-testid="no-interim-changes"')
     })
 
-    // RA-667: the backend doesn't list an interim site the item removes.
+    // The backend doesn't list an interim site the item removes.
     test('gives no Change link to an interim site the query does not list', async () => {
       load(queriedItem({}, { interimSites: [] }))
 
@@ -251,7 +251,7 @@ describe('responding to a queried item (RA-698)', () => {
       expect(result).not.toContain('change-interim-site-901802')
     })
 
-    // RA-667: the backend lists one the item changes at its requested values.
+    // The backend lists one the item changes at its requested values.
     test("lists an interim site at the query's values for it", async () => {
       load(
         queriedItem(
@@ -1228,7 +1228,7 @@ describe('responding to a queried item (RA-698)', () => {
   })
 })
 
-// RA-667 task 013: a new ORS isn't on an accreditation until it is granted, so
+// A new ORS isn't on an accreditation until it is granted, so
 // its query is answered on the registration's item routes, from the item's own
 // answers, and a registration-only operator can answer one too.
 describe('responding to a queried new ORS (RA-667)', () => {
@@ -1378,7 +1378,7 @@ describe('responding to a queried new ORS (RA-667)', () => {
     )
   })
 
-  // RA-667 task 014: and resubmits it, with no BES step to pass.
+  // And resubmits it, with no BES step to pass.
   test('a registration-only operator resubmits a new registered ORS on the registration routes', async () => {
     loadRegistrationOnly()
 

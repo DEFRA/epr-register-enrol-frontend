@@ -25,8 +25,8 @@ import {
   stepUrl
 } from './controller.js'
 
-// RA-667: a new approved ORS's BES evidence, uploaded as RA-492's add uploads
-// it (the same page, checks and CDP route), to the new ORS's item. The step
+// A new approved ORS's BES evidence, uploaded as a registered ORS's add
+// uploads it (the same page, checks and CDP route), to the new ORS's item. The step
 // is only open while the site needs evidence.
 
 const VIEW = 'accreditation/upload-bes-evidence/index'
@@ -39,7 +39,7 @@ const registrationKey = ({ context }) => [
 ]
 
 // A grant puts the files on the accreditation, so its files count towards
-// the cap and the unique names, as on RA-492.
+// the cap and the unique names, as a registered ORS's add does.
 function filesContext(ctx) {
   const { added } = grantedBesUploads(null, ctx.item)
   const accreditationFiles = (
@@ -118,7 +118,7 @@ export const besEvidenceStatusController = stepHandler(STEP, (ctx, h) =>
 const refusedOnCya = (h, ctx, text) =>
   renderCheckYourAnswers(ctx, h, [{ row: 'bes-evidence', text }])
 
-// Removes one of the new ORS's BES files from check your answers, as RA-492's
+// Removes one of the new ORS's BES files from check your answers, as the add-to-accreditation
 // summary does. A file already gone needs nothing more; a refusal (the
 // regulator may hold the draft) or any other failure stays on check your
 // answers, against the BES row.

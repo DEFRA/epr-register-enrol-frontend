@@ -15,7 +15,7 @@ const current = (organisationId, applicationId) =>
 
 // RA-698: a queried item sits in a submitted request, so its routes are keyed
 // by the item, not by the draft. Its scope is the accreditation's id or,
-// RA-667, for a new ORS (which isn't on an accreditation until it is granted)
+// for a new ORS (which isn't on an accreditation until it is granted)
 // the registration as `{ registrationId, materialType }`.
 const item = (organisationId, scope, itemId) =>
   `${
@@ -116,7 +116,6 @@ export const accreditationChangesService = {
     )
   },
 
-  /** RA-667: a new approved ORS's BES upload, keyed by its item. */
   newSiteBesEvidenceInitiateUrl(
     organisationId,
     registrationId,
@@ -140,7 +139,7 @@ export const accreditationChangesService = {
   },
 
   /**
-   * RA-667: a new approved ORS's interim sites, keyed by its item: add, then
+   * A new approved ORS's interim sites, keyed by its item: add, then
    * edit or remove (the draft entry goes) an added one. 422 when the new ORS
    * isn't being added to the accreditation.
    */

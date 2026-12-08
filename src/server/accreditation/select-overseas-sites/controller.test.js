@@ -639,7 +639,7 @@ describe('#selectOverseasSitesController', () => {
       )
     })
 
-    // RA-667: active means not removed. Read only, a removed previously
+    // Active means not removed. Read only, a removed previously
     // approved interim site could not be added back, so it isn't listed.
     test('read only, hides a removed previously approved interim site', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
@@ -1658,7 +1658,7 @@ describe('#selectOverseasSitesController', () => {
       expect(result).toContain('data-testid="add-interim-site-900001"')
     })
 
-    // RA-667: an interim site added in this application and soft-withdrawn
+    // An interim site added in this application and soft-withdrawn
     // before the change (existing drafts) stays hidden.
     test('omits a soft-withdrawn never-approved interim site and shows the live one', async () => {
       const result = await renderWithSites([
@@ -1682,7 +1682,7 @@ describe('#selectOverseasSitesController', () => {
       expect(result).not.toContain('Withdrawn Depot')
     })
 
-    // RA-667: removing the only previously approved one leaves its row, now
+    // Removing the only previously approved one leaves its row, now
     // offering "Add", and a way to add another.
     test('offers adding back the only interim site once a previously approved one is removed', async () => {
       const result = await renderWithSites([
@@ -1831,7 +1831,7 @@ describe('#selectOverseasSitesController', () => {
     })
   })
 
-  // RA-667. One verb, Remove. The backend hard-deletes a never-approved interim
+  // One verb, Remove. The backend hard-deletes a never-approved interim
   // site and soft-removes a previously approved one, whose row then offers
   // "Add" in place. No withdrawn-sites list, no banner.
   describe('RA-667 — removing and adding back interim sites', () => {

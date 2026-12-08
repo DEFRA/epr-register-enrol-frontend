@@ -5,7 +5,6 @@ import { loadUpdate, refusedOnDetails, saveChange } from './shared.js'
 import { INTERIM_SITES_UPDATED } from './steps.js'
 import { interimAddition, interimFields } from './view-model.js'
 
-// RA-682 AC04: an accredited ORS's interim sites, keyed by its siteId.
 export const updateInterimSitePage = interimSitePage({
   resolver: {
     load: (request, h) => loadUpdate(request, h, { editable: true }),

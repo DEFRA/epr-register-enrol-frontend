@@ -82,7 +82,7 @@ const accreditationChangesDeps = {
       `${BASE}/${orgId}/${appId}/files/${fileUploadId}/status`
     )
   },
-  // RA-659 bnb.7: the registration's granted accreditation for the year, whose
+  // The registration's granted accreditation for the year, whose
   // store holds the registration's draft.
   async getRegistrationAccreditation(orgId, registrationId, year) {
     const applications = await stubApiClient.get(`${BASE}/${orgId}`)

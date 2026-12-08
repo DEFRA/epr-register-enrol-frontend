@@ -859,7 +859,7 @@ describe('#changeApplication (RA-659)', () => {
     })
   })
 
-  // RA-667: a new ORS added to the accreditation is charged as an add.
+  // A new ORS added to the accreditation is charged as an add.
   describe('new approved ORSs (RA-667)', () => {
     const APPROVED_ITEM = 'dddddddd-0000-4000-8000-000000000001'
     const REGISTERED_ITEM = 'dddddddd-0000-4000-8000-000000000002'
@@ -926,7 +926,7 @@ describe('#changeApplication (RA-659)', () => {
   })
 })
 
-// RA-659 bnb.7: the frontend stub API serves the registration's draft (read
+// The frontend stub API serves the registration's draft (read
 // only), so the change application shows it in stub mode too.
 describe('#changeApplication with the frontend stub API', () => {
   const { get } = setupManagePageServer()

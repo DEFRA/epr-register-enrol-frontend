@@ -9,7 +9,7 @@ import { FLASH_UPDATED } from './steps.js'
 // RA-698: an interim site of the queried ORS, in the layout of the ORS's own
 // summary. Its name, address and contact can change; its country and
 // recycling operations cannot, and interim sites are never added or removed.
-// RA-667: the same goes for an interim site the item adds.
+// The same goes for an interim site the item adds.
 
 const CONTACT_STEP = 'contact-details'
 

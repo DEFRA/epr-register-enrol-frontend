@@ -129,7 +129,7 @@ function decorateInterimSites(applicationId, interimSites) {
   }))
 }
 
-// RA-667: one list. A removed previously approved interim site stays in it,
+// One list. A removed previously approved interim site stays in it,
 // flagged `removed`, so its row can offer "Add". Read only, it can't be added
 // back, and active means not removed, so it isn't listed.
 function decorateSite(applicationId, site, readOnly) {

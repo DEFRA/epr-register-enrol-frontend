@@ -7,7 +7,7 @@
 // (registration only) has five registration-only ORS updates on its registered
 // ORSs, one item each and none In progress. Org 50018's exporter registration
 // also has one registration-only ORS update, which its accreditation's view
-// merges in. RA-667 po9.40: org 50018's exporter also has new ORSs, which the
+// merges in. Org 50018's exporter also has new ORSs, which the
 // backend's seed does not: see NEW_ORS_REQUESTS.
 
 import { CHANGE_TYPES, ITEM_STATUSES } from './constants/changeRequests.js'
@@ -66,7 +66,7 @@ const band = (requestedBand, status, validFrom = null) => ({
   withdrawnAt: null
 })
 
-// RA-667 po9.40: stub only, as the backend's dev seed has no new ORSs, so stub
+// Stub only, as the backend's dev seed has no new ORSs, so stub
 // mode shows a New approved ORS and a New registered ORS both Submitted and In
 // progress (display only: see stub-new-ors.js). A new ORS is on no ORS record
 // until it is granted, so its details are its answers, its siteId the
@@ -265,7 +265,7 @@ const EXPORTER_REQUESTS = [
   [UPDATE, '07-14', [ors('001', QUERIED), ors('002', SUBMITTED)]],
   [UPDATE, '08-20', [ors('003', UPDATED)]],
   [TONNAGE, '09-08', [band('UpTo10000', DULY_MADE)]],
-  // RA-667 po9.40: the new ORSs are stub only; the backend's draft has 004's alone.
+  // The new ORSs are stub only; the backend's draft has 004's alone.
   [
     ADD,
     '10-01',

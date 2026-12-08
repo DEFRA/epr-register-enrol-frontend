@@ -4,7 +4,7 @@ import { logStructuredError } from '../../common/helpers/logging/log-structured-
 import { statusCodes } from '../../common/constants/status-codes.js'
 
 /**
- * RA-603/RA-667: the per-interim-site write actions, Remove and Add.
+ * The per-interim-site write actions, Remove and Add.
  *
  * Their own module because they are one cohesive concern and because
  * controller.js had reached the 500-line limit. They take the two
@@ -12,7 +12,7 @@ import { statusCodes } from '../../common/constants/status-codes.js'
  * `renderSaveError`) as an injected `deps` object rather than importing them,
  * so nothing here points back at the controller and there is no import cycle.
  */
-// RA-603: removing and restoring an interim site differ only in which
+// Removing and restoring an interim site differ only in which
 // endpoint they call and what they log.
 // Locating the interim site, tolerating it already being gone, translating a 409
 // into a reload and falling back to the save-error page are identical in both,
@@ -61,7 +61,7 @@ async function runInterimSiteAction(
   return h.redirect(selectOverseasSitesUrl(applicationId))
 }
 
-// RA-667: the backend decides hard or soft. A never-approved site is deleted; a
+// The backend decides hard or soft. A never-approved site is deleted; a
 // previously approved one gets removedAt, and restoreInterimSite ("Add") reverses it.
 export function removeInterimSite(
   ctx,
@@ -82,7 +82,7 @@ export function removeInterimSite(
   })
 }
 
-// RA-667 "Add": puts a removed previously approved interim site back. The backend clears removedAt
+// "Add" puts a removed previously approved interim site back. The backend clears removedAt
 // and nothing else, so the site returns with the siteId, siteNumber and
 // createdAt it always had - the same record resuming, not a replacement, which
 // is the whole reason withdrawal was made soft in the first place.

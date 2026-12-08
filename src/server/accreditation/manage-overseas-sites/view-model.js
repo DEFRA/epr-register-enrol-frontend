@@ -25,7 +25,7 @@ export const EDITABLE_FIELDS = {
   country: { row: 'location', step: 'location' },
   coordinates: { row: 'coordinates', step: 'location' },
   operationCodes: { row: 'recycling-operation', step: 'recycling-operation' },
-  // RA-667: as re-accreditation asks, through the application's own pages.
+  // As re-accreditation asks, through the application's own pages.
   baselCodes: { row: 'basel-codes', step: 'basel-codes' },
   rejectedLoadsArrangements: {
     row: 'repatriated-loads',
@@ -39,7 +39,7 @@ export const EDITABLE_FIELDS = {
 }
 
 /**
- * RA-667: whether a backend answer field is asked of this material. Conditions
+ * Whether a backend answer field is asked of this material. Conditions
  * of export apply to steel and aluminium only, in every in-year flow, as the
  * backend's ConditionsOfExportRule.
  */

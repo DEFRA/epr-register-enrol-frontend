@@ -91,7 +91,7 @@ function chargeOf(n) {
   }
 }
 
-// RA-667: conditions of export are asked only of steel and aluminium.
+// Conditions of export are asked only of steel and aluminium.
 function makeView({ sites, active, requests, materialType = 'Plastic' } = {}) {
   const activeRequest =
     active === null
@@ -454,7 +454,7 @@ describe('#manageOverseasSites (RA-492)', () => {
       )
     })
 
-    // RA-667: conditions of export apply to steel and aluminium only.
+    // Conditions of export apply to steel and aluminium only.
     test('summary: for another material there is no conditions of export row', async () => {
       mockGet(
         makeView({ active: [requestSite({ missingFields: ['besEvidence'] })] })
@@ -506,7 +506,7 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(result).not.toContain('data-testid="row-bes-evidence"')
     })
 
-    // RA-667: Basel/OECD codes and rejected loads, as re-accreditation asks.
+    // Basel/OECD codes and rejected loads, as re-accreditation asks.
     test('summary: Basel codes and rejected loads the ORS holds are locked', async () => {
       mockGet(makeView())
       const { result } = await server.inject(`${BASE}/add/900182`)
@@ -778,7 +778,7 @@ describe('#manageOverseasSites (RA-492)', () => {
       )
     })
 
-    // RA-667: conditions of export apply to steel and aluminium only.
+    // Conditions of export apply to steel and aluminium only.
     test('conditions of export: for another material the step goes back to the summary without saving', async () => {
       mockGet(
         makeView({ active: [requestSite({ missingFields: ['besEvidence'] })] })
@@ -845,7 +845,7 @@ describe('#manageOverseasSites (RA-492)', () => {
     })
   })
 
-  // RA-667: the application journey's Basel/OECD code and repatriated-loads
+  // The application journey's Basel/OECD code and repatriated-loads
   // pages, for an ORS that holds neither.
   describe('Basel codes and rejected loads steps', () => {
     function unlockedView(answers = {}) {
