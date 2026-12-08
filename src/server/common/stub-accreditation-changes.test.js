@@ -15,14 +15,24 @@ function deps(application) {
   }
 }
 
+// Steel, so conditions of export are asked; site 2 holds the Basel/OECD code
+// and rejected loads its registration gave it.
 function application(overrides = {}) {
   return {
     applicationStatus: 'Approved',
     isExporter: true,
+    materialType: 'Steel',
     overseasSites: {
       sites: [
         { siteId: 1, orsId: '001', selected: true, country: 'Germany' },
-        { siteId: 2, orsId: '002', selected: false, country: 'India' }
+        {
+          siteId: 2,
+          orsId: '002',
+          selected: false,
+          country: 'India',
+          code1: 'B3011',
+          repatriatedLoads: 'Returned to the UK.'
+        }
       ]
     },
     ...overrides
@@ -197,7 +207,7 @@ describe('stubAccreditationChanges ORS updates (RA-682)', () => {
     const draft = await call('patch', SITE, {
       siteName: 'Berlin Recyclers',
       addressLine2: '',
-      country: 'France'
+      country: 'Germany'
     })
     expect(draft.sites[0].proposed).toMatchObject({
       siteName: 'Berlin Recyclers',
@@ -434,6 +444,184 @@ describe('stubAccreditationChanges ORS withdrawals (RA-676)', () => {
       country: 'France',
       coordinates: '48.8, 2.3'
     })
+  })
+})
+
+// RA-667 (po9.6, po9.8): the add answers follow the backend's rules.
+// Conditions of export are asked of steel and aluminium only
+// (ConditionsOfExportRule). Basel/OECD codes and rejected loads are locked once
+// the ORS holds them (its code1-3 and repatriatedLoads), else required, and an
+// update (RA-682) refuses them changed.
+describe('stubAccreditationChanges add answers (RA-667)', () => {
+  let base
+  let d
+  const HELD = {
+    siteId: 2,
+    orsId: '002',
+    selected: false,
+    country: 'India',
+    coordinates: '19.0, 72.8',
+    operationCodes: ['R3'],
+    code1: 'B3011',
+    code2: 'b3020',
+    repatriatedLoads: 'Returned to the UK.'
+  }
+  const BARE = {
+    siteId: 3,
+    orsId: '003',
+    selected: false,
+    country: 'France',
+    isEu: true,
+    isOecd: true
+  }
+  const ACCREDITED = {
+    siteId: 1,
+    orsId: '001',
+    selected: true,
+    siteName: 'Berlin Recycling',
+    country: 'Germany',
+    coordinates: '52.5, 13.4',
+    operationCodes: ['R3'],
+    conditionsOfExport: true,
+    code1: 'B3011',
+    repatriatedLoads: 'Returned to the UK.'
+  }
+
+  const withMaterial = (materialType) =>
+    deps(
+      application({
+        materialType,
+        overseasSites: { sites: [ACCREDITED, HELD, BARE] }
+      })
+    )
+
+  beforeEach(() => {
+    appSeq += 1
+    base = `${BASE}/app-${appSeq}`
+    d = withMaterial('Plastic')
+  })
+
+  const call = (method, rest, body) =>
+    stubAccreditationChanges(method, `${base}${rest}`, body, d)
+  const add = (siteId) => call('post', '/requests/current/sites', { siteId })
+
+  test('conditions of export are not missing for Plastic, and an answer is refused', async () => {
+    const draft = await add(3)
+    expect(draft.sites[0].missingFields).not.toContain('conditionsOfExport')
+    await expect(
+      call('patch', '/requests/current/sites/3', { conditionsOfExport: true })
+    ).rejects.toMatchObject({
+      status: 400,
+      response: { errors: { conditionsOfExport: [expect.any(String)] } }
+    })
+  })
+
+  test('for Plastic, held conditions of export do not excuse a site outside the EU and OECD from BES evidence', async () => {
+    d = deps(
+      application({
+        materialType: 'Plastic',
+        overseasSites: { sites: [{ ...HELD, conditionsOfExport: true }] }
+      })
+    )
+    const draft = await add(2)
+    expect(draft.sites[0]).toMatchObject({
+      besEvidenceRequired: true,
+      missingFields: ['besEvidence']
+    })
+  })
+
+  test.each(['Steel', 'Aluminium'])(
+    'conditions of export are still required for %s',
+    async (materialType) => {
+      d = withMaterial(materialType)
+      const draft = await add(3)
+      expect(draft.sites[0].missingFields).toContain('conditionsOfExport')
+      const answered = await call('patch', '/requests/current/sites/3', {
+        conditionsOfExport: true
+      })
+      expect(answered.sites[0].missingFields).not.toContain(
+        'conditionsOfExport'
+      )
+    }
+  )
+
+  test('Basel/OECD codes and rejected loads the ORS holds are locked, effective and not missing', async () => {
+    const view = await call('get', '')
+    expect(view.sites.find((s) => s.siteId === 2).lockedFields).toEqual([
+      'country',
+      'coordinates',
+      'operationCodes',
+      'baselCodes',
+      'rejectedLoadsArrangements'
+    ])
+    const draft = await add(2)
+    expect(draft.sites[0].effective).toMatchObject({
+      baselCodes: ['B3011', 'b3020'],
+      rejectedLoadsArrangements: 'Returned to the UK.'
+    })
+    expect(draft.sites[0].missingFields).toEqual(['besEvidence'])
+    for (const body of [
+      { baselCodes: ['B3011'] },
+      { rejectedLoadsArrangements: 'Something else.' }
+    ]) {
+      await expect(
+        call('patch', '/requests/current/sites/2', body)
+      ).rejects.toMatchObject({
+        status: 400,
+        response: { errors: { [Object.keys(body)[0]]: [expect.any(String)] } }
+      })
+    }
+  })
+
+  test('Basel/OECD codes and rejected loads the ORS lacks are required, and stored as the backend stores them', async () => {
+    const draft = await add(3)
+    expect(draft.sites[0].missingFields).toEqual([
+      'coordinates',
+      'operationCodes',
+      'baselCodes',
+      'rejectedLoadsArrangements'
+    ])
+    const patched = await call('patch', '/requests/current/sites/3', {
+      coordinates: '48.8, 2.3',
+      operationCodes: ['R3'],
+      baselCodes: [' b3011 '],
+      rejectedLoadsArrangements: ' Returned to the UK. '
+    })
+    expect(patched.sites[0]).toMatchObject({
+      effective: {
+        baselCodes: ['B3011'],
+        rejectedLoadsArrangements: 'Returned to the UK.'
+      },
+      missingFields: [],
+      isComplete: true
+    })
+  })
+
+  test('an update refuses changed locked fields, and takes them sent back as the ORS holds them', async () => {
+    await call('post', '/requests/current/sites', {
+      siteId: 1,
+      changeType: 'update-overseas-site'
+    })
+    for (const body of [
+      { baselCodes: ['B3020'] },
+      { rejectedLoadsArrangements: 'Something else.' },
+      { country: 'France' },
+      { conditionsOfExport: false }
+    ]) {
+      await expect(
+        call('patch', '/requests/current/sites/1', body)
+      ).rejects.toMatchObject({
+        status: 400,
+        response: { errors: { [Object.keys(body)[0]]: [expect.any(String)] } }
+      })
+    }
+    const draft = await call('patch', '/requests/current/sites/1', {
+      siteName: 'Berlin Recyclers',
+      country: 'Germany',
+      baselCodes: ['b3011 '],
+      rejectedLoadsArrangements: ' Returned to the UK.'
+    })
+    expect(draft.sites[0].proposed.siteName).toBe('Berlin Recyclers')
   })
 })
 
@@ -831,14 +1019,33 @@ describe('persistentStubApiClient accreditation-changes routing (RA-492)', () =>
       'country',
       'coordinates',
       'operationCodes',
+      'baselCodes',
+      'rejectedLoadsArrangements',
       'conditionsOfExport'
     ])
+    // RA-667: as the backend seed, Delhi has no Basel/OECD code or rejected
+    // loads, and Plastic is never asked the conditions of export.
+    await client.post(`${base}/requests/current/sites`, { siteId: 901911 })
+    const delhi = await client.get(base)
+    expect(delhi.activeRequest.sites[0].missingFields).toEqual([
+      'coordinates',
+      'operationCodes',
+      'baselCodes',
+      'rejectedLoadsArrangements',
+      'besEvidence'
+    ])
+    await client.delete(`${base}/requests/current/sites/901911`)
     await client.post(`${base}/requests/current/sites`, { siteId: 901912 })
+    await expect(
+      client.patch(`${base}/requests/current/sites/901912`, {
+        conditionsOfExport: true
+      })
+    ).rejects.toMatchObject({ status: 400 })
     const patched = await client.patch(
       `${base}/requests/current/sites/901912`,
-      { conditionsOfExport: true }
+      { operationCodes: ['R3'] }
     )
-    expect(patched.sites[0].missingFields).toEqual(['operationCodes'])
+    expect(patched.sites[0].missingFields).toEqual([])
     const initiated = await client.post(
       `${base}/requests/current/bes-evidence/initiate`,
       {}

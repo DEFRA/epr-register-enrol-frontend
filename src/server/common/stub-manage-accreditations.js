@@ -279,7 +279,8 @@ function inYearChangeOrs(siteId, orsId, siteName, country, extra) {
 
 // RA-492: one accredited ORS and four registered-only ones: two complete
 // (RA-739: Lyon, then Rotterdam with an interim site), and two each missing a
-// different set of the fields the in-year add journey asks for.
+// different set of the fields the in-year add journey asks for (RA-667: Delhi
+// has no Basel/OECD code or rejected loads either).
 function inYearChangeSites(year) {
   return [
     inYearChangeOrs(
@@ -333,7 +334,8 @@ function inYearChangeSites(year) {
       IN_YEAR_CHANGE_SITE_IDS.DELHI,
       '006',
       'Delhi Polymers Pvt',
-      'India'
+      'India',
+      { code1: null, repatriatedLoads: null }
     ),
     inYearChangeOrs(
       IN_YEAR_CHANGE_SITE_IDS.IZMIR,

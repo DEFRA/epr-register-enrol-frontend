@@ -36,7 +36,7 @@ import { APPROVED_STATUS } from './constants/applicationStatuses.js'
 import { statusCodes } from './constants/status-codes.js'
 import { isItemForSite } from './helpers/changeRequestSite.js'
 import { currentYear } from './helpers/currentYear.js'
-import { hasValue } from './helpers/hasValue.js'
+import { requiresConditionsOfExport } from './helpers/overseasSiteAnswerValidation.js'
 import { QUERIED_ITEM_ROUTES } from './stub-queried-items.js'
 import { interimSiteChangeHandlers } from './stub-interim-site-changes.js'
 import {
@@ -44,11 +44,16 @@ import {
   seededStubRegistrationChangeRequests
 } from './stub-change-request-seed.js'
 import {
-  LOCKABLE,
   buildView,
   isActive,
   isUpdate
 } from './stub-accreditation-changes-view.js'
+import {
+  LOCKABLE,
+  changedLockedOrsFields,
+  lockedFieldsOf,
+  storedAnswer
+} from './stub-ors-answers.js'
 
 const REGISTRATION_RE =
   /^\/api\/v1\/accreditation-changes\/([^/]+)\/registrations\/([^/]+)\/([^/]+)(\/.*)?$/
@@ -244,13 +249,21 @@ function removeSite(ctx, siteId) {
   return currentRequest(ctx)
 }
 
+const validationFailed = (errors) =>
+  stubError(statusCodes.badRequest, 'Validation failed', { errors })
+
 function patchSite(ctx, siteId) {
   const entry = draftSite(ctx, siteId)
   // As the backend: a withdrawal holds nothing to change.
   if (isOrsWithdrawal(entry)) {
     throw stubError(statusCodes.conflict, 'A withdrawal has nothing to change')
   }
+  const site = siteOf(ctx, entry.siteId)
   if (isUpdate(entry)) {
+    const changedLocked = changedLockedOrsFields(site, ctx.body)
+    if (Object.keys(changedLocked).length > 0) {
+      throw validationFailed(changedLocked)
+    }
     for (const field of ORS_UPDATE_DETAIL_FIELDS) {
       if (ctx.body?.[field] !== undefined) {
         entry.proposed[field] = ctx.body[field] || null
@@ -258,8 +271,18 @@ function patchSite(ctx, siteId) {
     }
     return currentRequest(ctx)
   }
-  const site = siteOf(ctx, entry.siteId)
-  const locked = new Set(LOCKABLE.filter((field) => hasValue(site[field])))
+  // RA-667: as the backend's ConditionsOfExportRule.
+  if (
+    ctx.body?.conditionsOfExport != null &&
+    !requiresConditionsOfExport(ctx.application.materialType)
+  ) {
+    throw validationFailed({
+      conditionsOfExport: [
+        "Conditions of export only apply to steel and aluminium, so can't be answered for this material."
+      ]
+    })
+  }
+  const locked = new Set(lockedFieldsOf(site))
   const answers = Object.entries(ctx.body ?? {}).filter(
     ([field, value]) => LOCKABLE.includes(field) && value != null
   )
@@ -269,9 +292,11 @@ function patchSite(ctx, siteId) {
       .map(([field]) => [field, [`${field} is already recorded on the ORS`]])
   )
   if (Object.keys(errors).length > 0) {
-    throw stubError(statusCodes.badRequest, 'Validation failed', { errors })
+    throw validationFailed(errors)
   }
-  Object.assign(entry.answers, Object.fromEntries(answers))
+  for (const [field, value] of answers) {
+    entry.answers[field] = storedAnswer(field, value)
+  }
   return currentRequest(ctx)
 }
 
