@@ -7,9 +7,10 @@ import { config } from '../../../config/config.js'
 // back: once the real year reaches the override it has no effect, so a
 // forgotten override switches itself off.
 export function currentYear() {
-  const realYear = new Date().getUTCFullYear()
-  const override = config.get('featureFlags.currentYearOverride')
-  return override > realYear ? override : realYear
+  return Math.max(
+    new Date().getUTCFullYear(),
+    config.get('featureFlags.currentYearOverride')
+  )
 }
 
 const YEAR_SUFFIX_LENGTH = 2

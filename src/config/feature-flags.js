@@ -18,7 +18,7 @@ export const featureFlagsSchema = {
     env: 'IN_YEAR_CHANGES_ENABLED'
   },
   currentYearOverride: {
-    doc: 'For testing only: never set in prod, where the boot guard refuses it. A year to treat as the current year wherever the service decides which accreditation year is current: the /manage pages, the year an operator may apply for and new registration numbers. Lets a test environment whose data is all for next year test in-year changes and re-accreditation now. Real dates (deadlines, timestamps) still follow the clock, and the override is ignored once the real year reaches it, so a forgotten override switches itself off. 0, the default, means no override.',
+    doc: 'For testing only: never set in prod, where the boot guard refuses it. A year to treat as the current year wherever the service decides which accreditation year is current: the /manage pages, the year an operator may apply for, and test-page and stub registration numbers. Lets a test environment whose data is all for next year test in-year changes and re-accreditation now. Real dates (deadlines, timestamps) still follow the clock, and the override is ignored once the real year reaches it, so a forgotten override switches itself off. 0, the default, means no override.',
     format: 'nat',
     default: 0,
     env: 'CURRENT_YEAR_OVERRIDE'
