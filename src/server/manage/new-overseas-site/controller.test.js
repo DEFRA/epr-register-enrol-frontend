@@ -547,13 +547,30 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
       )
       expect(result).toContain('Yes, add it to an existing accreditation')
       expect(result).toContain('No, only add it as registered')
-      expect(result).not.toMatch(/value="yes"\s+checked/)
+      expect(result).not.toMatch(/value="(yes|no)"\s+checked/)
       expect(result).toMatch(
         new RegExp(
           `href="${ITEM}/recycling-operations"[^>]*data-testid="back-link"`
         )
       )
     })
+
+    // po9.19: the saved answer, Yes or No, is pre-selected on return.
+    test.each([
+      ['No', false, 'no'],
+      ['Yes', true, 'yes']
+    ])(
+      'on return pre-selects the saved %s',
+      async (_answer, selected, value) => {
+        mockReads({
+          draft: draftOf([newSite({ selected, accreditationAnswered: true })])
+        })
+        const { result } = await get(`${ITEM}/add-to-accreditation`)
+
+        expect(result).toMatch(new RegExp(`value="${value}"\\s+checked`))
+        expect(result.match(/value="(yes|no)"\s+checked/g)).toHaveLength(1)
+      }
+    )
 
     test('is skipped without an approved accreditation, the site staying registered', async () => {
       registrationOnly()
@@ -923,6 +940,23 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
         expect(spy).not.toHaveBeenCalled()
         expect(headers.location).toBe(CHANGE_APPLICATION)
       })
+    })
+
+    // po9.19: an unanswered question (as an older draft's) is answered before
+    // the change application.
+    test('continues to the question while it is unanswered', async () => {
+      mockReads({
+        draft: draftOf([
+          newSite({ missingFields: ['addToAccreditation'], isComplete: false })
+        ])
+      })
+      const { result } = await get(CYA)
+
+      expect(result).toMatch(
+        new RegExp(
+          `href="${ITEM}/add-to-accreditation"[^>]*data-testid="continue-button"`
+        )
+      )
     })
 
     test('continues to the first missing accreditation answer, not the change application', async () => {

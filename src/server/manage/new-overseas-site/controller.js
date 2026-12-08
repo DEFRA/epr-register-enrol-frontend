@@ -215,7 +215,12 @@ const STEPS = {
 
   [NEW_SITE_STEPS.addToAccreditation]: {
     fields: { addToAccreditation: 'selected' },
-    read: (item) => ({ addToAccreditation: item.selected ? 'yes' : null }),
+    // po9.19: nothing is selected until the question has been answered.
+    read: (item) => ({
+      addToAccreditation: item.accreditationAnswered
+        ? RADIO_VALUE[Boolean(item.selected)]
+        : null
+    }),
     parse: (payload) => ({
       addToAccreditation: ['yes', 'no'].includes(payload?.addToAccreditation)
         ? payload.addToAccreditation
@@ -230,7 +235,8 @@ const STEPS = {
     // taken as saved.
     assume: (item, values) => ({
       ...item,
-      selected: values.addToAccreditation === 'yes'
+      selected: values.addToAccreditation === 'yes',
+      accreditationAnswered: true
     }),
     render: (h, ctx, values, errors) =>
       h.view(VIEWS.addToAccreditation, {
@@ -374,8 +380,9 @@ export const previousStep = (ctx, item, step) => neighbour(ctx, item, step, -1)
 export const nextStep = (ctx, item, step) => neighbour(ctx, item, step, 1)
 
 // RA-667: the accreditation answers the backend reports missing, as the step
-// that gives each.
+// that gives each. po9.19: the question itself, while unanswered.
 const MISSING_FIELD_STEPS = {
+  addToAccreditation: NEW_SITE_STEPS.addToAccreditation,
   baselCodes: NEW_SITE_STEPS.baselCodes,
   rejectedLoadsArrangements: NEW_SITE_STEPS.rejectedLoads,
   conditionsOfExport: NEW_SITE_STEPS.conditionsOfExport,
@@ -697,7 +704,8 @@ const besFileDeleteUrl = (ctx, fileId) =>
 
 // RA-667: a site added to the accreditation goes on to the change application
 // only once its accreditation answers are complete; until then Continue goes
-// to the first one missing.
+// to the first one missing. po9.19: so does a site that hasn't answered the
+// question, where it's asked.
 function continueUrlFor(ctx) {
   const missing = (ctx.item.missingFields ?? [])
     .map((field) => MISSING_FIELD_STEPS[field])
