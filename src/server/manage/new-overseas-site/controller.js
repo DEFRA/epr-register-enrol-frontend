@@ -674,16 +674,26 @@ function accreditationRows(ctx, row) {
       yesNo[answers.conditionsOfExport],
       NEW_SITE_STEPS.conditionsOfExport
     ),
-    row(
-      'bes-evidence',
-      rowText('besEvidence'),
-      besUploadsOf(item)
-        .map((file) => file.filename)
-        .join(', '),
-      NEW_SITE_STEPS.besEvidence
-    )
+    {
+      ...row(
+        'bes-evidence',
+        rowText('besEvidence'),
+        besUploadsOf(item)
+          .map((file) => file.filename)
+          .join(', '),
+        NEW_SITE_STEPS.besEvidence
+      ),
+      files: besUploadsOf(item).map((file) => ({
+        fileId: file.fileId,
+        filename: file.filename,
+        deleteUrl: besFileDeleteUrl(ctx, file.fileId)
+      }))
+    }
   ].filter((entry) => steps.includes(entry.step))
 }
+
+const besFileDeleteUrl = (ctx, fileId) =>
+  `${stepUrl(ctx, NEW_SITE_STEPS.besEvidence)}/${encodeURIComponent(fileId)}/delete`
 
 // RA-667: a site added to the accreditation goes on to the change application
 // only once its accreditation answers are complete; until then Continue goes
@@ -697,29 +707,36 @@ function continueUrlFor(ctx) {
     : changeApplicationUrl(ctx.request.params, ctx.currentLocale)
 }
 
+/**
+ * Check your answers for the loaded item. RA-667: `errors` ({ row, text })
+ * are a change refused from it (an interim site's remove, a BES file's), each
+ * linked to its row.
+ */
+export function renderCheckYourAnswers(ctx, h, errors = []) {
+  const { t, request } = ctx
+  return h.view(VIEWS.checkYourAnswers, {
+    pageTitle: text(ctx, 'cya.heading'),
+    heading: text(ctx, 'cya.heading'),
+    backLink: stepUrl(
+      ctx,
+      previousStep(ctx, ctx.item, NEW_SITE_STEPS.checkYourAnswers)
+    ),
+    errors,
+    rows: cyaRows(ctx),
+    interim: newSiteInterimSection(t, ctx.item, request.params),
+    notProvided: text(ctx, 'cya.notProvided'),
+    changeLabel: t('pages.manageOverseasSites.change'),
+    continueButton: t('common.continue'),
+    continueUrl: continueUrlFor(ctx),
+    cancelLink: t('pages.manageOverseasSites.cancel'),
+    cancelUrl: overseasSitesUrl(request.params, ctx.currentLocale)
+  })
+}
+
 export const checkYourAnswersController = {
   async handler(request, h) {
     const { ctx, response } = await load(request, h)
-    if (response) {
-      return response
-    }
-    const { t } = ctx
-    return h.view(VIEWS.checkYourAnswers, {
-      pageTitle: text(ctx, 'cya.heading'),
-      heading: text(ctx, 'cya.heading'),
-      backLink: stepUrl(
-        ctx,
-        previousStep(ctx, ctx.item, NEW_SITE_STEPS.checkYourAnswers)
-      ),
-      rows: cyaRows(ctx),
-      interim: newSiteInterimSection(t, ctx.item, request.params),
-      notProvided: text(ctx, 'cya.notProvided'),
-      changeLabel: t('pages.manageOverseasSites.change'),
-      continueButton: t('common.continue'),
-      continueUrl: continueUrlFor(ctx),
-      cancelLink: t('pages.manageOverseasSites.cancel'),
-      cancelUrl: overseasSitesUrl(request.params, ctx.currentLocale)
-    })
+    return response ?? renderCheckYourAnswers(ctx, h)
   }
 }
 

@@ -40,6 +40,7 @@ import {
   removeController as newSiteRemoveController
 } from './new-overseas-site/controller.js'
 import {
+  besEvidenceFileDeleteController as newSiteBesDeleteController,
   besEvidenceGetController as newSiteBesGetController,
   besEvidencePostController as newSiteBesPostController,
   besEvidenceStatusController as newSiteBesStatusController,
@@ -198,6 +199,11 @@ const newSiteRoutes = [
     `${NEW_SITE_ITEM}/bes-evidence/status`,
     newSiteBesStatusController,
     { ...itemRouteOptions, pre: newSiteBesStatusPre }
+  ),
+  respond(
+    'POST',
+    `${NEW_SITE_ITEM}/bes-evidence/{fileId}/delete`,
+    newSiteBesDeleteController
   ),
   // RA-667: a new approved ORS's interim sites.
   ...newSiteInterimPage

@@ -8,7 +8,8 @@ import {
   INTERIM_ACTIONS,
   interimSitePage
 } from '../../accreditation/manage-overseas-sites/interim-site-page.js'
-import { load } from './controller.js'
+import { refusedStatus } from '../../accreditation/manage-overseas-sites/update/shared.js'
+import { load, renderCheckYourAnswers } from './controller.js'
 import { newSiteCyaUrl } from './interim-section.js'
 
 // RA-667: a new approved ORS's interim sites. It has none of its own yet, so
@@ -51,6 +52,17 @@ async function save(request, h, loaded, call) {
   }
 }
 
+// A refused remove is shown on check your answers, where it was taken, as
+// RA-492's summary and RA-682's details show theirs.
+function refusedOnCya(h, request, locale, { ctx }, result) {
+  return renderCheckYourAnswers(ctx, h, [
+    {
+      row: 'interim-sites',
+      text: result.message ?? locale.t('pages.manageOverseasSites.saveRefused')
+    }
+  ]).code(refusedStatus(result))
+}
+
 const registrationKey = ({ loaded }) => [
   loaded.ctx.context.reExOrganisationId,
   loaded.ctx.context.registrationId,
@@ -83,12 +95,21 @@ export const newSiteInterimPage = interimSitePage({
         changeId,
         body
       ),
-    removeAddition: (context, changeId) =>
-      service.removeNewSiteInterim(
-        ...registrationKey(context),
-        context.params.itemId,
-        changeId
-      )
+    // 422: the item is no longer being added to the accreditation, and its
+    // interim sites went with that.
+    removeAddition: async (context, changeId) => {
+      try {
+        await service.removeNewSiteInterim(
+          ...registrationKey(context),
+          context.params.itemId,
+          changeId
+        )
+      } catch (err) {
+        if (err.status !== statusCodes.unprocessableEntity) {
+          throw err
+        }
+      }
+    }
   },
   urls: { back: cyaUrl, saved: cyaUrl },
   actions: [
@@ -96,7 +117,5 @@ export const newSiteInterimPage = interimSitePage({
     INTERIM_ACTIONS.editAddition,
     INTERIM_ACTIONS.removeAddition
   ],
-  // Only a draft the regulator may already hold refuses a remove: check your
-  // answers then sends the operator on as it does for any held draft.
-  refusedOnParent: (h, request) => h.redirect(cyaUrl(request.params))
+  refusedOnParent: refusedOnCya
 })
