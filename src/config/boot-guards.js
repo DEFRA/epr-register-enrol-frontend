@@ -107,6 +107,20 @@ function assertNoStubApiInProd(config) {
   }
 }
 
+// The override exists so test environments can treat next year as the current
+// year; in prod it would show operators the wrong accreditation year.
+function assertNoCurrentYearOverrideInProd(config) {
+  if (
+    config.get('environment') === 'prod' &&
+    config.get('featureFlags.currentYearOverride') !== 0
+  ) {
+    throw new Error(
+      'CURRENT_YEAR_OVERRIDE must not be set when ENVIRONMENT=prod. It makes ' +
+        'the service treat another year as the current year.'
+    )
+  }
+}
+
 /**
  * Refuses to boot on config that is valid to convict but unsafe to deploy.
  * Must run after config.validate(), since every check reads validated values.
@@ -117,4 +131,5 @@ export function assertSafeBootConfig(config) {
   assertOAuthCredentialsSet(config)
   assertRedisIsDeployable(config)
   assertNoStubApiInProd(config)
+  assertNoCurrentYearOverrideInProd(config)
 }
