@@ -1,7 +1,15 @@
+import { config } from '../../../config/config.js'
+
 // RA-425: UTC and read on every call, so a long-running process rolls over at
 // midnight on 1 January wherever it runs.
+//
+// CURRENT_YEAR_OVERRIDE (test environments only) moves the year forward, never
+// back: once the real year reaches the override it has no effect, so a
+// forgotten override switches itself off.
 export function currentYear() {
-  return new Date().getUTCFullYear()
+  const realYear = new Date().getUTCFullYear()
+  const override = config.get('featureFlags.currentYearOverride')
+  return override > realYear ? override : realYear
 }
 
 const YEAR_SUFFIX_LENGTH = 2

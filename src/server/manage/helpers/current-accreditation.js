@@ -1,24 +1,9 @@
-import { config } from '../../../config/config.js'
 import { accreditationApiService } from '../../common/helpers/accreditationApiService.js'
 import { latestByCreatedAt } from '../../common/helpers/accreditationSelection.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { APPROVED_STATUS } from '../../common/constants/applicationStatuses.js'
 import { currentYear } from '../../common/helpers/currentYear.js'
 import { matchesUrlMaterial } from './url-material.js'
-
-// TEMPORARY (RA-858), with inYearChanges2027FallbackEnabled: delete with the flag in January 2027.
-const FALLBACK_FROM_YEAR = 2026
-const FALLBACK_TO_YEAR = 2027
-
-function selectFallbackAccreditation(registrationApplications, year) {
-  if (
-    year !== FALLBACK_FROM_YEAR ||
-    !config.get('featureFlags.inYearChanges2027FallbackEnabled')
-  ) {
-    return null
-  }
-  return selectCurrentAccreditation(registrationApplications, FALLBACK_TO_YEAR)
-}
 
 function selectCurrentAccreditation(registrationApplications, year) {
   return latestByCreatedAt(
@@ -65,10 +50,10 @@ export async function fetchCurrentAccreditation({
     )
     // RA-425: the compliance period is always the current calendar year,
     // never a URL parameter.
-    const year = currentYear()
-    const chosen =
-      selectCurrentAccreditation(registrationApplications, year) ??
-      selectFallbackAccreditation(registrationApplications, year)
+    const chosen = selectCurrentAccreditation(
+      registrationApplications,
+      currentYear()
+    )
     if (!chosen) {
       logger.info(
         { organisationId, registrationId, ...urlMaterial },
