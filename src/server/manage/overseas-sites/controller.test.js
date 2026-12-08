@@ -1905,15 +1905,16 @@ describe('#manageOverseasSitesController', () => {
     })
 
     // RA-659 task 007: once granted, the backend lists the new ORS among the
-    // registration's sites, valid from the grant date, and its item is
-    // Approved: the row is the ORS's own, Registered, with a Registered
-    // row's actions, and the new-ORS row has gone.
+    // registration's sites, with no Valid from as it is registered only
+    // (bnb.22), and its item is Approved: the row is the ORS's own,
+    // Registered, with a Registered row's actions, and the new-ORS row has
+    // gone.
     test('a granted new ORS shows as Registered on an accredited exporter, with Add to accreditation', async () => {
       const granted = ors(8, {
         orsId: '017',
         siteName: 'Lisbon Plastics',
         selected: false,
-        validFrom: '2026-05-20T00:00:00.000Z'
+        validFrom: null
       })
       mockManageGets(
         [
@@ -1982,7 +1983,7 @@ describe('#manageOverseasSitesController', () => {
       const granted = ors(17, {
         siteName: 'Lisbon Plastics',
         selected: false,
-        validFrom: '2026-05-20T00:00:00.000Z'
+        validFrom: null
       })
       mockManageGets(
         [],
