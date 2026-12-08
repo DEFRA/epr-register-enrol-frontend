@@ -222,6 +222,25 @@ describe('responding to a queried item (RA-698)', () => {
       expect(result).toContain(`${ITEM_URL}/interim-sites/901802`)
     })
 
+    // RA-667 lists an Update approved ORS item's interim site changes in place
+    // of the ORS's interim sites, but a queried one keeps the list, as a
+    // queried add does, so the operator can answer for each interim site.
+    test('gives each interim site a Change link on a queried Update approved ORS item', async () => {
+      load(
+        queriedItem({
+          changeType: 'update-overseas-site',
+          selected: true,
+          interimSiteChanges: []
+        })
+      )
+
+      const { result } = await page.get(ITEM_URL)
+
+      expect(result).toContain('data-testid="change-interim-site-901802"')
+      expect(result).not.toContain('data-testid="interim-changes"')
+      expect(result).not.toContain('data-testid="no-interim-changes"')
+    })
+
     // RA-667: the backend doesn't list an interim site the item removes.
     test('gives no Change link to an interim site the query does not list', async () => {
       load(queriedItem({}, { interimSites: [] }))

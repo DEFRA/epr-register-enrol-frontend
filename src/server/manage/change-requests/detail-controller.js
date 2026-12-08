@@ -305,12 +305,12 @@ const queriedAddedInterimSites = (item) =>
 // RA-682's interim site changes are an Update approved ORS's, and RA-667's an
 // Add registered ORS's and a New approved ORS's (all additions, numbered only
 // when granted); an Update registered ORS keeps listing the ORS's interim
-// sites. A queried add item keeps the list, whose sites the operator answers.
+// sites. A queried item keeps the list, whose sites the operator answers.
 const listsInterimChanges = (item, respond) =>
-  (isOrsUpdate(item) && item.selected) ||
-  ((item.changeType === CHANGE_TYPES.addOverseasSite ||
+  ((isOrsUpdate(item) && item.selected) ||
+    item.changeType === CHANGE_TYPES.addOverseasSite ||
     (isNewOrs(item) && item.selected)) &&
-    !respond)
+  !respond
 
 /**
  * RA-667: an ORS update's interim site changes, tagged as the Update approved
