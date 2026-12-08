@@ -3,6 +3,7 @@ import Boom from '@hapi/boom'
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import {
+  CHANGE_TYPES,
   ITEM_STATUSES,
   isNewOrs,
   isOrsUpdate,
@@ -294,9 +295,13 @@ const queriedAddedInterimSites = (item) =>
       operationCodes: queried.operationCodes
     }))
 
-// RA-682's interim site changes are an Update approved ORS's only; an Update
-// registered ORS keeps listing the ORS's interim sites.
-const isApprovedOrsUpdate = (item) => isOrsUpdate(item) && item.selected
+// RA-682's interim site changes are an Update approved ORS's, and RA-667's an
+// Add registered ORS's; an Update registered ORS keeps listing the ORS's
+// interim sites. A queried add item keeps the list, whose sites the operator
+// answers.
+const listsInterimChanges = (item, respond) =>
+  (isOrsUpdate(item) && item.selected) ||
+  (item.changeType === CHANGE_TYPES.addOverseasSite && !respond)
 
 /**
  * RA-667: an ORS update's interim site changes, tagged as the Update approved
@@ -404,7 +409,7 @@ function orsDetail({
     }),
     // RA-667: everywhere, active means not removed. A withdrawal leaves the
     // ORS's interim sites alone, so its detail lists the active ones too.
-    interimChanges: isApprovedOrsUpdate(item)
+    interimChanges: listsInterimChanges(item, respond)
       ? interimChangeRows(entry.site, item, t)
       : null,
     interimSites: [

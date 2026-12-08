@@ -38,6 +38,10 @@ const ITEM = {
 const detailUrl = (itemId) => `${LIST_URL}/${itemId}`
 
 const ADD_REGISTERED = { changeType: 'add-overseas-site', selected: false }
+const UPDATE_REGISTERED = {
+  changeType: 'update-overseas-site',
+  selected: false
+}
 
 const SUBMITTER = { fullName: 'Sam Patel', email: 'sam.patel@example.com' }
 
@@ -562,8 +566,23 @@ describe('#manageChangeRequestDetailController', () => {
       expect(result).not.toContain('Calais Storage SARL')
     })
 
+    // RA-667: an Update registered ORS lists the ORS's interim sites; an
+    // Add registered ORS and an Update approved ORS list their changes.
+    const updateRegisteredView = (site) => ({
+      ...CURRENT_VIEW,
+      sites: [accreditationSite(site)],
+      requests: [
+        submittedRequest('U002', '2027-04-01T09:00:00Z', {
+          sites: [orsItem(ITEM.submitted, 'Submitted', UPDATE_REGISTERED)]
+        })
+      ]
+    })
+
     test('lists the ORS’s current interim sites', async () => {
-      const result = await getPage(ITEM.queried)
+      const result = await getPage(
+        ITEM.submitted,
+        updateRegisteredView(ROTTERDAM)
+      )
 
       expect(valueOf(result, 'interim-sites-heading')).toBe('Interim sites (1)')
       expect(valueOf(result, 'interim-site-901802')).toBe(
@@ -617,12 +636,10 @@ describe('#manageChangeRequestDetailController', () => {
     })
 
     test('says when the ORS has no interim sites', async () => {
-      const view = {
-        ...CURRENT_VIEW,
-        sites: [accreditationSite({ ...ROTTERDAM, interimSites: [] })]
-      }
-
-      const result = await getPage(ITEM.queried, view)
+      const result = await getPage(
+        ITEM.submitted,
+        updateRegisteredView({ ...ROTTERDAM, interimSites: [] })
+      )
 
       expect(valueOf(result, 'interim-sites-heading')).toBe('Interim sites')
       expect(valueOf(result, 'no-interim-sites')).toBe(
@@ -1066,7 +1083,7 @@ describe('#manageChangeRequestDetailController', () => {
           submittedRequest('REG1', '2027-04-01T09:00:00Z', {
             sites: [
               orsItem(ITEM.submitted, 'Submitted', {
-                ...ADD_REGISTERED,
+                ...UPDATE_REGISTERED,
                 siteId: 1
               })
             ]
@@ -1237,6 +1254,42 @@ describe('#manageChangeRequestDetailController', () => {
         'govuk-tag--turquoise'
       )
       expect(result).not.toContain('Calais Storage SARL')
+      expect(result).not.toContain('data-testid="interim-site-901802"')
+    })
+
+    // RA-667: an Add registered ORS item manages the ORS's interim sites too.
+    test('lists an Add registered ORS item’s interim site changes with their tags', async () => {
+      const view = {
+        ...CURRENT_VIEW,
+        sites: [accreditationSite({ ...site, selected: false })],
+        requests: [
+          submittedRequest('A001', '2027-04-01T09:00:00Z', {
+            sites: [
+              orsItem(ITEM.submitted, 'Submitted', {
+                ...ADD_REGISTERED,
+                interimSiteChanges: changes
+              })
+            ]
+          })
+        ]
+      }
+
+      const result = await getPage(ITEM.submitted, view)
+
+      expect(valueOf(result, 'interim-sites-heading')).toBe(
+        'Interim site changes (3)'
+      )
+      expect({
+        changed: valueOf(result, 'interim-change-c-change-state'),
+        removed: valueOf(result, 'interim-change-c-remove-state'),
+        added: valueOf(result, 'interim-change-c-add-line'),
+        addedTag: valueOf(result, 'interim-change-c-add-state')
+      }).toEqual({
+        changed: 'Changed',
+        removed: 'To be removed',
+        added: 'Antwerp Store, Belgium, R12, R13',
+        addedTag: 'New'
+      })
       expect(result).not.toContain('data-testid="interim-site-901802"')
     })
 
