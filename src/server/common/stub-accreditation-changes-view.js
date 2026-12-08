@@ -7,6 +7,7 @@ import {
   ORS_UPDATE_DETAIL_FIELDS,
   SITE_ACCREDITATION_STATUSES,
   isChargeableItem,
+  isNewOrs,
   isOrsUpdate,
   isOrsWithdrawal,
   orsUpdateDetailsOf
@@ -22,6 +23,7 @@ import {
   isAskedFor,
   lockedFieldsOf
 } from './stub-ors-answers.js'
+import { newOrsItemView } from './stub-new-ors.js'
 
 const CHARGE_PER_SITE_PENCE = ORS_FEE * PENCE_PER_POUND
 
@@ -69,6 +71,9 @@ function updateFields(site, entry) {
 
 // site is empty for an item whose site the view doesn't list.
 function requestSiteView(site, entry, materialType) {
+  if (isNewOrs(entry)) {
+    return newOrsItemView(entry, materialType)
+  }
   const effective = Object.fromEntries(
     LOCKABLE.map((field) => [
       field,
@@ -100,6 +105,9 @@ function requestSiteView(site, entry, materialType) {
     itemId: entry.itemId,
     changeType: entry.changeType,
     selected: entry.selected === true,
+    // RA-667 po9.19: as the backend's, which answers Yes for any selected item.
+    accreditationAnswered:
+      entry.accreditationAnswered === true || entry.selected === true,
     status: entry.status,
     validFrom: entry.validFrom,
     withdrawnAt: entry.withdrawnAt,

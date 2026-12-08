@@ -859,6 +859,27 @@ describe('#manageOverseasSitesController', () => {
       expect(result).toContain('Saigon Port Storage')
     })
 
+    // RA-667 po9.40: the stub's new ORSs, after the existing ORSs.
+    test('lists the stub exporter’s new ORSs, Submitted with their ORS ids and Ready to submit without', async () => {
+      const { result } = await get(
+        `/manage/${MANAGE_EXPORTER_ORG.orgId}/${exporterRegistrationNumber(currentYear(), MANAGE_EXPORTER_ORG.orgId)}/Plastic/overseas-sites`
+      )
+
+      const names = [
+        'Klang Polymer Recovery Sdn Bhd',
+        'Bordeaux Plastiques SAS',
+        'Surabaya Plastic Recovery PT',
+        'Valencia Reciclaje SL'
+      ]
+      for (const name of names) {
+        expect(result).toContain(name)
+      }
+      expect(result).toContain('22 Jalan Perusahaan, Malaysia')
+      expect(result.indexOf('Dragon Recyclers')).toBeLessThan(
+        result.indexOf(names[0])
+      )
+    })
+
     // RA-697 task 012: org 50021 has a registration and no accreditation.
     test('shows the registration-only exporter’s four ORSs, none approved, three Submitted and one Registered', async () => {
       const { statusCode, result } = await get(

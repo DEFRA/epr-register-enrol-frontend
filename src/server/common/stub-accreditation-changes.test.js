@@ -1096,6 +1096,7 @@ describe('seeded stub change requests (RA-697)', () => {
     expect(new Set(items.map((i) => i.changeType))).toEqual(
       new Set([
         'add-overseas-site',
+        'add-new-overseas-site',
         'update-overseas-site',
         'withdraw-overseas-site',
         'upgrade-tonnage-band'
@@ -1106,7 +1107,8 @@ describe('seeded stub change requests (RA-697)', () => {
   test("the exporter's ids, references and dates match the backend seed", async () => {
     const { requests } = await changesFor(50018, exporterApp)
 
-    expect(requests).toHaveLength(13)
+    // RA-667 po9.40: and the stub-only request of new ORSs.
+    expect(requests).toHaveLength(14)
     const first = requests.at(-1)
     expect(first).toMatchObject({
       requestId: `0000${year}-0000-0000-a000-050018000001`,
@@ -1158,9 +1160,12 @@ describe('seeded stub change requests (RA-697)', () => {
   test("Dragon's new ORS accreditation is the one draft, and every ORS is pending", async () => {
     const view = await changesFor(50018, exporterApp)
 
-    expect(view.activeRequest.sites).toMatchObject([
-      { orsId: '004', changeType: 'add-overseas-site', status: 'InProgress' }
-    ])
+    // RA-667 po9.40: with the stub-only new ORSs after it.
+    expect(view.activeRequest.sites[0]).toMatchObject({
+      orsId: '004',
+      changeType: 'add-overseas-site',
+      status: 'InProgress'
+    })
     expect(view.activeRequest.sites[0].caseManagementReference).toBeNull()
     expect(view.requests.filter((r) => r.status === 'InProgress')).toHaveLength(
       1
@@ -1177,7 +1182,15 @@ describe('seeded stub change requests (RA-697)', () => {
       ['003', 'Approved', 'Submitted'],
       ['004', 'Registered', 'InProgress']
     ])
-    expect([...view.pendingOrsIds].sort()).toEqual(['001', '002', '003', '004'])
+    // RA-667 po9.40: and the stub-only submitted new ORSs, 005 and 006.
+    expect([...view.pendingOrsIds].sort()).toEqual([
+      '001',
+      '002',
+      '003',
+      '004',
+      '005',
+      '006'
+    ])
     const active = itemsOf(view.requests).filter((i) =>
       ['Queried', 'InProgress', 'Submitted', 'Updated', 'DulyMade'].includes(
         i.status
@@ -1190,7 +1203,7 @@ describe('seeded stub change requests (RA-697)', () => {
         .filter((i) => i.orsId)
         .map((i) => i.orsId)
         .sort()
-    ).toEqual(['001', '002', '003', '004'])
+    ).toEqual(['001', '002', '003', '004', '005', '006'])
   })
 
   // RA-697 task 014: as the backend's seed, numbered after the exporter's
@@ -1199,7 +1212,8 @@ describe('seeded stub change requests (RA-697)', () => {
   test("the exporter's registration-only ORS update on Dragon is merged in, with the refused withdrawal, 15 items", async () => {
     const view = await changesFor(50018, exporterApp)
 
-    expect(itemsOf(view.requests)).toHaveLength(15)
+    // RA-667 po9.40: and the four stub-only new ORSs.
+    expect(itemsOf(view.requests)).toHaveLength(19)
     const registrationOnly = view.requests.find(
       (r) => r.requestId === `0000${year}-0000-0000-a000-050018000012`
     )
@@ -1259,6 +1273,174 @@ describe('seeded stub change requests (RA-697)', () => {
     ])
     expect(view.requests).toEqual([])
     expect(view.activeRequest).toBeNull()
+  })
+})
+
+// RA-667 po9.40: stub only, as the backend's dev seed has no new ORSs. Display
+// only: the stub serves no new-ORS writes, queries or submit.
+describe('seeded stub new ORSs (RA-667)', () => {
+  const year = currentYear()
+  const yy = String(year).slice(-2)
+  const client = async () =>
+    (await import('./persistentStubApiClient.js')).persistentStubApiClient
+  const exporterView = async () =>
+    (await client()).get(
+      `/api/v1/accreditation-changes/50018/a${year}0000000000000050018`
+    )
+  const NEW_ORS = 'add-new-overseas-site'
+
+  test('a submitted request has a New approved ORS and a New registered ORS, each with its ORS id', async () => {
+    const view = await exporterView()
+
+    const request = view.requests.find(
+      (r) => r.requestId === `0000${year}-0000-0000-a000-050018000014`
+    )
+    expect(request).toMatchObject({
+      status: 'Submitted',
+      createdAt: `${year}-09-12T09:00:00.000Z`,
+      submissionReference: `CR${yy}050018A014`,
+      isComplete: true,
+      charge: { chargeableSites: 1, totalPence: 32800 }
+    })
+    expect(request.sites).toMatchObject([
+      {
+        itemId: `0000${year}-0000-0001-a000-050018000014`,
+        siteId: -1,
+        orsId: '005',
+        siteName: 'Klang Polymer Recovery Sdn Bhd',
+        changeType: NEW_ORS,
+        status: 'Submitted',
+        selected: true,
+        accreditationAnswered: true,
+        caseManagementReference: `CR${yy}050018A014-1`,
+        besEvidenceRequired: true,
+        missingFields: [],
+        isComplete: true,
+        answers: {
+          addressLine1: '22 Jalan Perusahaan',
+          townOrCity: 'Port Klang',
+          country: 'Malaysia',
+          baselCodes: ['B3011'],
+          rejectedLoadsArrangements:
+            "Returned to the UK at the exporter's cost."
+        },
+        effective: {
+          siteName: 'Klang Polymer Recovery Sdn Bhd',
+          addressLine1: '22 Jalan Perusahaan',
+          country: 'Malaysia',
+          operationCodes: ['R3'],
+          baselCodes: ['B3011']
+        },
+        besEvidence: {
+          besEvidenceUploads: [{ filename: 'klang-bes-evidence.pdf' }]
+        },
+        interimSiteChanges: [
+          {
+            action: 'add',
+            interimSiteId: null,
+            proposed: {
+              siteName: 'Singapore Transfer Terminal',
+              country: 'Singapore'
+            }
+          }
+        ]
+      },
+      {
+        itemId: `0000${year}-0000-0002-a000-050018000014`,
+        siteId: -2,
+        orsId: '006',
+        siteName: 'Bordeaux Plastiques SAS',
+        changeType: NEW_ORS,
+        status: 'Submitted',
+        selected: false,
+        accreditationAnswered: true,
+        caseManagementReference: `CR${yy}050018A014-2`,
+        besEvidenceRequired: false,
+        missingFields: [],
+        isComplete: true,
+        answers: { country: 'France', baselCodes: null },
+        besEvidence: { besEvidenceUploads: [] },
+        interimSiteChanges: []
+      }
+    ])
+  })
+
+  test("the registration's one draft holds an In progress New approved ORS and New registered ORS, with no ORS ids yet", async () => {
+    const view = await exporterView()
+
+    expect(view.requests.filter((r) => r.status === 'InProgress')).toEqual([
+      view.activeRequest
+    ])
+    // Dragon's own add is seeded without its answers, so the draft is not complete.
+    expect(view.activeRequest.charge).toMatchObject({
+      chargeableSites: 2,
+      totalPence: 65600
+    })
+    expect(view.activeRequest.sites).toMatchObject([
+      { orsId: '004', changeType: 'add-overseas-site' },
+      {
+        siteId: -1,
+        orsId: null,
+        siteName: 'Surabaya Plastic Recovery PT',
+        changeType: NEW_ORS,
+        status: 'InProgress',
+        selected: true,
+        accreditationAnswered: true,
+        caseManagementReference: null,
+        besEvidenceRequired: true,
+        isComplete: true,
+        effective: { country: 'Indonesia', baselCodes: ['B3011'] },
+        besEvidence: {
+          besEvidenceUploads: [{ filename: 'surabaya-bes-evidence.pdf' }]
+        },
+        interimSiteChanges: [
+          { action: 'add', proposed: { siteName: 'Jakarta Port Storage' } }
+        ]
+      },
+      {
+        siteId: -2,
+        orsId: null,
+        siteName: 'Valencia Reciclaje SL',
+        changeType: NEW_ORS,
+        status: 'InProgress',
+        selected: false,
+        accreditationAnswered: true,
+        besEvidenceRequired: false,
+        isComplete: true,
+        interimSiteChanges: []
+      }
+    ])
+  })
+
+  test('a New approved ORS without its accreditation answers or BES evidence is missing them, and a New registered ORS is not', async () => {
+    const view = await exporterView()
+    const [approved, registered] = view.requests
+      .flatMap((r) => r.sites)
+      .filter((i) => i.changeType === NEW_ORS)
+    seedStubChangeRequest('50018/new-ors-missing', {
+      status: 'InProgress',
+      sites: [
+        {
+          ...approved,
+          answers: { ...approved.answers, baselCodes: null },
+          besEvidenceUploads: [],
+          isEu: false,
+          isOecd: false
+        },
+        { ...registered, besEvidenceUploads: [] }
+      ]
+    })
+    const missing = await stubAccreditationChanges(
+      'get',
+      `${BASE}/new-ors-missing`,
+      undefined,
+      deps(application({ materialType: 'Plastic' }))
+    )
+
+    expect(missing.activeRequest.sites.map((s) => s.missingFields)).toEqual([
+      ['baselCodes', 'besEvidence'],
+      []
+    ])
   })
 })
 
