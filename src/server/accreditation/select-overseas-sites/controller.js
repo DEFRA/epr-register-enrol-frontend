@@ -130,21 +130,22 @@ function decorateInterimSites(applicationId, interimSites) {
 }
 
 // RA-667: one list. A removed previously approved interim site stays in it,
-// flagged `removed`, so its row can offer "Add".
-function decorateSite(applicationId, site) {
+// flagged `removed`, so its row can offer "Add". Read only, it can't be added
+// back, and active means not removed, so it isn't listed.
+function decorateSite(applicationId, site, readOnly) {
+  const interimSites = applicationInterimSites(site).filter(
+    (interimSite) => !readOnly || !interimSite.removed
+  )
   return {
     ...site,
-    interimSites: decorateInterimSites(
-      applicationId,
-      applicationInterimSites(site)
-    ),
+    interimSites: decorateInterimSites(applicationId, interimSites),
     addInterimSiteUrl: addInterimSiteUrl(applicationId, site.siteId)
   }
 }
 
-function withEditUrl(applicationId, sites) {
+function withEditUrl(applicationId, sites, readOnly) {
   return sites.map((site) => ({
-    ...decorateSite(applicationId, site),
+    ...decorateSite(applicationId, site, readOnly),
     editUrl: editUrl(applicationId, site.siteId)
   }))
 }
@@ -167,15 +168,20 @@ function buildViewData(t, applicationId, sections, error, banners = {}) {
   return {
     pageTitle: t('pages.selectOverseasSites.title'),
     heading: t('pages.selectOverseasSites.heading'),
-    accreditedSites: withEditUrl(applicationId, sections.accredited),
+    accreditedSites: withEditUrl(
+      applicationId,
+      sections.accredited,
+      banners.readOnly
+    ),
     registeredSites: sections.registered.map((site) => ({
-      ...decorateSite(applicationId, site),
+      ...decorateSite(applicationId, site, banners.readOnly),
       promoteUrl: promoteUrl(applicationId, site.siteId)
     })),
-    newSites: withEditUrl(applicationId, sections.newSites),
+    newSites: withEditUrl(applicationId, sections.newSites, banners.readOnly),
     registeredSitesAddedSites: withEditUrl(
       applicationId,
-      sections.registeredSitesAdded
+      sections.registeredSitesAdded,
+      banners.readOnly
     ),
     // RA-481: only route back to the query task list while the application
     // itself is mid-query — a locked-but-not-queried application is

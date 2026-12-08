@@ -639,6 +639,44 @@ describe('#selectOverseasSitesController', () => {
       )
     })
 
+    // RA-667: active means not removed. Read only, a removed previously
+    // approved interim site could not be added back, so it isn't listed.
+    test('read only, hides a removed previously approved interim site', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        makeApplication({
+          applicationStatus: 'Submitted',
+          overseasSites: {
+            sectionStatus: 'Completed',
+            sites: [
+              {
+                ...ACCREDITED_SITE,
+                interimSites: [
+                  { siteId: 42, siteName: 'Live Depot' },
+                  {
+                    siteId: 43,
+                    siteName: 'Removed Depot',
+                    isNewSite: false,
+                    removedAt: '2026-08-14T09:30:00.000Z'
+                  }
+                ]
+              }
+            ]
+          }
+        })
+      )
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/accreditation/select-overseas-sites/${APPLICATION_ID}`
+      })
+
+      expect(result).toContain('data-testid="read-only-notice"')
+      expect(result).toContain('data-testid="interim-site-row-42"')
+      expect(result).not.toContain('data-testid="interim-site-row-43"')
+      expect(result).not.toContain('Removed Depot')
+      expect(result).toContain('Interim sites (1)')
+    })
+
     test('does not render the regulator-query banner for a read-only section, even though another section is Queried', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
         makeApplication({
