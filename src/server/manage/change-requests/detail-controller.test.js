@@ -439,7 +439,6 @@ describe('#manageChangeRequestDetailController', () => {
         operation: valueOf(result, 'row-recycling-operation-value'),
         basel: valueOf(result, 'row-basel-codes-value'),
         loads: valueOf(result, 'row-repatriated-loads-value'),
-        conditions: valueOf(result, 'row-conditions-of-export-value'),
         bes: valueOf(result, 'row-bes-evidence-value')
       }).toEqual({
         siteName: 'Rotterdam Recycling BV',
@@ -450,11 +449,33 @@ describe('#manageChangeRequestDetailController', () => {
         operation: 'R3, R4',
         basel: 'B3011, B3020',
         loads: 'Returned to the UK by sea',
-        conditions: 'Yes',
         bes: 'bes-certificate.pdf'
       })
       expect(result).toMatch(
         /data-testid="row-repatriated-loads"[\s\S]*?Arrangements for rejected or returned loads/
+      )
+    })
+
+    // RA-667: conditions of export are asked of steel and aluminium only, so
+    // the row shows for those materials and no other.
+    test('has no conditions of export row for a material other than steel or aluminium', async () => {
+      const result = await getPage(ITEM.queried)
+
+      expect(result).not.toContain('data-testid="row-conditions-of-export"')
+      expect(result).not.toContain('Conditions of export')
+    })
+
+    test('shows the conditions of export row for steel', async () => {
+      mockManageGets([makeManageApp({ material: 'steel' })], undefined, {
+        ...CURRENT_VIEW
+      })
+      const response = await get(
+        detailUrl(ITEM.queried).replace('/Plastic/', '/Steel/')
+      )
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(valueOf(response.result, 'row-conditions-of-export-value')).toBe(
+        'Yes'
       )
     })
 

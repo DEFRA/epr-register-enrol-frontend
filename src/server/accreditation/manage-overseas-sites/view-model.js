@@ -244,8 +244,10 @@ const readOnlyRow = ({ id, label, value, answer }) => ({
  * site's effective answers, but never an action, for a read-only page. BES
  * evidence is left to the caller.
  */
-export function buildSiteDetailRows({ t, entry, requestSite }) {
-  return siteDetailRows(t, entry.site, requestSite.effective).map(readOnlyRow)
+export function buildSiteDetailRows({ t, entry, requestSite, materialType }) {
+  return siteDetailRows(t, entry.site, requestSite.effective)
+    .filter((row) => isFieldAskedFor(row.field, materialType))
+    .map(readOnlyRow)
 }
 
 /**

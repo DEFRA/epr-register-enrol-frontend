@@ -222,7 +222,7 @@ function withActions(rows, { respond, t }) {
   })
 }
 
-function siteRows({ t, entry, item, files, respond }) {
+function siteRows({ t, entry, item, files, respond, materialType }) {
   const site = {
     ...withEffective(entry.site, item.effective),
     country: item.effective?.country ?? entry.site.country
@@ -230,7 +230,8 @@ function siteRows({ t, entry, item, files, respond }) {
   const rows = buildSiteDetailRows({
     t,
     entry: { ...entry, site },
-    requestSite: item
+    requestSite: item,
+    materialType
   })
     .filter((row) => !HIDDEN_ROWS.has(row.id))
     .map((row) =>
@@ -359,7 +360,15 @@ const newOrsSite = (item) => ({
   siteName: item.siteName
 })
 
-function orsDetail({ view, found, year, t, currentLocale, respond }) {
+function orsDetail({
+  view,
+  found,
+  year,
+  materialType,
+  t,
+  currentLocale,
+  respond
+}) {
   const { request, item } = found
   // A site the accreditation no longer lists still has the item's own name.
   const entry = findItemSite(view, item) ?? {
@@ -390,7 +399,8 @@ function orsDetail({ view, found, year, t, currentLocale, respond }) {
       entry,
       item: { ...item, effective: item.effective ?? {} },
       files,
-      respond
+      respond,
+      materialType
     }),
     // RA-667: everywhere, active means not removed. A withdrawal leaves the
     // ORS's interim sites alone, so its detail lists the active ones too.
@@ -507,6 +517,7 @@ export const manageChangeRequestDetailController = {
       view,
       found,
       year: context.year,
+      materialType: context.materialType,
       t,
       currentLocale,
       respond
