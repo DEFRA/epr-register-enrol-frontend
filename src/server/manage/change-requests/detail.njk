@@ -134,10 +134,12 @@
       ['validTo', 'request-valid-to'],
       ['reference', 'request-reference']
     ] %}
+      {% if requestDetails[key] is defined %}
       <div class="govuk-summary-list__row">
         <dt class="govuk-summary-list__key">{{ t('pages.manageChangeRequests.detail.requestDetails.' + key) }}</dt>
         <dd class="govuk-summary-list__value" data-testid="{{ testId }}">{{ requestDetails[key] }}</dd>
       </div>
+      {% endif %}
     {% endfor %}
   </dl>
 {% endblock %}

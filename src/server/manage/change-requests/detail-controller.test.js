@@ -929,6 +929,79 @@ describe('#manageChangeRequestDetailController', () => {
         expect(valueOf(result, 'request-valid-to')).toBe('Not applicable')
       }
     )
+
+    // RA-667: validity dates apply only to approved ORSs, so a registered-only
+    // request (a New or Update registered ORS) has no Valid from or Valid to
+    // rows, in any status. A missing selected flag reads as registered.
+    const NEW_REGISTERED = {
+      changeType: 'add-new-overseas-site',
+      selected: false
+    }
+    describe.each([
+      ['New registered ORS', NEW_REGISTERED],
+      ['Update registered ORS', UPDATE_REGISTERED],
+      ['unflagged New ORS', { changeType: 'add-new-overseas-site' }],
+      ['unflagged ORS update', { changeType: 'update-overseas-site' }]
+    ])('a %s', (_kind, kind) => {
+      test.each([
+        ['InProgress', {}],
+        ['Queried', {}],
+        ['Submitted', {}],
+        ['Rejected', {}],
+        ['Approved', { validFrom: '2027-03-02T09:00:00Z' }],
+        [
+          'Withdrawn',
+          {
+            validFrom: '2027-03-02T09:00:00Z',
+            withdrawnAt: '2027-07-10T09:00:00Z'
+          }
+        ]
+      ])('shows no validity dates when %s', async (status, dates) => {
+        const { selected: _omit, ...item } = orsItem(
+          ITEM.submitted,
+          status,
+          dates
+        )
+        const view = {
+          ...CURRENT_VIEW,
+          requests: [
+            submittedRequest('R009', '2027-04-01T09:00:00Z', {
+              sites: [{ ...item, ...kind }]
+            })
+          ]
+        }
+
+        const result = await getPage(ITEM.submitted, view)
+
+        expect(valueOf(result, 'request-sent')).toBe('1 Apr 2027')
+        expect(result).not.toContain('request-valid-from')
+        expect(result).not.toContain('request-valid-to')
+        expect(result).not.toContain('Valid from')
+        expect(result).not.toContain('Valid to')
+      })
+    })
+
+    test('a granted New approved ORS is valid from its approval date to 31 Dec of the compliance year', async () => {
+      const view = {
+        ...CURRENT_VIEW,
+        requests: [
+          submittedRequest('R009', '2027-04-01T09:00:00Z', {
+            sites: [
+              orsItem(ITEM.submitted, 'Approved', {
+                changeType: 'add-new-overseas-site',
+                selected: true,
+                validFrom: '2027-05-02T09:00:00Z'
+              })
+            ]
+          })
+        ]
+      }
+
+      const result = await getPage(ITEM.submitted, view)
+
+      expect(valueOf(result, 'request-valid-from')).toBe('2 May 2027')
+      expect(valueOf(result, 'request-valid-to')).toBe('31 Dec 2027')
+    })
   })
 
   // RA-697 task 013: an exporter with an Approved registration and no
@@ -1032,24 +1105,23 @@ describe('#manageChangeRequestDetailController', () => {
       })
     })
 
-    test('shows the request details, valid to 31 Dec of the current year', async () => {
+    // RA-667: a registered-only ORS has no validity dates.
+    test('shows the request details, with no validity dates', async () => {
       const { result } = await getRegistrationOnly(ITEM.granted)
 
       expect({
         type: valueOf(result, 'request-type'),
         sent: valueOf(result, 'request-sent'),
         submittedBy: valueOf(result, 'request-submitted-by'),
-        validFrom: valueOf(result, 'request-valid-from'),
-        validTo: valueOf(result, 'request-valid-to'),
         reference: valueOf(result, 'request-reference')
       }).toEqual({
         type: 'Update registered ORS',
         sent: '3 Feb 2027',
         submittedBy: 'Sam Patel',
-        validFrom: '2 Mar 2027',
-        validTo: '31 Dec 2027',
         reference: 'CR27G001-1'
       })
+      expect(result).not.toContain('request-valid-from')
+      expect(result).not.toContain('request-valid-to')
     })
 
     test('returns 404 for an item that is not one of the registration’s', async () => {

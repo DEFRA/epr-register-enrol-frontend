@@ -77,6 +77,11 @@ function validity(item, year, notApplicable, currentLocale) {
   }
 }
 
+// RA-667: validity dates apply only to approved ORSs, so a New or Update
+// registered ORS has none, whatever its status.
+const isRegisteredOnly = (item) =>
+  (isNewOrs(item) || isOrsUpdate(item)) && item.selected !== true
+
 function requestDetails({ request, item, year, t, currentLocale }) {
   const notApplicable = t('pages.manageChangeRequests.notApplicable')
   const notSubmitted = text(t, 'notSubmitted')
@@ -86,7 +91,9 @@ function requestDetails({ request, item, year, t, currentLocale }) {
     submittedBy: request.submittedAt
       ? (request.submittedBy?.fullName ?? notSubmitted)
       : notSubmitted,
-    ...validity(item, year, notApplicable, currentLocale),
+    ...(isRegisteredOnly(item)
+      ? {}
+      : validity(item, year, notApplicable, currentLocale)),
     // RA-739: the item's own, as Case Management makes each site its own
     // application. Null while In progress, and whenever Case Management
     // submission is off.
