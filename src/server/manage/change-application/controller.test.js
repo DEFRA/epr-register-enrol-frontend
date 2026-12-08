@@ -1,7 +1,15 @@
-import { describe, test, expect, vi } from 'vitest'
+import { beforeEach, describe, test, expect, vi } from 'vitest'
 
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/api-client.js'
+import { operatorCanAccessOrganisation } from '../../common/helpers/reex-organisation-service.js'
+import { stubApiClient } from '../../common/stub-api-client.js'
+import { persistentStubApiClient } from '../../common/persistentStubApiClient.js'
+import {
+  MANAGE_EXPORTER_ORG,
+  exporterRegistrationNumber
+} from '../../common/constants/test-orgs.js'
+import { currentYear } from '../../common/helpers/currentYear.js'
 import {
   MANAGE_REGISTRATION_ID as REGISTRATION_ID,
   MANAGE_MATERIAL as MATERIAL,
@@ -16,6 +24,9 @@ import { setupManagePageServer } from '../../common/test-helpers/manage-page.js'
 vi.mock('../../common/helpers/reex-organisation-service.js', () => ({
   operatorCanAccessOrganisation: vi.fn()
 }))
+
+// Read before any test spies on apiClient, which in tests is this same client.
+const persistentGet = persistentStubApiClient.get
 
 // RA-659: the change application, declaration, payment and submitted pages
 // on the manage path, read through the registration-scoped endpoints.
@@ -912,5 +923,39 @@ describe('#changeApplication (RA-659)', () => {
         `${SUBMITTED_APPLICATIONS}/${requestId}/pay`
       )
     })
+  })
+})
+
+// RA-659 bnb.7: the frontend stub API serves the registration's draft (read
+// only), so the change application shows it in stub mode too.
+describe('#changeApplication with the frontend stub API', () => {
+  const { get } = setupManagePageServer()
+
+  beforeEach(() => {
+    vi.useRealTimers()
+    vi.spyOn(apiClient, 'get').mockImplementation((url) =>
+      url.startsWith('/api/v1/accreditation-changes/')
+        ? persistentGet(url)
+        : stubApiClient.get(url)
+    )
+    operatorCanAccessOrganisation.mockResolvedValue(true)
+  })
+
+  test("lists org 50018's draft, its In progress new ORSs included", async () => {
+    const { statusCode, result } = await get(
+      `/manage/${MANAGE_EXPORTER_ORG.orgId}/${exporterRegistrationNumber(currentYear(), MANAGE_EXPORTER_ORG.orgId)}/Plastic/change-application`
+    )
+
+    expect(statusCode).toBe(statusCodes.ok)
+    const siteNames = [
+      ...result.matchAll(
+        /data-testid="request-site-name-[^"]+"><strong>([^<]+)</g
+      )
+    ].map((match) => match[1])
+    expect(siteNames).toEqual([
+      'Dragon Recyclers (004)',
+      'Surabaya Plastic Recovery PT',
+      'Valencia Reciclaje SL'
+    ])
   })
 })

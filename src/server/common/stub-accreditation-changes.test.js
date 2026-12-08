@@ -1412,6 +1412,23 @@ describe('seeded stub new ORSs (RA-667)', () => {
     ])
   })
 
+  // RA-659 bnb.7: read only, so the change application and a new ORS's check
+  // your answers page show the draft; its writes and submit are the backend's.
+  test("the registration's requests/current is its one draft, the accreditation's, new ORSs included", async () => {
+    const draft = await (
+      await client()
+    ).get(
+      `/api/v1/accreditation-changes/50018/registrations/aaa000000000000000050018/plastic/requests/current`
+    )
+
+    expect(draft).toEqual((await exporterView()).activeRequest)
+    expect(draft.sites.map((s) => [s.siteName, s.changeType])).toEqual([
+      ['Dragon Recyclers', 'add-overseas-site'],
+      ['Surabaya Plastic Recovery PT', NEW_ORS],
+      ['Valencia Reciclaje SL', NEW_ORS]
+    ])
+  })
+
   test('a New approved ORS without its accreditation answers or BES evidence is missing them, and a New registered ORS is not', async () => {
     const view = await exporterView()
     const [approved, registered] = view.requests
@@ -1571,6 +1588,62 @@ describe('registration-only stub change requests (RA-697)', () => {
         siteId: 1
       })
     ).rejects.toMatchObject({ status: 404 })
+    // RA-659 bnb.7: nor the draft's submit or new ORSs.
+    await expect(
+      client.post(
+        `${registrationUrl(50018, 'aaa000000000000000050018')}/requests/current/submit`,
+        {}
+      )
+    ).rejects.toMatchObject({ status: 404 })
+    await expect(
+      client.post(
+        `${registrationUrl(50018, 'aaa000000000000000050018')}/requests/current/new-sites`,
+        { siteName: 'Lisbon Plastics' }
+      )
+    ).rejects.toMatchObject({ status: 404 })
+  })
+
+  test('requests/current 404s when the registration has no draft', async () => {
+    await expect(
+      getView(`${registrationUrl()}/requests/current`)
+    ).rejects.toMatchObject({ status: 404 })
+    await expect(
+      getView(
+        `${registrationUrl(50020, 'aaa000000000000000050020')}/requests/current`
+      )
+    ).rejects.toMatchObject({ status: 404 })
+  })
+
+  // Last here: it gives org 50021's registration a draft.
+  test("requests/current is a registration-only operator's draft, read against the registration's ORSs", async () => {
+    seedStubChangeRequest(
+      `50021/registrations/aaa000000000000000050021/Plastic/${year}`,
+      {
+        requestId: 'registration-draft',
+        status: 'InProgress',
+        sites: [
+          {
+            siteId: 3,
+            orsId: '003',
+            changeType: 'update-overseas-site',
+            status: 'InProgress'
+          }
+        ]
+      }
+    )
+
+    const draft = await getView(`${registrationUrl()}/requests/current`)
+
+    expect(draft).toMatchObject({
+      requestId: 'registration-draft',
+      status: 'InProgress',
+      sites: [
+        {
+          orsId: '003',
+          effective: expect.objectContaining({ country: 'Malaysia' })
+        }
+      ]
+    })
   })
 })
 

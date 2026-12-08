@@ -1,4 +1,5 @@
 import { config } from '../../config/config.js'
+import { APPROVED_STATUS } from './constants/applicationStatuses.js'
 import { stubApiClient, stubOrgDocs } from './stub-api-client.js'
 import { STUB_DEFRA_LINKS } from './stub-operator-orgs.js'
 import { stubAccreditationChanges } from './stub-accreditation-changes.js'
@@ -80,6 +81,20 @@ const accreditationChangesDeps = {
     return stubApiClient.get(
       `${BASE}/${orgId}/${appId}/files/${fileUploadId}/status`
     )
+  },
+  // RA-659 bnb.7: the registration's granted accreditation for the year, whose
+  // store holds the registration's draft.
+  async getRegistrationAccreditation(orgId, registrationId, year) {
+    const applications = await stubApiClient.get(`${BASE}/${orgId}`)
+    const accreditation = applications.find(
+      (application) =>
+        application.registrationId === registrationId &&
+        application.applicationStatus === APPROVED_STATUS &&
+        Number.parseInt(application.yearlyMetrics?.year, 10) === year
+    )
+    return accreditation
+      ? accreditationChangesDeps.getApplication(orgId, String(accreditation.id))
+      : null
   },
   // RA-697: as the registration-status stub, which does not check the
   // organisation either.

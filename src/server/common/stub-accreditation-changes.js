@@ -465,10 +465,40 @@ function registrationState(orgId, registrationId, materialType, year, sites) {
   )
 }
 
+// RA-659 bnb.7: the registration's one draft, read against its accreditation's
+// ORSs when it has one (whose store holds it) or else the registration's. No
+// writes or submit: those are always tested through the real backend.
+async function registrationDraft(
+  deps,
+  { orgId, registrationId, year },
+  registrationView
+) {
+  const application = await deps.getRegistrationAccreditation(
+    orgId,
+    registrationId,
+    year
+  )
+  const accreditationDraft = application
+    ? buildView(
+        orgId,
+        String(application.id),
+        application,
+        stateFor(`${orgId}/${application.id}`, () =>
+          seededStubChangeRequests(orgId, String(application.id), application)
+        )
+      ).activeRequest
+    : null
+  const draft = accreditationDraft ?? registrationView.activeRequest
+  if (!draft) {
+    throw stubError(statusCodes.notFound, 'No draft')
+  }
+  return draft
+}
+
 async function registrationChanges(method, endpoint, deps) {
   const [, orgId, registrationId, material, rest = ''] =
     REGISTRATION_RE.exec(endpoint)
-  if (method !== 'get' || rest !== '') {
+  if (method !== 'get' || !['', '/requests/current'].includes(rest)) {
     throw stubError(
       statusCodes.notFound,
       `No stub for ${method.toUpperCase()} ${endpoint}`
@@ -490,7 +520,7 @@ async function registrationChanges(method, endpoint, deps) {
     year,
     sites
   )
-  return buildView(
+  const view = buildView(
     orgId,
     null,
     {
@@ -504,6 +534,9 @@ async function registrationChanges(method, endpoint, deps) {
     },
     store
   )
+  return rest === ''
+    ? view
+    : registrationDraft(deps, { orgId, registrationId, year }, view)
 }
 
 function registrationStore(orgId, application) {
