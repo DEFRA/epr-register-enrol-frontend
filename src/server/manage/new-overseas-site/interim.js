@@ -1,14 +1,13 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
-import {
-  accreditationChangesService,
-  conflictMessage,
-  validationErrors
-} from '../../common/helpers/accreditationChangesService.js'
+import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import {
   INTERIM_ACTIONS,
   interimSitePage
 } from '../../accreditation/manage-overseas-sites/interim-site-page.js'
-import { refusedStatus } from '../../accreditation/manage-overseas-sites/update/shared.js'
+import {
+  refusedStatus,
+  savedOrRefused
+} from '../../accreditation/manage-overseas-sites/update/shared.js'
 import { load, renderCheckYourAnswers } from './controller.js'
 import { newSiteCyaUrl } from './interim-section.js'
 
@@ -31,25 +30,11 @@ async function loadNewSite(request, h) {
 
 // 404: the item or the addition has gone; 422: the item is no longer being
 // added to the accreditation. Either way, back to check your answers.
-async function save(request, h, _loaded, call) {
-  try {
-    await call()
-    return null
-  } catch (err) {
-    if (err.status === statusCodes.badRequest) {
-      return { errors: validationErrors(err) }
-    }
-    if (err.status === statusCodes.conflict) {
-      return { message: conflictMessage(err) }
-    }
-    if (
-      err.status === statusCodes.notFound ||
-      err.status === statusCodes.unprocessableEntity
-    ) {
-      return { redirect: h.redirect(cyaUrl(request.params)) }
-    }
-    throw err
-  }
+function save(request, h, _loaded, call) {
+  return savedOrRefused(h, call, {
+    redirectOn: [statusCodes.notFound, statusCodes.unprocessableEntity],
+    redirectUrl: cyaUrl(request.params)
+  })
 }
 
 // A refused remove is shown on check your answers, where it was taken, as

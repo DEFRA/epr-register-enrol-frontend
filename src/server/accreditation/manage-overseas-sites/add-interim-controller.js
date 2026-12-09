@@ -1,10 +1,5 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
-  accreditationChangesService,
-  conflictMessage,
-  validationErrors
-} from '../../common/helpers/accreditationChangesService.js'
-import {
   loadView,
   redirectToManageSites,
   renderSummary,
@@ -12,7 +7,11 @@ import {
 } from './controller.js'
 import { INTERIM_ACTIONS, interimSitePage } from './interim-site-page.js'
 import { addToAccreditationUrl } from './urls.js'
-import { refusedStatus } from './update/shared.js'
+import {
+  refusedStatus,
+  savedOrRefused,
+  siteInterimCalls
+} from './update/shared.js'
 import { interimAddition, interimFields } from './update/view-model.js'
 
 // The draft's add item for the registered ORS, in the update's shape the
@@ -31,25 +30,12 @@ async function loadAdd(request, h) {
 }
 
 // The add item is already in the draft, so the call is all there is to do.
-async function save(request, h, _loaded, call) {
-  try {
-    await call()
-    return null
-  } catch (err) {
-    if (err.status === statusCodes.badRequest) {
-      return { errors: validationErrors(err) }
-    }
-    if (err.status === statusCodes.conflict) {
-      return { message: conflictMessage(err) }
-    }
-    if (err.status === statusCodes.notFound) {
-      const { applicationId, siteId } = request.params
-      return {
-        redirect: h.redirect(addToAccreditationUrl(applicationId, siteId))
-      }
-    }
-    throw err
-  }
+function save(request, h, _loaded, call) {
+  const { applicationId, siteId } = request.params
+  return savedOrRefused(h, call, {
+    redirectOn: [statusCodes.notFound],
+    redirectUrl: addToAccreditationUrl(applicationId, siteId)
+  })
 }
 
 function refusedOnSummary(h, request, locale, { view, draft }, result) {
@@ -67,8 +53,6 @@ function refusedOnSummary(h, request, locale, { view, draft }, result) {
   }).code(refusedStatus(result))
 }
 
-const service = accreditationChangesService
-
 // Adding a registered ORS to the accreditation manages its
 // interim sites as an approved ORS update does, through the same backend routes,
 // keyed by the ORS's siteId.
@@ -81,52 +65,7 @@ export const addInterimSitePage = interimSitePage({
       interimAddition(update, changeId)?.proposed ?? null,
     save
   },
-  calls: {
-    add: ({ organisationId, params }, body) =>
-      service.addInterimSite(
-        organisationId,
-        params.applicationId,
-        params.siteId,
-        body
-      ),
-    change: ({ organisationId, params }, interimSiteId, body) =>
-      service.changeInterimSite(
-        organisationId,
-        params.applicationId,
-        params.siteId,
-        interimSiteId,
-        body
-      ),
-    remove: ({ organisationId, params }, interimSiteId) =>
-      service.removeInterimSite(
-        organisationId,
-        params.applicationId,
-        params.siteId,
-        interimSiteId
-      ),
-    changeAddition: ({ organisationId, params }, changeId, body) =>
-      service.changeInterimSiteAddition(
-        organisationId,
-        params.applicationId,
-        params.siteId,
-        changeId,
-        body
-      ),
-    removeAddition: ({ organisationId, params }, changeId) =>
-      service.undoInterimSiteChange(
-        organisationId,
-        params.applicationId,
-        params.siteId,
-        changeId
-      ),
-    undo: ({ organisationId, params }, changeId) =>
-      service.undoInterimSiteChange(
-        organisationId,
-        params.applicationId,
-        params.siteId,
-        changeId
-      )
-  },
+  calls: siteInterimCalls,
   urls: {
     back: ({ applicationId, siteId }) =>
       addToAccreditationUrl(applicationId, siteId),
