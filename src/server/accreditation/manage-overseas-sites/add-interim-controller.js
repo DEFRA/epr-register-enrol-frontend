@@ -31,7 +31,7 @@ async function loadAdd(request, h) {
 }
 
 // The add item is already in the draft, so the call is all there is to do.
-async function save(request, h, loaded, call) {
+async function save(request, h, _loaded, call) {
   try {
     await call()
     return null

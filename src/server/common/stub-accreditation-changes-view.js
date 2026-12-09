@@ -69,6 +69,21 @@ function updateFields(site, entry) {
   }
 }
 
+// RA-676: a withdrawal needs no answers or evidence, as an update needs none.
+function missingAnswers(site, entry, effective, materialType) {
+  if (isOrsWithdrawal(entry)) {
+    return { required: false, missingFields: [] }
+  }
+  const required = besRequired(site, effective, materialType)
+  const missingFields = LOCKABLE.filter(
+    (field) => isAskedFor(field, materialType) && !hasValue(effective[field])
+  )
+  if (required && entry.besEvidenceUploads.length === 0) {
+    missingFields.push('besEvidence')
+  }
+  return { required, missingFields }
+}
+
 // site is empty for an item whose site the view doesn't list.
 function requestSiteView(site, entry, materialType) {
   if (isNewOrs(entry)) {
@@ -80,18 +95,12 @@ function requestSiteView(site, entry, materialType) {
       entry.answers[field] ?? heldValue(site, field) ?? null
     ])
   )
-  // RA-676: a withdrawal needs no answers or evidence, as an update needs none.
-  const required =
-    !isOrsWithdrawal(entry) && besRequired(site, effective, materialType)
-  const missingFields = isOrsWithdrawal(entry)
-    ? []
-    : LOCKABLE.filter(
-        (field) =>
-          isAskedFor(field, materialType) && !hasValue(effective[field])
-      )
-  if (required && entry.besEvidenceUploads.length === 0) {
-    missingFields.push('besEvidence')
-  }
+  const { required, missingFields } = missingAnswers(
+    site,
+    entry,
+    effective,
+    materialType
+  )
   const view = {
     siteId: entry.siteId,
     orsId: entry.orsId ?? site.orsId ?? null,

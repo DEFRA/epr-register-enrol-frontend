@@ -31,7 +31,7 @@ async function loadNewSite(request, h) {
 
 // 404: the item or the addition has gone; 422: the item is no longer being
 // added to the accreditation. Either way, back to check your answers.
-async function save(request, h, loaded, call) {
+async function save(request, h, _loaded, call) {
   try {
     await call()
     return null
@@ -54,7 +54,7 @@ async function save(request, h, loaded, call) {
 
 // A refused remove is shown on check your answers, where it was taken, as
 // the add-to-accreditation summary and the update details page show theirs.
-function refusedOnCya(h, request, locale, { ctx }, result) {
+function refusedOnCya(h, _request, locale, { ctx }, result) {
   return renderCheckYourAnswers(ctx, h, [
     {
       row: 'interim-sites',

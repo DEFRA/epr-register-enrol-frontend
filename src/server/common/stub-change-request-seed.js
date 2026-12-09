@@ -73,6 +73,9 @@ const band = (requestedBand, status, validFrom = null) => ({
 // backend's negative placeholder (NextNewSiteId), and its ORS id given at
 // submit, after the registration's 001 to 004. isEu and isOecd stand in for
 // the backend's country classification.
+const NEW_APPROVED_ORS_SITE_ID = -1
+const NEW_REGISTERED_ORS_SITE_ID = -2
+
 const newOrs = (status, siteId, details) => ({
   status,
   siteId,
@@ -241,8 +244,12 @@ const NEW_ORS_REQUESTS = [
     NEW_ORS,
     '09-12',
     [
-      newOrs(SUBMITTED, -1, SUBMITTED_NEW_APPROVED_ORS),
-      newOrs(SUBMITTED, -2, SUBMITTED_NEW_REGISTERED_ORS)
+      newOrs(SUBMITTED, NEW_APPROVED_ORS_SITE_ID, SUBMITTED_NEW_APPROVED_ORS),
+      newOrs(
+        SUBMITTED,
+        NEW_REGISTERED_ORS_SITE_ID,
+        SUBMITTED_NEW_REGISTERED_ORS
+      )
     ]
   ]
 ]
@@ -271,8 +278,16 @@ const EXPORTER_REQUESTS = [
     '10-01',
     [
       ors('004', IN_PROGRESS),
-      newOrs(IN_PROGRESS, -1, IN_PROGRESS_NEW_APPROVED_ORS),
-      newOrs(IN_PROGRESS, -2, IN_PROGRESS_NEW_REGISTERED_ORS)
+      newOrs(
+        IN_PROGRESS,
+        NEW_APPROVED_ORS_SITE_ID,
+        IN_PROGRESS_NEW_APPROVED_ORS
+      ),
+      newOrs(
+        IN_PROGRESS,
+        NEW_REGISTERED_ORS_SITE_ID,
+        IN_PROGRESS_NEW_REGISTERED_ORS
+      )
     ]
   ]
 ]

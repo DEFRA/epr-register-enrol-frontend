@@ -43,6 +43,32 @@ export function findQueriedInterimSite(item, interimSiteId) {
   )
 }
 
+function isAnswerableHere(found, context) {
+  if (!found || found.isTonnage) {
+    return false
+  }
+  return !context.isRegistrationOnly || isNewOrs(found.item)
+}
+
+/**
+ * Where the item is answered (`itemScope`) and what a BES upload's object key
+ * is filed under (`uploadScopeId`): the accreditation, or a new ORS's
+ * registration.
+ */
+function scopesOf(item, context) {
+  if (isNewOrs(item)) {
+    return {
+      itemScope: {
+        registrationId: context.registrationId,
+        materialType: context.materialType
+      },
+      uploadScopeId: context.registrationId
+    }
+  }
+  const { applicationId } = context.application
+  return { itemScope: applicationId, uploadScopeId: applicationId }
+}
+
 /**
  * RA-698: what every queried-item page needs, or `{ response }` when the page
  * must not render. A page is for the operator's own Queried ORS item only:
@@ -68,21 +94,12 @@ export async function loadQueriedItem(request, h) {
     return { response: serviceProblem(request, h, t) }
   }
   const found = findItem(view.requests ?? [], request.params.itemId)
-  if (
-    !found ||
-    found.isTonnage ||
-    (context.isRegistrationOnly && !isNewOrs(found.item))
-  ) {
+  if (!isAnswerableHere(found, context)) {
     throw Boom.notFound()
   }
 
   const { item } = found
-  const itemScope = isNewOrs(item)
-    ? {
-        registrationId: context.registrationId,
-        materialType: context.materialType
-      }
-    : context.application.applicationId
+  const { itemScope, uploadScopeId } = scopesOf(item, context)
   const itemUrl = respondUrl(request.params, item.itemId, currentLocale)
   if (item.status !== ITEM_STATUSES.queried || !item.query) {
     return { response: h.redirect(itemUrl) }
@@ -105,11 +122,7 @@ export async function loadQueriedItem(request, h) {
       organisationId: context.reExOrganisationId,
       applicationId: context.application?.applicationId ?? null,
       itemScope,
-      // What a BES upload's object key is filed under: the accreditation, or a
-      // new ORS's registration.
-      uploadScopeId: isNewOrs(item)
-        ? context.registrationId
-        : context.application.applicationId
+      uploadScopeId
     }
   }
 }

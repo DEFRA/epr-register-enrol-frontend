@@ -17,7 +17,7 @@ import {
   bodyFor,
   refusalErrors,
   text
-} from '../new-overseas-site/controller.js'
+} from '../new-overseas-site/steps.js'
 import { FLASH_ORS_PROBLEM } from '../overseas-sites/controller.js'
 
 // RA-683: changing a registered ORS's details, on the registration's draft

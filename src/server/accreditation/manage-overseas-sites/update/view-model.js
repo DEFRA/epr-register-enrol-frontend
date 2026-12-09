@@ -174,6 +174,26 @@ export function interimLine(details) {
     .join(', ')
 }
 
+const NO_INTERIM_ACTIONS = {
+  changeUrl: null,
+  removeUrl: null,
+  undoUrl: null,
+  restoreUrl: null
+}
+
+function existingInterimActions(interimSiteId, change, urls) {
+  const undo = () => `${urls.addition(change.changeId)}/undo`
+  if (change?.action === 'remove') {
+    return { ...NO_INTERIM_ACTIONS, restoreUrl: undo() }
+  }
+  return {
+    ...NO_INTERIM_ACTIONS,
+    changeUrl: urls.existing(interimSiteId),
+    removeUrl: `${urls.existing(interimSiteId)}/remove`,
+    undoUrl: change?.action === 'change' ? undo() : null
+  }
+}
+
 /**
  * AC04: the ORS's interim sites as the update would leave them: each active
  * one, changed or marked for removal, then the ones being added. Each says
@@ -190,25 +210,13 @@ export function buildInterimRows({ t, update, urls }) {
     changes.find((c) => String(c.interimSiteId) === String(interimSiteId))
   const existing = activeInterimSites(entry.site).map((interim) => {
     const change = changeFor(interim.siteId)
-    const state = change?.action ?? 'unchanged'
     return {
       key: `interim-${interim.siteId}`,
       line: interimLine(change?.proposed ?? interim),
-      tag: tag(state),
-      changeUrl:
-        pending || state === 'remove' ? null : urls.existing(interim.siteId),
-      removeUrl:
-        pending || state === 'remove'
-          ? null
-          : `${urls.existing(interim.siteId)}/remove`,
-      undoUrl:
-        pending || state !== 'change'
-          ? null
-          : `${urls.addition(change.changeId)}/undo`,
-      restoreUrl:
-        pending || state !== 'remove'
-          ? null
-          : `${urls.addition(change.changeId)}/undo`
+      tag: tag(change?.action ?? 'unchanged'),
+      ...(pending
+        ? NO_INTERIM_ACTIONS
+        : existingInterimActions(interim.siteId, change, urls))
     }
   })
   const added = changes
