@@ -57,11 +57,15 @@ function dateOr(value, fallback, currentLocale) {
  */
 function validity(item, year, notApplicable, currentLocale) {
   // RA-676 AC03: a granted withdrawal starts nothing; the ORS is accredited until
-  // the date the caseworker entered, which the backend keeps as the item's validFrom.
-  if (isOrsWithdrawal(item) && item.status === ITEM_STATUSES.approved) {
+  // the date the caseworker entered. RA-812: the backend keeps it as the item's
+  // validTo; an item granted before that holds it as its validFrom.
+  if (isOrsWithdrawal(item)) {
     return {
       validFrom: notApplicable,
-      validTo: dateOr(item.validFrom, notApplicable, currentLocale)
+      validTo:
+        item.status === ITEM_STATUSES.approved
+          ? dateOr(item.validTo ?? item.validFrom, notApplicable, currentLocale)
+          : notApplicable
     }
   }
   const until = {

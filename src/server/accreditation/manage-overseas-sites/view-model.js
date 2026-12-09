@@ -1,5 +1,6 @@
 import {
   ITEM_STATUSES,
+  isRegisteredOrsUpdate,
   isOrsWithdrawal
 } from '../../common/constants/changeRequests.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
@@ -82,6 +83,11 @@ export function changeRequestsSummary(view) {
     // RA-676: the draft's item for the ORS withdraws it.
     isWithdrawalInDraft: (siteId) =>
       isOrsWithdrawal(findRequestSite(view, siteId)),
+    // RA-683: the draft's item for the ORS changes a registered ORS's details.
+    isRegisteredUpdateInDraft: (siteId) => {
+      const item = findRequestSite(view, siteId)
+      return isRegisteredOrsUpdate(item)
+    },
     readyForSubmissionCount: view.activeRequest?.sites?.length ?? 0
   }
 }

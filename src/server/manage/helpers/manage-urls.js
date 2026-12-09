@@ -155,3 +155,23 @@ export function newSiteUrl(params, currentLocale) {
 export function newSiteStepUrl(params, itemId, step, currentLocale) {
   return `${newSiteUrl(params, currentLocale)}/${encodeURIComponent(itemId)}/${step}`
 }
+
+// RA-683: changing a registered ORS's details, keyed by the ORS id.
+// The details page is the journey's start; each question page and check your
+// answers follow it.
+export const UPDATE_ORS_STEPS = Object.freeze({
+  siteName: 'site-name',
+  location: 'location',
+  contactDetails: 'contact-details',
+  recyclingOperations: 'recycling-operations',
+  checkYourAnswers: 'check-your-answers',
+  remove: 'remove'
+})
+
+export function updateRegisteredOrsUrl(params, orsId, currentLocale) {
+  return `${manageUrl(params, currentLocale)}/update-registered-ors/${encodeURIComponent(orsId)}`
+}
+
+export function updateRegisteredOrsStepUrl(params, orsId, step, currentLocale) {
+  return `${updateRegisteredOrsUrl(params, orsId, currentLocale)}/${step}`
+}

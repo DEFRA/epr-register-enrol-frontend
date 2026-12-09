@@ -103,7 +103,8 @@ function newItem(changeType, item = {}) {
 
 function newSiteItem(entry) {
   return {
-    ...newItem(CHANGE_TYPES.addOverseasSite, entry),
+    // RA-812: only an ORS item has a valid to date, as on the backend.
+    ...newItem(CHANGE_TYPES.addOverseasSite, { validTo: null, ...entry }),
     selected: entry.selected ?? false,
     answers: entry.answers ?? {},
     besEvidenceUploads: entry.besEvidenceUploads ?? []

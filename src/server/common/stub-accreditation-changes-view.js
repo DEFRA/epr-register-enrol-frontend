@@ -110,6 +110,7 @@ function requestSiteView(site, entry, materialType) {
       entry.accreditationAnswered === true || entry.selected === true,
     status: entry.status,
     validFrom: entry.validFrom,
+    validTo: entry.validTo,
     withdrawnAt: entry.withdrawnAt,
     caseManagementReference: entry.caseManagementReference ?? null,
     query: queryView(site, entry)

@@ -78,7 +78,7 @@ const LOCATION_FIELDS = [
   'coordinates'
 ]
 
-const trimmed = (payload, key) => {
+export const trimmed = (payload, key) => {
   const value = payload?.[key]
   return typeof value === 'string' ? value.trim() : ''
 }
@@ -90,7 +90,7 @@ function codesFrom(raw) {
     .filter(Boolean)
 }
 
-const text = (ctx, key) => ctx.t(`pages.addOverseasSite.${key}`)
+export const text = (ctx, key) => ctx.t(`pages.addOverseasSite.${key}`)
 
 const registrationKey = ({ context }) => [
   context.reExOrganisationId,
@@ -108,7 +108,7 @@ function apiErrorFor(errors, field) {
 
 // --- The steps ----------------------------------------------------------------
 
-const STEPS = {
+export const STEPS = {
   [NEW_SITE_STEPS.siteName]: {
     fields: { siteName: 'siteName' },
     read: (item) => ({ siteName: item?.siteName ?? '' }),
@@ -461,7 +461,7 @@ export async function load(request, h) {
 
 // The form's errors from the backend's refusal: against each field it names,
 // or the first field when it names none.
-function refusalErrors(ctx, step, err) {
+export function refusalErrors(ctx, step, err) {
   const apiErrors = validationErrors(err)
   const named = Object.entries(step.fields).filter(([, apiKey]) =>
     apiErrorFor(apiErrors, apiKey)
@@ -476,7 +476,7 @@ function refusalErrors(ctx, step, err) {
   )
 }
 
-const bodyFor = (step, values) =>
+export const bodyFor = (step, values) =>
   step.body
     ? step.body(values)
     : Object.fromEntries(

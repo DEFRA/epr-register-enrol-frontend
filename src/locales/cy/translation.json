@@ -1423,6 +1423,21 @@
         "makeAnotherChange": "[Welsh] Make another change",
         "returnToHome": "[Welsh] Return to home"
       }
+    },
+    "updateRegisteredOrs": {
+      "title": "[Welsh] Update overseas reprocessing site",
+      "heading": "[Welsh] Update overseas reprocessing site",
+      "header": {
+        "location": "[Welsh] Location",
+        "siteId": "[Welsh] Site ID",
+        "dateAdded": "[Welsh] Date added"
+      },
+      "notProvided": "[Welsh] Not provided",
+      "saveAndContinue": "[Welsh] Save and continue",
+      "problem": {
+        "save": "[Welsh] Your change could not be saved. Another change may already hold this overseas site, or the application may already have been sent. Check the site’s status below.",
+        "remove": "[Welsh] Your change could not be removed. It may already have been removed or sent. Check the site’s status below."
+      }
     }
   },
   "navigation": {

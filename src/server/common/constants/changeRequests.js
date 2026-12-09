@@ -83,6 +83,11 @@ export function isOrsUpdate(item) {
   return item?.changeType === CHANGE_TYPES.updateOverseasSite
 }
 
+// RA-683: an update of a registered ORS's details, not an accredited one's.
+export function isRegisteredOrsUpdate(item) {
+  return isOrsUpdate(item) && item.selected !== true
+}
+
 export function isNewOrs(item) {
   return item?.changeType === CHANGE_TYPES.addNewOverseasSite
 }

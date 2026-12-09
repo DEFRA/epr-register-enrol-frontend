@@ -48,6 +48,13 @@ import {
 } from './new-overseas-site/bes.js'
 import { newSiteInterimPage } from './new-overseas-site/interim.js'
 import {
+  checkYourAnswersController as updateOrsCheckYourAnswersController,
+  detailsController as updateOrsDetailsController,
+  detailsPostController as updateOrsDetailsPostController,
+  removeController as updateOrsRemoveController,
+  updateStepControllers
+} from './update-registered-ors/controller.js'
+import {
   payGetController,
   payPostController
 } from '../accreditation/manage-overseas-sites/pay-controller.js'
@@ -148,6 +155,8 @@ const INTERIM = `${ITEM}/interim-sites/{interimSiteId}`
 // RA-659: a new ORS, started with its name and then keyed by its item.
 const NEW_SITE = `${MANAGE_PATH}/new-overseas-site`
 const NEW_SITE_ITEM = `${NEW_SITE}/{itemId}`
+// RA-683: a registered ORS's details changed, keyed by its ORS id.
+const UPDATE_ORS = `${MANAGE_PATH}/update-registered-ors/{orsId}`
 const SUBMITTED_APPLICATION = `${MANAGE_PATH}/change-applications/{requestId}`
 
 // RA-698: the operator's response to a queried item: one page per field the
@@ -213,6 +222,34 @@ const newSiteRoutes = [
     }))
 ]
 
+const updateOrsRoutes = [
+  respond('GET', UPDATE_ORS, updateOrsDetailsController, manageRouteOptions),
+  respond(
+    'POST',
+    UPDATE_ORS,
+    updateOrsDetailsPostController,
+    manageRouteOptions
+  ),
+  ...Object.entries(updateStepControllers).flatMap(([step, controllers]) =>
+    stepRoutes(`${UPDATE_ORS}/${step}`, controllers).map((route) => ({
+      ...route,
+      options: manageRouteOptions
+    }))
+  ),
+  respond(
+    'GET',
+    `${UPDATE_ORS}/check-your-answers`,
+    updateOrsCheckYourAnswersController,
+    manageRouteOptions
+  ),
+  respond(
+    'POST',
+    `${UPDATE_ORS}/remove`,
+    updateOrsRemoveController,
+    manageRouteOptions
+  )
+]
+
 const ROUTES = [
   {
     path: MANAGE_PATH,
@@ -258,6 +295,7 @@ const ROUTES = [
   respond('GET', `${ITEM}/declaration`, declarationGetController),
   respond('POST', `${ITEM}/declaration`, declarationPostController),
   ...newSiteRoutes,
+  ...updateOrsRoutes,
   {
     path: CHANGE_APPLICATION,
     controller: changeApplicationGetController

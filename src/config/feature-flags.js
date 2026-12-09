@@ -17,10 +17,10 @@ export const featureFlagsSchema = {
     default: false,
     env: 'IN_YEAR_CHANGES_ENABLED'
   },
-  inYearChanges2027FallbackEnabled: {
-    doc: 'TEMPORARY (RA-858), for testing in-year changes: never turn on in prod. Test environments have no 2026 accreditations, so during 2026 the /manage pages use the Approved 2027 accreditation when there is no Approved 2026 one. Does nothing unless inYearChangesEnabled is on. Delete in January 2027, when it stops doing anything.',
-    format: Boolean,
-    default: false,
-    env: 'IN_YEAR_CHANGES_2027_FALLBACK_ENABLED'
+  currentYearOverride: {
+    doc: 'For testing only: never set in prod, where the boot guard refuses it. A year to treat as the current year wherever the service decides which accreditation year is current: the /manage pages, the year an operator may apply for, and test-page and stub registration numbers. Lets a test environment whose data is all for next year test in-year changes and re-accreditation now. Real dates (deadlines, timestamps) still follow the clock, and the override is ignored once the real year reaches it, so a forgotten override switches itself off. 0, the default, means no override.',
+    format: 'nat',
+    default: 0,
+    env: 'CURRENT_YEAR_OVERRIDE'
   }
 }
