@@ -1,6 +1,9 @@
 import Boom from '@hapi/boom'
 
-import { ITEM_STATUSES } from '../../../common/constants/changeRequests.js'
+import {
+  ITEM_STATUSES,
+  isNewOrs
+} from '../../../common/constants/changeRequests.js'
 import { isItemForSite } from '../../../common/helpers/changeRequestSite.js'
 import { fetchChangeRequestsView } from '../../helpers/change-requests-view.js'
 import {
@@ -26,19 +29,56 @@ export function orsValue(ctx, field) {
   return ctx.entry?.site?.[SITE_FIELD[field] ?? field] ?? ''
 }
 
+/**
+ * The id an interim site of the query is addressed by: an existing one's
+ * siteId, or the change id of one the item adds, which has no siteId
+ * until it is granted.
+ */
+export const queriedInterimId = (site) => site.changeId ?? site.siteId
+
 /** The item's `query` entry for one of the ORS's interim sites, or undefined. */
 export function findQueriedInterimSite(item, interimSiteId) {
   return item.query?.interimSites?.find(
-    (site) => String(site.siteId) === String(interimSiteId)
+    (site) => String(queriedInterimId(site)) === String(interimSiteId)
   )
+}
+
+function isAnswerableHere(found, context) {
+  if (!found || found.isTonnage) {
+    return false
+  }
+  return !context.isRegistrationOnly || isNewOrs(found.item)
+}
+
+/**
+ * Where the item is answered (`itemScope`) and what a BES upload's object key
+ * is filed under (`uploadScopeId`): the accreditation, or a new ORS's
+ * registration.
+ */
+function scopesOf(item, context) {
+  if (isNewOrs(item)) {
+    return {
+      itemScope: {
+        registrationId: context.registrationId,
+        materialType: context.materialType
+      },
+      uploadScopeId: context.registrationId
+    }
+  }
+  const { applicationId } = context.application
+  return { itemScope: applicationId, uploadScopeId: applicationId }
 }
 
 /**
  * RA-698: what every queried-item page needs, or `{ response }` when the page
- * must not render. A page is for the accredited operator's own Queried ORS
- * item only: anything else (a tonnage item, a registration-only item with no
- * accreditation to answer on, an unknown item) is a 404, and an item that is
- * no longer Queried goes back to its own page, which is read only.
+ * must not render. A page is for the operator's own Queried ORS item only:
+ * anything else (a tonnage item, an unknown item) is a 404, and an item that
+ * is no longer Queried goes back to its own page, which is read only.
+ *
+ * A new ORS isn't on an accreditation until it is granted, so its
+ * item is answered on the registration's routes (`itemScope`), and a
+ * registration-only operator can answer one. Any other registration-only item
+ * has no accreditation to answer on, so is a 404.
  */
 export async function loadQueriedItem(request, h) {
   const { context, t, currentLocale, response } = await loadManagePage(
@@ -49,20 +89,17 @@ export async function loadQueriedItem(request, h) {
   if (response) {
     return { response }
   }
-  if (context.isRegistrationOnly) {
-    throw Boom.notFound()
-  }
-
   const view = await fetchChangeRequestsView(request, context)
   if (!view) {
     return { response: serviceProblem(request, h, t) }
   }
   const found = findItem(view.requests ?? [], request.params.itemId)
-  if (!found || found.isTonnage) {
+  if (!isAnswerableHere(found, context)) {
     throw Boom.notFound()
   }
 
   const { item } = found
+  const { itemScope, uploadScopeId } = scopesOf(item, context)
   const itemUrl = respondUrl(request.params, item.itemId, currentLocale)
   if (item.status !== ITEM_STATUSES.queried || !item.query) {
     return { response: h.redirect(itemUrl) }
@@ -83,7 +120,9 @@ export async function loadQueriedItem(request, h) {
       itemUrl,
       params: request.params,
       organisationId: context.reExOrganisationId,
-      applicationId: context.application.applicationId
+      applicationId: context.application?.applicationId ?? null,
+      itemScope,
+      uploadScopeId
     }
   }
 }

@@ -86,6 +86,22 @@
 
   {{ readOnlySummary(rows, 'site-summary') }}
 
+  {% if interimChanges %}
+  {# An ORS update's interim site changes, tagged as on the Update approved ORS details page. #}
+  <h2 class="govuk-heading-m govuk-!-margin-top-8" data-testid="interim-sites-heading">{% if interimChanges.length %}{{ t('pages.manageChangeRequests.detail.interimChanges', { count: interimChanges.length }) }}{% else %}{{ t('pages.manageChangeRequests.detail.interimChangesNone') }}{% endif %}</h2>
+  {% if interimChanges.length %}
+    <dl class="govuk-summary-list" data-testid="interim-changes">
+      {% for interim in interimChanges %}
+        <div class="govuk-summary-list__row" data-testid="{{ interim.key }}">
+          <dt class="govuk-summary-list__key govuk-!-font-weight-regular"><span data-testid="{{ interim.key }}-line">{{ interim.line }}</span>{% if interim.tag %}
+            <strong class="govuk-tag govuk-tag--{{ interim.tag.colour }} govuk-!-margin-left-2" data-testid="{{ interim.key }}-state">{{ interim.tag.text }}</strong>{% endif %}</dt>
+        </div>
+      {% endfor %}
+    </dl>
+  {% else %}
+    <p class="govuk-body" data-testid="no-interim-changes">{{ t('pages.manageChangeRequests.detail.noInterimChanges') }}</p>
+  {% endif %}
+  {% else %}
   <h2 class="govuk-heading-m govuk-!-margin-top-8" data-testid="interim-sites-heading">{% if interimSites.length %}{{ t('pages.manageChangeRequests.detail.interimSites', { count: interimSites.length }) }}{% else %}{{ t('pages.manageChangeRequests.detail.interimSitesNone') }}{% endif %}</h2>
   {% if interimSites.length %}
     <ul class="govuk-list app-detail-interim-list" data-testid="interim-sites">
@@ -97,6 +113,7 @@
     </ul>
   {% else %}
     <p class="govuk-body" data-testid="no-interim-sites">{{ t('pages.manageChangeRequests.detail.noInterimSites') }}</p>
+  {% endif %}
   {% endif %}
   {% endif %}
 
@@ -117,10 +134,12 @@
       ['validTo', 'request-valid-to'],
       ['reference', 'request-reference']
     ] %}
+      {% if requestDetails[key] is defined %}
       <div class="govuk-summary-list__row">
         <dt class="govuk-summary-list__key">{{ t('pages.manageChangeRequests.detail.requestDetails.' + key) }}</dt>
         <dd class="govuk-summary-list__value" data-testid="{{ testId }}">{{ requestDetails[key] }}</dd>
       </div>
+      {% endif %}
     {% endfor %}
   </dl>
 {% endblock %}

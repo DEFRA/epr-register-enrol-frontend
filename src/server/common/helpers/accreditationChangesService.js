@@ -14,9 +14,15 @@ const current = (organisationId, applicationId) =>
   `${base(organisationId, applicationId)}/requests/current`
 
 // RA-698: a queried item sits in a submitted request, so its routes are keyed
-// by the item, not by the draft.
-const item = (organisationId, applicationId, itemId) =>
-  `${base(organisationId, applicationId)}/items/${encodeURIComponent(itemId)}`
+// by the item, not by the draft. Its scope is the accreditation's id or,
+// for a new ORS (which isn't on an accreditation until it is granted)
+// the registration as `{ registrationId, materialType }`.
+const item = (organisationId, scope, itemId) =>
+  `${
+    typeof scope === 'object' && scope !== null
+      ? registration(organisationId, scope.registrationId, scope.materialType)
+      : base(organisationId, scope)
+  }/items/${encodeURIComponent(itemId)}`
 
 /**
  * RA-697: one change within a request. A site entry on a request's `sites`
@@ -107,6 +113,84 @@ export const accreditationChangesService = {
   removeNewSite(organisationId, registrationId, materialType, itemId) {
     return apiClient.delete(
       `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}`
+    )
+  },
+
+  newSiteBesEvidenceInitiateUrl(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId
+  ) {
+    return `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/bes-evidence/initiate`
+  },
+
+  addNewSiteBesFile(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    body
+  ) {
+    return apiClient.post(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/bes-evidence/files`,
+      body
+    )
+  },
+
+  /**
+   * A new approved ORS's interim sites, keyed by its item: add, then
+   * edit or remove (the draft entry goes) an added one. 422 when the new ORS
+   * isn't being added to the accreditation.
+   */
+  addNewSiteInterim(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    body
+  ) {
+    return apiClient.post(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/interim-sites`,
+      body
+    )
+  },
+
+  changeNewSiteInterim(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    changeId,
+    body
+  ) {
+    return apiClient.patch(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/interim-site-changes/${encodeURIComponent(changeId)}`,
+      body
+    )
+  },
+
+  removeNewSiteInterim(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    changeId
+  ) {
+    return apiClient.delete(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/interim-site-changes/${encodeURIComponent(changeId)}`
+    )
+  },
+
+  deleteNewSiteBesFile(
+    organisationId,
+    registrationId,
+    materialType,
+    itemId,
+    fileId
+  ) {
+    return apiClient.delete(
+      `${registration(organisationId, registrationId, materialType)}/requests/current/new-sites/${encodeURIComponent(itemId)}/bes-evidence/files/${encodeURIComponent(fileId)}`
     )
   },
 

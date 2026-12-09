@@ -467,16 +467,10 @@
         "registeredSitesAdded": "[Welsh] Registered sites added"
       },
       "interimSite": {
-        "removeButton": "[Welsh] Withdraw from application",
+        "removeButton": "[Welsh] Remove",
+        "addButton": "[Welsh] Add",
         "disclosure": "[Welsh] Interim sites",
-        "addAnother": "[Welsh] Add another interim site",
-        "withdrawnDisclosure": "[Welsh] Withdrawn interim sites",
-        "restoreButton": "[Welsh] Add to application",
-        "withdrawnBanner": {
-          "title": "[Welsh] Interim site withdrawn",
-          "body": "[Welsh] You withdrew",
-          "undo": "[Welsh] Undo"
-        }
+        "addAnother": "[Welsh] Add another interim site"
       },
       "incompleteTag": "[Welsh] Incomplete",
       "validation": {
@@ -799,7 +793,8 @@
           "recyclingOperation": "[Welsh] Recycling operation",
           "baselCodes": "[Welsh] Basel Convention codes",
           "repatriatedLoads": "[Welsh] Arrangements for rejected or returned loads",
-          "conditionsOfExport": "[Welsh] Conditions of export"
+          "conditionsOfExport": "[Welsh] Conditions of export",
+          "besEvidence": "[Welsh] Evidence of broadly equivalent standards"
         },
         "notProvided": "[Welsh] Not provided",
         "interimSitesHeading": "[Welsh] Interim sites",
@@ -823,6 +818,13 @@
         "title": "[Welsh] Success",
         "heading": "[Welsh] Overseas reprocessing site added to your application",
         "body": "[Welsh] You can continue to add more sites or proceed with your application."
+      },
+      "addToAccreditation": {
+        "title": "[Welsh] Add to an existing accreditation",
+        "heading": "[Welsh] Do you want to add this overseas reprocessing site to an existing accreditation?",
+        "yes": "[Welsh] Yes, add it to an existing accreditation",
+        "no": "[Welsh] No, only add it as registered",
+        "required": "[Welsh] Select whether to add this overseas reprocessing site to an existing accreditation"
       }
     },
     "addInterimSite": {
@@ -1040,6 +1042,8 @@
         "country": "[Welsh] Add the country",
         "coordinates": "[Welsh] Add the coordinates",
         "operationCodes": "[Welsh] Add the recycling operation",
+        "baselCodes": "[Welsh] Add the Basel Convention and OECD codes",
+        "rejectedLoadsArrangements": "[Welsh] Add the arrangements for rejected or returned loads",
         "conditionsOfExport": "[Welsh] Add whether the site meets the conditions of export",
         "besEvidence": "[Welsh] Upload evidence of broadly equivalent standards"
       },
@@ -1258,6 +1262,9 @@
         "interimSiteHidden": "[Welsh] interim site {{name}}",
         "interimSitesNone": "[Welsh] Interim sites",
         "noInterimSites": "[Welsh] No interim sites have been added.",
+        "interimChanges": "[Welsh] Interim site changes ({{count}})",
+        "interimChangesNone": "[Welsh] Interim site changes",
+        "noInterimChanges": "[Welsh] This request makes no changes to interim sites.",
         "requestDetails": {
           "heading": "[Welsh] Application details",
           "type": "[Welsh] Type",
@@ -1396,10 +1403,12 @@
         "toBeRemoved": "[Welsh] To be removed",
         "remove": "[Welsh] Remove",
         "undo": "[Welsh] Undo",
+        "restore": "[Welsh] Add",
         "add": "[Welsh] Add an interim site",
         "addHeading": "[Welsh] Add an interim site",
         "changeHeading": "[Welsh] Change an interim site",
-        "operations": "[Welsh] Recycling operations"
+        "operations": "[Welsh] Recycling operations",
+        "none": "[Welsh] No interim sites have been added."
       },
       "besEvidence": {
         "upload": "[Welsh] Upload"

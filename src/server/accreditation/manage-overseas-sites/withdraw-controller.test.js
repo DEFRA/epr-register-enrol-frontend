@@ -47,7 +47,7 @@ function entry(overrides = {}) {
   return {
     siteId: 902501,
     orsId: '001',
-    accreditationStatus: 'Accredited',
+    accreditationStatus: 'Approved',
     pendingRequestStatus: null,
     lockedFields: [],
     site: SITE,
@@ -150,7 +150,7 @@ describe('#withdrawOverseasSite (RA-676)', () => {
           {
             siteId: 902509,
             orsId: '009',
-            accreditationStatus: 'Accredited',
+            accreditationStatus: 'Approved',
             pendingRequestId: 'req-0',
             pendingRequestStatus: 'Submitted',
             lockedFields: [],

@@ -40,6 +40,14 @@ import {
   removeController as newSiteRemoveController
 } from './new-overseas-site/controller.js'
 import {
+  besEvidenceFileDeleteController as newSiteBesDeleteController,
+  besEvidenceGetController as newSiteBesGetController,
+  besEvidencePostController as newSiteBesPostController,
+  besEvidenceStatusController as newSiteBesStatusController,
+  besEvidenceStatusPre as newSiteBesStatusPre
+} from './new-overseas-site/bes.js'
+import { newSiteInterimPage } from './new-overseas-site/interim.js'
+import {
   checkYourAnswersController as updateOrsCheckYourAnswersController,
   detailsController as updateOrsDetailsController,
   detailsPostController as updateOrsDetailsPostController,
@@ -74,8 +82,22 @@ const itemRouteOptions = {
       registrationNumber: Joi.string().required(),
       materialType: Joi.string().required(),
       itemId: Joi.string().guid().required(),
-      interimSiteId: Joi.number().integer().positive(),
+      // An existing interim site's id, or an added one's change id.
+      interimSiteId: Joi.alternatives(
+        Joi.number().integer().positive(),
+        Joi.string().guid()
+      ),
       fileId: Joi.string()
+    })
+  }
+}
+
+const newSiteInterimOptions = {
+  ...itemRouteOptions,
+  validate: {
+    ...itemRouteOptions.validate,
+    params: itemRouteOptions.validate.params.keys({
+      changeId: Joi.string().guid()
     })
   }
 }
@@ -171,7 +193,33 @@ const newSiteRoutes = [
     `${NEW_SITE_ITEM}/check-your-answers`,
     newSiteCheckYourAnswersController
   ),
-  respond('POST', `${NEW_SITE_ITEM}/remove`, newSiteRemoveController)
+  respond('POST', `${NEW_SITE_ITEM}/remove`, newSiteRemoveController),
+  respond('GET', `${NEW_SITE_ITEM}/bes-evidence`, newSiteBesGetController),
+  respond(
+    'POST',
+    `${NEW_SITE_ITEM}/bes-evidence`,
+    newSiteBesPostController,
+    uploadOptions
+  ),
+  respond(
+    'GET',
+    `${NEW_SITE_ITEM}/bes-evidence/status`,
+    newSiteBesStatusController,
+    { ...itemRouteOptions, pre: newSiteBesStatusPre }
+  ),
+  respond(
+    'POST',
+    `${NEW_SITE_ITEM}/bes-evidence/{fileId}/delete`,
+    newSiteBesDeleteController
+  ),
+  ...newSiteInterimPage
+    .routes(NEW_SITE_ITEM, newSiteInterimOptions)
+    .map(({ method, path, handler, options }) => ({
+      method,
+      path,
+      controller: { handler },
+      options
+    }))
 ]
 
 const updateOrsRoutes = [

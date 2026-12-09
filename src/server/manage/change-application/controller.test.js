@@ -1,7 +1,15 @@
-import { describe, test, expect, vi } from 'vitest'
+import { beforeEach, describe, test, expect, vi } from 'vitest'
 
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/api-client.js'
+import { operatorCanAccessOrganisation } from '../../common/helpers/reex-organisation-service.js'
+import { stubApiClient } from '../../common/stub-api-client.js'
+import { persistentStubApiClient } from '../../common/persistentStubApiClient.js'
+import {
+  MANAGE_EXPORTER_ORG,
+  exporterRegistrationNumber
+} from '../../common/constants/test-orgs.js'
+import { currentYear } from '../../common/helpers/currentYear.js'
 import {
   MANAGE_REGISTRATION_ID as REGISTRATION_ID,
   MANAGE_MATERIAL as MATERIAL,
@@ -16,6 +24,9 @@ import { setupManagePageServer } from '../../common/test-helpers/manage-page.js'
 vi.mock('../../common/helpers/reex-organisation-service.js', () => ({
   operatorCanAccessOrganisation: vi.fn()
 }))
+
+// Read before any test spies on apiClient, which in tests is this same client.
+const persistentGet = persistentStubApiClient.get
 
 // RA-659: the change application, declaration, payment and submitted pages
 // on the manage path, read through the registration-scoped endpoints.
@@ -846,5 +857,105 @@ describe('#changeApplication (RA-659)', () => {
 
       expect(headers.location).toBe(DECLARATION)
     })
+  })
+
+  // A new ORS added to the accreditation is charged as an add.
+  describe('new approved ORSs (RA-667)', () => {
+    const APPROVED_ITEM = 'dddddddd-0000-4000-8000-000000000001'
+    const REGISTERED_ITEM = 'dddddddd-0000-4000-8000-000000000002'
+    const newOrs = (itemId, selected, siteName) =>
+      complete({
+        siteId: selected ? -1 : -2,
+        orsId: null,
+        siteName,
+        itemId,
+        changeType: 'add-new-overseas-site',
+        selected,
+        accreditationApplicationId: selected ? APP : null,
+        effective: { addressLine1: '1 Rua Nova', country: 'Portugal' }
+      })
+    const mixed = () =>
+      draftOf(
+        [
+          newOrs(APPROVED_ITEM, true, 'Lisbon Plastics'),
+          newOrs(REGISTERED_ITEM, false, 'Porto Plastics')
+        ],
+        1
+      )
+
+    test('a mixed application shows £328.00 for the approved one, "-" for the registered one, and a total of £328.00', async () => {
+      mockReads({ draft: mixed() })
+      const { result } = await get(PAGE)
+
+      expect(result).toContain(
+        `data-testid="request-type-${APPROVED_ITEM}">New approved ORS<`
+      )
+      expect(result).toContain(
+        `data-testid="request-charge-${APPROVED_ITEM}">£328.00<`
+      )
+      expect(result).toContain(
+        `data-testid="request-type-${REGISTERED_ITEM}">New registered ORS<`
+      )
+      expect(result).toContain(
+        `data-testid="request-charge-${REGISTERED_ITEM}">-<`
+      )
+      expect(result).toContain('data-testid="charge-inset"')
+      expect(result).toMatch(/data-testid="charge-total">£328.00</)
+    })
+
+    test('submitting it sends the payment reference and goes on to pay', async () => {
+      mockReads({ draft: mixed() })
+      const requestId = '7a1c2d0e-0000-4000-8000-000000000667'
+      const submit = vi
+        .spyOn(apiClient, 'post')
+        .mockResolvedValue({ requestId, charge: chargeOf(1) })
+      const { headers } = await post(DECLARATION, {
+        fullName: 'Jane Smith',
+        jobTitle: 'Director'
+      })
+
+      expect(submit).toHaveBeenCalledWith(
+        `${REGISTRATION_API}/requests/current/submit`,
+        expect.objectContaining({ paymentReference: 'PR/PK/EXP/50018' }),
+        { timeout: 20000 }
+      )
+      expect(headers.location).toBe(
+        `${SUBMITTED_APPLICATIONS}/${requestId}/pay`
+      )
+    })
+  })
+})
+
+// The frontend stub API serves the registration's draft (read
+// only), so the change application shows it in stub mode too.
+describe('#changeApplication with the frontend stub API', () => {
+  const { get } = setupManagePageServer()
+
+  beforeEach(() => {
+    vi.useRealTimers()
+    vi.spyOn(apiClient, 'get').mockImplementation((url) =>
+      url.startsWith('/api/v1/accreditation-changes/')
+        ? persistentGet(url)
+        : stubApiClient.get(url)
+    )
+    operatorCanAccessOrganisation.mockResolvedValue(true)
+  })
+
+  test("lists org 50018's draft, its In progress new ORSs included", async () => {
+    const { statusCode, result } = await get(
+      `/manage/${MANAGE_EXPORTER_ORG.orgId}/${exporterRegistrationNumber(currentYear(), MANAGE_EXPORTER_ORG.orgId)}/Plastic/change-application`
+    )
+
+    expect(statusCode).toBe(statusCodes.ok)
+    const siteNames = [
+      ...result.matchAll(
+        /data-testid="request-site-name-[^"]+"><strong>([^<]+)</g
+      )
+    ].map((match) => match[1])
+    expect(siteNames).toEqual([
+      'Dragon Recyclers (004)',
+      'Surabaya Plastic Recovery PT',
+      'Valencia Reciclaje SL'
+    ])
   })
 })

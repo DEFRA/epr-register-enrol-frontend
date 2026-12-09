@@ -3,32 +3,39 @@
 
 import {
   ACTIVE_ITEM_STATUSES,
-  CHANGE_TYPES,
   MISSING_CHANGES,
-  ORS_ANSWER_FIELDS,
   ORS_UPDATE_DETAIL_FIELDS,
   SITE_ACCREDITATION_STATUSES,
+  isChargeableItem,
+  isNewOrs,
   isOrsUpdate,
   isOrsWithdrawal,
   orsUpdateDetailsOf
 } from './constants/changeRequests.js'
 import { isItemForSite } from './helpers/changeRequestSite.js'
 import { hasValue } from './helpers/hasValue.js'
+import { requiresConditionsOfExport } from './helpers/overseasSiteAnswerValidation.js'
 import { ORS_FEE, PENCE_PER_POUND } from './helpers/paymentDetails.js'
 import { isQueried, queriedEffective, queryView } from './stub-queried-items.js'
-
-export const LOCKABLE = ORS_ANSWER_FIELDS
+import {
+  LOCKABLE,
+  heldValue,
+  isAskedFor,
+  lockedFieldsOf
+} from './stub-ors-answers.js'
+import { newOrsItemView } from './stub-new-ors.js'
 
 const CHARGE_PER_SITE_PENCE = ORS_FEE * PENCE_PER_POUND
 
-function besRequired(site, effective) {
-  return !site.isEu && !site.isOecd && effective.conditionsOfExport !== true
+// Conditions of export only excuse a site for a material they apply to.
+function besRequired(site, effective, materialType) {
+  const conditionsMet =
+    requiresConditionsOfExport(materialType) &&
+    effective.conditionsOfExport === true
+  return !site.isEu && !site.isOecd && !conditionsMet
 }
 
 export const isUpdate = isOrsUpdate
-
-// RA-676: no longer selected, with the date it was withdrawn.
-const isWithdrawn = (site) => site.selected === false && hasValue(site.validTo)
 
 // Blank and missing are treated as the same answer. The backend stores a blank
 // optional line as missing, so for what the forms send this matches it.
@@ -62,22 +69,38 @@ function updateFields(site, entry) {
   }
 }
 
-// site is empty for an item whose site the view doesn't list.
-function requestSiteView(site, entry) {
-  const effective = Object.fromEntries(
-    LOCKABLE.map((field) => [
-      field,
-      entry.answers[field] ?? site[field] ?? null
-    ])
+// RA-676: a withdrawal needs no answers or evidence, as an update needs none.
+function missingAnswers(site, entry, effective, materialType) {
+  if (isOrsWithdrawal(entry)) {
+    return { required: false, missingFields: [] }
+  }
+  const required = besRequired(site, effective, materialType)
+  const missingFields = LOCKABLE.filter(
+    (field) => isAskedFor(field, materialType) && !hasValue(effective[field])
   )
-  // RA-676: a withdrawal needs no answers or evidence, as an update needs none.
-  const required = !isOrsWithdrawal(entry) && besRequired(site, effective)
-  const missingFields = isOrsWithdrawal(entry)
-    ? []
-    : LOCKABLE.filter((field) => !hasValue(effective[field]))
   if (required && entry.besEvidenceUploads.length === 0) {
     missingFields.push('besEvidence')
   }
+  return { required, missingFields }
+}
+
+// site is empty for an item whose site the view doesn't list.
+function requestSiteView(site, entry, materialType) {
+  if (isNewOrs(entry)) {
+    return newOrsItemView(entry, materialType)
+  }
+  const effective = Object.fromEntries(
+    LOCKABLE.map((field) => [
+      field,
+      entry.answers[field] ?? heldValue(site, field) ?? null
+    ])
+  )
+  const { required, missingFields } = missingAnswers(
+    site,
+    entry,
+    effective,
+    materialType
+  )
   const view = {
     siteId: entry.siteId,
     orsId: entry.orsId ?? site.orsId ?? null,
@@ -91,6 +114,9 @@ function requestSiteView(site, entry) {
     itemId: entry.itemId,
     changeType: entry.changeType,
     selected: entry.selected === true,
+    // As the backend's, which answers Yes for any selected item.
+    accreditationAnswered:
+      entry.accreditationAnswered === true || entry.selected === true,
     status: entry.status,
     validFrom: entry.validFrom,
     validTo: entry.validTo,
@@ -103,13 +129,11 @@ function requestSiteView(site, entry) {
 
 const siteFor = (sites, item) => sites.find((site) => isItemForSite(item, site))
 
-function requestView(request, siteList) {
+function requestView(request, siteList, materialType) {
   const sites = request.sites.map((entry) =>
-    requestSiteView(siteFor(siteList, entry) ?? {}, entry)
+    requestSiteView(siteFor(siteList, entry) ?? {}, entry, materialType)
   )
-  const chargeableSites = request.sites.filter(
-    (entry) => entry.changeType === CHANGE_TYPES.addOverseasSite
-  ).length
+  const chargeableSites = request.sites.filter(isChargeableItem).length
   return {
     requestId: request.requestId,
     status: request.status,
@@ -162,14 +186,10 @@ export function buildView(
       accreditationStatus:
         site.selected === false
           ? SITE_ACCREDITATION_STATUSES.registered
-          : SITE_ACCREDITATION_STATUSES.accredited,
+          : SITE_ACCREDITATION_STATUSES.approved,
       pendingRequestId: pending?.requestId ?? null,
       pendingRequestStatus: pending?.status ?? null,
-      // RA-676 Q9: an ORS withdrawn from the accreditation locks nothing when
-      // it is added again: its old answers are only defaults.
-      lockedFields: isWithdrawn(site)
-        ? []
-        : LOCKABLE.filter((field) => hasValue(site[field])),
+      lockedFields: lockedFieldsOf(site),
       site
     }
   }
@@ -183,8 +203,12 @@ export function buildView(
     accreditationReference: application.accreditationReference ?? null,
     registrationReference: application.registrationReference ?? null,
     sites: sites.map(siteView),
-    activeRequest: store.draft ? requestView(store.draft, sites) : null,
-    requests: requests.map((r) => requestView(r, sites)),
+    activeRequest: store.draft
+      ? requestView(store.draft, sites, application.materialType)
+      : null,
+    requests: requests.map((r) =>
+      requestView(r, sites, application.materialType)
+    ),
     hasOpenQuery: requests.some((request) => request.sites.some(isQueried)),
     pendingOrsIds: [
       ...new Set(

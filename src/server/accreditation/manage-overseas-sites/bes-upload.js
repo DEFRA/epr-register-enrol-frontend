@@ -87,17 +87,33 @@ function checkBesUpload(t, payload, files) {
   return error ? { errors: { validToError: error } } : { validFrom, validTo }
 }
 
-async function uploadToRequest(request, file, { validFrom, validTo }, status) {
+// A registered ORS's add or an approved ORS's update uploads, keyed by the
+// accreditation's site.
+function siteTarget(request) {
   const { applicationId, siteId } = request.params
-  const besEvidenceValidFromDate = validFrom.toISOString()
-  const besEvidenceExpiryDate = validTo?.toISOString() ?? null
-  const uploadDetail = await initUpload({
+  return {
     initiateUrl: accreditationChangesService.besEvidenceInitiateUrl(
       organisationIdFrom(request),
       applicationId
     ),
-    redirectUrl: `${config.get('auth.callbackBaseUrl')}${status}`,
     s3Path: `accreditation-changes/bes-evidence/${applicationId}/${siteId}`,
+    key: siteId
+  }
+}
+
+async function uploadToRequest(
+  request,
+  file,
+  { validFrom, validTo },
+  status,
+  target
+) {
+  const besEvidenceValidFromDate = validFrom.toISOString()
+  const besEvidenceExpiryDate = validTo?.toISOString() ?? null
+  const uploadDetail = await initUpload({
+    initiateUrl: target.initiateUrl,
+    redirectUrl: `${config.get('auth.callbackBaseUrl')}${status}`,
+    s3Path: target.s3Path,
     s3Bucket: config.get('fileUpload.s3Bucket'),
     metadata: { besEvidenceValidFromDate, besEvidenceExpiryDate },
     mimeTypes: ALLOWED_MIME_TYPES,
@@ -112,7 +128,7 @@ async function uploadToRequest(request, file, { validFrom, validTo }, status) {
   request.yar.set(IN_YEAR_BES_UPLOAD_SESSION_KEY, {
     statusUrl: uploadDetail.statusUrl,
     fileUploadId: uploadDetail.fileUploadId,
-    siteId,
+    siteId: target.key,
     besEvidenceValidFromDate,
     besEvidenceExpiryDate
   })
@@ -122,12 +138,14 @@ async function uploadToRequest(request, file, { validFrom, validTo }, status) {
  * The upload page's POST: checks the file and its dates, sends the file to
  * the CDP uploader through the change request's own initiate endpoint and
  * goes on to `statusUrl`. `render(payload, errors)` shows the page again.
+ * `target` ({ initiateUrl, s3Path, key }) sends it somewhere other
+ * than the accreditation's site, such as a new ORS's item.
  */
 export async function postBesUpload(
   request,
   h,
   t,
-  { files, render, statusUrl, doneUrl }
+  { files, render, statusUrl, doneUrl, target = siteTarget(request) }
 ) {
   const { applicationId, siteId } = request.params
   const payload = request.payload ?? {}
@@ -139,7 +157,7 @@ export async function postBesUpload(
     return render(payload, checked.errors).code(statusCodes.badRequest)
   }
   try {
-    await uploadToRequest(request, payload.file, checked, statusUrl)
+    await uploadToRequest(request, payload.file, checked, statusUrl, target)
   } catch (err) {
     logStructuredError(
       request.server.logger,
@@ -158,12 +176,16 @@ export async function postBesUpload(
  * The status page's pre-handlers. An upload this session did not start for
  * the route's site (expired, another tab, or another site) is never attached
  * there, so the operator goes back to that site's upload page instead.
+ * `keyOf(params)` is the upload's key, as `postBesUpload`'s target.
  */
-export function besUploadStatusPre(uploadUrlFor) {
+export function besUploadStatusPre(
+  uploadUrlFor,
+  keyOf = (params) => params.siteId
+) {
   const requireUploadForSite = {
     method(request, h) {
       const upload = request.yar.get(IN_YEAR_BES_UPLOAD_SESSION_KEY)
-      if (upload?.statusUrl && upload.siteId === request.params.siteId) {
+      if (upload?.statusUrl && upload.siteId === keyOf(request.params)) {
         return h.continue
       }
       return h.redirect(uploadUrlFor(request.params)).takeover()

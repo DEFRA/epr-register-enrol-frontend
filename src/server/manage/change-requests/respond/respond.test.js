@@ -79,6 +79,22 @@ const INTERIM = {
   lockedFields: ['country', 'operationCodes']
 }
 
+// An interim site the queried item adds, keyed by its add change.
+const ADDED_CHANGE_ID = '7c1e2d3f-4a5b-4c6d-8e7f-901a2b3c4d5e'
+const ADDED_INTERIM = {
+  ...INTERIM,
+  siteId: null,
+  siteNumber: null,
+  changeId: ADDED_CHANGE_ID,
+  country: 'Belgium',
+  operationCodes: ['R12'],
+  values: {
+    ...INTERIM.values,
+    siteName: 'Antwerp Hub',
+    townOrCity: 'Antwerp'
+  }
+}
+
 const EDITABLE = [
   'siteName',
   'addressLine1',
@@ -137,7 +153,7 @@ const viewWith = (item) => ({
     {
       siteId: SITE.siteId,
       orsId: SITE.orsId,
-      accreditationStatus: 'Accredited',
+      accreditationStatus: 'Approved',
       pendingRequestStatus: item.status,
       lockedFields: [],
       site: SITE
@@ -204,6 +220,57 @@ describe('responding to a queried item (RA-698)', () => {
 
       expect(result).toContain('data-testid="change-interim-site-901802"')
       expect(result).toContain(`${ITEM_URL}/interim-sites/901802`)
+    })
+
+    // The details page lists an Update approved ORS item's interim site
+    // changes in place of the ORS's interim sites, but a queried one keeps the list, as a
+    // queried add does, so the operator can answer for each interim site.
+    test('gives each interim site a Change link on a queried Update approved ORS item', async () => {
+      load(
+        queriedItem({
+          changeType: 'update-overseas-site',
+          selected: true,
+          interimSiteChanges: []
+        })
+      )
+
+      const { result } = await page.get(ITEM_URL)
+
+      expect(result).toContain('data-testid="change-interim-site-901802"')
+      expect(result).not.toContain('data-testid="interim-changes"')
+      expect(result).not.toContain('data-testid="no-interim-changes"')
+    })
+
+    // The backend doesn't list an interim site the item removes.
+    test('gives no Change link to an interim site the query does not list', async () => {
+      load(queriedItem({}, { interimSites: [] }))
+
+      const { result } = await page.get(ITEM_URL)
+
+      expect(result).toContain('Calais Storage SARL')
+      expect(result).not.toContain('change-interim-site-901802')
+    })
+
+    // The backend lists one the item changes at its requested values.
+    test("lists an interim site at the query's values for it", async () => {
+      load(
+        queriedItem(
+          {},
+          {
+            interimSites: [
+              {
+                ...INTERIM,
+                values: { ...INTERIM.values, siteName: 'Calais Requested' }
+              }
+            ]
+          }
+        )
+      )
+
+      const { result } = await page.get(ITEM_URL)
+
+      expect(result).toContain('Calais Requested')
+      expect(result).toContain('data-testid="change-interim-site-901802"')
     })
 
     test('has no Change links once the item is Updated', async () => {
@@ -488,6 +555,74 @@ describe('responding to a queried item (RA-698)', () => {
       load()
 
       const response = await page.get(`${ITEM_URL}/interim-sites/1/site-name`)
+
+      expect(response.headers.location).toBe(ITEM_URL)
+    })
+  })
+
+  describe('an interim site the item adds (RA-667)', () => {
+    const ADDED_URL = `${ITEM_URL}/interim-sites/${ADDED_CHANGE_ID}`
+    const loadWithAdded = () =>
+      load(queriedItem({}, { interimSites: [INTERIM, ADDED_INTERIM] }))
+
+    test('the detail page lists it with a Change link', async () => {
+      loadWithAdded()
+
+      const { result } = await page.get(ITEM_URL)
+
+      expect(result).toContain(
+        `data-testid="change-interim-site-${ADDED_CHANGE_ID}"`
+      )
+      expect(result).toContain(ADDED_URL)
+      expect(result).toContain('Antwerp Hub, Belgium, R12')
+    })
+
+    test('its summary locks country and recycling operations', async () => {
+      loadWithAdded()
+
+      const { result } = await page.get(ADDED_URL)
+
+      expect(result).toContain('Antwerp Hub')
+      expect(result).toContain(`${ADDED_URL}/site-name`)
+      expect(result).toContain('data-testid="change-contact-email"')
+      expect(result).not.toContain('data-testid="change-country"')
+      expect(result).not.toContain('data-testid="change-operation-codes"')
+      expect(result).toContain('Belgium')
+    })
+
+    test('POST its name patches the addition by its change id', async () => {
+      loadWithAdded()
+
+      const response = await post(`${ADDED_URL}/site-name`, {
+        siteName: 'Antwerp Hub BV'
+      })
+
+      expect(patch).toHaveBeenCalledWith(
+        `${CHANGES}/items/${ITEM_ID}/interim-sites/${ADDED_CHANGE_ID}/answers`,
+        { siteName: 'Antwerp Hub BV' }
+      )
+      expect(response.headers.location).toBe(ADDED_URL)
+    })
+
+    test('POST its contact with a blank phone shows the shared error', async () => {
+      loadWithAdded()
+
+      const response = await post(`${ADDED_URL}/contact-details`, {
+        siteContactName: 'An',
+        siteContactEmail: 'an@example.com',
+        siteContactPhone: ''
+      })
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect(patch).not.toHaveBeenCalled()
+    })
+
+    test('an addition the item does not have goes back to the detail page', async () => {
+      loadWithAdded()
+
+      const response = await page.get(
+        `${ITEM_URL}/interim-sites/00000000-0000-4000-8000-000000000000/site-name`
+      )
 
       expect(response.headers.location).toBe(ITEM_URL)
     })
@@ -1090,5 +1225,176 @@ describe('responding to a queried item (RA-698)', () => {
       expect(statusCode).toBe(statusCodes.badRequest)
       expect(initUpload).not.toHaveBeenCalled()
     })
+  })
+})
+
+// A new ORS isn't on an accreditation until it is granted, so
+// its query is answered on the registration's item routes, from the item's own
+// answers, and a registration-only operator can answer one too.
+describe('responding to a queried new ORS (RA-667)', () => {
+  const page = setupManagePageServer()
+  const post = (url, payload = {}) =>
+    page.server.inject({ method: 'POST', url, payload })
+  const REGISTRATION =
+    '/api/v1/accreditation-changes/reex-org-123/registrations/REG001/Plastic'
+
+  let patch
+  let postSpy
+  let del
+
+  beforeEach(() => {
+    patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+    postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+    del = vi.spyOn(apiClient, 'delete').mockResolvedValue({})
+  })
+
+  const newOrsItem = ({ selected = true, ...extra } = {}) =>
+    queriedItem(
+      {
+        changeType: 'add-new-overseas-site',
+        siteId: -1,
+        orsId: '016',
+        siteName: 'Lisbon Plastics',
+        selected,
+        answers: {
+          siteName: 'Lisbon Plastics',
+          addressLine1: '1 Rua Nova',
+          townOrCity: 'Lisbon',
+          country: 'India',
+          contactName: 'Ana Silva'
+        },
+        effective: {
+          siteName: 'Lisbon Plastics',
+          addressLine1: '1 Rua Nova',
+          townOrCity: 'Lisbon',
+          country: 'India',
+          contactName: 'Ana Silva'
+        },
+        ...extra
+      },
+      {
+        editableFields: selected
+          ? EDITABLE
+          : EDITABLE.filter(
+              (f) => f !== 'rejectedLoadsArrangements' && f !== 'besEvidence'
+            ),
+        interimSites: selected ? [ADDED_INTERIM] : []
+      }
+    )
+
+  const newOrsView = (item) => ({ ...viewWith(item), sites: [] })
+
+  const loadAccredited = (item = newOrsItem()) =>
+    mockManageGets([app], undefined, newOrsView(item))
+
+  const loadRegistrationOnly = (item = newOrsItem({ selected: false })) =>
+    mockManageGets([], registrationOnlyExporter, newOrsView(item))
+
+  test('the detail page offers Change links for the new ORS and the interim site it adds', async () => {
+    loadAccredited()
+
+    const { result } = await page.get(ITEM_URL)
+
+    expect(result).toContain('data-testid="row-site-name-action"')
+    expect(result).toContain(`${ITEM_URL}/interim-sites/${ADDED_CHANGE_ID}`)
+    expect(result).toContain('data-testid="save-and-continue-button"')
+  })
+
+  test("the name page shows the new ORS's own name", async () => {
+    loadAccredited()
+
+    const { result } = await page.get(`${ITEM_URL}/site-name`)
+
+    expect(result).toContain('value="Lisbon Plastics"')
+  })
+
+  test("POST the name patches the item on the registration's routes", async () => {
+    loadAccredited()
+
+    const response = await post(`${ITEM_URL}/site-name`, {
+      siteName: 'Lisbon Recycling'
+    })
+
+    expect(patch).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/answers`,
+      { siteName: 'Lisbon Recycling' }
+    )
+    expect(response.headers.location).toBe(ITEM_URL)
+  })
+
+  test("POST an added interim site's name patches it by its change id", async () => {
+    loadAccredited()
+
+    await post(`${ITEM_URL}/interim-sites/${ADDED_CHANGE_ID}/site-name`, {
+      siteName: 'Antwerp Depot'
+    })
+
+    expect(patch).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/interim-sites/${ADDED_CHANGE_ID}/answers`,
+      { siteName: 'Antwerp Depot' }
+    )
+  })
+
+  test("removing a new BES file deletes it on the registration's routes", async () => {
+    loadAccredited()
+
+    await post(`${ITEM_URL}/bes-evidence/new-file/delete`)
+
+    expect(del).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/bes-evidence/files/new-file`
+    )
+  })
+
+  test("the declaration resubmits on the registration's routes", async () => {
+    loadAccredited()
+
+    const response = await post(`${ITEM_URL}/declaration`, {
+      fullName: 'Jane Smith',
+      jobTitle: 'Director',
+      declaration: 'confirmed'
+    })
+
+    expect(postSpy).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/resubmit`,
+      expect.objectContaining({ fullName: 'Jane Smith' }),
+      { timeout: 20000 }
+    )
+    expect(response.statusCode).toBe(statusCodes.redirect)
+  })
+
+  test('a registration-only operator can answer a query on a new registered ORS', async () => {
+    loadRegistrationOnly()
+
+    const detail = await page.get(ITEM_URL)
+    await post(`${ITEM_URL}/site-name`, { siteName: 'Lisbon Recycling' })
+
+    expect(detail.result).toContain('data-testid="row-site-name-action"')
+    expect(detail.result).not.toContain(
+      'data-testid="row-repatriated-loads-action"'
+    )
+    expect(patch).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/answers`,
+      { siteName: 'Lisbon Recycling' }
+    )
+  })
+
+  // And resubmits it, with no BES step to pass.
+  test('a registration-only operator resubmits a new registered ORS on the registration routes', async () => {
+    loadRegistrationOnly()
+
+    const declaration = await page.get(`${ITEM_URL}/declaration`)
+    const response = await post(`${ITEM_URL}/declaration`, {
+      fullName: 'Jane Smith',
+      jobTitle: 'Director',
+      declaration: 'confirmed'
+    })
+
+    expect(declaration.statusCode).toBe(statusCodes.ok)
+    expect(postSpy).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/resubmit`,
+      expect.objectContaining({ fullName: 'Jane Smith' }),
+      { timeout: 20000 }
+    )
+    expect(response.statusCode).toBe(statusCodes.redirect)
   })
 })

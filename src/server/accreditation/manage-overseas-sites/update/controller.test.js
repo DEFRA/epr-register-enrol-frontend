@@ -113,7 +113,7 @@ function makeView({ item = null, pending = null, requests } = {}) {
       {
         siteId: 902501,
         orsId: '001',
-        accreditationStatus: 'Accredited',
+        accreditationStatus: 'Approved',
         pendingRequestStatus: pending ?? (item ? 'InProgress' : null),
         lockedFields: [],
         site: SITE
@@ -193,7 +193,7 @@ describe('#updateOverseasSite (RA-682)', () => {
           {
             siteId: 902509,
             orsId: '009',
-            accreditationStatus: 'Accredited',
+            accreditationStatus: 'Approved',
             pendingRequestId: 'req-0',
             pendingRequestStatus: 'Submitted',
             lockedFields: [],
@@ -681,6 +681,86 @@ describe('#updateOverseasSite (RA-682)', () => {
       contactEmail: 'alex@example.com',
       contactPhone: '0123456789'
     }
+
+    describe('actions on the details page (RA-667)', () => {
+      const CHANGES = [
+        {
+          changeId: 'c-change',
+          action: 'change',
+          interimSiteId: 902511,
+          proposed: { ...SITE.interimSites[0], siteName: 'Gdynia Port Hub' }
+        },
+        { changeId: 'c-remove', action: 'remove', interimSiteId: 902512 },
+        {
+          changeId: CHANGE_ID,
+          action: 'add',
+          interimSiteId: null,
+          proposed: {
+            siteName: 'Krakow Depot',
+            country: 'Poland',
+            operationCodes: ['R13']
+          }
+        }
+      ]
+
+      async function details() {
+        mockGet(makeView({ item: updateItem({ interimSiteChanges: CHANGES }) }))
+        return (await server.inject(UPDATE)).result
+      }
+
+      test('an added site shows Change | Remove, and Remove takes the addition out', async () => {
+        const result = await details()
+        const key = `interim-new-${CHANGE_ID}`
+        expect(result).toContain(
+          `href="${UPDATE}/interim-site-changes/${CHANGE_ID}" data-testid="${key}-change"`
+        )
+        expect(result).toMatch(
+          new RegExp(
+            `action="${UPDATE}/interim-site-changes/${CHANGE_ID}/remove"[\\s\\S]*?data-testid="${key}-remove">Remove<`
+          )
+        )
+        expect(result).not.toContain(`data-testid="${key}-undo"`)
+      })
+
+      test('an existing site marked for removal shows Add, which reverts the removal', async () => {
+        const result = await details()
+        expect(result).toMatch(
+          new RegExp(
+            `action="${UPDATE}/interim-site-changes/c-remove/undo"[\\s\\S]*?data-testid="interim-902512-restore">Add<`
+          )
+        )
+        expect(result).not.toContain('data-testid="interim-902512-undo"')
+        expect(result).not.toContain('data-testid="interim-902512-change"')
+      })
+
+      test('a changed existing site keeps Undo', async () => {
+        const result = await details()
+        expect(result).toMatch(/data-testid="interim-902511-undo">Undo</)
+        expect(result).not.toContain('data-testid="interim-902511-restore"')
+      })
+    })
+
+    test('removing an added site deletes its draft entry and returns to the details', async () => {
+      mockGet(makeView({ item: updateItem() }))
+      const del = vi.spyOn(apiClient, 'delete').mockResolvedValue({})
+      const { headers } = await server.inject({
+        method: 'POST',
+        url: `${UPDATE}/interim-site-changes/${CHANGE_ID}/remove`
+      })
+      expect(del).toHaveBeenCalledWith(
+        expect.stringMatching(new RegExp(`interim-site-changes/${CHANGE_ID}$`))
+      )
+      expect(headers.location).toBe(`${UPDATE}?updated=interim-sites`)
+    })
+
+    test('the recycling operations show their full descriptions', async () => {
+      mockGet(makeView())
+      const { result } = await server.inject(`${UPDATE}/interim-sites/new`)
+      expect(result).toContain('R13 — Interim storage of wastes')
+      expect(result).toContain(
+        'R12 — Exchange of waste for submission (sorting, baling, aggregation)'
+      )
+    })
 
     test('changing one shows its country and recycling operations read only', async () => {
       mockGet(makeView())

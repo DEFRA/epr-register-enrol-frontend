@@ -95,12 +95,14 @@ const SITES = [
     siteName: 'Registered Only Ltd',
     interimSites: [interimSite(40, { siteName: 'Registration Interim' })]
   }),
-  // RA-676: a withdrawn ORS stays registered and lists the interim sites it lost.
+  // A withdrawn ORS stays registered and keeps its interim sites as
+  // they were: the active one shows, the one the operator removed does not.
   ors(5, {
     selected: false,
     interimSites: [
-      interimSite(60, {
-        siteName: 'Lost With Withdrawal',
+      interimSite(60, { siteName: 'Kept On Withdrawal' }),
+      interimSite(61, {
+        siteName: 'Removed By Operator',
         removedAt: '2027-02-01T09:00:00Z'
       })
     ]
@@ -437,8 +439,10 @@ describe('#manageOverseasSitesController', () => {
       expect(disclosure(result, 2)).toMatch(/Interim sites \(1\)/)
     })
 
-    test('lists a registered ORS withdrawn interim sites, but not an approved ORS', () => {
-      expect(disclosure(result, 5)).toContain('Lost With Withdrawal')
+    test('lists a registered ORS active interim sites only', () => {
+      expect(disclosure(result, 5)).toContain('Kept On Withdrawal')
+      expect(disclosure(result, 5)).toMatch(/Interim sites \(1\)/)
+      expect(result).not.toContain('Removed By Operator')
     })
 
     test('shows no disclosure for an ORS with no current interim sites', () => {
@@ -856,6 +860,27 @@ describe('#manageOverseasSitesController', () => {
       expect(result).toMatch(/Interim sites \(2\)/)
       // Dragon Recyclers is registered only, and its interim site shows too.
       expect(result).toContain('Saigon Port Storage')
+    })
+
+    // The stub's new ORSs, after the existing ORSs.
+    test('lists the stub exporter’s new ORSs, Submitted with their ORS ids and Ready to submit without', async () => {
+      const { result } = await get(
+        `/manage/${MANAGE_EXPORTER_ORG.orgId}/${exporterRegistrationNumber(currentYear(), MANAGE_EXPORTER_ORG.orgId)}/Plastic/overseas-sites`
+      )
+
+      const names = [
+        'Klang Polymer Recovery Sdn Bhd',
+        'Bordeaux Plastiques SAS',
+        'Surabaya Plastic Recovery PT',
+        'Valencia Reciclaje SL'
+      ]
+      for (const name of names) {
+        expect(result).toContain(name)
+      }
+      expect(result).toContain('22 Jalan Perusahaan, Malaysia')
+      expect(result.indexOf('Dragon Recyclers')).toBeLessThan(
+        result.indexOf(names[0])
+      )
     })
 
     // RA-697 task 012: org 50021 has a registration and no accreditation.
@@ -1830,6 +1855,33 @@ describe('#manageOverseasSitesController', () => {
       expect(result).toContain('data-testid="requests-banner"')
     })
 
+    // A new approved ORS's row is a new ORS's, Ready to submit then
+    // Submitted, never Approved until it is granted.
+    test.each([
+      ['InProgress', /Ready to submit/],
+      ['Submitted', /\s*Submitted\s*/]
+    ])(
+      'lists a %s new approved ORS like a new registered one',
+      async (status, tag) => {
+        mockManageGets(
+          [makeApp()],
+          approvedRegistration,
+          withNewSites(noChangeRequests, [
+            newOrs(DRAFT_ITEM, status, { selected: true })
+          ])
+        )
+        const { result } = await get(PAGE_URL)
+
+        const row = siteRow(result, `new-${DRAFT_ITEM}`)
+        expect(cells(row)[1]).toMatch(
+          new RegExp(
+            `data-testid="site-status-tag-new-[^"]+"[^>]*>${tag.source}<`
+          )
+        )
+        expect(row).not.toContain('ors-status-tag')
+      }
+    )
+
     test('lists a submitted new ORS with only Submitted in Status, and no link when nothing is owed', async () => {
       mockManageGets(
         [],
@@ -1883,15 +1935,16 @@ describe('#manageOverseasSitesController', () => {
     })
 
     // RA-659 task 007: once granted, the backend lists the new ORS among the
-    // registration's sites, valid from the grant date, and its item is
-    // Approved: the row is the ORS's own, Registered, with a Registered
-    // row's actions, and the new-ORS row has gone.
+    // registration's sites, with no Valid from as it is registered only,
+    // and its item is Approved: the row is the ORS's own,
+    // Registered, with a Registered row's actions, and the new-ORS row has
+    // gone.
     test('a granted new ORS shows as Registered on an accredited exporter, with Add to accreditation', async () => {
       const granted = ors(8, {
         orsId: '017',
         siteName: 'Lisbon Plastics',
         selected: false,
-        validFrom: '2026-05-20T00:00:00.000Z'
+        validFrom: null
       })
       mockManageGets(
         [
@@ -1919,11 +1972,48 @@ describe('#manageOverseasSitesController', () => {
       expect(result).not.toContain('data-testid="pending-change-banner"')
     })
 
+    // A granted New approved ORS is selected on the
+    // accreditation, so its row is the ORS's own, Approved, with an approved
+    // row's Change, and the new-ORS row has gone.
+    test('a granted new approved ORS shows as Approved, with Change', async () => {
+      const granted = ors(8, {
+        orsId: '017',
+        siteName: 'Lisbon Plastics',
+        selected: true,
+        validFrom: '2026-03-02T00:00:00.000Z'
+      })
+      mockManageGets(
+        [
+          makeApp({
+            overseasSites: {
+              sectionStatus: 'Completed',
+              sites: [...SITES, granted]
+            }
+          })
+        ],
+        approvedRegistration,
+        withNewSites(noChangeRequests, [
+          newOrs(SUBMITTED_ITEM, 'Approved', { orsId: '017', selected: true })
+        ])
+      )
+      const { result } = await get(PAGE_URL)
+
+      expect(result).not.toContain('site-row-new-')
+      expect(cells(siteRow(result, 8))[1]).toMatch(
+        /class="govuk-tag govuk-tag--green"[^>]*data-testid="ors-status-tag-8"[^>]*>\s*Approved\s*</
+      )
+      expect(actions(result, 8)).toContain('data-testid="change-site-8"')
+      expect(actions(result, 8)).not.toContain(
+        'data-testid="add-to-accreditation-8"'
+      )
+      expect(result).not.toContain('data-testid="pending-change-banner"')
+    })
+
     test('a granted new ORS shows as Registered on a registration-only exporter', async () => {
       const granted = ors(17, {
         siteName: 'Lisbon Plastics',
         selected: false,
-        validFrom: '2026-05-20T00:00:00.000Z'
+        validFrom: null
       })
       mockManageGets(
         [],

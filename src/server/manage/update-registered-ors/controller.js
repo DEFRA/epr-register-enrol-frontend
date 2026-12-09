@@ -17,7 +17,7 @@ import {
   bodyFor,
   refusalErrors,
   text
-} from '../new-overseas-site/controller.js'
+} from '../new-overseas-site/steps.js'
 import { FLASH_ORS_PROBLEM } from '../overseas-sites/controller.js'
 
 // RA-683: changing a registered ORS's details, on the registration's draft
@@ -209,8 +209,17 @@ function stepController(name) {
   }
 }
 
+// Only the registered ORS's own details: the accreditation answers are a new
+// ORS's.
+const DETAIL_STEPS = [
+  UPDATE_ORS_STEPS.siteName,
+  UPDATE_ORS_STEPS.location,
+  UPDATE_ORS_STEPS.contactDetails,
+  UPDATE_ORS_STEPS.recyclingOperations
+]
+
 export const updateStepControllers = Object.fromEntries(
-  Object.keys(STEPS).map((name) => [name, stepController(name)])
+  DETAIL_STEPS.map((name) => [name, stepController(name)])
 )
 
 // --- Details page ---------------------------------------------------------------

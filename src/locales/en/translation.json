@@ -468,16 +468,10 @@
         "registeredSitesAdded": "Registered sites added"
       },
       "interimSite": {
-        "removeButton": "Withdraw from application",
+        "removeButton": "Remove",
+        "addButton": "Add",
         "disclosure": "Interim sites",
-        "addAnother": "Add another interim site",
-        "withdrawnDisclosure": "Withdrawn interim sites",
-        "restoreButton": "Add to application",
-        "withdrawnBanner": {
-          "title": "Interim site withdrawn",
-          "body": "You withdrew",
-          "undo": "Undo"
-        }
+        "addAnother": "Add another interim site"
       },
       "incompleteTag": "Incomplete",
       "validation": {
@@ -800,7 +794,8 @@
           "recyclingOperation": "Recycling operation",
           "baselCodes": "Basel Convention codes",
           "repatriatedLoads": "Arrangements for rejected or returned loads",
-          "conditionsOfExport": "Conditions of export"
+          "conditionsOfExport": "Conditions of export",
+          "besEvidence": "Evidence of broadly equivalent standards"
         },
         "notProvided": "Not provided",
         "interimSitesHeading": "Interim sites",
@@ -824,6 +819,13 @@
         "title": "Success",
         "heading": "Overseas reprocessing site added to your application",
         "body": "You can continue to add more sites or proceed with your application."
+      },
+      "addToAccreditation": {
+        "title": "Add to an existing accreditation",
+        "heading": "Do you want to add this overseas reprocessing site to an existing accreditation?",
+        "yes": "Yes, add it to an existing accreditation",
+        "no": "No, only add it as registered",
+        "required": "Select whether to add this overseas reprocessing site to an existing accreditation"
       }
     },
     "addInterimSite": {
@@ -1041,6 +1043,8 @@
         "country": "Add the country",
         "coordinates": "Add the coordinates",
         "operationCodes": "Add the recycling operation",
+        "baselCodes": "Add the Basel Convention and OECD codes",
+        "rejectedLoadsArrangements": "Add the arrangements for rejected or returned loads",
         "conditionsOfExport": "Add whether the site meets the conditions of export",
         "besEvidence": "Upload evidence of broadly equivalent standards"
       },
@@ -1259,6 +1263,9 @@
         "interimSiteHidden": "interim site {{name}}",
         "interimSitesNone": "Interim sites",
         "noInterimSites": "No interim sites have been added.",
+        "interimChanges": "Interim site changes ({{count}})",
+        "interimChangesNone": "Interim site changes",
+        "noInterimChanges": "This request makes no changes to interim sites.",
         "requestDetails": {
           "heading": "Application details",
           "type": "Type",
@@ -1397,10 +1404,12 @@
         "toBeRemoved": "To be removed",
         "remove": "Remove",
         "undo": "Undo",
+        "restore": "Add",
         "add": "Add an interim site",
         "addHeading": "Add an interim site",
         "changeHeading": "Change an interim site",
-        "operations": "Recycling operations"
+        "operations": "Recycling operations",
+        "none": "No interim sites have been added."
       },
       "besEvidence": {
         "upload": "Upload"

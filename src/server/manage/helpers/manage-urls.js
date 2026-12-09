@@ -137,6 +137,13 @@ export const NEW_SITE_STEPS = Object.freeze({
   location: 'location',
   contactDetails: 'contact-details',
   recyclingOperations: 'recycling-operations',
+  // Whether to add it to the accreditation, then the accreditation
+  // answers when it is.
+  addToAccreditation: 'add-to-accreditation',
+  baselCodes: 'basel-codes',
+  rejectedLoads: 'rejected-loads',
+  conditionsOfExport: 'conditions-of-export',
+  besEvidence: 'bes-evidence',
   checkYourAnswers: 'check-your-answers',
   remove: 'remove'
 })

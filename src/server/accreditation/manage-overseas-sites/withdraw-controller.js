@@ -29,7 +29,7 @@ const VIEW = 'accreditation/manage-overseas-sites/withdraw'
  */
 export function resolveWithdrawal(view, siteId) {
   const entry = findSite(view, siteId)
-  if (entry?.accreditationStatus !== SITE_ACCREDITATION_STATUSES.accredited) {
+  if (entry?.accreditationStatus !== SITE_ACCREDITATION_STATUSES.approved) {
     return null
   }
   const inDraft = isOrsWithdrawal(findRequestSite(view, siteId))

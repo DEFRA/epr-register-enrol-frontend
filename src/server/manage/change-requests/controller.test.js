@@ -44,7 +44,7 @@ const SUBMITTER = { fullName: 'Sam Patel', email: 'sam.patel@example.com' }
 const accreditationSite = (siteId, siteName, addressLine1, country) => ({
   siteId,
   orsId: String(siteId).padStart(3, '0'),
-  accreditationStatus: 'Accredited',
+  accreditationStatus: 'Approved',
   pendingRequestId: null,
   pendingRequestStatus: null,
   lockedFields: [],
@@ -1132,6 +1132,10 @@ describe('#manageChangeRequestsController', () => {
       expect([...statuses(first.result), ...statuses(second.result)]).toEqual([
         'Queried',
         'Ready to submit',
+        'Ready to submit',
+        'Ready to submit',
+        'Submitted',
+        'Submitted',
         'Submitted',
         'Updated',
         'Duly made',
@@ -1146,13 +1150,18 @@ describe('#manageChangeRequestsController', () => {
         'Withdrawn',
         'Withdrawn'
       ])
-      expect(statuses(second.result)).toHaveLength(5)
-      expect(second.result).toContain('Showing 11-15 of 15')
-      expect(cellTexts(first.result, 'type').slice(2, 4)).toEqual([
-        'Update approved ORS',
+      expect(statuses(second.result)).toHaveLength(9)
+      expect(second.result).toContain('Showing 11-19 of 19')
+      // The stub's new ORSs, In progress then Submitted.
+      expect(cellTexts(first.result, 'type').slice(1, 7)).toEqual([
+        'Add registered ORS to accreditation',
+        'New approved ORS',
+        'New registered ORS',
+        'New approved ORS',
+        'New registered ORS',
         'Update approved ORS'
       ])
-      expect(first.result).toMatch(
+      expect(second.result).toMatch(
         /data-testid="change-request-status-0000\d{4}-0000-0001-a000-050018000012"/
       )
     })
@@ -1225,6 +1234,64 @@ describe('#manageChangeRequestsController', () => {
       expect(result).toContain('Saigon Port Storage')
       expect(result).toContain(
         `CR${String(currentYear()).slice(-2)}050018A012-1`
+      )
+    })
+
+    // The stub's submitted New approved and New registered ORSs.
+    test.each([
+      [
+        1,
+        'Klang Polymer Recovery Sdn Bhd (005)',
+        [
+          '22 Jalan Perusahaan, Port Klang, Selangor, 42000, Malaysia',
+          'B3011',
+          'klang-bes-evidence.pdf'
+        ]
+      ],
+      [
+        2,
+        'Bordeaux Plastiques SAS (006)',
+        ['30 Quai de Bacalan, Bordeaux, 33300, France']
+      ]
+    ])(
+      'opens the seeded exporter’s submitted new ORS %i',
+      async (item, heading, details) => {
+        const year = currentYear()
+        const itemId = `0000${year}-0000-000${item}-a000-050018000014`
+        const { statusCode, result } = await get(
+          `${listUrl(MANAGE_EXPORTER_ORG.orgId, exporterRegistrationNumber(year, MANAGE_EXPORTER_ORG.orgId), 'Plastic')}/${itemId}`
+        )
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toMatch(
+          new RegExp(
+            `data-testid="page-heading"[^>]*>\\s*${heading.replace(/[()]/g, '\\$&')}\\s*<`
+          )
+        )
+        expect(result).toMatch(/data-testid="header-status"[\s\S]*?Submitted/)
+        for (const detail of details) {
+          expect(result).toContain(detail)
+        }
+        expect(result).toContain(
+          `CR${String(year).slice(-2)}050018A014-${item}`
+        )
+      }
+    )
+
+    // Its interim site, an addition, tagged New with no number.
+    test('lists the seeded submitted New approved ORS’s interim site as New', async () => {
+      const year = currentYear()
+      const itemId = `0000${year}-0000-0001-a000-050018000014`
+      const { statusCode, result } = await get(
+        `${listUrl(MANAGE_EXPORTER_ORG.orgId, exporterRegistrationNumber(year, MANAGE_EXPORTER_ORG.orgId), 'Plastic')}/${itemId}`
+      )
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toMatch(
+        /data-testid="interim-sites-heading"[^>]*>\s*Interim site changes \(1\)\s*</
+      )
+      expect(result).toMatch(
+        /-line">Singapore Transfer Terminal, Singapore, R13<\/span>\s*<strong[^>]*-state">New</
       )
     })
 

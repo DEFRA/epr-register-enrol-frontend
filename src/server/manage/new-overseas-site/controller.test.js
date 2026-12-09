@@ -492,3 +492,844 @@ describe('#newOverseasSite (RA-659)', () => {
     })
   })
 })
+
+// With a current-year approved accreditation, the new ORS journey
+// asks whether to add the site to it, and on Yes collects the
+// add-to-accreditation answers.
+describe('#newOverseasSite add to accreditation (RA-667)', () => {
+  const page = setupManagePageServer()
+  const { get } = page
+  const post = (url, payload) =>
+    page.server.inject({ method: 'POST', url, payload })
+
+  const approvedSite = (overrides = {}) =>
+    newSite({
+      selected: true,
+      besEvidenceRequired: false,
+      ...overrides,
+      answers: {
+        ...newSite().answers,
+        baselCodes: ['B3011', 'B3020'],
+        rejectedLoadsArrangements: 'Returned to the UK.',
+        ...overrides.answers
+      }
+    })
+
+  // The backend's view after a PATCH, holding the saved item.
+  const patchReturns = (site) =>
+    vi.spyOn(apiClient, 'patch').mockResolvedValue(draftOf([site]))
+
+  const summaryValues = (html) =>
+    Object.fromEntries(
+      [
+        ...html.matchAll(/data-testid="value-([^"]+)">\s*([\s\S]*?)\s*<\/dd>/g)
+      ].map(([, id, value]) => [id, value.replace(/<[^>]+>/g, '').trim()])
+    )
+
+  describe('the question', () => {
+    test('follows the recycling operations when there is an approved accreditation', async () => {
+      mockReads()
+      vi.spyOn(apiClient, 'patch').mockResolvedValue(draftOf([newSite()]))
+      const { headers } = await post(`${ITEM}/recycling-operations`, {
+        recyclingOperationCodes: ['R3']
+      })
+
+      expect(headers.location).toBe(`${ITEM}/add-to-accreditation`)
+    })
+
+    test('asks it, unanswered, back to the recycling operations', async () => {
+      mockReads()
+      const { statusCode, result } = await get(`${ITEM}/add-to-accreditation`)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain(
+        'Do you want to add this overseas reprocessing site to an existing accreditation?'
+      )
+      expect(result).toContain('Yes, add it to an existing accreditation')
+      expect(result).toContain('No, only add it as registered')
+      expect(result).not.toMatch(/value="(yes|no)"\s+checked/)
+      expect(result).toMatch(
+        new RegExp(
+          `href="${ITEM}/recycling-operations"[^>]*data-testid="back-link"`
+        )
+      )
+    })
+
+    // The saved answer, Yes or No, is pre-selected on return.
+    test.each([
+      ['No', false, 'no'],
+      ['Yes', true, 'yes']
+    ])(
+      'on return pre-selects the saved %s',
+      async (_answer, selected, value) => {
+        mockReads({
+          draft: draftOf([newSite({ selected, accreditationAnswered: true })])
+        })
+        const { result } = await get(`${ITEM}/add-to-accreditation`)
+
+        expect(result).toMatch(new RegExp(`value="${value}"\\s+checked`))
+        expect(result.match(/value="(yes|no)"\s+checked/g)).toHaveLength(1)
+      }
+    )
+
+    test('is skipped without an approved accreditation, the site staying registered', async () => {
+      registrationOnly()
+      const { headers } = await get(`${ITEM}/add-to-accreditation`)
+
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('refuses no answer without saving', async () => {
+      mockReads()
+      const spy = vi.spyOn(apiClient, 'patch')
+      const { statusCode, result } = await post(
+        `${ITEM}/add-to-accreditation`,
+        {}
+      )
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toContain(
+        'Select whether to add this overseas reprocessing site to an existing accreditation'
+      )
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    test('Yes selects the site and goes on to the Basel codes', async () => {
+      mockReads()
+      const spy = patchReturns(newSite({ selected: true }))
+      const { headers } = await post(`${ITEM}/add-to-accreditation`, {
+        addToAccreditation: 'yes'
+      })
+
+      expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`, {
+        selected: true
+      })
+      expect(headers.location).toBe(`${ITEM}/basel-codes`)
+    })
+
+    test('No leaves it registered and goes to check your answers', async () => {
+      mockReads()
+      const spy = patchReturns(newSite())
+      const { headers } = await post(`${ITEM}/add-to-accreditation`, {
+        addToAccreditation: 'no'
+      })
+
+      expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`, {
+        selected: false
+      })
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('a Yes the regulator can’t take (no approved accreditation any more) goes to the change application', async () => {
+      mockReads()
+      vi.spyOn(apiClient, 'patch').mockRejectedValue(
+        apiError(statusCodes.conflict)
+      )
+      const { headers } = await post(`${ITEM}/add-to-accreditation`, {
+        addToAccreditation: 'yes'
+      })
+
+      expect(headers.location).toBe(CHANGE_APPLICATION)
+    })
+  })
+
+  describe('the accreditation answers', () => {
+    test.each([
+      'basel-codes',
+      'rejected-loads',
+      'conditions-of-export',
+      'bes-evidence'
+    ])('%s is not asked of a registered-only site', async (step) => {
+      mockReads()
+      const { headers } = await get(`${ITEM}/${step}`)
+
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('Basel codes show the saved codes, back to the question', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const { statusCode, result } = await get(`${ITEM}/basel-codes`)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('value="B3011"')
+      expect(result).toContain('value="B3020"')
+      expect(result).toMatch(
+        new RegExp(
+          `href="${ITEM}/add-to-accreditation"[^>]*data-testid="back-link"`
+        )
+      )
+    })
+
+    test('Basel codes: Add another code shows another field without saving', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const spy = vi.spyOn(apiClient, 'patch')
+      const { statusCode } = await post(`${ITEM}/basel-codes`, {
+        action: 'addCode',
+        visibleCount: '1',
+        'code-0': 'B3011'
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    test('Basel codes: refuses none, then saves them and goes on to the rejected loads', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const refused = await post(`${ITEM}/basel-codes`, {
+        action: 'continue',
+        visibleCount: '1',
+        'code-0': ''
+      })
+      expect(refused.statusCode).toBe(statusCodes.badRequest)
+
+      const spy = patchReturns(approvedSite())
+      const { headers } = await post(`${ITEM}/basel-codes`, {
+        action: 'continue',
+        visibleCount: '2',
+        'code-0': 'B3011',
+        'code-1': 'B3020'
+      })
+
+      expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`, {
+        baselCodes: ['B3011', 'B3020']
+      })
+      expect(headers.location).toBe(`${ITEM}/rejected-loads`)
+    })
+
+    test('rejected loads: required, then saved, then (plastic) check your answers', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const refused = await post(`${ITEM}/rejected-loads`, {
+        repatriatedLoads: ''
+      })
+      expect(refused.statusCode).toBe(statusCodes.badRequest)
+
+      const spy = patchReturns(approvedSite())
+      const { headers } = await post(`${ITEM}/rejected-loads`, {
+        repatriatedLoads: ' Returned to the UK. '
+      })
+
+      expect(spy).toHaveBeenCalledWith(`${NEW_SITES_API}/${ITEM_ID}`, {
+        rejectedLoadsArrangements: 'Returned to the UK.'
+      })
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('rejected loads go on to the BES evidence when the site needs it', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      patchReturns(approvedSite({ besEvidenceRequired: true }))
+      const { headers } = await post(`${ITEM}/rejected-loads`, {
+        repatriatedLoads: 'Returned to the UK.'
+      })
+
+      expect(headers.location).toBe(`${ITEM}/bes-evidence`)
+    })
+
+    test('conditions of export are not asked for plastic', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const { headers } = await get(`${ITEM}/conditions-of-export`)
+
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('the BES evidence page is RA-492’s upload page', async () => {
+      mockReads({
+        draft: draftOf([approvedSite({ besEvidenceRequired: true })])
+      })
+      const { statusCode, result } = await get(`${ITEM}/bes-evidence`)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('data-testid="upload-form"')
+      expect(result).toContain('data-testid="save-come-back-button"')
+      expect(result).toMatch(
+        new RegExp(`href="${ITEM}/rejected-loads"[^>]*data-testid="back-link"`)
+      )
+    })
+
+    test('BES evidence: Save and come back later returns to check your answers', async () => {
+      mockReads({
+        draft: draftOf([approvedSite({ besEvidenceRequired: true })])
+      })
+      const { headers } = await page.server.inject({
+        method: 'POST',
+        url: `${ITEM}/bes-evidence`,
+        payload: 'action=saveAndComeLater',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' }
+      })
+
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('the BES status page without an upload started here goes back to the upload page', async () => {
+      mockReads({
+        draft: draftOf([approvedSite({ besEvidenceRequired: true })])
+      })
+      const { headers } = await get(`${ITEM}/bes-evidence/status`)
+
+      expect(headers.location).toBe(`${ITEM}/bes-evidence`)
+    })
+  })
+
+  describe('check your answers', () => {
+    test('a registered-only site has no accreditation rows and no question row', async () => {
+      mockReads()
+      const { result } = await get(CYA)
+
+      expect(Object.keys(summaryValues(result))).toEqual([
+        'site-name',
+        'location',
+        'coordinates',
+        'contact-name',
+        'contact-email',
+        'contact-phone',
+        'recycling-operations'
+      ])
+      expect(result).not.toContain('existing accreditation')
+      expect(result).toMatch(
+        new RegExp(
+          `href="${ITEM}/add-to-accreditation"[^>]*data-testid="back-link"`
+        )
+      )
+    })
+
+    test('a site added to the accreditation lists its answers, each with Change', async () => {
+      mockReads({
+        draft: draftOf([
+          approvedSite({
+            besEvidenceRequired: true,
+            besEvidence: {
+              besEvidenceUploads: [{ fileId: 'f1', filename: 'bes.pdf' }]
+            }
+          })
+        ])
+      })
+      const { result } = await get(CYA)
+
+      const values = summaryValues(result)
+      expect(values).toMatchObject({
+        'basel-codes': 'B3011, B3020',
+        'rejected-loads': 'Returned to the UK.'
+      })
+      expect(result).toContain('data-testid="filename-f1">bes.pdf</span>')
+      expect(values).not.toHaveProperty('conditions-of-export')
+      for (const [id, step] of [
+        ['basel-codes', 'basel-codes'],
+        ['rejected-loads', 'rejected-loads'],
+        ['bes-evidence', 'bes-evidence']
+      ]) {
+        expect(result).toContain(
+          `href="${ITEM}/${step}${FROM_CYA}" data-testid="change-${id}"`
+        )
+      }
+      expect(result).not.toContain('existing accreditation')
+      expect(result).toMatch(
+        new RegExp(`href="${ITEM}/bes-evidence"[^>]*data-testid="back-link"`)
+      )
+      expect(result).toMatch(
+        new RegExp(
+          `href="${CHANGE_APPLICATION}"[^>]*data-testid="continue-button"`
+        )
+      )
+    })
+
+    describe('removing a BES evidence file (po9.18)', () => {
+      const BES_API = `${NEW_SITES_API}/${ITEM_ID}/bes-evidence/files`
+      const withFiles = () =>
+        draftOf([
+          approvedSite({
+            besEvidenceRequired: true,
+            besEvidence: {
+              besEvidenceUploads: [
+                { fileId: 'f1', filename: 'bes.pdf' },
+                { fileId: 'f2', filename: 'permit.pdf' }
+              ]
+            }
+          })
+        ])
+
+      test('check your answers lists each file with Delete, as RA-492’s summary does', async () => {
+        mockReads({ draft: withFiles() })
+        const { result } = await get(CYA)
+
+        for (const [fileId, filename] of [
+          ['f1', 'bes.pdf'],
+          ['f2', 'permit.pdf']
+        ]) {
+          expect(result).toContain(
+            `data-testid="filename-${fileId}">${filename}</span>`
+          )
+          expect(result).toMatch(
+            new RegExp(
+              `action="${ITEM}/bes-evidence/${fileId}/delete"[^>]*data-testid="delete-file-form-${fileId}"`
+            )
+          )
+          expect(result).toContain(`data-testid="delete-file-button-${fileId}"`)
+        }
+        expect(result).toContain(
+          `href="${ITEM}/bes-evidence${FROM_CYA}" data-testid="change-bes-evidence"`
+        )
+      })
+
+      test('in Welsh, the Delete keeps the Welsh path', async () => {
+        mockReads({ draft: withFiles() })
+        const { result } = await get(`/cy${CYA}`)
+
+        expect(result).toContain(`action="/cy${ITEM}/bes-evidence/f1/delete"`)
+      })
+
+      test('removes the file from the new ORS and returns to check your answers', async () => {
+        mockReads({ draft: withFiles() })
+        const spy = vi.spyOn(apiClient, 'delete').mockResolvedValue({})
+        const { statusCode, headers } = await post(
+          `${ITEM}/bes-evidence/f1/delete`
+        )
+
+        expect(spy).toHaveBeenCalledWith(`${BES_API}/f1`)
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(headers.location).toBe(CYA)
+      })
+
+      test('a file already gone returns to check your answers', async () => {
+        mockReads({ draft: withFiles() })
+        vi.spyOn(apiClient, 'delete').mockRejectedValue(
+          apiError(statusCodes.notFound)
+        )
+        const { headers } = await post(`${ITEM}/bes-evidence/f1/delete`)
+
+        expect(headers.location).toBe(CYA)
+      })
+
+      test('a refused remove shows the backend’s message on check your answers', async () => {
+        mockReads({ draft: withFiles() })
+        vi.spyOn(apiClient, 'delete').mockRejectedValue(
+          apiError(
+            statusCodes.conflict,
+            JSON.stringify('The request was changed by someone else.')
+          )
+        )
+        const { statusCode, result } = await post(
+          `${ITEM}/bes-evidence/f1/delete`
+        )
+
+        expect(statusCode).toBe(statusCodes.conflict)
+        expect(result).toMatch(
+          /href="#row-bes-evidence" data-testid="error-bes-evidence">The request was changed by someone else.</
+        )
+        expect(result).toContain('data-testid="filename-f1"')
+      })
+
+      test('any other failure shows the evidence page’s delete error on check your answers', async () => {
+        mockReads({ draft: withFiles() })
+        vi.spyOn(apiClient, 'delete').mockRejectedValue(
+          apiError(statusCodes.internalServerError)
+        )
+        const { statusCode, result } = await post(
+          `${ITEM}/bes-evidence/f1/delete`
+        )
+
+        expect(statusCode).toBe(statusCodes.internalServerError)
+        expect(result).toContain(
+          'Sorry, there was a problem deleting the file. Please try again.'
+        )
+      })
+
+      test('an ORS no longer in the draft goes to the change application', async () => {
+        mockReads({ draft: draftOf([]) })
+        const spy = vi.spyOn(apiClient, 'delete')
+        const { headers } = await post(`${ITEM}/bes-evidence/f1/delete`)
+
+        expect(spy).not.toHaveBeenCalled()
+        expect(headers.location).toBe(CHANGE_APPLICATION)
+      })
+    })
+
+    // An unanswered question (as an older draft's) is answered before
+    // the change application.
+    test('continues to the question while it is unanswered', async () => {
+      mockReads({
+        draft: draftOf([
+          newSite({ missingFields: ['addToAccreditation'], isComplete: false })
+        ])
+      })
+      const { result } = await get(CYA)
+
+      expect(result).toMatch(
+        new RegExp(
+          `href="${ITEM}/add-to-accreditation"[^>]*data-testid="continue-button"`
+        )
+      )
+    })
+
+    test('continues to the first missing accreditation answer, not the change application', async () => {
+      mockReads({
+        draft: draftOf([
+          approvedSite({
+            answers: { rejectedLoadsArrangements: null },
+            missingFields: ['rejectedLoadsArrangements'],
+            isComplete: false
+          })
+        ])
+      })
+      const { result } = await get(CYA)
+
+      expect(summaryValues(result)['rejected-loads']).toBe('Not provided')
+      expect(result).toMatch(
+        new RegExp(
+          `href="${ITEM}/rejected-loads"[^>]*data-testid="continue-button"`
+        )
+      )
+    })
+  })
+})
+
+// Conditions of export are asked of steel and aluminium only.
+describe('#newOverseasSite conditions of export for steel (RA-667)', () => {
+  const page = setupManagePageServer()
+  const { get } = page
+  const post = (url, payload) =>
+    page.server.inject({ method: 'POST', url, payload })
+
+  const STEEL_URL = MANAGE_URL.replace(/\/Plastic$/, '/Steel')
+  const STEEL_ITEM = `${STEEL_URL}/new-overseas-site/${ITEM_ID}`
+  const STEEL_API = REGISTRATION_API.replace(/\/Plastic$/, '/Steel')
+
+  function mockSteel(site) {
+    return vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
+      if (url.startsWith('/api/v1/registrations/')) {
+        return approvedRegistration
+      }
+      if (url === `${STEEL_API}/requests/current`) {
+        return draftOf([site])
+      }
+      const app = makeManageApp({
+        material: 'steel',
+        overseasSites: { sites: [] }
+      })
+      return url.endsWith(app.id) ? app : [app]
+    })
+  }
+
+  const steelSite = (overrides) =>
+    newSite({
+      selected: true,
+      ...overrides,
+      answers: {
+        ...newSite().answers,
+        baselCodes: ['B3011'],
+        rejectedLoadsArrangements: 'Returned.',
+        ...overrides?.answers
+      }
+    })
+
+  test('rejected loads go on to the conditions of export', async () => {
+    mockSteel(steelSite())
+    vi.spyOn(apiClient, 'patch').mockResolvedValue(draftOf([steelSite()]))
+    const { headers } = await post(`${STEEL_ITEM}/rejected-loads`, {
+      repatriatedLoads: 'Returned.'
+    })
+
+    expect(headers.location).toBe(`${STEEL_ITEM}/conditions-of-export`)
+  })
+
+  test('the answer is saved and, when the site then needs BES evidence, goes on to it', async () => {
+    mockSteel(steelSite())
+    const spy = vi
+      .spyOn(apiClient, 'patch')
+      .mockResolvedValue(draftOf([steelSite({ besEvidenceRequired: true })]))
+    const { headers } = await post(`${STEEL_ITEM}/conditions-of-export`, {
+      conditionsOfExport: 'no'
+    })
+
+    expect(spy).toHaveBeenCalledWith(
+      `${STEEL_API}/requests/current/new-sites/${ITEM_ID}`,
+      {
+        conditionsOfExport: false
+      }
+    )
+    expect(headers.location).toBe(`${STEEL_ITEM}/bes-evidence`)
+  })
+
+  test('check your answers shows the conditions of export with Change', async () => {
+    mockSteel(steelSite({ answers: { conditionsOfExport: true } }))
+    const { result } = await get(`${STEEL_ITEM}/check-your-answers`)
+
+    expect(result).toMatch(
+      /data-testid="value-conditions-of-export">\s*Yes\s*</
+    )
+    expect(result).toContain(
+      `href="${STEEL_ITEM}/conditions-of-export${FROM_CYA}" data-testid="change-conditions-of-export"`
+    )
+  })
+})
+
+// A new approved ORS's interim sites, on its check your
+// answers page and the generalised interim page, keyed by its item.
+describe('#newOverseasSite interim sites (RA-667)', () => {
+  const page = setupManagePageServer()
+  const { get } = page
+  const post = (url, payload) =>
+    page.server.inject({ method: 'POST', url, payload })
+
+  const CHANGE_ID = 'cccccccc-0000-4000-8000-000000000001'
+  const INTERIM_API = `${NEW_SITES_API}/${ITEM_ID}`
+  const NEW_INTERIM = `${ITEM}/interim-sites/new`
+  const ADDITION = `${ITEM}/interim-site-changes/${CHANGE_ID}`
+  const DETAILS = {
+    siteName: 'Vigo Depot',
+    addressLine1: '1 Calle Mayor',
+    townOrCity: 'Vigo',
+    country: 'Spain',
+    operationCodes: ['R3', 'R13'],
+    contactName: 'Luis Perez',
+    contactEmail: 'luis@example.com',
+    contactPhone: '0123456789'
+  }
+
+  const approvedSite = (interimSiteChanges = []) =>
+    newSite({
+      selected: true,
+      besEvidenceRequired: false,
+      interimSiteChanges,
+      answers: {
+        ...newSite().answers,
+        baselCodes: ['B3011'],
+        rejectedLoadsArrangements: 'Returned to the UK.'
+      }
+    })
+
+  const added = {
+    changeId: CHANGE_ID,
+    action: 'add',
+    interimSiteId: null,
+    proposed: DETAILS
+  }
+
+  describe('check your answers', () => {
+    test('with none: the empty state and the add button', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const { result } = await get(CYA)
+
+      expect(result).toContain('Interim sites (0)')
+      expect(result).toContain('No interim sites have been added.')
+      expect(result).toMatch(
+        new RegExp(`href="${NEW_INTERIM}"[^>]*data-testid="add-interim-site"`)
+      )
+      expect(result).toContain('Add an interim site')
+    })
+
+    test('lists each added one as "name, country, R codes" with Change | Remove and no tag', async () => {
+      mockReads({ draft: draftOf([approvedSite([added])]) })
+      const { result } = await get(CYA)
+
+      const key = `interim-new-${CHANGE_ID}`
+      expect(result).toContain('Interim sites (1)')
+      expect(result).toMatch(
+        new RegExp(
+          `data-testid="${key}-line">\\s*Vigo Depot, Spain, R3, R13\\s*</dt>`
+        )
+      )
+      expect(result).toContain(`href="${ADDITION}" data-testid="${key}-change"`)
+      expect(result).toContain(`action="${ADDITION}/remove"`)
+      expect(result).toContain(`data-testid="${key}-remove"`)
+      expect(result).not.toContain(`data-testid="${key}-state"`)
+      expect(result).not.toContain(`data-testid="${key}-undo"`)
+      expect(result).not.toContain('No interim sites have been added.')
+    })
+
+    test('a registered-only new ORS has no interim section', async () => {
+      mockReads()
+      const { result } = await get(CYA)
+
+      expect(result).not.toContain('data-testid="interim-sites-heading"')
+      expect(result).not.toContain('data-testid="add-interim-site"')
+    })
+
+    test('in Welsh, the interim links keep the Welsh path', async () => {
+      mockReads({ draft: draftOf([approvedSite([added])]) })
+      const { result } = await get(`/cy${CYA}`)
+
+      expect(result).toContain(`href="/cy${NEW_INTERIM}"`)
+      expect(result).toContain(`action="/cy${ADDITION}/remove"`)
+    })
+  })
+
+  describe('the interim page', () => {
+    test('adds one through the item-keyed route, back to check your answers', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const { result } = await get(NEW_INTERIM)
+      expect(result).toContain('Add an interim site')
+      expect(result).toMatch(
+        new RegExp(`href="${CYA}"[^>]*data-testid="back-link"`)
+      )
+
+      const spy = vi
+        .spyOn(apiClient, 'post')
+        .mockResolvedValue(draftOf([approvedSite([added])]))
+      const { statusCode, headers } = await post(NEW_INTERIM, DETAILS)
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(CYA)
+      expect(spy).toHaveBeenCalledWith(
+        `${INTERIM_API}/interim-sites`,
+        expect.objectContaining({ siteName: 'Vigo Depot', country: 'Spain' })
+      )
+    })
+
+    test('shows the page’s errors without calling the backend', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const spy = vi.spyOn(apiClient, 'post')
+      const { statusCode } = await post(NEW_INTERIM, {
+        ...DETAILS,
+        siteName: ''
+      })
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    test('edits an added one', async () => {
+      mockReads({ draft: draftOf([approvedSite([added])]) })
+      const { result } = await get(ADDITION)
+      expect(result).toContain('value="Vigo Depot"')
+
+      const spy = vi
+        .spyOn(apiClient, 'patch')
+        .mockResolvedValue(draftOf([approvedSite([added])]))
+      const { headers } = await post(ADDITION, {
+        ...DETAILS,
+        siteName: 'Vigo Hub'
+      })
+
+      expect(headers.location).toBe(CYA)
+      expect(spy).toHaveBeenCalledWith(
+        `${INTERIM_API}/interim-site-changes/${CHANGE_ID}`,
+        expect.objectContaining({ siteName: 'Vigo Hub' })
+      )
+    })
+
+    test('removes an added one', async () => {
+      mockReads({ draft: draftOf([approvedSite([added])]) })
+      const spy = vi
+        .spyOn(apiClient, 'delete')
+        .mockResolvedValue(draftOf([approvedSite()]))
+      const { headers } = await post(`${ADDITION}/remove`)
+
+      expect(headers.location).toBe(CYA)
+      expect(spy).toHaveBeenCalledWith(
+        `${INTERIM_API}/interim-site-changes/${CHANGE_ID}`
+      )
+    })
+
+    describe('the backend’s refusals', () => {
+      const CONFLICT = 'The request was changed by someone else.'
+
+      test.each([
+        ['adding', 'post', NEW_INTERIM, []],
+        ['editing', 'patch', ADDITION, [added]]
+      ])(
+        '%s one: a 400 shows its errors against the fields',
+        async (_, method, url, changes) => {
+          mockReads({ draft: draftOf([approvedSite(changes)]) })
+          vi.spyOn(apiClient, method).mockRejectedValue(
+            apiError(
+              statusCodes.badRequest,
+              JSON.stringify({ errors: { siteName: ['Name already used'] } })
+            )
+          )
+          const { statusCode, result } = await post(url, DETAILS)
+
+          expect(statusCode).toBe(statusCodes.badRequest)
+          expect(result).toContain('Name already used')
+          expect(result).toContain('value="Vigo Depot"')
+        }
+      )
+
+      test.each([
+        ['adding', 'post', NEW_INTERIM, []],
+        ['editing', 'patch', ADDITION, [added]]
+      ])(
+        '%s one: a 409 shows its message on the page',
+        async (_, method, url, changes) => {
+          mockReads({ draft: draftOf([approvedSite(changes)]) })
+          vi.spyOn(apiClient, method).mockRejectedValue(
+            apiError(statusCodes.conflict, JSON.stringify(CONFLICT))
+          )
+          const { statusCode, result } = await post(url, DETAILS)
+
+          expect(statusCode).toBe(statusCodes.conflict)
+          expect(result).toContain(CONFLICT)
+          expect(result).toContain('value="Vigo Depot"')
+        }
+      )
+
+      test.each([
+        ['adding', 'post', NEW_INTERIM, [], statusCodes.notFound],
+        ['adding', 'post', NEW_INTERIM, [], statusCodes.unprocessableEntity],
+        ['editing', 'patch', ADDITION, [added], statusCodes.notFound],
+        ['editing', 'patch', ADDITION, [added], statusCodes.unprocessableEntity]
+      ])(
+        '%s one: a %s (the item or the addition gone, or not being added to the accreditation) goes to check your answers',
+        async (_, method, url, changes, status) => {
+          mockReads({ draft: draftOf([approvedSite(changes)]) })
+          vi.spyOn(apiClient, method).mockRejectedValue(apiError(status))
+          const { statusCode, headers } = await post(url, DETAILS)
+
+          expect(statusCode).toBe(statusCodes.redirect)
+          expect(headers.location).toBe(CYA)
+        }
+      )
+
+      test('a refused remove shows the backend’s message on check your answers', async () => {
+        mockReads({ draft: draftOf([approvedSite([added])]) })
+        vi.spyOn(apiClient, 'delete').mockRejectedValue(
+          apiError(statusCodes.conflict, JSON.stringify(CONFLICT))
+        )
+        const { statusCode, result } = await post(`${ADDITION}/remove`)
+
+        expect(statusCode).toBe(statusCodes.conflict)
+        expect(result).toContain('data-testid="error-summary"')
+        expect(result).toMatch(
+          new RegExp(
+            `href="#row-interim-sites" data-testid="error-interim-sites">${CONFLICT}<`
+          )
+        )
+        expect(result).toContain(`data-testid="interim-new-${CHANGE_ID}"`)
+      })
+
+      test.each([statusCodes.notFound, statusCodes.unprocessableEntity])(
+        'a remove the backend answers %s (already gone) goes to check your answers',
+        async (status) => {
+          mockReads({ draft: draftOf([approvedSite([added])]) })
+          vi.spyOn(apiClient, 'delete').mockRejectedValue(apiError(status))
+          const { statusCode, headers } = await post(`${ADDITION}/remove`)
+
+          expect(statusCode).toBe(statusCodes.redirect)
+          expect(headers.location).toBe(CYA)
+        }
+      )
+    })
+
+    test('a registered-only new ORS has no interim sites: back to check your answers', async () => {
+      mockReads()
+      const { statusCode, headers } = await get(NEW_INTERIM)
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(CYA)
+    })
+
+    test.each([
+      ['GET', '/interim-sites/902511'],
+      ['POST', '/interim-sites/902511/remove'],
+      ['POST', `/interim-site-changes/${CHANGE_ID}/undo`]
+    ])(
+      'allows only add, edit and remove of an added one (%s %s is 404)',
+      async (method, path) => {
+        mockReads({ draft: draftOf([approvedSite([added])]) })
+        const { statusCode } = await page.server.inject({
+          method,
+          url: `${ITEM}${path}`
+        })
+        expect(statusCode).toBe(statusCodes.notFound)
+      }
+    )
+  })
+})

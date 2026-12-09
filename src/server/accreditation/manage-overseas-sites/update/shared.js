@@ -16,7 +16,7 @@ import { refusedFields } from '../refusals.js'
 import {
   changeApplicationUrlFor,
   manageSitesUrl,
-  newInterimSiteUrl,
+  updateInterimUrls,
   updateUrl
 } from '../urls.js'
 import {
@@ -29,8 +29,7 @@ import { UPDATED_KEYS } from './steps.js'
 
 export const VIEWS = {
   details: 'accreditation/manage-overseas-sites/update/details',
-  step: 'accreditation/manage-overseas-sites/update/step',
-  interim: 'accreditation/manage-overseas-sites/update/interim'
+  step: 'accreditation/manage-overseas-sites/update/step'
 }
 
 /**
@@ -94,43 +93,119 @@ export async function takeOutEmptyItem(
 }
 
 /**
- * Starts the ORS's update item if the draft doesn't hold it yet, then runs
- * `call`. Returns null when it saved, the backend's field errors on a 400, its
- * message on a 409 (a concurrent edit, or a change already sent), or a
- * redirect when the ORS has gone.
+ * Runs a save's backend `call`. Returns null when it saved, the backend's field
+ * errors on a 400, its message on a 409 (a concurrent edit, or a change already
+ * sent), or a redirect to `redirectUrl` on any of the `redirectOn` statuses,
+ * when what it saves to has gone. Anything else is thrown.
  */
-export async function saveChange(request, h, update, call) {
-  const { applicationId, siteId } = request.params
-  const organisationId = organisationIdFrom(request)
-  let started = false
+export async function savedOrRefused(h, call, { redirectOn, redirectUrl }) {
   try {
-    if (!update.item) {
-      await accreditationChangesService.addSite(
-        organisationId,
-        applicationId,
-        siteId,
-        CHANGE_TYPES.updateOverseasSite
-      )
-      started = true
-    }
-    await call(organisationId, applicationId, siteId)
+    await call()
     return null
   } catch (err) {
-    if (started) {
-      await takeOutEmptyItem(request, organisationId, applicationId, siteId)
-    }
     if (err.status === statusCodes.badRequest) {
       return { errors: validationErrors(err) }
     }
     if (err.status === statusCodes.conflict) {
       return { message: conflictMessage(err) }
     }
-    if (err.status === statusCodes.notFound) {
-      return { redirect: h.redirect(updateUrl(applicationId, siteId)) }
+    if (redirectOn.includes(err.status)) {
+      return { redirect: h.redirect(redirectUrl) }
     }
     throw err
   }
 }
+
+/**
+ * Starts the ORS's update item if the draft doesn't hold it yet, then runs
+ * `call`. Returns as `savedOrRefused` does, with a redirect when the ORS has
+ * gone.
+ */
+export async function saveChange(request, h, update, call) {
+  const { applicationId, siteId } = request.params
+  const organisationId = organisationIdFrom(request)
+  return savedOrRefused(
+    h,
+    async () => {
+      let started = false
+      try {
+        if (!update.item) {
+          await accreditationChangesService.addSite(
+            organisationId,
+            applicationId,
+            siteId,
+            CHANGE_TYPES.updateOverseasSite
+          )
+          started = true
+        }
+        await call(organisationId, applicationId, siteId)
+      } catch (err) {
+        if (started) {
+          await takeOutEmptyItem(request, organisationId, applicationId, siteId)
+        }
+        throw err
+      }
+    },
+    {
+      redirectOn: [statusCodes.notFound],
+      redirectUrl: updateUrl(applicationId, siteId)
+    }
+  )
+}
+
+/**
+ * The backend calls for an accredited ORS's interim sites, keyed by the
+ * route's siteId. An approved ORS update and a registered ORS being added to
+ * the accreditation both make them, through the same backend routes.
+ */
+export const siteInterimCalls = Object.freeze({
+  add: ({ organisationId, params }, body) =>
+    accreditationChangesService.addInterimSite(
+      organisationId,
+      params.applicationId,
+      params.siteId,
+      body
+    ),
+  change: ({ organisationId, params }, interimSiteId, body) =>
+    accreditationChangesService.changeInterimSite(
+      organisationId,
+      params.applicationId,
+      params.siteId,
+      interimSiteId,
+      body
+    ),
+  remove: ({ organisationId, params }, interimSiteId) =>
+    accreditationChangesService.removeInterimSite(
+      organisationId,
+      params.applicationId,
+      params.siteId,
+      interimSiteId
+    ),
+  changeAddition: ({ organisationId, params }, changeId, body) =>
+    accreditationChangesService.changeInterimSiteAddition(
+      organisationId,
+      params.applicationId,
+      params.siteId,
+      changeId,
+      body
+    ),
+  // Taking an addition out and undoing a change or removal all drop the
+  // draft entry.
+  removeAddition: ({ organisationId, params }, changeId) =>
+    accreditationChangesService.undoInterimSiteChange(
+      organisationId,
+      params.applicationId,
+      params.siteId,
+      changeId
+    ),
+  undo: ({ organisationId, params }, changeId) =>
+    accreditationChangesService.undoInterimSiteChange(
+      organisationId,
+      params.applicationId,
+      params.siteId,
+      changeId
+    )
+})
 
 /**
  * A refused save, for its form: a 400's messages against the fields it names
@@ -205,10 +280,14 @@ export function detailsView(
       update,
       materialType: view.materialType
     }),
-    interimSites: buildInterimRows({ t, applicationId, update }),
+    interimSites: buildInterimRows({
+      t,
+      update,
+      urls: updateInterimUrls(applicationId, entry.siteId)
+    }),
     addInterimSiteUrl: pending
       ? null
-      : newInterimSiteUrl(applicationId, entry.siteId),
+      : updateInterimUrls(applicationId, entry.siteId).new,
     continueUrl: item ? changeApplicationUrlFor(view, currentLocale) : null,
     pending
   })

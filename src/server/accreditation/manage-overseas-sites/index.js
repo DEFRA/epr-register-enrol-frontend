@@ -23,12 +23,16 @@ import {
   besEvidenceGetController,
   besEvidencePostController,
   besEvidenceStatusController,
+  baselCodesGetController,
+  baselCodesPostController,
   conditionsOfExportGetController,
   conditionsOfExportPostController,
   locationGetController,
   locationPostController,
   recyclingOperationGetController,
-  recyclingOperationPostController
+  recyclingOperationPostController,
+  rejectedLoadsGetController,
+  rejectedLoadsPostController
 } from './steps-controller.js'
 import {
   cancelUpdateController,
@@ -36,16 +40,8 @@ import {
   stepGetController,
   stepPostController
 } from './update/controller.js'
-import {
-  interimAdditionGetController,
-  interimAdditionPostController,
-  interimChangeGetController,
-  interimChangePostController,
-  interimNewGetController,
-  interimNewPostController,
-  interimRemoveController,
-  interimUndoController
-} from './update/interim-controller.js'
+import { updateInterimSitePage } from './update/interim-controller.js'
+import { addInterimSitePage } from './add-interim-controller.js'
 import {
   besEvidenceFileDeleteController as updateBesFileDeleteController,
   besEvidenceGetController as updateBesGetController,
@@ -114,6 +110,18 @@ const updateOptions = {
   }
 }
 
+// The interim pages' ids, without the update's banner query.
+const interimOptions = {
+  ...routeOptions,
+  validate: {
+    ...routeOptions.validate,
+    params: routeOptions.validate.params.keys({
+      interimSiteId: Joi.number().integer().positive(),
+      changeId: Joi.string().guid()
+    })
+  }
+}
+
 const updateUploadOptions = { ...updateOptions, payload: uploadOptions.payload }
 const updateStatusOptions = {
   ...updateOptions,
@@ -159,6 +167,10 @@ const ROUTES = [
     `${SITE}/recycling-operation`,
     recyclingOperationPostController
   ),
+  route('GET', `${SITE}/basel-codes`, baselCodesGetController),
+  route('POST', `${SITE}/basel-codes`, baselCodesPostController),
+  route('GET', `${SITE}/rejected-loads`, rejectedLoadsGetController),
+  route('POST', `${SITE}/rejected-loads`, rejectedLoadsPostController),
   route('GET', `${SITE}/conditions-of-export`, conditionsOfExportGetController),
   route(
     'POST',
@@ -247,54 +259,8 @@ const ROUTES = [
     updateBesFileDeleteController,
     updateOptions
   ),
-  route(
-    'GET',
-    `${UPDATE}/interim-sites/new`,
-    interimNewGetController,
-    updateOptions
-  ),
-  route(
-    'POST',
-    `${UPDATE}/interim-sites/new`,
-    interimNewPostController,
-    updateOptions
-  ),
-  route(
-    'GET',
-    `${UPDATE}/interim-sites/{interimSiteId}`,
-    interimChangeGetController,
-    updateOptions
-  ),
-  route(
-    'POST',
-    `${UPDATE}/interim-sites/{interimSiteId}`,
-    interimChangePostController,
-    updateOptions
-  ),
-  route(
-    'POST',
-    `${UPDATE}/interim-sites/{interimSiteId}/remove`,
-    interimRemoveController,
-    updateOptions
-  ),
-  route(
-    'GET',
-    `${UPDATE}/interim-site-changes/{changeId}`,
-    interimAdditionGetController,
-    updateOptions
-  ),
-  route(
-    'POST',
-    `${UPDATE}/interim-site-changes/{changeId}`,
-    interimAdditionPostController,
-    updateOptions
-  ),
-  route(
-    'POST',
-    `${UPDATE}/interim-site-changes/{changeId}/undo`,
-    interimUndoController,
-    updateOptions
-  )
+  ...updateInterimSitePage.routes(UPDATE, updateOptions),
+  ...addInterimSitePage.routes(SITE, interimOptions)
 ]
 
 export const manageOverseasSites = {

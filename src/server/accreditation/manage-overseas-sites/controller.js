@@ -27,7 +27,9 @@ import {
   findRequestSite,
   findSite
 } from './view-model.js'
+import { buildInterimRows } from './update/view-model.js'
 import {
+  addInterimUrls,
   addToAccreditationUrl,
   changeApplicationUrlFor,
   manageParams,
@@ -138,16 +140,23 @@ export const addSiteToRequestController = {
   }
 }
 
-function renderSummary(
+export function renderSummary(
   h,
   { t, currentLocale },
   { view, applicationId, entry, requestSite, errors }
 ) {
   const siteName = entry.site.siteName
-  const rows = buildSummaryRows({ t, applicationId, entry, requestSite })
+  const rows = buildSummaryRows({
+    t,
+    applicationId,
+    entry,
+    requestSite,
+    materialType: view.materialType
+  })
   const errorByRow = Object.fromEntries(
     (errors ?? []).map((error) => [error.row, error.text])
   )
+  const urls = addInterimUrls(applicationId, entry.siteId)
   const heading = `${manageSitesText(t, 'summary.headingPrefix')} ${siteName} (${entry.orsId})`
   return h.view(VIEWS.summary, {
     pageTitle: heading,
@@ -155,7 +164,14 @@ function renderSummary(
     backLink: manageSitesUrl(view, currentLocale),
     cancelUrl: `${addToAccreditationUrl(applicationId, entry.siteId)}/cancel`,
     rows: rows.map((row) => ({ ...row, error: errorByRow[row.id] ?? null })),
-    errors: errors ?? []
+    errors: errors ?? [],
+    interimSites: buildInterimRows({
+      t,
+      update: { entry, item: requestSite, pending: false },
+      urls
+    }),
+    addInterimSiteUrl: urls.new,
+    showNoInterimSites: true
   })
 }
 

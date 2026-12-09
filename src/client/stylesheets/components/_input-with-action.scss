@@ -1,0 +1,19 @@
+// An autocomplete's wrapper is a full-width block, so a button after it wraps
+// onto its own line. This keeps the button beside the field, and lets it drop
+// below on narrow screens.
+
+.app-input-with-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+
+  > :first-child {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  > .govuk-button {
+    margin-bottom: 0;
+  }
+}

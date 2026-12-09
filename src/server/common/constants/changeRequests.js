@@ -10,9 +10,10 @@ export const CHANGE_TYPES = {
   addNewOverseasSite: 'add-new-overseas-site'
 }
 
-// A site's accreditationStatus on the accreditation-changes view.
+// A site's accreditationStatus on the accreditation-changes view. A
+// selected ORS is Approved, an unselected one Registered; never "Accredited".
 export const SITE_ACCREDITATION_STATUSES = {
-  accredited: 'Accredited',
+  approved: 'Approved',
   registered: 'Registered'
 }
 
@@ -89,6 +90,16 @@ export function isRegisteredOrsUpdate(item) {
 
 export function isNewOrs(item) {
   return item?.changeType === CHANGE_TYPES.addNewOverseasSite
+}
+
+// Only adding an ORS to the accreditation is charged: a
+// registered ORS or a new ORS added to it (selected, a "New
+// approved ORS"). A new registered ORS is free. As the backend's IsChargeable.
+export function isChargeableItem(item) {
+  return (
+    item?.changeType === CHANGE_TYPES.addOverseasSite ||
+    (isNewOrs(item) && item.selected === true)
+  )
 }
 
 // RA-676: an item withdrawing an accredited ORS, with its interim sites.

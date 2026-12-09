@@ -7,7 +7,8 @@
 // (registration only) has five registration-only ORS updates on its registered
 // ORSs, one item each and none In progress. Org 50018's exporter registration
 // also has one registration-only ORS update, which its accreditation's view
-// merges in.
+// merges in. Org 50018's exporter also has new ORSs, which the
+// backend's seed does not: see NEW_ORS_REQUESTS.
 
 import { CHANGE_TYPES, ITEM_STATUSES } from './constants/changeRequests.js'
 import { yearSuffix } from './helpers/currentYear.js'
@@ -19,6 +20,7 @@ import {
 
 const {
   addOverseasSite: ADD,
+  addNewOverseasSite: NEW_ORS,
   updateOverseasSite: UPDATE,
   withdrawOverseasSite: WITHDRAW,
   upgradeTonnageBand: TONNAGE
@@ -64,6 +66,194 @@ const band = (requestedBand, status, validFrom = null) => ({
   withdrawnAt: null
 })
 
+// Stub only, as the backend's dev seed has no new ORSs, so stub
+// mode shows a New approved ORS and a New registered ORS both Submitted and In
+// progress (display only: see stub-new-ors.js). A new ORS is on no ORS record
+// until it is granted, so its details are its answers, its siteId the
+// backend's negative placeholder (NextNewSiteId), and its ORS id given at
+// submit, after the registration's 001 to 004. isEu and isOecd stand in for
+// the backend's country classification.
+const NEW_APPROVED_ORS_SITE_ID = -1
+const NEW_REGISTERED_ORS_SITE_ID = -2
+
+const newOrs = (status, siteId, details) => ({
+  status,
+  siteId,
+  newOrs: details
+})
+
+function newOrsAnswers(siteName, answers) {
+  return {
+    siteName,
+    addressLine2: null,
+    stateOrRegion: null,
+    postcode: null,
+    contactPhone: null,
+    operationCodes: ['R3'],
+    baselCodes: null,
+    rejectedLoadsArrangements: null,
+    conditionsOfExport: null,
+    ...answers
+  }
+}
+
+// selected: a New approved ORS; not: a New registered ORS, answered No.
+function newOrsDetails(siteName, { orsId = null, selected, flags, answers }) {
+  return () => ({
+    orsId,
+    siteName,
+    selected,
+    accreditationAnswered: true,
+    ...flags,
+    answers: newOrsAnswers(siteName, answers),
+    besEvidenceUploads: [],
+    interimSiteChanges: []
+  })
+}
+
+const OUTSIDE_EU_AND_OECD = { isEu: false, isOecd: false }
+const IN_EU_AND_OECD = { isEu: true, isOecd: true }
+
+// A New approved ORS outside the EU and OECD: BES evidence and an interim site.
+function newApprovedOrs(siteName, { orsId, answers, besFile, interimSite }) {
+  const details = newOrsDetails(siteName, {
+    orsId,
+    selected: true,
+    flags: OUTSIDE_EU_AND_OECD,
+    answers: {
+      baselCodes: ['B3011'],
+      rejectedLoadsArrangements: "Returned to the UK at the exporter's cost.",
+      ...answers
+    }
+  })
+  return ({ on, id, year }) => ({
+    ...details(),
+    besEvidenceUploads: [
+      {
+        fileId: id('b'),
+        filename: besFile,
+        scanStatus: 'Clean',
+        besEvidenceValidFromDate: on('01-15'),
+        besEvidenceExpiryDate: new Date(
+          `${year + 1}-01-14T09:00:00Z`
+        ).toISOString()
+      }
+    ],
+    interimSiteChanges: [
+      {
+        changeId: id('c'),
+        action: 'add',
+        interimSiteId: null,
+        previous: null,
+        proposed: {
+          addressLine2: null,
+          stateOrRegion: null,
+          postcode: null,
+          operationCodes: ['R13'],
+          ...interimSite
+        }
+      }
+    ]
+  })
+}
+
+const SUBMITTED_NEW_APPROVED_ORS = newApprovedOrs(
+  'Klang Polymer Recovery Sdn Bhd',
+  {
+    orsId: '005',
+    answers: {
+      addressLine1: '22 Jalan Perusahaan',
+      townOrCity: 'Port Klang',
+      stateOrRegion: 'Selangor',
+      postcode: '42000',
+      country: 'Malaysia',
+      coordinates: '3.000000, 101.390000',
+      contactName: 'Mei Ling Tan',
+      contactEmail: 'meiling.tan@example.com',
+      contactPhone: '+60 4 123 4567'
+    },
+    besFile: 'klang-bes-evidence.pdf',
+    interimSite: {
+      siteName: 'Singapore Transfer Terminal',
+      country: 'Singapore',
+      addressLine1: '3 Pasir Panjang Road',
+      townOrCity: 'Singapore',
+      contactName: 'Wei Jie Lim',
+      contactEmail: 'weijie.lim@example.com',
+      contactPhone: '+65 6123 4567'
+    }
+  }
+)
+
+const SUBMITTED_NEW_REGISTERED_ORS = newOrsDetails('Bordeaux Plastiques SAS', {
+  orsId: '006',
+  selected: false,
+  flags: IN_EU_AND_OECD,
+  answers: {
+    addressLine1: '30 Quai de Bacalan',
+    townOrCity: 'Bordeaux',
+    postcode: '33300',
+    country: 'France',
+    coordinates: '44.860000, -0.550000',
+    contactName: 'Claire Martin',
+    contactEmail: 'claire.martin@example.com'
+  }
+})
+
+const IN_PROGRESS_NEW_APPROVED_ORS = newApprovedOrs(
+  'Surabaya Plastic Recovery PT',
+  {
+    answers: {
+      addressLine1: '7 Jalan Rungkut Industri',
+      townOrCity: 'Surabaya',
+      stateOrRegion: 'East Java',
+      country: 'Indonesia',
+      coordinates: '-7.330000, 112.770000',
+      contactName: 'Budi Santoso',
+      contactEmail: 'budi.santoso@example.com'
+    },
+    besFile: 'surabaya-bes-evidence.pdf',
+    interimSite: {
+      siteName: 'Jakarta Port Storage',
+      country: 'Indonesia',
+      addressLine1: '12 Jalan Pelabuhan',
+      townOrCity: 'Jakarta',
+      contactName: 'Siti Rahma',
+      contactEmail: 'siti.rahma@example.com',
+      contactPhone: '+62 21 123 4567'
+    }
+  }
+)
+
+const IN_PROGRESS_NEW_REGISTERED_ORS = newOrsDetails('Valencia Reciclaje SL', {
+  selected: false,
+  flags: IN_EU_AND_OECD,
+  answers: {
+    addressLine1: '15 Calle del Puerto',
+    townOrCity: 'Valencia',
+    country: 'Spain',
+    coordinates: '39.450000, -0.320000',
+    contactName: 'Lucia Garcia',
+    contactEmail: 'lucia.garcia@example.com'
+  }
+})
+
+// Numbered after the refused withdrawal, so no seeded id moves.
+const NEW_ORS_REQUESTS = [
+  [
+    NEW_ORS,
+    '09-12',
+    [
+      newOrs(SUBMITTED, NEW_APPROVED_ORS_SITE_ID, SUBMITTED_NEW_APPROVED_ORS),
+      newOrs(
+        SUBMITTED,
+        NEW_REGISTERED_ORS_SITE_ID,
+        SUBMITTED_NEW_REGISTERED_ORS
+      )
+    ]
+  ]
+]
+
 // [changeType, 'MM-DD' created, items], oldest first. Dates are 'MM-DD' in
 // the accreditation's year, at 09:00 UTC. RA-697: Dragon's withdrawn New ORS
 // accreditation has no validFrom, as its site is registered only.
@@ -82,7 +272,24 @@ const EXPORTER_REQUESTS = [
   [UPDATE, '07-14', [ors('001', QUERIED), ors('002', SUBMITTED)]],
   [UPDATE, '08-20', [ors('003', UPDATED)]],
   [TONNAGE, '09-08', [band('UpTo10000', DULY_MADE)]],
-  [ADD, '10-01', [ors('004', IN_PROGRESS)]]
+  // The new ORSs are stub only; the backend's draft has 004's alone.
+  [
+    ADD,
+    '10-01',
+    [
+      ors('004', IN_PROGRESS),
+      newOrs(
+        IN_PROGRESS,
+        NEW_APPROVED_ORS_SITE_ID,
+        IN_PROGRESS_NEW_APPROVED_ORS
+      ),
+      newOrs(
+        IN_PROGRESS,
+        NEW_REGISTERED_ORS_SITE_ID,
+        IN_PROGRESS_NEW_REGISTERED_ORS
+      )
+    ]
+  ]
 ]
 
 const REPROCESSOR_REQUESTS = [
@@ -133,6 +340,15 @@ function seedItem(item, index, { target, side, number, changeType, on }) {
   }
   if (item.requestedBand) {
     return { ...fields, requestedBand: item.requestedBand }
+  }
+  if (item.newOrs) {
+    const id = (kind) => fixedId(year, orgId, kind, number, index + 1)
+    return {
+      ...fields,
+      changeType: NEW_ORS,
+      siteId: item.siteId,
+      ...item.newOrs({ on, id, year })
+    }
   }
   const site = target.sites.find((candidate) => candidate.orsId === item.orsId)
   return {
@@ -271,15 +487,24 @@ export function seededStubRegistrationChangeRequests(
       sites: [DRAGON],
       registrationOnly: true
     }
-    return ACCREDITED_EXPORTER_REGISTRATION_ONLY_REQUESTS.map(
-      (request, index) =>
+    const newOrsFirstNumber =
+      EXPORTER_REQUESTS.length +
+      ACCREDITED_EXPORTER_REGISTRATION_ONLY_REQUESTS.length +
+      ACCREDITED_EXPORTER_WITHDRAWAL_REQUESTS.length +
+      1
+    return [
+      ...ACCREDITED_EXPORTER_REGISTRATION_ONLY_REQUESTS.map((request, index) =>
         buildRequest(
           exporterTarget,
           'a',
           EXPORTER_REQUESTS.length + index + 1,
           request
         )
-    )
+      ),
+      ...NEW_ORS_REQUESTS.map((request, index) =>
+        buildRequest(exporterTarget, 'a', newOrsFirstNumber + index, request)
+      )
+    ]
   }
   if (
     String(orgId) !== String(REGISTRATION_ONLY_ORG.orgId) ||

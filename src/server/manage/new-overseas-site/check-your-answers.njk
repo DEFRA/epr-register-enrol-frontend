@@ -4,15 +4,40 @@
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
+      {% if errors.length %}
+        <div class="govuk-error-summary" data-module="govuk-error-summary" data-testid="error-summary">
+          <div role="alert">
+            <h2 class="govuk-error-summary__title">{{ t('common.errorSummaryTitle') }}</h2>
+            <div class="govuk-error-summary__body">
+              <ul class="govuk-list govuk-error-summary__list">
+                {% for error in errors %}
+                  <li><a href="#row-{{ error.row }}" data-testid="error-{{ error.row }}">{{ error.text }}</a></li>
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
       <span class="govuk-caption-l" data-testid="page-caption">{{ applicationHeader.captionText }}</span>
       <h1 class="govuk-heading-l" data-testid="page-heading">{{ heading }}</h1>
 
       <dl class="govuk-summary-list" data-testid="summary-list">
         {% for row in rows %}
-          <div class="govuk-summary-list__row" data-testid="row-{{ row.id }}">
+          <div class="govuk-summary-list__row" id="row-{{ row.id }}" data-testid="row-{{ row.id }}">
             <dt class="govuk-summary-list__key">{{ row.label }}</dt>
             <dd class="govuk-summary-list__value" data-testid="value-{{ row.id }}">
-              {% if row.value %}
+              {% if row.files.length %}
+                {% for file in row.files %}
+                  <div class="govuk-!-margin-bottom-2" data-testid="evidence-row-{{ file.fileId }}">
+                    <span data-testid="filename-{{ file.fileId }}">{{ file.filename }}</span>
+                    <form method="post" action="{{ file.deleteUrl }}" novalidate class="govuk-!-display-inline" data-testid="delete-file-form-{{ file.fileId }}">
+                      <input type="hidden" name="crumb" value="{{ crumb }}">
+                      <button type="submit" class="select-overseas-sites-link-button select-overseas-sites-link-button--red govuk-body govuk-!-margin-left-2" data-testid="delete-file-button-{{ file.fileId }}">{{ t('pages.cyaEvidenceForSite.deleteFile') }}<span class="govuk-visually-hidden"> {{ file.filename }}</span></button>
+                    </form>
+                  </div>
+                {% endfor %}
+              {% elif row.value %}
                 {{ row.value }}
               {% else %}
                 <span class="govuk-hint govuk-!-margin-bottom-0" data-testid="not-provided-{{ row.id }}">{{ notProvided }}</span>
@@ -24,6 +49,13 @@
           </div>
         {% endfor %}
       </dl>
+
+      {% if interim %}
+        {% set interimSites = interim.interimSites %}
+        {% set showNoInterimSites = interim.showNoInterimSites %}
+        {% set addInterimSiteUrl = interim.addInterimSiteUrl %}
+        {% include "in-year-interim-sites/template.njk" %}
+      {% endif %}
 
       <a href="{{ continueUrl }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button" data-testid="continue-button">{{ continueButton }}</a>
       <p class="govuk-body"><a href="{{ cancelUrl }}" class="govuk-link" data-testid="cancel-link">{{ cancelLink }}</a></p>

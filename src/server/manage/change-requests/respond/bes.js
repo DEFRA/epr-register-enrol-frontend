@@ -121,7 +121,7 @@ function validateDates(ctx, payload) {
 }
 
 async function startUpload(ctx, file, { validFrom, validTo }) {
-  const { organisationId, applicationId, item, request } = ctx
+  const { organisationId, itemScope, uploadScopeId, item, request } = ctx
   const besEvidenceValidFromDate = validFrom.toISOString()
   const besEvidenceExpiryDate = validTo?.toISOString() ?? null
   const statusPath = respondUrl(
@@ -133,11 +133,11 @@ async function startUpload(ctx, file, { validFrom, validTo }) {
   const uploadDetail = await initUpload({
     initiateUrl: accreditationChangesService.itemBesEvidenceInitiateUrl(
       organisationId,
-      applicationId,
+      itemScope,
       item.itemId
     ),
     redirectUrl: `${config.get('auth.callbackBaseUrl')}${statusPath}`,
-    s3Path: `accreditation-changes/bes-evidence/${applicationId}/${item.itemId}`,
+    s3Path: `accreditation-changes/bes-evidence/${uploadScopeId}/${item.itemId}`,
     s3Bucket: config.get('fileUpload.s3Bucket'),
     metadata: { besEvidenceValidFromDate, besEvidenceExpiryDate },
     mimeTypes: ALLOWED_MIME_TYPES,
@@ -266,7 +266,7 @@ export const besStatusController = {
     try {
       await accreditationChangesService.addItemBesFile(
         ctx.organisationId,
-        ctx.applicationId,
+        ctx.itemScope,
         ctx.item.itemId,
         {
           fileUploadId: upload.fileUploadId,
@@ -307,7 +307,7 @@ export const besDeleteController = {
     try {
       await accreditationChangesService.deleteItemBesFile(
         ctx.organisationId,
-        ctx.applicationId,
+        ctx.itemScope,
         ctx.item.itemId,
         request.params.fileId
       )

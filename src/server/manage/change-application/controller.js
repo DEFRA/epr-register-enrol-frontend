@@ -2,7 +2,7 @@ import { getUser } from '../../common/helpers/auth/get-user.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import {
-  CHANGE_TYPES,
+  isChargeableItem,
   isNewOrs,
   isOrsUpdate,
   isRegisteredOrsUpdate,
@@ -171,11 +171,6 @@ function removeUrl(site, context, request, currentLocale) {
   return (isOrsUpdate(site) || isOrsWithdrawal(site)) && applicationId
     ? cancelUpdateUrl(applicationId, site.siteId)
     : null
-}
-
-// RA-682 AC05: only adding an ORS to the accreditation is charged.
-function isChargeableItem(site) {
-  return site.changeType === CHANGE_TYPES.addOverseasSite
 }
 
 function chargeFor(charge) {

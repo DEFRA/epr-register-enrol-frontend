@@ -6,6 +6,7 @@ import {
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
+import { requiresConditionsOfExport } from '../../common/helpers/overseasSiteAnswerValidation.js'
 import {
   addSiteToRequestUrl,
   addToAccreditationUrl,
@@ -25,11 +26,28 @@ export const EDITABLE_FIELDS = {
   country: { row: 'location', step: 'location' },
   coordinates: { row: 'coordinates', step: 'location' },
   operationCodes: { row: 'recycling-operation', step: 'recycling-operation' },
+  // As re-accreditation asks, through the application's own pages.
+  baselCodes: { row: 'basel-codes', step: 'basel-codes' },
+  rejectedLoadsArrangements: {
+    row: 'repatriated-loads',
+    step: 'rejected-loads'
+  },
   conditionsOfExport: {
     row: 'conditions-of-export',
     step: 'conditions-of-export'
   },
   besEvidence: { row: 'bes-evidence', step: 'bes-evidence' }
+}
+
+/**
+ * Whether a backend answer field is asked of this material. Conditions
+ * of export apply to steel and aluminium only, in every in-year flow, as the
+ * backend's ConditionsOfExportRule.
+ */
+export function isFieldAskedFor(field, materialType) {
+  return (
+    field !== 'conditionsOfExport' || requiresConditionsOfExport(materialType)
+  )
 }
 
 /** A translation from this journey's `pages.manageOverseasSites` keys. */
@@ -216,12 +234,8 @@ export function siteDetailRows(t, site, effective) {
     fixed('contact-email', 'contactEmail', site.contactEmail),
     fixed('contact-phone', 'contactPhone', site.contactPhone),
     answer('operationCodes', 'recyclingOperation'),
-    fixed(
-      'basel-codes',
-      'baselCodes',
-      [site.code1, site.code2, site.code3].filter(Boolean).join(', ')
-    ),
-    fixed('repatriated-loads', 'repatriatedLoads', site.repatriatedLoads),
+    answer('baselCodes', 'baselCodes'),
+    answer('rejectedLoadsArrangements', 'repatriatedLoads'),
     answer('conditionsOfExport', 'conditionsOfExport')
   ]
 }
@@ -236,8 +250,10 @@ const readOnlyRow = ({ id, label, value, answer }) => ({
  * site's effective answers, but never an action, for a read-only page. BES
  * evidence is left to the caller.
  */
-export function buildSiteDetailRows({ t, entry, requestSite }) {
-  return siteDetailRows(t, entry.site, requestSite.effective).map(readOnlyRow)
+export function buildSiteDetailRows({ t, entry, requestSite, materialType }) {
+  return siteDetailRows(t, entry.site, requestSite.effective)
+    .filter((row) => isFieldAskedFor(row.field, materialType))
+    .map(readOnlyRow)
 }
 
 /**
@@ -246,10 +262,17 @@ export function buildSiteDetailRows({ t, entry, requestSite }) {
  * this request, and no action at all for a field already recorded on the
  * ORS (locked) or one the backend cannot change.
  */
-export function buildSummaryRows({ t, applicationId, entry, requestSite }) {
+export function buildSummaryRows({
+  t,
+  applicationId,
+  entry,
+  requestSite,
+  materialType
+}) {
   const locked = new Set(entry.lockedFields)
-  const rows = siteDetailRows(t, entry.site, requestSite.effective).map(
-    (row) =>
+  const rows = siteDetailRows(t, entry.site, requestSite.effective)
+    .filter((row) => isFieldAskedFor(row.field, materialType))
+    .map((row) =>
       row.field && !locked.has(row.field)
         ? {
             ...editableRow({
@@ -263,7 +286,7 @@ export function buildSummaryRows({ t, applicationId, entry, requestSite }) {
             value: row.value
           }
         : readOnlyRow(row)
-  )
+    )
   const label = (key) => manageSitesText(t, `rows.${key}`)
 
   const { held, added } = grantedBesUploads(entry.site, requestSite)

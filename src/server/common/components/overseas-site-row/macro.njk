@@ -44,7 +44,7 @@
     promoteTestId  (string) - e.g. 'add-button-registered'
     labels         (object) - pre-translated strings, matching how every other
                    component here takes copy. Keys: change, withdraw, add,
-                   incomplete, interimRemove, interimDisclosure
+                   incomplete, interimRemove, interimAdd, interimDisclosure
     site.incomplete (boolean) - the site is in the application but missing
                    required details; shows the "Incomplete" tag by its name
 #}
@@ -77,7 +77,7 @@
             instead, purely so the e2e suite kept resolving while it was still
             written for one interim site per ORS. That suite now addresses them
             individually, so the special case is gone - every entry is named
-            the same way, and the same way the edit, withdraw and restore
+            the same way, and the same way the edit, remove and restore
             routes name it.
           #}
           {% set suffix = interimSite.siteId %}
@@ -85,7 +85,22 @@
             <span class="select-overseas-sites-interim-summary">
               <span data-testid="interim-site-name-{{ suffix }}">{{ interimSite.siteName }}</span>{% if interimSite.country %}, <span data-testid="interim-site-country-{{ suffix }}">{{ interimSite.country }}</span>{% endif %}{% if interimSite.operationCodes.length %}, <span data-testid="interim-site-operation-codes-{{ suffix }}">{{ interimSite.operationCodes | join(', ') }}</span>{% endif %}
             </span>
-            {% if not params.readOnly %}
+            {% if not params.readOnly and interimSite.removed %}
+              {# A previously approved site the operator removed. "Add" #}
+              {# clears removedAt; nothing else about it changes.               #}
+              <span class="select-overseas-sites-interim-actions">
+                <form method="post" data-testid="restore-form-interim-site-{{ suffix }}">
+                  <input type="hidden" name="crumb" value="{{ params.crumb }}">
+                  <input type="hidden" name="siteId" value="{{ site.siteId }}">
+                  <input type="hidden" name="interimSiteId" value="{{ interimSite.siteId }}">
+                  <button type="submit" name="submitAction" value="restoreInterimSite"
+                          class="govuk-link select-overseas-sites-link-button select-overseas-sites-link-button--blue"
+                          data-testid="restore-button-interim-site-{{ suffix }}">
+                    {{ params.labels.interimAdd }}
+                  </button>
+                </form>
+              </span>
+            {% elif not params.readOnly %}
               <span class="select-overseas-sites-interim-actions">
                 <a href="{{ interimSite.editUrl }}" class="govuk-link"
                    data-testid="change-interim-site-{{ suffix }}">
@@ -95,7 +110,7 @@
                   <input type="hidden" name="crumb" value="{{ params.crumb }}">
                   <input type="hidden" name="siteId" value="{{ site.siteId }}">
                   {# RA-603: the interim site's OWN id. Its parent alone no    #}
-                  {# longer identifies which one to withdraw.                  #}
+                  {# longer identifies which one to remove.                    #}
                   <input type="hidden" name="interimSiteId" value="{{ interimSite.siteId }}">
                   <button type="submit" name="submitAction" value="removeInterimSite"
                           class="govuk-link select-overseas-sites-link-button select-overseas-sites-link-button--red"
@@ -123,61 +138,6 @@
   </details>
 {% endmacro %}
 
-{#
-  RA-603 C4. Withdrawn interim sites, and the way to put one back.
-
-  A second disclosure rather than a "withdrawn" group inside the first: it
-  renders nothing at all when nothing has been withdrawn, which is the normal
-  case, and it keeps the main list showing only what is actually on the
-  application. An ORS that has churned through several interim sites does not
-  turn its own list into a log.
-
-  Restoring is in place - the backend clears removedAt and touches nothing else -
-  so the site comes back with the site number it always had rather than as a new
-  record. That identity link is the thing AC05 exists to protect, and it is why
-  re-adding by hand is not an acceptable substitute for this.
-#}
-{% macro withdrawnInterimSiteDisclosure(params) %}
-  {% set site = params.site %}
-  {% if site.withdrawnInterimSites.length %}
-    <details class="govuk-details select-overseas-sites-interim-disclosure"
-             data-testid="withdrawn-interim-sites-disclosure-{{ site.siteId }}">
-      <summary class="govuk-details__summary">
-        <span class="govuk-details__summary-text"
-              data-testid="withdrawn-interim-sites-disclosure-summary-{{ site.siteId }}">
-          {{ params.labels.withdrawnDisclosure }} ({{ site.withdrawnInterimSites.length }})
-        </span>
-      </summary>
-      <div class="govuk-details__text">
-        <ul class="govuk-list select-overseas-sites-interim-list">
-          {% for interimSite in site.withdrawnInterimSites %}
-            <li class="select-overseas-sites-interim-item"
-                data-testid="withdrawn-interim-site-row-{{ interimSite.siteId }}">
-              <span class="select-overseas-sites-interim-summary">
-                <span data-testid="withdrawn-interim-site-name-{{ interimSite.siteId }}">{{ interimSite.siteName }}</span>{% if interimSite.country %}, <span>{{ interimSite.country }}</span>{% endif %}
-              </span>
-              {% if not params.readOnly %}
-                <span class="select-overseas-sites-interim-actions">
-                  <form method="post" data-testid="restore-form-interim-site-{{ interimSite.siteId }}">
-                    <input type="hidden" name="crumb" value="{{ params.crumb }}">
-                    <input type="hidden" name="siteId" value="{{ site.siteId }}">
-                    <input type="hidden" name="interimSiteId" value="{{ interimSite.siteId }}">
-                    <button type="submit" name="submitAction" value="restoreInterimSite"
-                            class="govuk-link select-overseas-sites-link-button select-overseas-sites-link-button--blue"
-                            data-testid="restore-button-interim-site-{{ interimSite.siteId }}">
-                      {{ params.labels.restore }}
-                    </button>
-                  </form>
-                </span>
-              {% endif %}
-            </li>
-          {% endfor %}
-        </ul>
-      </div>
-    </details>
-  {% endif %}
-{% endmacro %}
-
 {% macro overseasSiteRows(params) %}
   {% set site = params.site %}
   {#
@@ -191,7 +151,7 @@
     The id is a reference, the name is what identifies the row to someone
     listening to it, and scope="row" does not require the first column.
   #}
-  <tr class="govuk-table__row select-overseas-sites-row{% if site.interimSites.length or site.withdrawnInterimSites.length %} select-overseas-sites-row--has-interim{% endif %}"
+  <tr class="govuk-table__row select-overseas-sites-row{% if site.interimSites.length %} select-overseas-sites-row--has-interim{% endif %}"
       data-testid="{{ params.testIdPrefix }}-row-{{ site.siteId }}">
     <td class="govuk-table__cell select-overseas-sites-orsid" data-testid="{{ params.testIdPrefix }}-orsid-{{ site.siteId }}">{{ site.orsId }}</td>
     <th scope="row" class="govuk-table__header select-overseas-sites-name-cell" data-testid="{{ params.testIdPrefix }}-name-{{ site.siteId }}">{{ site.siteName }}{% if site.incomplete %}<strong class="govuk-tag govuk-tag--red govuk-!-margin-left-2" data-testid="{{ params.testIdPrefix }}-incomplete-{{ site.siteId }}">{{ params.labels.incomplete }}</strong>{% endif %}</th>
@@ -222,11 +182,10 @@
       </td>
     {% endif %}
   </tr>
-  {% if site.interimSites.length or site.withdrawnInterimSites.length %}
+  {% if site.interimSites.length %}
     <tr class="govuk-table__row select-overseas-sites-interim-tr">
       <td class="govuk-table__cell select-overseas-sites-interim-cell" colspan="{{ 3 if params.readOnly else 4 }}">
         {{ interimSiteDisclosure(params) }}
-        {{ withdrawnInterimSiteDisclosure(params) }}
       </td>
     </tr>
   {% endif %}

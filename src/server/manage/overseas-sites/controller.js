@@ -1,7 +1,4 @@
-import {
-  activeInterimSites,
-  allInterimSites
-} from '../../common/helpers/interimSites.js'
+import { activeInterimSites } from '../../common/helpers/interimSites.js'
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { enterAccreditationSession } from '../../common/helpers/accreditationSession.js'
 import {
@@ -46,6 +43,8 @@ import {
 // RA-425: withdrawn interim sites are filtered per ORS, so withdrawing a
 // shared interim site from one ORS leaves it showing under the others.
 // RA-495 (user, 2026-11-20): registered ORSs show their interim sites too.
+// Active ones only, as for approved ORSs: a withdrawal leaves an ORS's
+// interim sites alone, and only an operator's Remove sets removedAt.
 // RA-814: approved (on the accreditation) or registered; a change request
 // never changes it.
 function toOrsView(site, isApproved) {
@@ -54,7 +53,7 @@ function toOrsView(site, isApproved) {
     orsId: site.orsId,
     siteName: site.siteName,
     address: orsAddressLine(site),
-    interimSites: isApproved ? activeInterimSites(site) : allInterimSites(site),
+    interimSites: activeInterimSites(site),
     isApproved
   }
 }

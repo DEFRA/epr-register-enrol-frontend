@@ -29,7 +29,6 @@ const ITEM = {
   granted: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b04',
   grantedWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b0c',
   grantedLegacyWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b0d',
-  grantedUnrecordedWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b0f',
   cancelledWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b10',
   refusedWithdrawal: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b0e',
   withdrawn: '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b05',
@@ -40,6 +39,12 @@ const ITEM = {
 }
 
 const detailUrl = (itemId) => `${LIST_URL}/${itemId}`
+
+const ADD_REGISTERED = { changeType: 'add-overseas-site', selected: false }
+const UPDATE_REGISTERED = {
+  changeType: 'update-overseas-site',
+  selected: false
+}
 
 const SUBMITTER = { fullName: 'Sam Patel', email: 'sam.patel@example.com' }
 
@@ -95,7 +100,7 @@ const ROTTERDAM = {
 const accreditationSite = (site) => ({
   siteId: site.siteId,
   orsId: site.orsId,
-  accreditationStatus: 'Accredited',
+  accreditationStatus: 'Approved',
   pendingRequestId: null,
   pendingRequestStatus: null,
   lockedFields: ['country', 'coordinates'],
@@ -113,6 +118,9 @@ const orsItem = (itemId, status, extra = {}) => ({
     country: 'Netherlands',
     coordinates: '51.9, 4.4',
     operationCodes: ['R3', 'R4'],
+    // The ORS's own Basel/OECD codes and rejected loads, or the item's.
+    baselCodes: ['B3011', 'B3020'],
+    rejectedLoadsArrangements: 'Returned to the UK by sea',
     conditionsOfExport: true
   },
   besEvidenceRequired: false,
@@ -189,7 +197,8 @@ const CURRENT_VIEW = {
       }
     ),
     submittedRequest('R003', '2027-04-01T09:00:00Z', {
-      sites: [orsItem(ITEM.queried, 'Queried')],
+      // Only an Add registered ORS item can be queried so far.
+      sites: [orsItem(ITEM.queried, 'Queried', ADD_REGISTERED)],
       tonnage: null
     }),
     submittedRequest('R002', '2027-03-12T09:00:00Z', {
@@ -208,21 +217,12 @@ const CURRENT_VIEW = {
           }),
           orsItem(ITEM.grantedWithdrawal, 'Approved', {
             changeType: 'withdraw-overseas-site',
-            validTo: '2027-02-01T00:00:00Z',
-            withdrawnInterimSiteIds: [901804]
+            validTo: '2027-02-01T00:00:00Z'
           }),
-          // RA-812: granted before the backend kept the date as validTo, and
-          // before the grant recorded the interim sites it withdrew.
+          // RA-812: granted before the backend kept the date as validTo.
           orsItem(ITEM.grantedLegacyWithdrawal, 'Approved', {
             changeType: 'withdraw-overseas-site',
             validFrom: '2027-02-01T09:00:00Z'
-          }),
-          // RA-812: valid to its date, with no interim sites recorded. No real
-          // grant writes this shape (it always records the withdrawn interim
-          // sites, at 00:00Z): it stands for legacy or seed-only data.
-          orsItem(ITEM.grantedUnrecordedWithdrawal, 'Approved', {
-            changeType: 'withdraw-overseas-site',
-            validTo: '2027-02-01T09:00:00Z'
           }),
           orsItem(ITEM.refusedWithdrawal, 'Rejected', {
             changeType: 'withdraw-overseas-site',
@@ -459,7 +459,6 @@ describe('#manageChangeRequestDetailController', () => {
         operation: valueOf(result, 'row-recycling-operation-value'),
         basel: valueOf(result, 'row-basel-codes-value'),
         loads: valueOf(result, 'row-repatriated-loads-value'),
-        conditions: valueOf(result, 'row-conditions-of-export-value'),
         bes: valueOf(result, 'row-bes-evidence-value')
       }).toEqual({
         siteName: 'Rotterdam Recycling BV',
@@ -470,11 +469,33 @@ describe('#manageChangeRequestDetailController', () => {
         operation: 'R3, R4',
         basel: 'B3011, B3020',
         loads: 'Returned to the UK by sea',
-        conditions: 'Yes',
         bes: 'bes-certificate.pdf'
       })
       expect(result).toMatch(
         /data-testid="row-repatriated-loads"[\s\S]*?Arrangements for rejected or returned loads/
+      )
+    })
+
+    // Conditions of export are asked of steel and aluminium only, so
+    // the row shows for those materials and no other.
+    test('has no conditions of export row for a material other than steel or aluminium', async () => {
+      const result = await getPage(ITEM.queried)
+
+      expect(result).not.toContain('data-testid="row-conditions-of-export"')
+      expect(result).not.toContain('Conditions of export')
+    })
+
+    test('shows the conditions of export row for steel', async () => {
+      mockManageGets([makeManageApp({ material: 'steel' })], undefined, {
+        ...CURRENT_VIEW
+      })
+      const response = await get(
+        detailUrl(ITEM.queried).replace('/Plastic/', '/Steel/')
+      )
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(valueOf(response.result, 'row-conditions-of-export-value')).toBe(
+        'Yes'
       )
     })
 
@@ -536,6 +557,7 @@ describe('#manageChangeRequestDetailController', () => {
           submittedRequest('R009', '2027-04-01T09:00:00Z', {
             sites: [
               orsItem(ITEM.queried, 'Queried', {
+                ...ADD_REGISTERED,
                 query: {
                   queryNote: 'Check',
                   editableFields: [],
@@ -560,8 +582,23 @@ describe('#manageChangeRequestDetailController', () => {
       expect(result).not.toContain('Calais Storage SARL')
     })
 
+    // An Update registered ORS lists the ORS's interim sites; an
+    // Add registered ORS and an Update approved ORS list their changes.
+    const updateRegisteredView = (site) => ({
+      ...CURRENT_VIEW,
+      sites: [accreditationSite(site)],
+      requests: [
+        submittedRequest('U002', '2027-04-01T09:00:00Z', {
+          sites: [orsItem(ITEM.submitted, 'Submitted', UPDATE_REGISTERED)]
+        })
+      ]
+    })
+
     test('lists the ORS’s current interim sites', async () => {
-      const result = await getPage(ITEM.queried)
+      const result = await getPage(
+        ITEM.submitted,
+        updateRegisteredView(ROTTERDAM)
+      )
 
       expect(valueOf(result, 'interim-sites-heading')).toBe('Interim sites (1)')
       expect(valueOf(result, 'interim-site-901802')).toBe(
@@ -615,12 +652,10 @@ describe('#manageChangeRequestDetailController', () => {
     })
 
     test('says when the ORS has no interim sites', async () => {
-      const view = {
-        ...CURRENT_VIEW,
-        sites: [accreditationSite({ ...ROTTERDAM, interimSites: [] })]
-      }
-
-      const result = await getPage(ITEM.queried, view)
+      const result = await getPage(
+        ITEM.submitted,
+        updateRegisteredView({ ...ROTTERDAM, interimSites: [] })
+      )
 
       expect(valueOf(result, 'interim-sites-heading')).toBe('Interim sites')
       expect(valueOf(result, 'no-interim-sites')).toBe(
@@ -628,8 +663,9 @@ describe('#manageChangeRequestDetailController', () => {
       )
     })
 
+    // Not the Queried item, whose "Add registered ORS" type would match.
     test('has no actions: no buttons, forms, or Change, Remove or Add links', async () => {
-      const result = await getPage(ITEM.queried)
+      const result = await getPage(ITEM.submitted)
 
       const content = result.slice(result.indexOf('<main'))
       expect(content).not.toMatch(/<button|<form|govuk-summary-list__actions/)
@@ -825,15 +861,15 @@ describe('#manageChangeRequestDetailController', () => {
 
   describe('request details', () => {
     test('shows the type, when and by whom it was sent, and its reference', async () => {
-      const result = await getPage(ITEM.queried)
+      const result = await getPage(ITEM.submitted)
 
       expect(valueOf(result, 'request-details-heading')).toBe(
         'Application details'
       )
       expect(valueOf(result, 'request-type')).toBe('Update approved ORS')
-      expect(valueOf(result, 'request-sent')).toBe('1 Apr 2027')
+      expect(valueOf(result, 'request-sent')).toBe('12 Mar 2027')
       expect(valueOf(result, 'request-submitted-by')).toBe('Sam Patel')
-      expect(valueOf(result, 'request-reference')).toBe('CR27R003-1')
+      expect(valueOf(result, 'request-reference')).toBe('CR27R002-1')
     })
 
     // RA-739: Case Management makes each site its own application.
@@ -880,43 +916,33 @@ describe('#manageChangeRequestDetailController', () => {
       expect(valueOf(result, 'request-valid-to')).toBe('10 Jul 2027')
     })
 
-    test('a granted ORS withdrawal is valid to its effective date, and lists only the interim sites it withdrew, not another withdrawn the same day', async () => {
+    // A withdrawal leaves the ORS's interim sites alone, so it lists
+    // the active ones, never one the operator removed, even on the same day.
+    test('a granted ORS withdrawal is valid to its effective date, and lists the ORS active interim sites only', async () => {
       const result = await getPage(ITEM.grantedWithdrawal)
 
       expect(valueOf(result, 'request-valid-from')).toBe('Not applicable')
       expect(valueOf(result, 'request-valid-to')).toBe('1 Feb 2027')
       expect(valueOf(result, 'interim-sites-heading')).toBe('Interim sites (1)')
-      expect(valueOf(result, 'interim-site-901804')).toContain('Old Depot GmbH')
+      expect(valueOf(result, 'interim-site-901802')).toContain(
+        'Calais Storage SARL'
+      )
+      expect(result).not.toContain('Old Depot GmbH')
+      expect(result).not.toContain('Earlier Update Depot')
     })
 
     // RA-812 AC07
-    test.each([
-      [
-        'from before validTo falls back to its validFrom',
-        ITEM.grantedLegacyWithdrawal
-      ],
-      [
-        'with no recorded interim sites uses its validTo',
-        ITEM.grantedUnrecordedWithdrawal
-      ]
-    ])(
-      'a granted ORS withdrawal %s, for the valid-to date and the interim sites withdrawn on it',
-      async (_case, itemId) => {
-        const result = await getPage(itemId)
+    test('a granted ORS withdrawal from before validTo is valid to its validFrom, and lists the ORS active interim sites only', async () => {
+      const result = await getPage(ITEM.grantedLegacyWithdrawal)
 
-        expect(valueOf(result, 'request-valid-from')).toBe('Not applicable')
-        expect(valueOf(result, 'request-valid-to')).toBe('1 Feb 2027')
-        expect(valueOf(result, 'interim-sites-heading')).toBe(
-          'Interim sites (2)'
-        )
-        expect(valueOf(result, 'interim-site-901804')).toContain(
-          'Old Depot GmbH'
-        )
-        expect(valueOf(result, 'interim-site-901806')).toContain(
-          'Earlier Update Depot'
-        )
-      }
-    )
+      expect(valueOf(result, 'request-valid-from')).toBe('Not applicable')
+      expect(valueOf(result, 'request-valid-to')).toBe('1 Feb 2027')
+      expect(valueOf(result, 'interim-sites-heading')).toBe('Interim sites (1)')
+      expect(valueOf(result, 'interim-site-901802')).toContain(
+        'Calais Storage SARL'
+      )
+      expect(result).not.toContain('Old Depot GmbH')
+    })
 
     test.each([
       ['In progress', ITEM.inProgress],
@@ -937,6 +963,79 @@ describe('#manageChangeRequestDetailController', () => {
         expect(valueOf(result, 'request-valid-to')).toBe('Not applicable')
       }
     )
+
+    // Validity dates apply only to approved ORSs, so a registered-only
+    // request (a New or Update registered ORS) has no Valid from or Valid to
+    // rows, in any status. A missing selected flag reads as registered.
+    const NEW_REGISTERED = {
+      changeType: 'add-new-overseas-site',
+      selected: false
+    }
+    describe.each([
+      ['New registered ORS', NEW_REGISTERED],
+      ['Update registered ORS', UPDATE_REGISTERED],
+      ['unflagged New ORS', { changeType: 'add-new-overseas-site' }],
+      ['unflagged ORS update', { changeType: 'update-overseas-site' }]
+    ])('a %s', (_kind, kind) => {
+      test.each([
+        ['InProgress', {}],
+        ['Queried', {}],
+        ['Submitted', {}],
+        ['Rejected', {}],
+        ['Approved', { validFrom: '2027-03-02T09:00:00Z' }],
+        [
+          'Withdrawn',
+          {
+            validFrom: '2027-03-02T09:00:00Z',
+            withdrawnAt: '2027-07-10T09:00:00Z'
+          }
+        ]
+      ])('shows no validity dates when %s', async (status, dates) => {
+        const { selected: _omit, ...item } = orsItem(
+          ITEM.submitted,
+          status,
+          dates
+        )
+        const view = {
+          ...CURRENT_VIEW,
+          requests: [
+            submittedRequest('R009', '2027-04-01T09:00:00Z', {
+              sites: [{ ...item, ...kind }]
+            })
+          ]
+        }
+
+        const result = await getPage(ITEM.submitted, view)
+
+        expect(valueOf(result, 'request-sent')).toBe('1 Apr 2027')
+        expect(result).not.toContain('request-valid-from')
+        expect(result).not.toContain('request-valid-to')
+        expect(result).not.toContain('Valid from')
+        expect(result).not.toContain('Valid to')
+      })
+    })
+
+    test('a granted New approved ORS is valid from its approval date to 31 Dec of the compliance year', async () => {
+      const view = {
+        ...CURRENT_VIEW,
+        requests: [
+          submittedRequest('R009', '2027-04-01T09:00:00Z', {
+            sites: [
+              orsItem(ITEM.submitted, 'Approved', {
+                changeType: 'add-new-overseas-site',
+                selected: true,
+                validFrom: '2027-05-02T09:00:00Z'
+              })
+            ]
+          })
+        ]
+      }
+
+      const result = await getPage(ITEM.submitted, view)
+
+      expect(valueOf(result, 'request-valid-from')).toBe('2 May 2027')
+      expect(valueOf(result, 'request-valid-to')).toBe('31 Dec 2027')
+    })
   })
 
   // RA-697 task 013: an exporter with an Approved registration and no
@@ -1040,24 +1139,23 @@ describe('#manageChangeRequestDetailController', () => {
       })
     })
 
-    test('shows the request details, valid to 31 Dec of the current year', async () => {
+    // A registered-only ORS has no validity dates.
+    test('shows the request details, with no validity dates', async () => {
       const { result } = await getRegistrationOnly(ITEM.granted)
 
       expect({
         type: valueOf(result, 'request-type'),
         sent: valueOf(result, 'request-sent'),
         submittedBy: valueOf(result, 'request-submitted-by'),
-        validFrom: valueOf(result, 'request-valid-from'),
-        validTo: valueOf(result, 'request-valid-to'),
         reference: valueOf(result, 'request-reference')
       }).toEqual({
         type: 'Update registered ORS',
         sent: '3 Feb 2027',
         submittedBy: 'Sam Patel',
-        validFrom: '2 Mar 2027',
-        validTo: '31 Dec 2027',
         reference: 'CR27G001-1'
       })
+      expect(result).not.toContain('request-valid-from')
+      expect(result).not.toContain('request-valid-to')
     })
 
     test('returns 404 for an item that is not one of the registration’s', async () => {
@@ -1089,7 +1187,12 @@ describe('#manageChangeRequestDetailController', () => {
         ...CURRENT_VIEW,
         requests: [
           submittedRequest('REG1', '2027-04-01T09:00:00Z', {
-            sites: [orsItem(ITEM.submitted, 'Submitted', { siteId: 1 })]
+            sites: [
+              orsItem(ITEM.submitted, 'Submitted', {
+                ...UPDATE_REGISTERED,
+                siteId: 1
+              })
+            ]
           })
         ]
       }
@@ -1162,6 +1265,226 @@ describe('#manageChangeRequestDetailController', () => {
       expect(valueOf(result, 'page-heading')).toBe('Unlisted ORS (009)')
       expect(valueOf(result, 'header-site-id')).toBe('009')
       expect(valueOf(result, 'row-contact-name-value')).toBe('Not provided')
+    })
+  })
+
+  // An Update approved ORS request shows the interim site changes it
+  // makes, as the Update approved ORS details page tags them, not the ORS's
+  // current interim sites.
+  describe('update interim site changes', () => {
+    const DUNKIRK = interimSite(901808, 'Dunkirk Yard', 'France', {
+      operationCodes: ['R13']
+    })
+    const site = {
+      ...ROTTERDAM,
+      interimSites: [...ROTTERDAM.interimSites, DUNKIRK]
+    }
+    const changes = [
+      {
+        changeId: 'c-change',
+        action: 'change',
+        interimSiteId: 901802,
+        previous: { siteName: 'Calais Storage SARL', country: 'France' },
+        proposed: {
+          siteName: 'Calais Depot',
+          country: 'France',
+          operationCodes: ['R13']
+        }
+      },
+      {
+        changeId: 'c-remove',
+        action: 'remove',
+        interimSiteId: 901808,
+        previous: {
+          siteName: 'Dunkirk Yard',
+          country: 'France',
+          operationCodes: ['R13']
+        },
+        proposed: null
+      },
+      {
+        changeId: 'c-add',
+        action: 'add',
+        interimSiteId: null,
+        previous: null,
+        proposed: {
+          siteName: 'Antwerp Store',
+          country: 'Belgium',
+          operationCodes: ['R12', 'R13']
+        }
+      }
+    ]
+    const updateView = (interimSiteChanges, status = 'Submitted') => ({
+      ...CURRENT_VIEW,
+      sites: [accreditationSite(site)],
+      requests: [
+        submittedRequest('U001', '2027-04-01T09:00:00Z', {
+          sites: [orsItem(ITEM.submitted, status, { interimSiteChanges })]
+        })
+      ]
+    })
+    const rowOf = (html, key) => {
+      const start = html.indexOf(`data-testid="${key}"`)
+      expect(start, key).toBeGreaterThan(-1)
+      return html.slice(start, html.indexOf('</div>', start))
+    }
+
+    test('lists each change with its tag, and not the ORS’s interim sites', async () => {
+      const result = await getPage(ITEM.submitted, updateView(changes))
+
+      expect(valueOf(result, 'interim-sites-heading')).toBe(
+        'Interim site changes (3)'
+      )
+      expect({
+        changed: valueOf(result, 'interim-change-c-change-line'),
+        changedTag: valueOf(result, 'interim-change-c-change-state'),
+        removed: valueOf(result, 'interim-change-c-remove-line'),
+        removedTag: valueOf(result, 'interim-change-c-remove-state'),
+        added: valueOf(result, 'interim-change-c-add-line'),
+        addedTag: valueOf(result, 'interim-change-c-add-state')
+      }).toEqual({
+        changed: 'Calais Depot, France, R13',
+        changedTag: 'Changed',
+        removed: 'Dunkirk Yard, France, R13',
+        removedTag: 'To be removed',
+        added: 'Antwerp Store, Belgium, R12, R13',
+        addedTag: 'New'
+      })
+      expect(rowOf(result, 'interim-change-c-change')).toContain(
+        'govuk-tag--blue'
+      )
+      expect(rowOf(result, 'interim-change-c-remove')).toContain(
+        'govuk-tag--red'
+      )
+      expect(rowOf(result, 'interim-change-c-add')).toContain(
+        'govuk-tag--turquoise'
+      )
+      expect(result).not.toContain('Calais Storage SARL')
+      expect(result).not.toContain('data-testid="interim-site-901802"')
+    })
+
+    // An Add registered ORS item manages the ORS's interim sites too.
+    test('lists an Add registered ORS item’s interim site changes with their tags', async () => {
+      const view = {
+        ...CURRENT_VIEW,
+        sites: [accreditationSite({ ...site, selected: false })],
+        requests: [
+          submittedRequest('A001', '2027-04-01T09:00:00Z', {
+            sites: [
+              orsItem(ITEM.submitted, 'Submitted', {
+                ...ADD_REGISTERED,
+                interimSiteChanges: changes
+              })
+            ]
+          })
+        ]
+      }
+
+      const result = await getPage(ITEM.submitted, view)
+
+      expect(valueOf(result, 'interim-sites-heading')).toBe(
+        'Interim site changes (3)'
+      )
+      expect({
+        changed: valueOf(result, 'interim-change-c-change-state'),
+        removed: valueOf(result, 'interim-change-c-remove-state'),
+        added: valueOf(result, 'interim-change-c-add-line'),
+        addedTag: valueOf(result, 'interim-change-c-add-state')
+      }).toEqual({
+        changed: 'Changed',
+        removed: 'To be removed',
+        added: 'Antwerp Store, Belgium, R12, R13',
+        addedTag: 'New'
+      })
+      expect(result).not.toContain('data-testid="interim-site-901802"')
+    })
+
+    // A New approved ORS's interim sites are all additions,
+    // numbered only when it is granted, so tagged New with no number.
+    test('lists a New approved ORS item’s interim sites as New, with no site number', async () => {
+      const newApprovedOrs = {
+        siteId: -1,
+        orsId: '016',
+        siteName: 'Lisbon Plastics',
+        itemId: ITEM.submitted,
+        changeType: 'add-new-overseas-site',
+        selected: true,
+        status: 'Submitted',
+        validFrom: null,
+        withdrawnAt: null,
+        missingFields: [],
+        isComplete: true,
+        besEvidenceRequired: false,
+        besEvidence: null,
+        answers: {
+          addressLine1: '1 Rua Nova',
+          townOrCity: 'Lisbon',
+          country: 'Portugal'
+        },
+        effective: { country: 'Portugal' },
+        interimSiteChanges: [
+          {
+            changeId: 'c-new',
+            action: 'add',
+            interimSiteId: null,
+            previous: null,
+            proposed: {
+              siteName: 'Porto Store',
+              country: 'Portugal',
+              operationCodes: ['R13']
+            }
+          }
+        ]
+      }
+      const view = {
+        ...CURRENT_VIEW,
+        requests: [
+          submittedRequest('N001', '2027-04-01T09:00:00Z', {
+            sites: [newApprovedOrs]
+          })
+        ]
+      }
+
+      const result = await getPage(ITEM.submitted, view)
+
+      expect(valueOf(result, 'interim-sites-heading')).toBe(
+        'Interim site changes (1)'
+      )
+      expect({
+        line: valueOf(result, 'interim-change-c-new-line'),
+        tag: valueOf(result, 'interim-change-c-new-state')
+      }).toEqual({ line: 'Porto Store, Portugal, R13', tag: 'New' })
+    })
+
+    test('is read only: no Change, Remove, Add or Undo', async () => {
+      const result = await getPage(ITEM.submitted, updateView(changes))
+
+      const content = result.slice(result.indexOf('<main'))
+      expect(content).not.toMatch(/<button|<form|govuk-summary-list__actions/)
+      expect(content).not.toMatch(/>\s*(Change|Remove|Add|Undo)\b/)
+    })
+
+    test('names a removed interim site from the ORS when the change has no details', async () => {
+      const result = await getPage(
+        ITEM.submitted,
+        updateView([{ ...changes[1], previous: null }])
+      )
+
+      expect(valueOf(result, 'interim-change-c-remove-line')).toBe(
+        'Dunkirk Yard, France, R13'
+      )
+    })
+
+    test('says when the request makes no interim site changes', async () => {
+      const result = await getPage(ITEM.submitted, updateView([]))
+
+      expect(valueOf(result, 'interim-sites-heading')).toBe(
+        'Interim site changes'
+      )
+      expect(valueOf(result, 'no-interim-changes')).toBe(
+        'This request makes no changes to interim sites.'
+      )
+      expect(result).not.toContain('data-testid="interim-site-901802"')
     })
   })
 

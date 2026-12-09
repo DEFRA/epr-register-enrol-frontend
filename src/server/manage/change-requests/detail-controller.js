@@ -3,8 +3,10 @@ import Boom from '@hapi/boom'
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import {
+  CHANGE_TYPES,
   ITEM_STATUSES,
   isNewOrs,
+  isOrsUpdate,
   isOrsWithdrawal
 } from '../../common/constants/changeRequests.js'
 import { TONNAGE_OPTIONS } from '../../common/constants/tonnageBands.js'
@@ -17,6 +19,10 @@ import {
 } from '../../common/helpers/interimSites.js'
 import { orsFullAddressLine } from '../../common/helpers/orsAddress.js'
 import {
+  interimChangeTag,
+  interimLine
+} from '../../accreditation/manage-overseas-sites/update/view-model.js'
+import {
   buildSiteDetailRows,
   manageSitesText
 } from '../../accreditation/manage-overseas-sites/view-model.js'
@@ -28,6 +34,7 @@ import {
 } from '../helpers/manage-page.js'
 import { changeRequestsUrl } from '../helpers/manage-urls.js'
 import { changeTypeLabel, findItem } from './change-request-items.js'
+import { findQueriedInterimSite } from './respond/load.js'
 import { FLASH_PROBLEM, FLASH_UPDATED } from './respond/steps.js'
 import { interimSiteUrl, respondUrl } from './respond/urls.js'
 
@@ -74,6 +81,11 @@ function validity(item, year, notApplicable, currentLocale) {
   }
 }
 
+// Validity dates apply only to approved ORSs, so a New or Update
+// registered ORS has none, whatever its status.
+const isRegisteredOnly = (item) =>
+  (isNewOrs(item) || isOrsUpdate(item)) && item.selected !== true
+
 function requestDetails({ request, item, year, t, currentLocale }) {
   const notApplicable = t('pages.manageChangeRequests.notApplicable')
   const notSubmitted = text(t, 'notSubmitted')
@@ -83,7 +95,9 @@ function requestDetails({ request, item, year, t, currentLocale }) {
     submittedBy: request.submittedAt
       ? (request.submittedBy?.fullName ?? notSubmitted)
       : notSubmitted,
-    ...validity(item, year, notApplicable, currentLocale),
+    ...(isRegisteredOnly(item)
+      ? {}
+      : validity(item, year, notApplicable, currentLocale)),
     // RA-739: the item's own, as Case Management makes each site its own
     // application. Null while In progress, and whenever Case Management
     // submission is off.
@@ -220,7 +234,7 @@ function withActions(rows, { respond, t }) {
   })
 }
 
-function siteRows({ t, entry, item, files, respond }) {
+function siteRows({ t, entry, item, files, respond, materialType }) {
   const site = {
     ...withEffective(entry.site, item.effective),
     country: item.effective?.country ?? entry.site.country
@@ -228,7 +242,8 @@ function siteRows({ t, entry, item, files, respond }) {
   const rows = buildSiteDetailRows({
     t,
     entry: { ...entry, site },
-    requestSite: item
+    requestSite: item,
+    materialType
   })
     .filter((row) => !HIDDEN_ROWS.has(row.id))
     .map((row) =>
@@ -276,15 +291,70 @@ function withInterimValues(interimSite, item) {
   return merged
 }
 
+/**
+ * The interim sites a queried item adds, as its open query lists them
+ * (by their add change's id, with the operator's answers over the details
+ * they were submitted with), so they can be answered like the ORS's own.
+ */
+const queriedAddedInterimSites = (item) =>
+  (item.query?.interimSites ?? [])
+    .filter((queried) => queried.changeId != null)
+    .map((queried) => ({
+      ...queried.values,
+      siteId: queried.changeId,
+      country: queried.country,
+      operationCodes: queried.operationCodes
+    }))
+
+// Interim site changes are an Update approved ORS's, an
+// Add registered ORS's and a New approved ORS's (all additions, numbered only
+// when granted); an Update registered ORS keeps listing the ORS's interim
+// sites. A queried item keeps the list, whose sites the operator answers.
+const listsInterimChanges = (item, respond) =>
+  ((isOrsUpdate(item) && item.selected) ||
+    item.changeType === CHANGE_TYPES.addOverseasSite ||
+    (isNewOrs(item) && item.selected)) &&
+  !respond
+
+/**
+ * An ORS update's interim site changes, tagged as the Update approved
+ * ORS details page tags them: changes and removals first, then additions. A
+ * granted removal is gone from the ORS, so the change's own details name it,
+ * and the ORS's record only stands in when the change has none.
+ */
+function interimChangeRows(site, item, t) {
+  const changes = item.interimSiteChanges ?? []
+  const ordered = [
+    ...changes.filter((change) => change.action !== 'add'),
+    ...changes.filter((change) => change.action === 'add')
+  ]
+  return ordered.map((change) => {
+    const details =
+      change.proposed ??
+      change.previous ??
+      allInterimSites(site).find(
+        (interim) => String(interim.siteId) === String(change.interimSiteId)
+      ) ??
+      {}
+    return {
+      key: `interim-change-${change.changeId}`,
+      line: interimLine(details),
+      tag: interimChangeTag(t, change.action)
+    }
+  })
+}
+
 function findItemSite(view, item) {
   return view.sites?.find((entry) => isItemForSite(item, entry))
 }
 
 // RA-698: the operator may answer an accredited operator's own Queried item.
+// And a registration-only operator a new ORS, which is answered on the
+// registration's routes.
 function respondDetails({ found, context, params, currentLocale }) {
   const { item } = found
   if (
-    context.isRegistrationOnly ||
+    (context.isRegistrationOnly && !isNewOrs(item)) ||
     item.status !== ITEM_STATUSES.queried ||
     !item.query
   ) {
@@ -308,7 +378,15 @@ const newOrsSite = (item) => ({
   siteName: item.siteName
 })
 
-function orsDetail({ view, found, year, t, currentLocale, respond }) {
+function orsDetail({
+  view,
+  found,
+  year,
+  materialType,
+  t,
+  currentLocale,
+  respond
+}) {
   const { request, item } = found
   // A site the accreditation no longer lists still has the item's own name.
   const entry = findItemSite(view, item) ?? {
@@ -339,15 +417,27 @@ function orsDetail({ view, found, year, t, currentLocale, respond }) {
       entry,
       item: { ...item, effective: item.effective ?? {} },
       files,
-      respond
+      respond,
+      materialType
     }),
-    interimSites: detailInterimSites(entry.site, item)
-      .map((interimSite) => withInterimValues(interimSite, item))
-      .map((interimSite) => ({
-        siteId: interimSite.siteId,
-        line: interimSiteLine(interimSite),
-        name: interimSite.siteName,
-        changeUrl: respond
+    // Everywhere, active means not removed. A withdrawal leaves the
+    // ORS's interim sites alone, so its detail lists the active ones too.
+    interimChanges: listsInterimChanges(item, respond)
+      ? interimChangeRows(entry.site, item, t)
+      : null,
+    interimSites: [
+      ...activeInterimSites(entry.site).map((interimSite) =>
+        withInterimValues(interimSite, item)
+      ),
+      ...queriedAddedInterimSites(item)
+    ].map((interimSite) => ({
+      siteId: interimSite.siteId,
+      line: interimSiteLine(interimSite),
+      name: interimSite.siteName,
+      // The query lists only the interim sites the item lets the
+      // operator answer, so not one the item removes.
+      changeUrl:
+        respond && findQueriedInterimSite(item, interimSite.siteId)
           ? interimSiteUrl(
               respond.params,
               respond.itemId,
@@ -355,29 +445,9 @@ function orsDetail({ view, found, year, t, currentLocale, respond }) {
               currentLocale
             )
           : null
-      })),
+    })),
     ...itemDetail({ found, year, t, currentLocale })
   }
-}
-
-// RA-676: a granted withdrawal still lists the interim sites it withdrew, which are
-// no longer active, as of the withdrawal date.
-function detailInterimSites(site, item) {
-  if (!isOrsWithdrawal(item) || item.status !== ITEM_STATUSES.approved) {
-    return activeInterimSites(site)
-  }
-  const recorded = item.withdrawnInterimSiteIds
-  if (Array.isArray(recorded)) {
-    return allInterimSites(site).filter((interim) =>
-      recorded.includes(interim.siteId)
-    )
-  }
-  // An item granted before the grant recorded them: the date is all there is.
-  const effective = Date.parse(item.validTo ?? item.validFrom)
-  return allInterimSites(site).filter(
-    (interim) =>
-      interim.removedAt && Date.parse(interim.removedAt) === effective
-  )
 }
 
 // RA-697: the bands and their labels are the accreditation journey's.
@@ -465,6 +535,7 @@ export const manageChangeRequestDetailController = {
       view,
       found,
       year: context.year,
+      materialType: context.materialType,
       t,
       currentLocale,
       respond

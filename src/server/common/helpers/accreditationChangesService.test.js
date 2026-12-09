@@ -107,3 +107,77 @@ describe('queried item calls (RA-698)', () => {
     })
   })
 })
+
+describe('new approved ORS interim sites (RA-667)', () => {
+  const NEW_SITE =
+    '/api/v1/accreditation-changes/50019/registrations/reg-1/plastic/requests/current/new-sites/item%2F1'
+
+  test('add, edit and remove an interim site keyed by the new-site item', async () => {
+    const body = { siteName: 'Vigo Depot' }
+    await accreditationChangesService.addNewSiteInterim(
+      '50019',
+      'reg-1',
+      'plastic',
+      'item/1',
+      body
+    )
+    expect(apiClient.post).toHaveBeenCalledWith(
+      `${NEW_SITE}/interim-sites`,
+      body
+    )
+
+    await accreditationChangesService.changeNewSiteInterim(
+      '50019',
+      'reg-1',
+      'plastic',
+      'item/1',
+      'c/1',
+      body
+    )
+    expect(apiClient.patch).toHaveBeenCalledWith(
+      `${NEW_SITE}/interim-site-changes/c%2F1`,
+      body
+    )
+
+    await accreditationChangesService.removeNewSiteInterim(
+      '50019',
+      'reg-1',
+      'plastic',
+      'item/1',
+      'c/1'
+    )
+    expect(apiClient.delete).toHaveBeenCalledWith(
+      `${NEW_SITE}/interim-site-changes/c%2F1`
+    )
+  })
+})
+
+// A new ORS isn't on an accreditation until it is granted, so
+// its queried item is keyed by the registration instead.
+describe('queried new ORS calls (RA-667)', () => {
+  const ITEM = '0b6a3c1e-5d2f-4a8b-9c71-1e2d3f4a5b01'
+  const SCOPE = { registrationId: 'REG 1', materialType: 'Plastic' }
+  const BASE = `/api/v1/accreditation-changes/50019/registrations/REG%201/Plastic/items/${ITEM}`
+
+  test('every call is keyed by the registration', async () => {
+    await accreditationChangesService.patchItem('50019', SCOPE, ITEM, {
+      siteName: 'New name'
+    })
+    expect(apiClient.patch).toHaveBeenCalledWith(`${BASE}/answers`, {
+      siteName: 'New name'
+    })
+    expect(
+      accreditationChangesService.itemBesEvidenceInitiateUrl(
+        '50019',
+        SCOPE,
+        ITEM
+      )
+    ).toBe(`${BASE}/bes-evidence/initiate`)
+    await accreditationChangesService.resubmitItem('50019', SCOPE, ITEM, {})
+    expect(apiClient.post).toHaveBeenCalledWith(
+      `${BASE}/resubmit`,
+      {},
+      { timeout: 20000 }
+    )
+  })
+})

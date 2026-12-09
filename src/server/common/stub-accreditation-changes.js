@@ -10,13 +10,8 @@
 // no sites. A site is pending only while an item for it is active, and a
 // granted reprocessor's view lists its requests but no sites. Org 50018's
 // accreditations start with the backend dev seed's requests
-// (stub-change-request-seed.js).
-// RA-697: a registration-only operator's view is read by organisation,
-// registration and material (GET only), with the registration's ORSs as
-// Registered sites; org 50021 starts with the backend dev seed's requests.
-// RA-697 task 014: an accreditation's GET also lists its registration's
-// registration-only requests for its material and year (pending counts them),
-// but its active request is only ever its own draft.
+// (stub-change-request-seed.js). A registration's own requests are
+// stub-registration-changes.js's.
 // RA-682: an accredited ORS's details and interim sites can be changed as an
 // update-overseas-site item, which is free: only adds are charged, and a
 // request of updates alone is an update-overseas-site request.
@@ -35,26 +30,36 @@ import {
 import { APPROVED_STATUS } from './constants/applicationStatuses.js'
 import { statusCodes } from './constants/status-codes.js'
 import { isItemForSite } from './helpers/changeRequestSite.js'
-import { currentYear } from './helpers/currentYear.js'
-import { hasValue } from './helpers/hasValue.js'
+import { requiresConditionsOfExport } from './helpers/overseasSiteAnswerValidation.js'
 import { QUERIED_ITEM_ROUTES } from './stub-queried-items.js'
 import { interimSiteChangeHandlers } from './stub-interim-site-changes.js'
+import { seededStubChangeRequests } from './stub-change-request-seed.js'
 import {
-  seededStubChangeRequests,
-  seededStubRegistrationChangeRequests
-} from './stub-change-request-seed.js'
-import {
-  LOCKABLE,
   buildView,
   isActive,
   isUpdate
 } from './stub-accreditation-changes-view.js'
+import {
+  newSiteItem,
+  stateFor,
+  storeRequest,
+  stubError
+} from './stub-change-request-store.js'
+import {
+  REGISTRATION_RE,
+  registrationChanges,
+  registrationStore
+} from './stub-registration-changes.js'
+import {
+  LOCKABLE,
+  changedLockedOrsFields,
+  lockedFieldsOf,
+  storedAnswer
+} from './stub-ors-answers.js'
 
-const REGISTRATION_RE =
-  /^\/api\/v1\/accreditation-changes\/([^/]+)\/registrations\/([^/]+)\/([^/]+)(\/.*)?$/
+export { seedStubChangeRequest } from './stub-change-request-store.js'
+
 const CHANGES_RE = /^\/api\/v1\/accreditation-changes\/([^/]+)\/([^/]+)(\/.*)?$/
-
-const state = new Map()
 
 // RA-739: Case Management's references, counted per year in process as the
 // backend's StubCaseWorkingApiAdapter does, restarting at 1 with the app.
@@ -69,78 +74,12 @@ function nextReference(prefix, year, digits) {
   return `${key}-${String(next).padStart(digits, '0')}`
 }
 
-function stubError(status, message, response) {
-  return Object.assign(new Error(message), { status, response })
-}
-
-function stateFor(key, initialRequests = () => []) {
-  if (!state.has(key)) {
-    const store = { draft: null, submitted: [] }
-    for (const request of initialRequests()) {
-      storeRequest(store, request)
-    }
-    state.set(key, store)
-  }
-  return state.get(key)
-}
-
-function newItem(changeType, item = {}) {
-  return {
-    itemId: randomUUID(),
-    changeType,
-    status: ITEM_STATUSES.inProgress,
-    validFrom: null,
-    withdrawnAt: null,
-    caseManagementReference: null,
-    ...item
-  }
-}
-
-function newSiteItem(entry) {
-  return {
-    // RA-812: only an ORS item has a valid to date, as on the backend.
-    ...newItem(CHANGE_TYPES.addOverseasSite, { validTo: null, ...entry }),
-    selected: entry.selected ?? false,
-    answers: entry.answers ?? {},
-    besEvidenceUploads: entry.besEvidenceUploads ?? []
-  }
-}
-
 function setItemStatuses(request, status) {
   for (const item of [...request.sites, request.tonnageBandUpgrade]) {
     if (item) {
       item.status = status
     }
   }
-}
-
-function storeRequest(store, request) {
-  const now = new Date().toISOString()
-  const seeded = {
-    createdAt: now,
-    updatedAt: request.createdAt ?? now,
-    submittedAt: null,
-    submittedBy: null,
-    submissionReference: null,
-    ...request,
-    sites: (request.sites ?? []).map(newSiteItem),
-    tonnageBandUpgrade: request.tonnageBandUpgrade
-      ? newItem(CHANGE_TYPES.upgradeTonnageBand, request.tonnageBandUpgrade)
-      : null
-  }
-  if (seeded.status === ITEM_STATUSES.inProgress) {
-    store.draft = seeded
-  } else {
-    store.submitted.push(seeded)
-  }
-}
-
-/**
- * Stores a change request for `${orgId}/${appId}` as the backend's seed
- * would: a Submitted (or later) request, or the one InProgress draft.
- */
-export function seedStubChangeRequest(key, request) {
-  storeRequest(stateFor(key), request)
 }
 
 function siteOf(ctx, siteId) {
@@ -180,7 +119,7 @@ function addSite(ctx) {
   const withdrawing = isOrsWithdrawal(ctx.body)
   const listed = ctx.view().sites.find((s) => s.siteId === target.siteId)
   const accredited =
-    listed.accreditationStatus === SITE_ACCREDITATION_STATUSES.accredited
+    listed.accreditationStatus === SITE_ACCREDITATION_STATUSES.approved
   // RA-697: only one change per ORS can be active, so a registration-only
   // request counts too, its draft included: that draft is never this
   // accreditation's own, so the site can't join it here.
@@ -245,22 +184,49 @@ function removeSite(ctx, siteId) {
   return currentRequest(ctx)
 }
 
+const validationFailed = (errors) =>
+  stubError(statusCodes.badRequest, 'Validation failed', { errors })
+
 function patchSite(ctx, siteId) {
   const entry = draftSite(ctx, siteId)
   // As the backend: a withdrawal holds nothing to change.
   if (isOrsWithdrawal(entry)) {
     throw stubError(statusCodes.conflict, 'A withdrawal has nothing to change')
   }
-  if (isUpdate(entry)) {
-    for (const field of ORS_UPDATE_DETAIL_FIELDS) {
-      if (ctx.body?.[field] !== undefined) {
-        entry.proposed[field] = ctx.body[field] || null
-      }
-    }
-    return currentRequest(ctx)
-  }
   const site = siteOf(ctx, entry.siteId)
-  const locked = new Set(LOCKABLE.filter((field) => hasValue(site[field])))
+  if (isUpdate(entry)) {
+    patchUpdateDetails(ctx, entry, site)
+  } else {
+    patchAnswers(ctx, entry, site)
+  }
+  return currentRequest(ctx)
+}
+
+function patchUpdateDetails(ctx, entry, site) {
+  const changedLocked = changedLockedOrsFields(site, ctx.body)
+  if (Object.keys(changedLocked).length > 0) {
+    throw validationFailed(changedLocked)
+  }
+  for (const field of ORS_UPDATE_DETAIL_FIELDS) {
+    if (ctx.body?.[field] !== undefined) {
+      entry.proposed[field] = ctx.body[field] || null
+    }
+  }
+}
+
+function patchAnswers(ctx, entry, site) {
+  // As the backend's ConditionsOfExportRule.
+  if (
+    ctx.body?.conditionsOfExport != null &&
+    !requiresConditionsOfExport(ctx.application.materialType)
+  ) {
+    throw validationFailed({
+      conditionsOfExport: [
+        "Conditions of export only apply to steel and aluminium, so can't be answered for this material."
+      ]
+    })
+  }
+  const locked = new Set(lockedFieldsOf(site))
   const answers = Object.entries(ctx.body ?? {}).filter(
     ([field, value]) => LOCKABLE.includes(field) && value != null
   )
@@ -270,10 +236,11 @@ function patchSite(ctx, siteId) {
       .map(([field]) => [field, [`${field} is already recorded on the ORS`]])
   )
   if (Object.keys(errors).length > 0) {
-    throw stubError(statusCodes.badRequest, 'Validation failed', { errors })
+    throw validationFailed(errors)
   }
-  Object.assign(entry.answers, Object.fromEntries(answers))
-  return currentRequest(ctx)
+  for (const [field, value] of answers) {
+    entry.answers[field] = storedAnswer(field, value)
+  }
 }
 
 async function addBesEvidenceFile(ctx, siteId) {
@@ -430,70 +397,6 @@ async function grantedApplication(deps, orgId, appId, method) {
     )
   }
   return application
-}
-
-// Read by the registration GET and merged into the accreditation GET.
-function registrationState(orgId, registrationId, materialType, year, sites) {
-  return stateFor(
-    `${orgId}/registrations/${registrationId}/${materialType}/${year}`,
-    () =>
-      seededStubRegistrationChangeRequests(orgId, registrationId, sites, year)
-  )
-}
-
-async function registrationChanges(method, endpoint, deps) {
-  const [, orgId, registrationId, material, rest = ''] =
-    REGISTRATION_RE.exec(endpoint)
-  if (method !== 'get' || rest !== '') {
-    throw stubError(
-      statusCodes.notFound,
-      `No stub for ${method.toUpperCase()} ${endpoint}`
-    )
-  }
-  const registration = await deps.getRegistration(orgId, registrationId)
-  if (registration?.materialType.toLowerCase() !== material.toLowerCase()) {
-    throw stubError(statusCodes.notFound, 'Registration not found')
-  }
-  if (registration.status !== APPROVED_STATUS) {
-    throw stubError(statusCodes.conflict, 'Registration is not Approved')
-  }
-  const year = currentYear()
-  const sites = registration.isExporter ? registration.sites : []
-  const store = registrationState(
-    orgId,
-    registrationId,
-    registration.materialType,
-    year,
-    sites
-  )
-  return buildView(
-    orgId,
-    null,
-    {
-      isExporter: registration.isExporter,
-      overseasSites: { sites },
-      organisationName: registration.organisationName,
-      registrationId,
-      registrationReference: registration.registrationNumber,
-      materialType: registration.materialType,
-      year
-    },
-    store
-  )
-}
-
-function registrationStore(orgId, application) {
-  const { registrationId, materialType, year } = application
-  if (!registrationId) {
-    return null
-  }
-  return registrationState(
-    orgId,
-    registrationId,
-    materialType,
-    year,
-    application.overseasSites?.sites ?? []
-  )
 }
 
 /**

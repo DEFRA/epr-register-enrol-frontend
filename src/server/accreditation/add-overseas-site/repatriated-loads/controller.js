@@ -85,7 +85,7 @@ export function buildTextareaInput(t, repatriatedLoads, error, tooManyWords) {
   }
 }
 
-function buildViewData(
+export function buildViewData(
   t,
   applicationId,
   repatriatedLoads,

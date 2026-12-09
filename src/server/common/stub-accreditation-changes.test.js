@@ -15,14 +15,24 @@ function deps(application) {
   }
 }
 
+// Steel, so conditions of export are asked; site 2 holds the Basel/OECD code
+// and rejected loads its registration gave it.
 function application(overrides = {}) {
   return {
     applicationStatus: 'Approved',
     isExporter: true,
+    materialType: 'Steel',
     overseasSites: {
       sites: [
         { siteId: 1, orsId: '001', selected: true, country: 'Germany' },
-        { siteId: 2, orsId: '002', selected: false, country: 'India' }
+        {
+          siteId: 2,
+          orsId: '002',
+          selected: false,
+          country: 'India',
+          code1: 'B3011',
+          repatriatedLoads: 'Returned to the UK.'
+        }
       ]
     },
     ...overrides
@@ -74,7 +84,7 @@ describe('stubAccreditationChanges (RA-492)', () => {
   test('add, fill in, submit: the site becomes pending and cannot be added again', async () => {
     const view = await call('get', '')
     expect(view.sites.map((s) => s.accreditationStatus)).toEqual([
-      'Accredited',
+      'Approved',
       'Registered'
     ])
     await expect(
@@ -197,7 +207,7 @@ describe('stubAccreditationChanges ORS updates (RA-682)', () => {
     const draft = await call('patch', SITE, {
       siteName: 'Berlin Recyclers',
       addressLine2: '',
-      country: 'France'
+      country: 'Germany'
     })
     expect(draft.sites[0].proposed).toMatchObject({
       siteName: 'Berlin Recyclers',
@@ -409,7 +419,7 @@ describe('stubAccreditationChanges ORS withdrawals (RA-676)', () => {
     // The ORS stays approved, and is now pending.
     const view = await call('get', '')
     expect(view.sites.find((s) => s.siteId === 1)).toMatchObject({
-      accreditationStatus: 'Accredited',
+      accreditationStatus: 'Approved',
       pendingRequestStatus: 'Submitted'
     })
     await expect(withdraw()).rejects.toMatchObject({ status: 409 })
@@ -434,6 +444,184 @@ describe('stubAccreditationChanges ORS withdrawals (RA-676)', () => {
       country: 'France',
       coordinates: '48.8, 2.3'
     })
+  })
+})
+
+// The add answers follow the backend's rules.
+// Conditions of export are asked of steel and aluminium only
+// (ConditionsOfExportRule). Basel/OECD codes and rejected loads are locked once
+// the ORS holds them (its code1-3 and repatriatedLoads), else required, and an
+// update refuses them changed.
+describe('stubAccreditationChanges add answers (RA-667)', () => {
+  let base
+  let d
+  const HELD = {
+    siteId: 2,
+    orsId: '002',
+    selected: false,
+    country: 'India',
+    coordinates: '19.0, 72.8',
+    operationCodes: ['R3'],
+    code1: 'B3011',
+    code2: 'b3020',
+    repatriatedLoads: 'Returned to the UK.'
+  }
+  const BARE = {
+    siteId: 3,
+    orsId: '003',
+    selected: false,
+    country: 'France',
+    isEu: true,
+    isOecd: true
+  }
+  const ACCREDITED = {
+    siteId: 1,
+    orsId: '001',
+    selected: true,
+    siteName: 'Berlin Recycling',
+    country: 'Germany',
+    coordinates: '52.5, 13.4',
+    operationCodes: ['R3'],
+    conditionsOfExport: true,
+    code1: 'B3011',
+    repatriatedLoads: 'Returned to the UK.'
+  }
+
+  const withMaterial = (materialType) =>
+    deps(
+      application({
+        materialType,
+        overseasSites: { sites: [ACCREDITED, HELD, BARE] }
+      })
+    )
+
+  beforeEach(() => {
+    appSeq += 1
+    base = `${BASE}/app-${appSeq}`
+    d = withMaterial('Plastic')
+  })
+
+  const call = (method, rest, body) =>
+    stubAccreditationChanges(method, `${base}${rest}`, body, d)
+  const add = (siteId) => call('post', '/requests/current/sites', { siteId })
+
+  test('conditions of export are not missing for Plastic, and an answer is refused', async () => {
+    const draft = await add(3)
+    expect(draft.sites[0].missingFields).not.toContain('conditionsOfExport')
+    await expect(
+      call('patch', '/requests/current/sites/3', { conditionsOfExport: true })
+    ).rejects.toMatchObject({
+      status: 400,
+      response: { errors: { conditionsOfExport: [expect.any(String)] } }
+    })
+  })
+
+  test('for Plastic, held conditions of export do not excuse a site outside the EU and OECD from BES evidence', async () => {
+    d = deps(
+      application({
+        materialType: 'Plastic',
+        overseasSites: { sites: [{ ...HELD, conditionsOfExport: true }] }
+      })
+    )
+    const draft = await add(2)
+    expect(draft.sites[0]).toMatchObject({
+      besEvidenceRequired: true,
+      missingFields: ['besEvidence']
+    })
+  })
+
+  test.each(['Steel', 'Aluminium'])(
+    'conditions of export are still required for %s',
+    async (materialType) => {
+      d = withMaterial(materialType)
+      const draft = await add(3)
+      expect(draft.sites[0].missingFields).toContain('conditionsOfExport')
+      const answered = await call('patch', '/requests/current/sites/3', {
+        conditionsOfExport: true
+      })
+      expect(answered.sites[0].missingFields).not.toContain(
+        'conditionsOfExport'
+      )
+    }
+  )
+
+  test('Basel/OECD codes and rejected loads the ORS holds are locked, effective and not missing', async () => {
+    const view = await call('get', '')
+    expect(view.sites.find((s) => s.siteId === 2).lockedFields).toEqual([
+      'country',
+      'coordinates',
+      'operationCodes',
+      'baselCodes',
+      'rejectedLoadsArrangements'
+    ])
+    const draft = await add(2)
+    expect(draft.sites[0].effective).toMatchObject({
+      baselCodes: ['B3011', 'b3020'],
+      rejectedLoadsArrangements: 'Returned to the UK.'
+    })
+    expect(draft.sites[0].missingFields).toEqual(['besEvidence'])
+    for (const body of [
+      { baselCodes: ['B3011'] },
+      { rejectedLoadsArrangements: 'Something else.' }
+    ]) {
+      await expect(
+        call('patch', '/requests/current/sites/2', body)
+      ).rejects.toMatchObject({
+        status: 400,
+        response: { errors: { [Object.keys(body)[0]]: [expect.any(String)] } }
+      })
+    }
+  })
+
+  test('Basel/OECD codes and rejected loads the ORS lacks are required, and stored as the backend stores them', async () => {
+    const draft = await add(3)
+    expect(draft.sites[0].missingFields).toEqual([
+      'coordinates',
+      'operationCodes',
+      'baselCodes',
+      'rejectedLoadsArrangements'
+    ])
+    const patched = await call('patch', '/requests/current/sites/3', {
+      coordinates: '48.8, 2.3',
+      operationCodes: ['R3'],
+      baselCodes: [' b3011 '],
+      rejectedLoadsArrangements: ' Returned to the UK. '
+    })
+    expect(patched.sites[0]).toMatchObject({
+      effective: {
+        baselCodes: ['B3011'],
+        rejectedLoadsArrangements: 'Returned to the UK.'
+      },
+      missingFields: [],
+      isComplete: true
+    })
+  })
+
+  test('an update refuses changed locked fields, and takes them sent back as the ORS holds them', async () => {
+    await call('post', '/requests/current/sites', {
+      siteId: 1,
+      changeType: 'update-overseas-site'
+    })
+    for (const body of [
+      { baselCodes: ['B3020'] },
+      { rejectedLoadsArrangements: 'Something else.' },
+      { country: 'France' },
+      { conditionsOfExport: false }
+    ]) {
+      await expect(
+        call('patch', '/requests/current/sites/1', body)
+      ).rejects.toMatchObject({
+        status: 400,
+        response: { errors: { [Object.keys(body)[0]]: [expect.any(String)] } }
+      })
+    }
+    const draft = await call('patch', '/requests/current/sites/1', {
+      siteName: 'Berlin Recyclers',
+      country: 'Germany',
+      baselCodes: ['b3011 '],
+      rejectedLoadsArrangements: ' Returned to the UK.'
+    })
+    expect(draft.sites[0].proposed.siteName).toBe('Berlin Recyclers')
   })
 })
 
@@ -831,14 +1019,33 @@ describe('persistentStubApiClient accreditation-changes routing (RA-492)', () =>
       'country',
       'coordinates',
       'operationCodes',
+      'baselCodes',
+      'rejectedLoadsArrangements',
       'conditionsOfExport'
     ])
+    // As the backend seed, Delhi has no Basel/OECD code or rejected
+    // loads, and Plastic is never asked the conditions of export.
+    await client.post(`${base}/requests/current/sites`, { siteId: 901911 })
+    const delhi = await client.get(base)
+    expect(delhi.activeRequest.sites[0].missingFields).toEqual([
+      'coordinates',
+      'operationCodes',
+      'baselCodes',
+      'rejectedLoadsArrangements',
+      'besEvidence'
+    ])
+    await client.delete(`${base}/requests/current/sites/901911`)
     await client.post(`${base}/requests/current/sites`, { siteId: 901912 })
+    await expect(
+      client.patch(`${base}/requests/current/sites/901912`, {
+        conditionsOfExport: true
+      })
+    ).rejects.toMatchObject({ status: 400 })
     const patched = await client.patch(
       `${base}/requests/current/sites/901912`,
-      { conditionsOfExport: true }
+      { operationCodes: ['R3'] }
     )
-    expect(patched.sites[0].missingFields).toEqual(['operationCodes'])
+    expect(patched.sites[0].missingFields).toEqual([])
     const initiated = await client.post(
       `${base}/requests/current/bes-evidence/initiate`,
       {}
@@ -889,6 +1096,7 @@ describe('seeded stub change requests (RA-697)', () => {
     expect(new Set(items.map((i) => i.changeType))).toEqual(
       new Set([
         'add-overseas-site',
+        'add-new-overseas-site',
         'update-overseas-site',
         'withdraw-overseas-site',
         'upgrade-tonnage-band'
@@ -899,7 +1107,8 @@ describe('seeded stub change requests (RA-697)', () => {
   test("the exporter's ids, references and dates match the backend seed", async () => {
     const { requests } = await changesFor(50018, exporterApp)
 
-    expect(requests).toHaveLength(13)
+    // And the stub-only request of new ORSs.
+    expect(requests).toHaveLength(14)
     const first = requests.at(-1)
     expect(first).toMatchObject({
       requestId: `0000${year}-0000-0000-a000-050018000001`,
@@ -951,9 +1160,12 @@ describe('seeded stub change requests (RA-697)', () => {
   test("Dragon's new ORS accreditation is the one draft, and every ORS is pending", async () => {
     const view = await changesFor(50018, exporterApp)
 
-    expect(view.activeRequest.sites).toMatchObject([
-      { orsId: '004', changeType: 'add-overseas-site', status: 'InProgress' }
-    ])
+    // With the stub-only new ORSs after it.
+    expect(view.activeRequest.sites[0]).toMatchObject({
+      orsId: '004',
+      changeType: 'add-overseas-site',
+      status: 'InProgress'
+    })
     expect(view.activeRequest.sites[0].caseManagementReference).toBeNull()
     expect(view.requests.filter((r) => r.status === 'InProgress')).toHaveLength(
       1
@@ -965,12 +1177,20 @@ describe('seeded stub change requests (RA-697)', () => {
         s.pendingRequestStatus
       ])
     ).toEqual([
-      ['001', 'Accredited', 'Submitted'],
-      ['002', 'Accredited', 'Submitted'],
-      ['003', 'Accredited', 'Submitted'],
+      ['001', 'Approved', 'Submitted'],
+      ['002', 'Approved', 'Submitted'],
+      ['003', 'Approved', 'Submitted'],
       ['004', 'Registered', 'InProgress']
     ])
-    expect([...view.pendingOrsIds].sort()).toEqual(['001', '002', '003', '004'])
+    // And the stub-only submitted new ORSs, 005 and 006.
+    expect([...view.pendingOrsIds].sort()).toEqual([
+      '001',
+      '002',
+      '003',
+      '004',
+      '005',
+      '006'
+    ])
     const active = itemsOf(view.requests).filter((i) =>
       ['Queried', 'InProgress', 'Submitted', 'Updated', 'DulyMade'].includes(
         i.status
@@ -983,7 +1203,7 @@ describe('seeded stub change requests (RA-697)', () => {
         .filter((i) => i.orsId)
         .map((i) => i.orsId)
         .sort()
-    ).toEqual(['001', '002', '003', '004'])
+    ).toEqual(['001', '002', '003', '004', '005', '006'])
   })
 
   // RA-697 task 014: as the backend's seed, numbered after the exporter's
@@ -992,7 +1212,8 @@ describe('seeded stub change requests (RA-697)', () => {
   test("the exporter's registration-only ORS update on Dragon is merged in, with the refused withdrawal, 15 items", async () => {
     const view = await changesFor(50018, exporterApp)
 
-    expect(itemsOf(view.requests)).toHaveLength(15)
+    // And the four stub-only new ORSs.
+    expect(itemsOf(view.requests)).toHaveLength(19)
     const registrationOnly = view.requests.find(
       (r) => r.requestId === `0000${year}-0000-0000-a000-050018000012`
     )
@@ -1047,11 +1268,196 @@ describe('seeded stub change requests (RA-697)', () => {
     const view = await changesFor(50020, `a${year}0000000000000050020`)
 
     expect(view.sites.map((s) => [s.orsId, s.accreditationStatus])).toEqual([
-      ['001', 'Accredited'],
+      ['001', 'Approved'],
       ['002', 'Registered']
     ])
     expect(view.requests).toEqual([])
     expect(view.activeRequest).toBeNull()
+  })
+})
+
+// Stub only, as the backend's dev seed has no new ORSs. Display
+// only: the stub serves no new-ORS writes, queries or submit.
+describe('seeded stub new ORSs (RA-667)', () => {
+  const year = currentYear()
+  const yy = String(year).slice(-2)
+  const client = async () =>
+    (await import('./persistentStubApiClient.js')).persistentStubApiClient
+  const exporterView = async () =>
+    (await client()).get(
+      `/api/v1/accreditation-changes/50018/a${year}0000000000000050018`
+    )
+  const NEW_ORS = 'add-new-overseas-site'
+
+  test('a submitted request has a New approved ORS and a New registered ORS, each with its ORS id', async () => {
+    const view = await exporterView()
+
+    const request = view.requests.find(
+      (r) => r.requestId === `0000${year}-0000-0000-a000-050018000014`
+    )
+    expect(request).toMatchObject({
+      status: 'Submitted',
+      createdAt: `${year}-09-12T09:00:00.000Z`,
+      submissionReference: `CR${yy}050018A014`,
+      isComplete: true,
+      charge: { chargeableSites: 1, totalPence: 32800 }
+    })
+    expect(request.sites).toMatchObject([
+      {
+        itemId: `0000${year}-0000-0001-a000-050018000014`,
+        siteId: -1,
+        orsId: '005',
+        siteName: 'Klang Polymer Recovery Sdn Bhd',
+        changeType: NEW_ORS,
+        status: 'Submitted',
+        selected: true,
+        accreditationAnswered: true,
+        caseManagementReference: `CR${yy}050018A014-1`,
+        besEvidenceRequired: true,
+        missingFields: [],
+        isComplete: true,
+        answers: {
+          addressLine1: '22 Jalan Perusahaan',
+          townOrCity: 'Port Klang',
+          country: 'Malaysia',
+          baselCodes: ['B3011'],
+          rejectedLoadsArrangements:
+            "Returned to the UK at the exporter's cost."
+        },
+        effective: {
+          siteName: 'Klang Polymer Recovery Sdn Bhd',
+          addressLine1: '22 Jalan Perusahaan',
+          country: 'Malaysia',
+          operationCodes: ['R3'],
+          baselCodes: ['B3011']
+        },
+        besEvidence: {
+          besEvidenceUploads: [{ filename: 'klang-bes-evidence.pdf' }]
+        },
+        interimSiteChanges: [
+          {
+            action: 'add',
+            interimSiteId: null,
+            proposed: {
+              siteName: 'Singapore Transfer Terminal',
+              country: 'Singapore'
+            }
+          }
+        ]
+      },
+      {
+        itemId: `0000${year}-0000-0002-a000-050018000014`,
+        siteId: -2,
+        orsId: '006',
+        siteName: 'Bordeaux Plastiques SAS',
+        changeType: NEW_ORS,
+        status: 'Submitted',
+        selected: false,
+        accreditationAnswered: true,
+        caseManagementReference: `CR${yy}050018A014-2`,
+        besEvidenceRequired: false,
+        missingFields: [],
+        isComplete: true,
+        answers: { country: 'France', baselCodes: null },
+        besEvidence: { besEvidenceUploads: [] },
+        interimSiteChanges: []
+      }
+    ])
+  })
+
+  test("the registration's one draft holds an In progress New approved ORS and New registered ORS, with no ORS ids yet", async () => {
+    const view = await exporterView()
+
+    expect(view.requests.filter((r) => r.status === 'InProgress')).toEqual([
+      view.activeRequest
+    ])
+    // Dragon's own add is seeded without its answers, so the draft is not complete.
+    expect(view.activeRequest.charge).toMatchObject({
+      chargeableSites: 2,
+      totalPence: 65600
+    })
+    expect(view.activeRequest.sites).toMatchObject([
+      { orsId: '004', changeType: 'add-overseas-site' },
+      {
+        siteId: -1,
+        orsId: null,
+        siteName: 'Surabaya Plastic Recovery PT',
+        changeType: NEW_ORS,
+        status: 'InProgress',
+        selected: true,
+        accreditationAnswered: true,
+        caseManagementReference: null,
+        besEvidenceRequired: true,
+        isComplete: true,
+        effective: { country: 'Indonesia', baselCodes: ['B3011'] },
+        besEvidence: {
+          besEvidenceUploads: [{ filename: 'surabaya-bes-evidence.pdf' }]
+        },
+        interimSiteChanges: [
+          { action: 'add', proposed: { siteName: 'Jakarta Port Storage' } }
+        ]
+      },
+      {
+        siteId: -2,
+        orsId: null,
+        siteName: 'Valencia Reciclaje SL',
+        changeType: NEW_ORS,
+        status: 'InProgress',
+        selected: false,
+        accreditationAnswered: true,
+        besEvidenceRequired: false,
+        isComplete: true,
+        interimSiteChanges: []
+      }
+    ])
+  })
+
+  // Read only, so the change application and a new ORS's check
+  // your answers page show the draft; its writes and submit are the backend's.
+  test("the registration's requests/current is its one draft, the accreditation's, new ORSs included", async () => {
+    const draft = await (
+      await client()
+    ).get(
+      `/api/v1/accreditation-changes/50018/registrations/aaa000000000000000050018/plastic/requests/current`
+    )
+
+    expect(draft).toEqual((await exporterView()).activeRequest)
+    expect(draft.sites.map((s) => [s.siteName, s.changeType])).toEqual([
+      ['Dragon Recyclers', 'add-overseas-site'],
+      ['Surabaya Plastic Recovery PT', NEW_ORS],
+      ['Valencia Reciclaje SL', NEW_ORS]
+    ])
+  })
+
+  test('a New approved ORS without its accreditation answers or BES evidence is missing them, and a New registered ORS is not', async () => {
+    const view = await exporterView()
+    const [approved, registered] = view.requests
+      .flatMap((r) => r.sites)
+      .filter((i) => i.changeType === NEW_ORS)
+    seedStubChangeRequest('50018/new-ors-missing', {
+      status: 'InProgress',
+      sites: [
+        {
+          ...approved,
+          answers: { ...approved.answers, baselCodes: null },
+          besEvidenceUploads: [],
+          isEu: false,
+          isOecd: false
+        },
+        { ...registered, besEvidenceUploads: [] }
+      ]
+    })
+    const missing = await stubAccreditationChanges(
+      'get',
+      `${BASE}/new-ors-missing`,
+      undefined,
+      deps(application({ materialType: 'Plastic' }))
+    )
+
+    expect(missing.activeRequest.sites.map((s) => s.missingFields)).toEqual([
+      ['baselCodes', 'besEvidence'],
+      []
+    ])
   })
 })
 
@@ -1182,6 +1588,62 @@ describe('registration-only stub change requests (RA-697)', () => {
         siteId: 1
       })
     ).rejects.toMatchObject({ status: 404 })
+    // Nor the draft's submit or new ORSs.
+    await expect(
+      client.post(
+        `${registrationUrl(50018, 'aaa000000000000000050018')}/requests/current/submit`,
+        {}
+      )
+    ).rejects.toMatchObject({ status: 404 })
+    await expect(
+      client.post(
+        `${registrationUrl(50018, 'aaa000000000000000050018')}/requests/current/new-sites`,
+        { siteName: 'Lisbon Plastics' }
+      )
+    ).rejects.toMatchObject({ status: 404 })
+  })
+
+  test('requests/current 404s when the registration has no draft', async () => {
+    await expect(
+      getView(`${registrationUrl()}/requests/current`)
+    ).rejects.toMatchObject({ status: 404 })
+    await expect(
+      getView(
+        `${registrationUrl(50020, 'aaa000000000000000050020')}/requests/current`
+      )
+    ).rejects.toMatchObject({ status: 404 })
+  })
+
+  // Last here: it gives org 50021's registration a draft.
+  test("requests/current is a registration-only operator's draft, read against the registration's ORSs", async () => {
+    seedStubChangeRequest(
+      `50021/registrations/aaa000000000000000050021/Plastic/${year}`,
+      {
+        requestId: 'registration-draft',
+        status: 'InProgress',
+        sites: [
+          {
+            siteId: 3,
+            orsId: '003',
+            changeType: 'update-overseas-site',
+            status: 'InProgress'
+          }
+        ]
+      }
+    )
+
+    const draft = await getView(`${registrationUrl()}/requests/current`)
+
+    expect(draft).toMatchObject({
+      requestId: 'registration-draft',
+      status: 'InProgress',
+      sites: [
+        {
+          orsId: '003',
+          effective: expect.objectContaining({ country: 'Malaysia' })
+        }
+      ]
+    })
   })
 })
 

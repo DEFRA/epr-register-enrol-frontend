@@ -7,17 +7,15 @@ import {
 } from '../../../common/constants/changeRequests.js'
 import { formatSiteAddress } from '../../../common/helpers/formatSiteAddress.js'
 import { activeInterimSites } from '../../../common/helpers/interimSites.js'
-import { requiresConditionsOfExport } from '../../../common/helpers/overseasSiteAnswerValidation.js'
 import { besEvidenceRequired } from '../../upload-evidence-for-overseas-site/controller.js'
 import {
   findRequestSite,
   findSite,
   grantedBesUploads,
+  isFieldAskedFor,
   siteDetailRows
 } from '../view-model.js'
 import {
-  interimSiteAdditionUrl,
-  interimSiteUrl,
   updateBesEvidenceFileDeleteUrl,
   updateBesEvidenceUrl,
   updateStepUrl
@@ -40,7 +38,7 @@ export function updateText(t, key, params) {
  */
 export function resolveUpdate(view, siteId) {
   const entry = findSite(view, siteId)
-  if (entry?.accreditationStatus !== SITE_ACCREDITATION_STATUSES.accredited) {
+  if (entry?.accreditationStatus !== SITE_ACCREDITATION_STATUSES.approved) {
     return null
   }
   const item = findRequestSite(view, siteId)
@@ -65,13 +63,6 @@ function locationValue(site) {
   return site.addressLine1
     ? formatSiteAddress(site)
     : (site.siteAddress ?? formatSiteAddress(site))
-}
-
-// RA-682: conditions of export apply to steel and aluminium only.
-function shownRow(id, materialType) {
-  return (
-    id !== 'conditions-of-export' || requiresConditionsOfExport(materialType)
-  )
 }
 
 // RA-847: never blank, so a row with no Upload isn't read as missing evidence.
@@ -143,7 +134,8 @@ export function buildDetailRows({ t, applicationId, update, materialType }) {
     ORS_ANSWER_FIELDS.map((field) => [field, site[field]])
   )
   const rows = siteDetailRows(t, shown, locked)
-    .filter(({ id }) => shownRow(id, materialType))
+    // RA-682: conditions of export apply to steel and aluminium only.
+    .filter(({ field }) => isFieldAskedFor(field, materialType))
     .map(({ id, label, value }) => ({
       id,
       label: ROW_LABELS[id] ? updateText(t, ROW_LABELS[id]) : label,
@@ -169,6 +161,12 @@ const INTERIM_TAGS = {
   remove: { key: 'interim.toBeRemoved', colour: 'red' }
 }
 
+/** The "Changed" / "New" / "To be removed" tag for an interim site change. */
+export function interimChangeTag(t, action) {
+  const tag = INTERIM_TAGS[action]
+  return tag ? { text: updateText(t, tag.key), colour: tag.colour } : null
+}
+
 /** An interim site on one line: its name, country and operation codes. */
 export function interimLine(details) {
   return [details.siteName, details.country, ...(details.operationCodes ?? [])]
@@ -176,43 +174,49 @@ export function interimLine(details) {
     .join(', ')
 }
 
+const NO_INTERIM_ACTIONS = {
+  changeUrl: null,
+  removeUrl: null,
+  undoUrl: null,
+  restoreUrl: null
+}
+
+function existingInterimActions(interimSiteId, change, urls) {
+  const undo = () => `${urls.addition(change.changeId)}/undo`
+  if (change?.action === 'remove') {
+    return { ...NO_INTERIM_ACTIONS, restoreUrl: undo() }
+  }
+  return {
+    ...NO_INTERIM_ACTIONS,
+    changeUrl: urls.existing(interimSiteId),
+    removeUrl: `${urls.existing(interimSiteId)}/remove`,
+    undoUrl: change?.action === 'change' ? undo() : null
+  }
+}
+
 /**
  * AC04: the ORS's interim sites as the update would leave them: each active
  * one, changed or marked for removal, then the ones being added. Each says
  * what the operator can do with it, none when the ORS is pending.
+ * Undo only reverts a change, Add puts back a removed site, and an added
+ * site is taken out with Remove. `urls` (urls.js's updateInterimUrls or
+ * addInterimUrls) say where each action goes.
  */
-export function buildInterimRows({ t, applicationId, update }) {
+export function buildInterimRows({ t, update, urls }) {
   const { entry, item, pending } = update
-  const tag = (state) =>
-    INTERIM_TAGS[state]
-      ? {
-          text: updateText(t, INTERIM_TAGS[state].key),
-          colour: INTERIM_TAGS[state].colour
-        }
-      : null
-  const siteId = entry.siteId
+  const tag = (state) => interimChangeTag(t, state)
   const changes = item?.interimSiteChanges ?? []
   const changeFor = (interimSiteId) =>
     changes.find((c) => String(c.interimSiteId) === String(interimSiteId))
   const existing = activeInterimSites(entry.site).map((interim) => {
     const change = changeFor(interim.siteId)
-    const state = change?.action ?? 'unchanged'
     return {
       key: `interim-${interim.siteId}`,
       line: interimLine(change?.proposed ?? interim),
-      tag: tag(state),
-      changeUrl:
-        pending || state === 'remove'
-          ? null
-          : interimSiteUrl(applicationId, siteId, interim.siteId),
-      removeUrl:
-        pending || state === 'remove'
-          ? null
-          : `${interimSiteUrl(applicationId, siteId, interim.siteId)}/remove`,
-      undoUrl:
-        pending || !change
-          ? null
-          : `${interimSiteAdditionUrl(applicationId, siteId, change.changeId)}/undo`
+      tag: tag(change?.action ?? 'unchanged'),
+      ...(pending
+        ? NO_INTERIM_ACTIONS
+        : existingInterimActions(interim.siteId, change, urls))
     }
   })
   const added = changes
@@ -221,13 +225,10 @@ export function buildInterimRows({ t, applicationId, update }) {
       key: `interim-new-${change.changeId}`,
       line: interimLine(change.proposed),
       tag: tag('add'),
-      changeUrl: pending
-        ? null
-        : interimSiteAdditionUrl(applicationId, siteId, change.changeId),
-      removeUrl: null,
-      undoUrl: pending
-        ? null
-        : `${interimSiteAdditionUrl(applicationId, siteId, change.changeId)}/undo`
+      changeUrl: pending ? null : urls.addition(change.changeId),
+      removeUrl: pending ? null : `${urls.addition(change.changeId)}/remove`,
+      undoUrl: null,
+      restoreUrl: null
     }))
   return [...existing, ...added]
 }

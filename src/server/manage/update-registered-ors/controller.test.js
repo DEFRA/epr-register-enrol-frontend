@@ -186,6 +186,21 @@ describe('#updateRegisteredOrs (RA-683)', () => {
     )
   })
 
+  test.each([
+    'add-to-accreditation',
+    'basel-codes',
+    'rejected-loads',
+    'conditions-of-export'
+  ])(
+    'a new ORS`s accreditation question %s is not asked here',
+    async (step) => {
+      mockReads()
+      expect((await get(`${ORS}/${step}`)).statusCode).toBe(
+        statusCodes.notFound
+      )
+    }
+  )
+
   test('saving a step starts the update, saves the step and goes to check your answers', async () => {
     mockReads()
     const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({})

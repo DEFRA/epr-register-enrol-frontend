@@ -1,10 +1,15 @@
-import { findQueriedInterimSite, loadQueriedItem } from './load.js'
+import {
+  findQueriedInterimSite,
+  loadQueriedItem,
+  queriedInterimId
+} from './load.js'
 import { interimSiteUrl } from './urls.js'
 import { FLASH_UPDATED } from './steps.js'
 
 // RA-698: an interim site of the queried ORS, in the layout of the ORS's own
 // summary. Its name, address and contact can change; its country and
 // recycling operations cannot, and interim sites are never added or removed.
+// The same goes for an interim site the item adds.
 
 const CONTACT_STEP = 'contact-details'
 
@@ -68,7 +73,7 @@ function buildRows(ctx, interim) {
       ? interimSiteUrl(
           ctx.params,
           ctx.item.itemId,
-          interim.siteId,
+          queriedInterimId(interim),
           ctx.currentLocale,
           row.step
         )
