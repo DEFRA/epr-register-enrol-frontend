@@ -952,7 +952,17 @@
       "changeRequests": {
         "title": "In-year change applications",
         "noActive": "You currently have no active change applications.",
-        "viewAll": "View your in-year change applications"
+        "viewAll": "View all in-year change applications",
+        "table": {
+          "application": "Application"
+        },
+        "notSubmitted": "Not submitted",
+        "types": {
+          "overseasSites": "Overseas reprocessing sites",
+          "tonnageBand": "Tonnage band upgrade"
+        },
+        "continue": "Continue",
+        "viewAndPay": "View and pay"
       },
       "applyBanner": {
         "title": "Important",

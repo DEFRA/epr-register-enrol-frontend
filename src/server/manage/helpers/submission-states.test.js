@@ -71,9 +71,9 @@ describe('loadSubmissionStates (RA-875)', () => {
   test.each([
     ['Outstanding', SUBMISSION_STATES.submittedUnpaid],
     ['InProgress', SUBMISSION_STATES.submittedUnpaid],
-    ['PayingByBankTransfer', SUBMISSION_STATES.submittedUnpaid],
     ['Unknown', SUBMISSION_STATES.submittedUnpaid],
     ['Paid', SUBMISSION_STATES.submittedPaid],
+    ['PayingByBankTransfer', SUBMISSION_STATES.submittedPaid],
     ['NotCharged', SUBMISSION_STATES.submittedPaid]
   ])(
     'sorts a submitted request whose payment state is %s as %s',

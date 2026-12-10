@@ -340,6 +340,8 @@ const INTERIM_CHANGE_PATH = `${SITE_PATH}/interim-site-changes/([^/]+)`
 
 const ROUTES = [
   ['get', '', (ctx) => ctx.mergedView()],
+  // RA-875: the stub records no payments, so nothing is owed.
+  ['get', '/payment-status', () => []],
   ['post', '/requests/current/sites', addSite],
   ['delete', SITE_PATH, removeSite],
   ['patch', SITE_PATH, patchSite],

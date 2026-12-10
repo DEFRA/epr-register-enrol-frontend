@@ -9,12 +9,13 @@ export const SUBMISSION_STATES = {
   submittedPaid: 'submitted-paid'
 }
 
-// RA-875: a bank transfer choice records no payment, so it still owes until
-// the regulator marks it duly made; a card payment is paid once it succeeds.
+// RA-875: a bank transfer choice records no payment, so it stays Outstanding
+// until the regulator marks it duly made. PayingByBankTransfer means some items
+// are duly made and the backend refuses card payment, so nothing is left to pay
+// online.
 const UNPAID_STATES = new Set([
   PAYMENT_STATES.outstanding,
   PAYMENT_STATES.inProgress,
-  PAYMENT_STATES.payingByBankTransfer,
   PAYMENT_STATES.unknown
 ])
 

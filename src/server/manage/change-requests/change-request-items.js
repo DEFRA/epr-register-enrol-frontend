@@ -1,5 +1,4 @@
 import {
-  ACTIVE_ITEM_STATUSES,
   CHANGE_TYPES,
   ITEM_STATUS_ORDER,
   isNewOrs
@@ -233,27 +232,6 @@ export function filterOptions({ status, type }, t, kinds = KIND_ORDER) {
       (value) => changeKindLabel(value, t)
     )
   }
-}
-
-const kindRank = rankIn(KIND_ORDER)
-
-// RA-697: the dashboard shows only work in progress, so final items count for
-// nothing, and a kind with only final items gets no entry.
-export function summariseByKind(rows) {
-  const byKind = new Map()
-  for (const row of rows) {
-    if (!ACTIVE_ITEM_STATUSES.has(row.status)) {
-      continue
-    }
-    const kind = kindIdOf(row)
-    const current = byKind.get(kind)
-    if (!current || statusRank(row.status) < statusRank(current)) {
-      byKind.set(kind, row.status)
-    }
-  }
-  return [...byKind]
-    .map(([kind, status]) => ({ kind, status }))
-    .sort((a, b) => kindRank(a.kind) - kindRank(b.kind))
 }
 
 /**

@@ -12,8 +12,7 @@ import {
   flattenItems,
   itemStatusTag,
   readFilters,
-  sortItems,
-  summariseByKind
+  sortItems
 } from './change-request-items.js'
 
 const english = JSON.parse(
@@ -567,94 +566,6 @@ describe('filterOptions', () => {
 
     expect(selected(status)).toEqual(['DulyMade'])
     expect(selected(type)).toEqual(['update-approved-ors'])
-  })
-})
-
-describe('summariseByKind', () => {
-  const row = (changeType, status, selected) => ({
-    changeType,
-    status,
-    selected
-  })
-
-  test('gives each kind its highest-priority active status, in kind order', () => {
-    expect(
-      summariseByKind([
-        row('upgrade-tonnage-band', 'DulyMade'),
-        row('update-overseas-site', 'Submitted', true),
-        row('update-overseas-site', 'Updated', true),
-        row('update-overseas-site', 'Queried', true),
-        row('add-overseas-site', 'Submitted'),
-        row('add-overseas-site', 'InProgress'),
-        row('add-new-overseas-site', 'Submitted', false),
-        row('upgrade-tonnage-band', 'Updated')
-      ])
-    ).toEqual([
-      { kind: 'new-registered-ors', status: 'Submitted' },
-      { kind: 'add-overseas-site', status: 'InProgress' },
-      { kind: 'update-approved-ors', status: 'Queried' },
-      { kind: 'upgrade-tonnage-band', status: 'Updated' }
-    ])
-  })
-
-  test('gives a registered and an approved ORS their own entries, registered first', () => {
-    expect(
-      summariseByKind([
-        row('add-new-overseas-site', 'Submitted', true),
-        row('update-overseas-site', 'Queried', true),
-        row('update-overseas-site', 'Submitted'),
-        row('add-new-overseas-site', 'InProgress', false)
-      ])
-    ).toEqual([
-      { kind: 'new-registered-ors', status: 'InProgress' },
-      { kind: 'new-approved-ors', status: 'Submitted' },
-      { kind: 'update-registered-ors', status: 'Submitted' },
-      { kind: 'update-approved-ors', status: 'Queried' }
-    ])
-  })
-
-  test('ignores final items, even when they outnumber the active ones', () => {
-    expect(
-      summariseByKind([
-        row('update-overseas-site', 'Approved', true),
-        row('update-overseas-site', 'Rejected', true),
-        row('update-overseas-site', 'DulyMade', true),
-        row('update-overseas-site', 'Withdrawn', true)
-      ])
-    ).toEqual([{ kind: 'update-approved-ors', status: 'DulyMade' }])
-  })
-
-  test('gives no entry to a kind whose items are all final', () => {
-    expect(
-      summariseByKind([
-        row('add-overseas-site', 'Approved'),
-        row('add-overseas-site', 'Rejected'),
-        row('upgrade-tonnage-band', 'Withdrawn'),
-        row('update-overseas-site', 'Submitted', true)
-      ])
-    ).toEqual([{ kind: 'update-approved-ors', status: 'Submitted' }])
-  })
-
-  test('is empty with no items, or only final ones', () => {
-    expect(summariseByKind([])).toEqual([])
-    expect(
-      summariseByKind([
-        row('add-overseas-site', 'Approved'),
-        row('upgrade-tonnage-band', 'Rejected')
-      ])
-    ).toEqual([])
-  })
-
-  test('lists a type it does not know after the known ones', () => {
-    expect(
-      summariseByKind([
-        row('remove-overseas-site', 'Submitted'),
-        row('upgrade-tonnage-band', 'Submitted')
-      ])
-    ).toEqual([
-      { kind: 'upgrade-tonnage-band', status: 'Submitted' },
-      { kind: 'remove-overseas-site', status: 'Submitted' }
-    ])
   })
 })
 

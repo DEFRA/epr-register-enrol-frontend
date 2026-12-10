@@ -951,7 +951,17 @@
       "changeRequests": {
         "title": "[Welsh] In-year change applications",
         "noActive": "[Welsh] You currently have no active change applications.",
-        "viewAll": "[Welsh] View your in-year change applications"
+        "viewAll": "[Welsh] View all in-year change applications",
+        "table": {
+          "application": "[Welsh] Application"
+        },
+        "notSubmitted": "[Welsh] Not submitted",
+        "types": {
+          "overseasSites": "[Welsh] Overseas reprocessing sites",
+          "tonnageBand": "[Welsh] Tonnage band upgrade"
+        },
+        "continue": "[Welsh] Continue",
+        "viewAndPay": "[Welsh] View and pay"
       },
       "applyBanner": {
         "title": "[Welsh] Important",
