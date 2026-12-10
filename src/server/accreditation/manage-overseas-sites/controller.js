@@ -31,6 +31,8 @@ import { buildInterimRows } from './update/view-model.js'
 import {
   addInterimUrls,
   addToAccreditationUrl,
+  CANCEL_ADD_FROM_CHANGE_APPLICATION,
+  cancelAddToAccreditationUrl,
   changeApplicationUrlFor,
   manageParams,
   manageSitesUrl
@@ -162,7 +164,7 @@ export function renderSummary(
     pageTitle: heading,
     heading,
     backLink: manageSitesUrl(view, currentLocale),
-    cancelUrl: `${addToAccreditationUrl(applicationId, entry.siteId)}/cancel`,
+    cancelUrl: cancelAddToAccreditationUrl(applicationId, entry.siteId),
     rows: rows.map((row) => ({ ...row, error: errorByRow[row.id] ?? null })),
     errors: errors ?? [],
     interimSites: buildInterimRows({
@@ -284,6 +286,12 @@ export const cancelAddToAccreditationController = {
       if (!NOTHING_TO_DO.has(err.status)) {
         throw err
       }
+    }
+    if (request.query?.from === CANCEL_ADD_FROM_CHANGE_APPLICATION) {
+      const { currentLocale } = getLocaleAndTranslator(request)
+      return h.redirect(
+        changeApplicationUrlFor(await loadView(request), currentLocale)
+      )
     }
     return redirectToManageSites(request, h)
   }

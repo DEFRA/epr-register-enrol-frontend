@@ -279,6 +279,20 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).not.toContain('data-testid="charge-inset"')
     })
 
+    // RA-875 (Q46/Q47): adding a registered ORS to the accreditation is taken
+    // out by the same red Remove, and comes back to this page.
+    test('an add to accreditation item has the red Remove button, returning here', async () => {
+      mockReads({ draft: draftOf([complete()]) })
+      const { result } = await get(PAGE)
+
+      expect(result).toMatch(
+        new RegExp(
+          `<form method="post" action="${ITEM_BASE}/add/900182/cancel\\?from=change-application"[\\s\\S]*?` +
+            'select-overseas-sites-link-button--red[^>]*data-testid="request-remove-002">Remove<span class="govuk-visually-hidden"> Denmark PR</span></button>'
+        )
+      )
+    })
+
     test('links each item to its own accreditation’s step pages', async () => {
       mockReads({
         draft: draftOf([complete({ accreditationApplicationId: 'app-other' })])
