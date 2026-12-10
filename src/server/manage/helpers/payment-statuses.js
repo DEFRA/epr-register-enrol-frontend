@@ -17,6 +17,14 @@ const OWED_STATES = new Set([
  * ever charged.
  */
 export async function readPaymentStatuses(request, context) {
+  return (await fetchPaymentStatuses(request, context)) ?? []
+}
+
+/**
+ * RA-875: as readPaymentStatuses, but null, having logged why, when they
+ * can't be read, so a page can tell an outage from nothing charged.
+ */
+export async function fetchPaymentStatuses(request, context) {
   if (!context.isExporter || context.isRegistrationOnly) {
     return []
   }
@@ -33,7 +41,7 @@ export async function readPaymentStatuses(request, context) {
       { applicationId },
       'Error fetching the in year change payment statuses'
     )
-    return []
+    return null
   }
 }
 
