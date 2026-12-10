@@ -6,7 +6,7 @@ import {
   countText,
   paginate
 } from '../../common/helpers/pagination.js'
-import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
+import { loadSubmissionStates } from '../helpers/submission-states.js'
 import {
   loadManagePage,
   manageCaption,
@@ -25,7 +25,8 @@ import {
   flattenItems,
   itemStatusTag,
   readFilters,
-  sortItems
+  sortItems,
+  submissionReferences
 } from './change-request-items.js'
 
 function toRowView(row, { t, params, currentLocale }) {
@@ -68,7 +69,7 @@ export const manageChangeRequestsController = {
       return response
     }
 
-    const view = await fetchChangeRequestsView(request, context)
+    const { view } = await loadSubmissionStates(request, context)
     if (!view) {
       return serviceProblem(request, h, t)
     }
@@ -77,7 +78,8 @@ export const manageChangeRequestsController = {
     const heading = t('pages.manageChangeRequests.heading')
     const listUrl = changeRequestsUrl(params, currentLocale)
     const kinds = changeKindsFor(context)
-    const filters = readFilters(request.query, kinds)
+    const references = submissionReferences(view.requests ?? [])
+    const filters = readFilters(request.query, kinds, references)
     const paged = paginate(
       filterItems(
         sortItems(flattenItems(view.requests ?? [], view.sites ?? [])),
@@ -97,7 +99,7 @@ export const manageChangeRequestsController = {
         context.registrationId
       ),
       listUrl,
-      filterOptions: filterOptions(filters, t, kinds),
+      filterOptions: filterOptions(filters, t, kinds, references),
       rows: paged.rows.map((row) =>
         toRowView(row, { t, params, currentLocale })
       ),

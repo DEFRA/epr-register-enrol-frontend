@@ -1,7 +1,4 @@
-import {
-  ITEM_STATUSES,
-  isChargeableItem
-} from '../../common/constants/changeRequests.js'
+import { ITEM_STATUSES } from '../../common/constants/changeRequests.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
 import { SUBMISSION_STATES } from '../helpers/submission-states.js'
@@ -88,7 +85,7 @@ function queriedRows(
     [{ ...request, sites: queried, tonnageBandUpgrade: null }],
     accreditationSites
   )
-  return rows.map((row, index) => {
+  return rows.map((row) => {
     const typeLabel = changeTypeLabel(row.changeType, t, row.selected)
     return {
       key: `query-${row.itemId}`,
@@ -97,11 +94,7 @@ function queriedRows(
         address: row.siteAddress
       },
       typeLabel,
-      charge: charge(
-        isChargeableItem(queried[index])
-          ? (request.charge?.chargePerSitePence ?? null)
-          : null
-      ),
+      charge: charge(row.chargePence),
       statusTag: tag(ITEM_STATUSES.queried, 'govuk-tag--yellow', t),
       action: {
         text: t('pages.manageChangeRequests.view'),

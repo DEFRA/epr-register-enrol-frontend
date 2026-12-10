@@ -82,6 +82,7 @@ describe('flattenItems', () => {
     const rows = flattenItems(
       [
         request('r1', {
+          submissionReference: 'IYC-SUB-2027-00001',
           sites: [
             siteItem('item-1', {
               caseManagementReference: 'IYC-ORS-2027-00001'
@@ -115,6 +116,7 @@ describe('flattenItems', () => {
     expect(rows).toEqual([
       {
         itemId: 'item-1',
+        submissionReference: 'IYC-SUB-2027-00001',
         changeType: 'update-overseas-site',
         selected: false,
         status: 'Submitted',
@@ -139,6 +141,7 @@ describe('flattenItems', () => {
       }),
       {
         itemId: 'item-3',
+        submissionReference: null,
         changeType: 'upgrade-tonnage-band',
         selected: false,
         status: 'InProgress',
@@ -389,7 +392,21 @@ describe('readFilters', () => {
   test('keeps a known status and type', () => {
     expect(
       readFilters({ status: 'Queried', type: 'upgrade-tonnage-band' })
-    ).toEqual({ status: 'Queried', type: 'upgrade-tonnage-band' })
+    ).toEqual({
+      status: 'Queried',
+      type: 'upgrade-tonnage-band',
+      reference: null
+    })
+  })
+
+  test('keeps a reference only when it is one of the given references', () => {
+    const references = ['IYC-SUB-2027-00002', 'IYC-SUB-2027-00001']
+    expect(
+      readFilters({ reference: 'IYC-SUB-2027-00001' }, undefined, references)
+    ).toEqual({ status: null, type: null, reference: 'IYC-SUB-2027-00001' })
+    expect(
+      readFilters({ reference: 'IYC-SUB-2027-00009' }, undefined, references)
+    ).toEqual({ status: null, type: null, reference: null })
   })
 
   test.each([
@@ -399,13 +416,17 @@ describe('readFilters', () => {
     ['the wrong case', { status: 'queried', type: 'UPGRADE-TONNAGE-BAND' }],
     ['repeated values', { status: ['Queried', 'Submitted'], type: ['a', 'b'] }]
   ])('ignores %s', (_, query) => {
-    expect(readFilters(query)).toEqual({ status: null, type: null })
+    expect(readFilters(query)).toEqual({
+      status: null,
+      type: null,
+      reference: null
+    })
   })
 
   test('ignores an unknown value without dropping the other filter', () => {
     expect(
       readFilters({ status: 'Expired', type: 'add-overseas-site' })
-    ).toEqual({ status: null, type: 'add-overseas-site' })
+    ).toEqual({ status: null, type: 'add-overseas-site', reference: null })
   })
 })
 

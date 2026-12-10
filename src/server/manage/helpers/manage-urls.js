@@ -17,6 +17,16 @@ export function changeRequestsUrl(params, currentLocale) {
   return `${manageUrl(params, currentLocale)}/change-requests`
 }
 
+// RA-876: the list filtered to one submission's items, by its submission
+// reference.
+export function changeRequestsByReferenceUrl(
+  params,
+  submissionReference,
+  currentLocale
+) {
+  return `${changeRequestsUrl(params, currentLocale)}?reference=${encodeURIComponent(submissionReference)}`
+}
+
 export function changeRequestItemUrl(params, itemId, currentLocale) {
   return `${changeRequestsUrl(params, currentLocale)}/${encodeURIComponent(itemId)}`
 }

@@ -1220,6 +1220,8 @@
         "statusPlaceholder": "[Welsh] Select status",
         "type": "[Welsh] Type",
         "typePlaceholder": "[Welsh] Select type",
+        "reference": "[Welsh] Filter by reference",
+        "referencePlaceholder": "[Welsh] Select reference",
         "clearFilters": "[Welsh] Clear filters",
         "statuses": {
           "Queried": "[Welsh] Queried",

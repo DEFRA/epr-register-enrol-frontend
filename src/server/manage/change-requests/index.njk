@@ -32,6 +32,14 @@
             {% endfor %}
           </select>
         </div>
+        <div class="govuk-form-group app-filters__field">
+          <label class="govuk-label" for="reference">{{ t('pages.manageChangeRequests.filters.reference') }}</label>
+          <select class="govuk-select" id="reference" name="reference" data-testid="reference-filter">
+            {% for option in filterOptions.reference %}
+              <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.text }}</option>
+            {% endfor %}
+          </select>
+        </div>
         <p class="govuk-body app-filters__clear">
           <a href="{{ listUrl }}" class="govuk-link" data-testid="clear-filters-link">{{ t('pages.manageChangeRequests.filters.clearFilters') }}</a>
         </p>

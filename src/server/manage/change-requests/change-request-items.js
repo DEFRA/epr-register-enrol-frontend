@@ -1,6 +1,7 @@
 import {
   CHANGE_TYPES,
   ITEM_STATUS_ORDER,
+  isChargeableItem,
   isNewOrs
 } from '../../common/constants/changeRequests.js'
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
@@ -10,11 +11,11 @@ import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 // RA-697: screens read each item's own type and status, never the request's,
 // because one request's ORS items are decided separately.
 
-// RA-682 AC05: only adding a registered ORS to the accreditation is charged.
-// The request's per-site price is the one submitted at, or today's while a
-// draft.
+// RA-682 AC05, RA-875: each chargeable item (as the backend's IsChargeable)
+// costs the request's per-site price: the one submitted at, or today's while
+// a draft. Any other item has no charge.
 function chargeOf(request, item) {
-  return item.changeType === CHANGE_TYPES.addOverseasSite
+  return isChargeableItem(item)
     ? (request.charge?.chargePerSitePence ?? null)
     : null
 }
@@ -22,6 +23,7 @@ function chargeOf(request, item) {
 function rowFor(request, item, site) {
   return {
     itemId: item.itemId,
+    submissionReference: request.submissionReference ?? null,
     chargePence: chargeOf(request, item),
     changeType: item.changeType,
     selected: item.selected === true,
@@ -191,19 +193,40 @@ export function changeKindsFor({ isRegistrationOnly }) {
 const knownOrNull = (value, known) =>
   typeof value === 'string' && known.has(value) ? value : null
 
-// `?status=` and `?type=` aren't validated by the route, so an unknown value,
-// or the placeholder's empty one, just means no filter.
-export function readFilters(query = {}, kinds = KIND_ORDER) {
+const newestSubmittedFirst = (a, b) =>
+  (Date.parse(b.submittedAt) || 0) - (Date.parse(a.submittedAt) || 0)
+
+/**
+ * RA-875: the submission reference of every submitted request, finished or
+ * not, newest submitted first. A draft has none until it is submitted.
+ */
+export function submissionReferences(requests) {
+  return [
+    ...new Set(
+      requests
+        .filter((request) => request.submittedAt && request.submissionReference)
+        .sort(newestSubmittedFirst)
+        .map((request) => request.submissionReference)
+    )
+  ]
+}
+
+// `?status=`, `?type=` and `?reference=` aren't validated by the route, so an
+// unknown value, or the placeholder's empty one, just means no filter.
+export function readFilters(query = {}, kinds = KIND_ORDER, references = []) {
   return {
     status: knownOrNull(query.status, FILTER_STATUSES),
-    type: knownOrNull(query.type, new Set(kinds))
+    type: knownOrNull(query.type, new Set(kinds)),
+    reference: knownOrNull(query.reference, new Set(references))
   }
 }
 
-export function filterItems(rows, { status, type }) {
+export function filterItems(rows, { status, type, reference }) {
   return rows.filter(
     (row) =>
-      (!status || row.status === status) && (!type || kindIdOf(row) === type)
+      (!status || row.status === status) &&
+      (!type || kindIdOf(row) === type) &&
+      (!reference || row.submissionReference === reference)
   )
 }
 
@@ -217,7 +240,12 @@ const optionsFor = (values, selected, placeholder, labelFor) => [
 ]
 
 // Status options are sentence case, as in Figma, not the upper-case tag labels.
-export function filterOptions({ status, type }, t, kinds = KIND_ORDER) {
+export function filterOptions(
+  { status, type, reference },
+  t,
+  kinds = KIND_ORDER,
+  references = []
+) {
   return {
     status: optionsFor(
       ITEM_STATUS_ORDER,
@@ -230,6 +258,12 @@ export function filterOptions({ status, type }, t, kinds = KIND_ORDER) {
       type,
       t(`${FILTER_KEYS}.typePlaceholder`),
       (value) => changeKindLabel(value, t)
+    ),
+    reference: optionsFor(
+      references,
+      reference,
+      t(`${FILTER_KEYS}.referencePlaceholder`),
+      (value) => value
     )
   }
 }

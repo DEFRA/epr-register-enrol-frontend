@@ -4,6 +4,7 @@ import {
   APPLICATION_ORIGINS,
   applicationOriginUrl,
   cameFromQuery,
+  changeRequestsByReferenceUrl,
   submittedApplicationBankTransferUrl,
   submittedApplicationPaymentReturnUrl,
   submittedApplicationPaymentSummaryUrl,
@@ -122,4 +123,20 @@ describe('the in-year change application page origin (RA-875)', () => {
       expect(applicationOriginUrl(PARAMS, from, 'en')).toBe(url)
     }
   )
+})
+
+describe('the in-year change applications list by reference (RA-876)', () => {
+  const LIST = '/manage/50018/R26EX0500180001PL/Plastic/change-requests'
+
+  test('filters the list by the submission reference', () => {
+    expect(
+      changeRequestsByReferenceUrl(PARAMS, 'IYC-SUB-2027-00001', 'en')
+    ).toBe(`${LIST}?reference=IYC-SUB-2027-00001`)
+  })
+
+  test('encodes the reference and keeps the Welsh prefix', () => {
+    expect(changeRequestsByReferenceUrl(PARAMS, 'A&B 1', 'cy')).toBe(
+      `/cy${LIST}?reference=A%26B%201`
+    )
+  })
 })

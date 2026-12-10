@@ -1221,6 +1221,8 @@
         "statusPlaceholder": "Select status",
         "type": "Type",
         "typePlaceholder": "Select type",
+        "reference": "Filter by reference",
+        "referencePlaceholder": "Select reference",
         "clearFilters": "Clear filters",
         "statuses": {
           "Queried": "Queried",
