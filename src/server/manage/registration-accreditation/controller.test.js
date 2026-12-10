@@ -208,15 +208,6 @@ describe('#manageRegistrationAccreditationController', () => {
       expectServiceProblem(await get(PAGE_URL))
     })
 
-    test.each(['Created', 'Rejected', 'Cancelled'])(
-      'when there is no accreditation and the registration is %s',
-      async (status) => {
-        mockManageGets([], { ...registrationOnlyExporter, status })
-
-        expectServiceProblem(await get(PAGE_URL))
-      }
-    )
-
     test('when listing applications fails', async () => {
       vi.spyOn(apiClient, 'get').mockRejectedValue(
         apiError(statusCodes.internalServerError)
@@ -243,15 +234,6 @@ describe('#manageRegistrationAccreditationController', () => {
       expectServiceProblem(await get(WELSH_PAGE_URL), WELSH_PAGE_URL)
     })
 
-    test.each(['Created', 'Rejected', 'Cancelled'])(
-      'when the registration is %s',
-      async (status) => {
-        mockManageGets([makeApp()], { ...approvedRegistration, status })
-
-        expectServiceProblem(await get(PAGE_URL))
-      }
-    )
-
     test('when the registration-status call fails', async () => {
       mockManageGets([makeApp()], apiError(statusCodes.internalServerError))
 
@@ -271,6 +253,27 @@ describe('#manageRegistrationAccreditationController', () => {
         expect.stringMatching(/^\/api\/v1\/accreditation-applications\//)
       )
     })
+  })
+
+  // RA-885: Re/Ex only links here for an Approved registration, so another
+  // status is a page that doesn't exist, not a service problem.
+  describe.each([
+    ['an accredited operator', approvedRegistration],
+    ['a registration-only operator', registrationOnlyExporter]
+  ])('for %s', (_operator, registration) => {
+    test.each(['Created', 'Rejected', 'Cancelled'])(
+      'is a 404, without looking the accreditation up, when the registration is %s',
+      async (status) => {
+        const getSpy = mockManageGets([makeApp()], { ...registration, status })
+
+        const { statusCode } = await get(PAGE_URL)
+
+        expect(statusCode).toBe(statusCodes.notFound)
+        expect(getSpy).not.toHaveBeenCalledWith(
+          expect.stringMatching(/^\/api\/v1\/accreditation-applications\//)
+        )
+      }
+    )
   })
 
   // The backend answers 404 for a number no current registration has, and for
@@ -1791,11 +1794,7 @@ describe('#manageRegistrationAccreditationController', () => {
     })
 
     test.each([
-      [
-        'not Approved',
-        createdRegistrationNumber,
-        statusCodes.internalServerError
-      ],
+      ['not Approved', createdRegistrationNumber, statusCodes.notFound],
       ['missing', missingRegistrationNumber, statusCodes.notFound]
     ])(
       'responds as the backend does for the stub registration that is %s',
