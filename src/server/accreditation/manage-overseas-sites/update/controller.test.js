@@ -328,7 +328,9 @@ describe('#updateOverseasSite (RA-682)', () => {
       mockGet(makeView({ pending: 'Submitted' }))
       const { result } = await server.inject(UPDATE)
 
-      expect(result).toMatch(/data-testid="site-status-tag">Submitted/)
+      expect(result).toMatch(
+        /class="govuk-tag govuk-tag--blue" data-testid="site-status-tag">Submitted</
+      )
       expect(result).toContain('data-testid="pending-inset"')
       expect(result).not.toContain('data-testid="row-site-name-action"')
       expect(result).not.toContain('data-testid="add-interim-site"')

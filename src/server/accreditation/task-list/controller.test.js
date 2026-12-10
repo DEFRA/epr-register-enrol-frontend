@@ -277,24 +277,24 @@ describe('#buildTaskListViewModel', () => {
     expect(vm.tasks[0].statusTagClass).toBe('govuk-tag--blue')
   })
 
-  test('PRNs Submitted — tag shows Submitted with green class', () => {
+  test('PRNs Submitted — tag shows Submitted with blue class', () => {
     const vm = buildTaskListViewModel(
       makeApplication({ prns: { sectionStatus: 'Submitted' } }),
       t
     )
 
     expect(vm.tasks[0].statusTagText).toBe('Submitted')
-    expect(vm.tasks[0].statusTagClass).toBe('govuk-tag--green')
+    expect(vm.tasks[0].statusTagClass).toBe('govuk-tag--blue')
   })
 
-  test('PRNs Queried — tag shows Queried with orange class', () => {
+  test('PRNs Queried — tag shows Queried with yellow class', () => {
     const vm = buildTaskListViewModel(
       makeApplication({ prns: { sectionStatus: 'Queried' } }),
       t
     )
 
     expect(vm.tasks[0].statusTagText).toBe('Queried')
-    expect(vm.tasks[0].statusTagClass).toBe('govuk-tag--orange')
+    expect(vm.tasks[0].statusTagClass).toBe('govuk-tag--yellow')
   })
 
   // Site/material/operator are no longer duplicated on this page's own

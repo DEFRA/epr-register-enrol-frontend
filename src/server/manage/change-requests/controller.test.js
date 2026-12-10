@@ -314,7 +314,7 @@ describe('#manageChangeRequestsController', () => {
         /data-testid="change-request-type-item-queried"[^>]*>\s*Update approved ORS\s*</
       )
       expect(queried).toMatch(
-        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-request-status-item-queried"[^>]*>\s*Queried\s*</
+        /class="govuk-tag govuk-tag--yellow"[^>]*data-testid="change-request-status-item-queried"[^>]*>\s*Queried\s*</
       )
     })
 
@@ -463,12 +463,7 @@ describe('#manageChangeRequestsController', () => {
         'govuk-tag--grey',
         'Draft'
       ],
-      [
-        'item-submitted',
-        'Update approved ORS',
-        'govuk-tag--green',
-        'Submitted'
-      ],
+      ['item-submitted', 'Update approved ORS', 'govuk-tag--blue', 'Submitted'],
       [
         'item-updated',
         'Update approved ORS',

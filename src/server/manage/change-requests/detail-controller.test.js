@@ -418,7 +418,7 @@ describe('#manageChangeRequestDetailController', () => {
       )
       expect(valueOf(result, 'header-site-id')).toBe('001')
       expect(result).toMatch(
-        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="header-status"[^>]*>\s*Queried\s*</
+        /class="govuk-tag govuk-tag--yellow"[^>]*data-testid="header-status"[^>]*>\s*Queried\s*</
       )
       expect(valueOf(result, 'header-date-added')).toBe('1 Apr 2027')
       // The item's own evidence, not the ORS's older file.
@@ -711,7 +711,7 @@ describe('#manageChangeRequestDetailController', () => {
       )
       expect(result).toMatch(/<title>\s*Tonnage band upgrade/)
       expect(result).toMatch(
-        /class="govuk-tag govuk-tag--green"[^>]*data-testid="header-status"[^>]*>\s*Submitted\s*</
+        /class="govuk-tag govuk-tag--blue"[^>]*data-testid="header-status"[^>]*>\s*Submitted\s*</
       )
     })
 

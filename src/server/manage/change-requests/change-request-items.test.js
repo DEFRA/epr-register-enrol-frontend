@@ -365,9 +365,9 @@ describe('changeKindsFor', () => {
 
 describe('item status tags', () => {
   test.each([
-    ['Queried', 'Queried', 'govuk-tag--orange'],
+    ['Queried', 'Queried', 'govuk-tag--yellow'],
     ['InProgress', 'In progress', 'govuk-tag--blue'],
-    ['Submitted', 'Submitted', 'govuk-tag--green'],
+    ['Submitted', 'Submitted', 'govuk-tag--blue'],
     ['Updated', 'Updated', 'govuk-tag--turquoise'],
     ['DulyMade', 'Duly made', 'govuk-tag--turquoise'],
     ['Approved', 'Granted', 'govuk-tag--green'],
