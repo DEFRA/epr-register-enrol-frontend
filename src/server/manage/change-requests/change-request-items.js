@@ -2,7 +2,8 @@ import {
   ACTIVE_ITEM_STATUSES,
   CHANGE_TYPES,
   ITEM_STATUS_ORDER,
-  isNewOrs
+  isNewOrs,
+  isRegisteredOrsUpdate
 } from '../../common/constants/changeRequests.js'
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
@@ -51,6 +52,10 @@ const TONNAGE_ROW_SITE = {
  */
 export function flattenItems(requests, accreditationSites = []) {
   const addressOf = (item) => {
+    // A registered ORS's update is of the ORS's address as the operator proposed it.
+    if (isRegisteredOrsUpdate(item) && item.proposed) {
+      return orsAddressLine(item.proposed) || null
+    }
     const site = accreditationSites.find((entry) =>
       isItemForSite(item, entry)
     )?.site
