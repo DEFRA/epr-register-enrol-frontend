@@ -41,9 +41,7 @@ const PAYMENT_OUTCOMES = new Set([
 ])
 
 export function reportPaymentOutcome() {
-  const outcome = document
-    .querySelector('[data-outcome]')
-    ?.getAttribute('data-outcome')
+  const outcome = document.querySelector('[data-outcome]')?.dataset.outcome
 
   if (!window.dataLayer || !PAYMENT_OUTCOMES.has(outcome)) {
     return
