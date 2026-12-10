@@ -51,6 +51,33 @@ export function submittedApplicationUrl(params, requestId, currentLocale) {
   return `${manageUrl(params, currentLocale)}/change-applications/${encodeURIComponent(requestId)}`
 }
 
+// RA-875: the pages that link to the submitted in-year change application,
+// so its Cancel and Back return there. Only these names are read back, never
+// a URL; anything else is the manage page.
+export const APPLICATION_ORIGINS = Object.freeze({
+  manage: 'manage',
+  changeRequests: 'change-requests'
+})
+
+const ORIGIN_URLS = new Map([
+  [APPLICATION_ORIGINS.manage, manageUrl],
+  [APPLICATION_ORIGINS.changeRequests, changeRequestsUrl]
+])
+
+export function submittedApplicationUrlFrom(
+  params,
+  requestId,
+  from,
+  currentLocale
+) {
+  const url = submittedApplicationUrl(params, requestId, currentLocale)
+  return ORIGIN_URLS.has(from) ? `${url}?from=${from}` : url
+}
+
+export function applicationOriginUrl(params, from, currentLocale) {
+  return (ORIGIN_URLS.get(from) ?? manageUrl)(params, currentLocale)
+}
+
 // GOV.UK Pay's return to us carries only our own opaque token (RA-719).
 export const PAYMENT_RETURN_TOKEN = /^[A-Za-z0-9_-]{20,100}$/
 
