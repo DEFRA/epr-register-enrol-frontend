@@ -519,10 +519,13 @@ describe('#manageChangeRequestsController', () => {
       expect(tonnage).not.toContain('change-request-orsid-item-tonnage')
     })
 
-    test('links each row’s View to the item’s detail page', async () => {
+    // RA-875: the draft's row has Continue instead (see row actions).
+    test('links each submitted row’s View to the item’s detail page', async () => {
       const result = await getPage()
 
-      for (const itemId of EXPECTED_ORDER) {
+      for (const itemId of EXPECTED_ORDER.filter(
+        (id) => id !== 'item-in-progress'
+      )) {
         expect(row(result, itemId)).toMatch(
           new RegExp(
             `href="${PAGE_URL}/${itemId}"[^>]*data-testid="change-request-view-${itemId}"[^>]*>\\s*View<span class="govuk-visually-hidden">`
@@ -570,6 +573,105 @@ describe('#manageChangeRequestsController', () => {
         )
       )
       expect(result).toContain('[Welsh] In-year change applications')
+    })
+  })
+
+  // RA-875: each row's action follows its submission's state: Continue on a
+  // draft, View and pay on every row of a submission still to pay for (in
+  // place of View, queried rows too), and View otherwise.
+  describe('row actions', () => {
+    const DRAFT_URL = `${MANAGE_URL}/change-application`
+    const applicationUrl = (requestId) =>
+      `${MANAGE_URL}/change-applications/${requestId}?from=change-requests`
+
+    async function getPageWithPayments(paymentStatuses, url = PAGE_URL) {
+      mockManageGets([currentApp], undefined, CURRENT_VIEW, paymentStatuses)
+      const response = await get(url)
+      expect(response.statusCode).toBe(statusCodes.ok)
+      return response.result
+    }
+
+    const action = (html, itemId) => {
+      const match = row(html, itemId).match(
+        new RegExp(
+          `<a class="govuk-link" href="([^"]*)"[^>]*data-testid="change-request-view-${itemId}"[^>]*>\\s*([^<]+?)\\s*<span class="govuk-visually-hidden">\\s*([^<]*?)\\s*</span>`
+        )
+      )
+      expect(match).not.toBeNull()
+      return { href: match[1], text: match[2], hiddenText: match[3] }
+    }
+
+    test('shows Continue to the draft submission page on a draft row', async () => {
+      const result = await getPageWithPayments([])
+
+      expect(action(result, 'item-in-progress')).toEqual({
+        href: DRAFT_URL,
+        text: 'Continue',
+        hiddenText: 'Add registered ORS to accreditation for Dragon Plastics'
+      })
+    })
+
+    test.each(['Outstanding', 'InProgress', 'Unknown'])(
+      'shows View and pay on every row of a %s submission, queried ones too, to its application page from this list',
+      async (state) => {
+        const result = await getPageWithPayments([{ requestId: 'r2', state }])
+
+        for (const itemId of ['item-queried', 'item-submitted']) {
+          expect(action(result, itemId)).toMatchObject({
+            href: applicationUrl('r2'),
+            text: 'View and pay'
+          })
+        }
+        expect(action(result, 'item-queried').hiddenText).toBe(
+          'Update approved ORS for Bharat Recycling'
+        )
+        expect(action(result, 'item-updated')).toMatchObject({
+          href: `${PAGE_URL}/item-updated`,
+          text: 'View'
+        })
+      }
+    )
+
+    test.each(['Paid', 'NotCharged', 'PayingByBankTransfer'])(
+      'shows View to the item details on the rows of a %s submission',
+      async (state) => {
+        const result = await getPageWithPayments([{ requestId: 'r2', state }])
+
+        for (const itemId of ['item-queried', 'item-submitted']) {
+          expect(action(result, itemId)).toMatchObject({
+            href: `${PAGE_URL}/${itemId}`,
+            text: 'View'
+          })
+        }
+      }
+    )
+
+    test('shows View when the payment statuses cannot be read', async () => {
+      const result = await getPageWithPayments(
+        apiError(statusCodes.internalServerError)
+      )
+
+      expect(action(result, 'item-queried')).toMatchObject({
+        href: `${PAGE_URL}/item-queried`,
+        text: 'View'
+      })
+      expect(action(result, 'item-in-progress').text).toBe('Continue')
+    })
+
+    test('keeps the Welsh prefix and labels on Continue and View and pay', async () => {
+      const result = await getPageWithPayments(
+        [{ requestId: 'r2', state: 'Outstanding' }],
+        WELSH_PAGE_URL
+      )
+
+      expect(action(result, 'item-in-progress')).toMatchObject({
+        href: `/cy${DRAFT_URL}`,
+        text: '[Welsh] Continue'
+      })
+      expect(action(result, 'item-queried')).toMatchObject({
+        href: `/cy${applicationUrl('r2')}`,
+        text: '[Welsh] View and pay'
+      })
     })
   })
 

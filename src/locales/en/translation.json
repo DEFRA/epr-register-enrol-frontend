@@ -1244,6 +1244,8 @@
       },
       "notApplicable": "Not applicable",
       "view": "View",
+      "continue": "Continue",
+      "viewAndPay": "View and pay",
       "viewHidden": "{{type}} for {{site}}",
       "draftTag": "Draft",
       "types": {

@@ -1243,6 +1243,8 @@
       },
       "notApplicable": "[Welsh] Not applicable",
       "view": "[Welsh] View",
+      "continue": "[Welsh] Continue",
+      "viewAndPay": "[Welsh] View and pay",
       "viewHidden": "[Welsh] {{type}} for {{site}}",
       "draftTag": "[Welsh] Draft",
       "types": {

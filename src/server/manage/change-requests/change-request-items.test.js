@@ -116,6 +116,7 @@ describe('flattenItems', () => {
     expect(rows).toEqual([
       {
         itemId: 'item-1',
+        requestId: 'r1',
         submissionReference: 'IYC-SUB-2027-00001',
         changeType: 'update-overseas-site',
         selected: false,
@@ -133,6 +134,7 @@ describe('flattenItems', () => {
       },
       expect.objectContaining({
         itemId: 'item-2',
+        requestId: 'r1',
         status: 'Queried',
         siteName: 'Paris Paper',
         reference: 'IYC-ORS-2027-00002',
@@ -141,6 +143,7 @@ describe('flattenItems', () => {
       }),
       {
         itemId: 'item-3',
+        requestId: 'r2',
         submissionReference: null,
         changeType: 'upgrade-tonnage-band',
         selected: false,

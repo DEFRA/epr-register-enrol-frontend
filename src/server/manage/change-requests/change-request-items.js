@@ -23,6 +23,7 @@ function chargeOf(request, item) {
 function rowFor(request, item, site) {
   return {
     itemId: item.itemId,
+    requestId: request.requestId,
     submissionReference: request.submissionReference ?? null,
     chargePence: chargeOf(request, item),
     changeType: item.changeType,
