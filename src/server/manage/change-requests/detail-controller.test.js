@@ -1179,8 +1179,6 @@ describe('#manageChangeRequestDetailController', () => {
     })
   })
 
-  // RA-697 task 013: an accredited view also lists registration-only items,
-  // whose numeric site key may not be the accreditation's.
   describe('registered ORS update', () => {
     const PROPOSED = {
       siteName: 'Porto Plasticos (New) Lda',
@@ -1301,6 +1299,8 @@ describe('#manageChangeRequestDetailController', () => {
     })
   })
 
+  // RA-697 task 013: an accredited view also lists registration-only items,
+  // whose numeric site key may not be the accreditation's.
   describe('site lookup', () => {
     test('finds the item’s site by ORS id when the numeric keys differ', async () => {
       const view = {
