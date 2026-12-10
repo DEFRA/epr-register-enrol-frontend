@@ -990,7 +990,7 @@
         "approved": "[Welsh] Approved",
         "registered": "[Welsh] Registered",
         "pending": "[Welsh] Submitted",
-        "inProgress": "[Welsh] Ready to submit"
+        "inProgress": "[Welsh] Draft"
       },
       "addToAccreditation": "[Welsh] Add to accreditation",
       "payForChange": "[Welsh] Pay for this application",
@@ -1213,7 +1213,7 @@
         "clearFilters": "[Welsh] Clear filters",
         "statuses": {
           "Queried": "[Welsh] Queried",
-          "InProgress": "[Welsh] Ready to submit",
+          "InProgress": "[Welsh] Draft",
           "Submitted": "[Welsh] Submitted",
           "Updated": "[Welsh] Updated",
           "DulyMade": "[Welsh] Duly made",
@@ -1232,7 +1232,7 @@
       "notApplicable": "[Welsh] Not applicable",
       "view": "[Welsh] View",
       "viewHidden": "[Welsh] {{type}} for {{site}}",
-      "readyToSubmitTag": "[Welsh] Ready to submit",
+      "draftTag": "[Welsh] Draft",
       "types": {
         "addOverseasSite": "[Welsh] Add registered ORS to accreditation",
         "updateRegisteredOrs": "[Welsh] Update registered ORS",

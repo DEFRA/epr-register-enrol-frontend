@@ -13,7 +13,7 @@
     {% if site.pending %}
       <strong class="govuk-tag govuk-tag--yellow" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.pending') }}</strong>
     {% elif site.inProgress %}
-      <strong class="govuk-tag govuk-tag--blue" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
+      <strong class="govuk-tag govuk-tag--grey" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
     {% elif site.isApproved %}
       <strong class="govuk-tag govuk-tag--green" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.approved') }}</strong>
     {% elif not site.isNew %}

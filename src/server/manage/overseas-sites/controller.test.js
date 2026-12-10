@@ -856,14 +856,14 @@ describe('#manageOverseasSitesController', () => {
       expect(statusTags(result, 'Approved')).toHaveLength(0)
       expect(statusTags(result, 'Registered')).toHaveLength(0)
       expect(statusTags(result, 'Submitted', 'site')).toHaveLength(3)
-      expect(statusTags(result, 'Ready to submit', 'site')).toHaveLength(1)
+      expect(statusTags(result, 'Draft', 'site')).toHaveLength(1)
       expect(result).toMatch(/Interim sites \(2\)/)
       // Dragon Recyclers is registered only, and its interim site shows too.
       expect(result).toContain('Saigon Port Storage')
     })
 
     // The stub's new ORSs, after the existing ORSs.
-    test('lists the stub exporter’s new ORSs, Submitted with their ORS ids and Ready to submit without', async () => {
+    test('lists the stub exporter’s new ORSs, Submitted with their ORS ids and Draft without', async () => {
       const { result } = await get(
         `/manage/${MANAGE_EXPORTER_ORG.orgId}/${exporterRegistrationNumber(currentYear(), MANAGE_EXPORTER_ORG.orgId)}/Plastic/overseas-sites`
       )
@@ -1061,7 +1061,7 @@ describe('#manageOverseasSitesController', () => {
         }
       )
 
-      test('leaves a Ready to submit row with its View link alone', async () => {
+      test('leaves a Draft row with its View link alone', async () => {
         const { result } = await getWithStatuses([
           { requestId: 'r-draft', state: 'Outstanding' }
         ])
@@ -1153,7 +1153,7 @@ describe('#manageOverseasSitesController', () => {
       )
 
       expect(cells(siteRow(result, 1))[1]).toMatch(/>\s*Submitted\s*</)
-      expect(cells(siteRow(result, 2))[1]).toMatch(/>\s*Ready to submit\s*</)
+      expect(cells(siteRow(result, 2))[1]).toMatch(/>\s*Draft\s*</)
       expect(cells(siteRow(result, 5))[1]).toMatch(/>\s*Submitted\s*</)
       for (const id of [1, 2, 5]) {
         expect(cells(siteRow(result, id))[1]).not.toContain(
@@ -1261,15 +1261,15 @@ describe('#manageOverseasSitesController', () => {
       }
     )
 
-    // RA-659: a Ready to submit row's View goes where the requests
+    // RA-659: a Draft row's View goes where the requests
     // banner's link does, the change application.
-    test('RA-682: an approved ORS whose change is in the draft shows Ready to submit and View, to the change application, with no Change', async () => {
+    test('RA-682: an approved ORS whose change is in the draft shows Draft and View, to the change application, with no Change', async () => {
       const { result } = await getWithChanges(
         changes({ 1: 'InProgress' }, [{ siteId: 1 }])
       )
 
       expect(statusCell(result, 1)).toMatch(
-        /data-testid="site-status-tag-1"[^>]*>\s*Ready to submit\s*</
+        /data-testid="site-status-tag-1"[^>]*>\s*Draft\s*</
       )
       expect(actions(result, 1)).toContain(
         `href="${MANAGE_URL}/change-application" data-testid="view-request-1"`
@@ -1292,7 +1292,7 @@ describe('#manageOverseasSitesController', () => {
       expect(statusCell(result, 4)).toMatch(/Submitted/)
     })
 
-    test('RA-683: a registered ORS with its details change in the draft is Ready to submit, with View on its check your answers', async () => {
+    test('RA-683: a registered ORS with its details change in the draft is Draft, with View on its check your answers', async () => {
       const { result } = await getWithChanges(
         changes({ 4: 'InProgress' }, [
           {
@@ -1303,21 +1303,21 @@ describe('#manageOverseasSitesController', () => {
         ])
       )
 
-      expect(statusCell(result, 4)).toMatch(/Ready to submit/)
+      expect(statusCell(result, 4)).toMatch(/Draft/)
       expect(actions(result, 4)).toContain(
         `href="${MANAGE_URL}/update-registered-ors/004/check-your-answers" data-testid="view-request-4"`
       )
       expect(actions(result, 4)).not.toContain('change-site-4')
     })
 
-    test('AC10: a site in the in-progress request shows Ready to submit and View, with the requests banner', async () => {
+    test('AC10: a site in the in-progress request shows a grey Draft and View, with the requests banner', async () => {
       const { result } = await getWithChanges(
         changes({ 4: 'InProgress' }, [{ siteId: 4 }])
       )
       const registered = actions(result, 4)
 
       expect(statusCell(result, 4)).toMatch(
-        /data-testid="site-status-tag-4"[^>]*>\s*Ready to submit\s*</
+        /govuk-tag--grey" data-testid="site-status-tag-4"[^>]*>\s*Draft\s*</
       )
       expect(registered).toContain(
         `href="${MANAGE_URL}/change-application" data-testid="view-request-4">View this application<span class="govuk-visually-hidden"> Registered Only Ltd</span></a>`
@@ -1334,12 +1334,12 @@ describe('#manageOverseasSitesController', () => {
 
     // RA-697: e.g. a registration-only draft. RA-659: the registration has
     // one draft, which the change application shows, so View goes there.
-    test('a site in progress in another draft shows Ready to submit, with View to the change application and no Add to accreditation', async () => {
+    test('a site in progress in another draft shows Draft, with View to the change application and no Add to accreditation', async () => {
       const { result } = await getWithChanges(changes({ 4: 'InProgress' }))
       const registered = actions(result, 4)
 
       expect(statusCell(result, 4)).toMatch(
-        /data-testid="site-status-tag-4"[^>]*>\s*Ready to submit\s*</
+        /data-testid="site-status-tag-4"[^>]*>\s*Draft\s*</
       )
       expect(registered).toContain(
         `href="${MANAGE_URL}/change-application" data-testid="view-request-4"`
@@ -1641,7 +1641,7 @@ describe('#manageOverseasSitesController', () => {
 
     // RA-492's View link has no registration-only page yet. RA-659: the
     // change application is on the manage path, so the banner links to it.
-    test('shows an in-progress ORS as Ready to submit, with View and the requests banner both linking to the change application', async () => {
+    test('shows an in-progress ORS as Draft, with View and the requests banner both linking to the change application', async () => {
       const { result } = await getRegistrationOnly({
         ...registrationView(
           REGISTERED_SITES.map((site) => ({
@@ -1653,7 +1653,7 @@ describe('#manageOverseasSitesController', () => {
       })
 
       expect(statusCell(result, 3)).toMatch(
-        /data-testid="site-status-tag-3"[^>]*>\s*Ready to submit\s*</
+        /data-testid="site-status-tag-3"[^>]*>\s*Draft\s*</
       )
       expect(result).toContain('data-testid="requests-banner"')
       expect(result).toContain(
@@ -1740,7 +1740,7 @@ describe('#manageOverseasSitesController', () => {
   })
 
   // RA-659: any registered exporter can add a new ORS, which shows as a row of
-  // its own, tagged Ready to submit while in the draft and Submitted once submitted.
+  // its own, tagged Draft while in the draft and Submitted once submitted.
   describe('new ORSs (RA-659)', () => {
     const NEW_SITE_URL = `${MANAGE_URL}/new-overseas-site`
     const DRAFT_ITEM = 'aaaaaaaa-0000-4000-8000-000000000001'
@@ -1821,7 +1821,7 @@ describe('#manageOverseasSitesController', () => {
 
     // RA-659: a new ORS has no Approved or Registered status, so its Status
     // holds only its change's tag, with no "-".
-    test('lists a draft new ORS after the existing ORSs, with only Ready to submit in Status, with View to the change application', async () => {
+    test('lists a draft new ORS after the existing ORSs, with only Draft in Status, with View to the change application', async () => {
       mockManageGets(
         [makeApp()],
         approvedRegistration,
@@ -1846,7 +1846,7 @@ describe('#manageOverseasSitesController', () => {
       expect(row).not.toContain('ors-status-tag')
       expect(row).not.toContain('ors-status-empty')
       expect(cells(row)[1]).toMatch(
-        /data-testid="site-status-tag-new-[^"]+">Ready to submit</
+        /data-testid="site-status-tag-new-[^"]+">Draft</
       )
       expect(cells(row)[2]).not.toContain('site-status-tag')
       expect(row).toContain(
@@ -1855,10 +1855,10 @@ describe('#manageOverseasSitesController', () => {
       expect(result).toContain('data-testid="requests-banner"')
     })
 
-    // A new approved ORS's row is a new ORS's, Ready to submit then
+    // A new approved ORS's row is a new ORS's, Draft then
     // Submitted, never Approved until it is granted.
     test.each([
-      ['InProgress', /Ready to submit/],
+      ['InProgress', /Draft/],
       ['Submitted', /\s*Submitted\s*/]
     ])(
       'lists a %s new approved ORS like a new registered one',

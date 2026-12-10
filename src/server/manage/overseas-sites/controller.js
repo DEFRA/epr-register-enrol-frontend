@@ -94,7 +94,7 @@ function approvedSiteView(site, applicationId, changeRequests) {
 // RA-697: applicationId is null for registration only.
 // RA-683: Change opens the ORS's details page, while no change holds it (the
 // link goes while it is in the draft or submitted); a draft change to its
-// details is Ready to submit, with View on its check your answers.
+// details is Draft, with View on its check your answers.
 function registeredSiteView(site, applicationId, changeRequests, orsUrls) {
   const view = toOrsView(site, false)
   if (!changeRequests) {
@@ -144,10 +144,10 @@ function byOrsId(a, b) {
 // application journey, an ORS with no selected value is not approved: on an
 // issued accreditation only an explicit selection counts.
 // RA-492: with the change requests, each registered ORS offers "Add to
-// accreditation"; one in the draft request shows "Ready to submit" and View, and
+// accreditation"; one in the draft request shows "Draft" and View, and
 // one in a submitted request shows "Submitted" and no action (AC09). It stays
 // Registered until the regulator approves it. RA-682: each approved ORS offers
-// Change, or shows "Submitted", or "Ready to submit" and View, for its own update.
+// Change, or shows "Submitted", or "Draft" and View, for its own update.
 // Without the change requests the rows are RA-425's alone.
 function accreditationSites(sites, applicationId, changeRequests, orsUrls) {
   return sites
@@ -213,8 +213,8 @@ async function registrationOnlyList(request, context, orsUrls) {
 
 /**
  * RA-659: the new ORSs the operator's requests are adding, after the existing
- * ORSs, each with RA-814's tag in its Status cell: "Ready to submit" while in
- * the draft, "Submitted" once submitted. Its View, like every Ready to submit
+ * ORSs, each with RA-814's tag in its Status cell: "Draft" while in
+ * the draft, "Submitted" once submitted. Its View, like every Draft
  * row's, goes to the change application (set by the handler). It has no
  * Approved or Registered status yet, and no ORS ID until submitted.
  */
@@ -334,7 +334,7 @@ export const manageOverseasSitesController = {
     const heading = t('pages.manageOverseasSites.heading')
     const { changeRequests } = list
     const requestsUrl = changeApplicationUrl(request.params, currentLocale)
-    // RA-659: a Ready to submit row's View goes where the requests
+    // RA-659: a Draft row's View goes where the requests
     // banner's link does, the change application, for every kind of change.
     const sites = await withPayLinks(
       request,

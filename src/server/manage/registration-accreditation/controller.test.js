@@ -1577,14 +1577,17 @@ describe('#manageRegistrationAccreditationController', () => {
           /data-testid="change-requests-summary-status-([^"]+)"[^>]*>\s*([^<]+?)\s*</g
         )
       ].map(([, type, status]) => [type, status])
-      // The stub's new ORSs, In progress in the draft.
+      // The stub's new ORSs, in the draft (In progress), show a Draft tag.
       expect(statuses).toEqual([
-        ['new-registered-ors', 'In progress'],
-        ['new-approved-ors', 'In progress'],
-        ['add-overseas-site', 'In progress'],
+        ['new-registered-ors', 'Draft'],
+        ['new-approved-ors', 'Draft'],
+        ['add-overseas-site', 'Draft'],
         ['update-approved-ors', 'Queried'],
         ['upgrade-tonnage-band', 'Duly made']
       ])
+      expect(result).toMatch(
+        /govuk-tag--grey"[^>]*data-testid="change-requests-summary-status-new-registered-ors"/
+      )
     })
 
     test('shows the empty state for the stub org with no change requests', async () => {

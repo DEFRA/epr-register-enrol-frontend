@@ -991,7 +991,7 @@
         "approved": "Approved",
         "registered": "Registered",
         "pending": "Submitted",
-        "inProgress": "Ready to submit"
+        "inProgress": "Draft"
       },
       "addToAccreditation": "Add to accreditation",
       "payForChange": "Pay for this application",
@@ -1214,7 +1214,7 @@
         "clearFilters": "Clear filters",
         "statuses": {
           "Queried": "Queried",
-          "InProgress": "Ready to submit",
+          "InProgress": "Draft",
           "Submitted": "Submitted",
           "Updated": "Updated",
           "DulyMade": "Duly made",
@@ -1233,7 +1233,7 @@
       "notApplicable": "Not applicable",
       "view": "View",
       "viewHidden": "{{type}} for {{site}}",
-      "readyToSubmitTag": "Ready to submit",
+      "draftTag": "Draft",
       "types": {
         "addOverseasSite": "Add registered ORS to accreditation",
         "updateRegisteredOrs": "Update registered ORS",

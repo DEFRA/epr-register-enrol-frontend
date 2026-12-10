@@ -276,12 +276,15 @@ export function findItem(requests, itemId) {
   return null
 }
 
-// RA-659: an In progress item is one the operator has yet to submit, so this
-// list calls it Ready to submit, as the manage ORS list does. Other pages keep
-// the shared In progress label.
+// RA-659: an In progress item is one the operator has yet to submit. RA-875:
+// Case Management calls that Draft (grey), so every in-year change page does
+// too. Other applications keep the shared In progress label.
 export function itemStatusTag(status, t) {
   const tag = applicationStatusTag(status, t)
   return status === 'InProgress'
-    ? { ...tag, text: t('pages.manageChangeRequests.readyToSubmitTag') }
+    ? {
+        text: t('pages.manageChangeRequests.draftTag'),
+        classes: 'govuk-tag--grey'
+      }
     : tag
 }

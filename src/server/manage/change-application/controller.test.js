@@ -219,9 +219,11 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).toMatch(
         /data-testid="request-site-name-002">[\s\S]*?<span[^>]*>Ejbyvvej, Denmark<\/span>/
       )
-      // RA-717 (Figma "Request"): one Ready to submit status for the application,
+      // RA-717 (Figma "Request"): one Draft status for the application,
       // each row's charge and the charge per new ORS, in whole pounds.
-      expect(result).toMatch(/data-testid="request-status">Ready to submit</)
+      expect(result).toMatch(
+        /govuk-tag--grey" data-testid="request-status">Draft</
+      )
       expect(result).not.toContain('data-testid="request-status-002"')
       expect(result).toMatch(/data-testid="request-charge-002">£328.00</)
       expect(result).toContain(

@@ -286,7 +286,9 @@ describe('#updateOverseasSite (RA-682)', () => {
       )
       const { result } = await server.inject(`${UPDATE}?updated=site-name`)
 
-      expect(result).toMatch(/data-testid="site-status-tag">Ready to submit/)
+      expect(result).toMatch(
+        /govuk-tag--grey" data-testid="site-status-tag">Draft</
+      )
       expect(result).toContain('Site name updated.')
       expect(result).toMatch(
         /data-testid="row-site-name-value">Gdansk Recycling</

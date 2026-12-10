@@ -14,7 +14,8 @@ import {
 import {
   changeKindLabel,
   flattenItems,
-  summariseByKind
+  summariseByKind,
+  itemStatusTag
 } from '../change-requests/change-request-items.js'
 
 // RA-697: null leaves the section out.
@@ -35,7 +36,7 @@ async function changeRequestsSection(request, context, t, currentLocale) {
       ({ kind, status }) => ({
         kind,
         typeLabel: changeKindLabel(kind, t),
-        statusTag: applicationStatusTag(status, t),
+        statusTag: itemStatusTag(status, t),
         viewUrl: `${listUrl}?${new URLSearchParams({ type: kind })}`
       })
     )

@@ -392,8 +392,8 @@ describe('#manageChangeRequestsController', () => {
       [
         'item-in-progress',
         'Add registered ORS to accreditation',
-        'govuk-tag--blue',
-        'Ready to submit'
+        'govuk-tag--grey',
+        'Draft'
       ],
       [
         'item-submitted',
@@ -776,7 +776,7 @@ describe('#manageChangeRequestsController', () => {
       expect(options(result, 'status').map((option) => option.text)).toEqual([
         'Select status',
         'Queried',
-        'Ready to submit',
+        'Draft',
         'Submitted',
         'Updated',
         'Duly made',
@@ -835,6 +835,20 @@ describe('#manageChangeRequestsController', () => {
       expect(rowIds(result)).toEqual(['item-queried'])
       expect(selectedValue(result, 'status')).toBe('Queried')
       expect(countLine(result)).toBe('Showing 1-1 of 1')
+    })
+
+    test('filters by the Draft status, keeping its value InProgress', async () => {
+      const result = await getFiltered('?status=InProgress')
+
+      expect(rowIds(result)).toEqual(['item-in-progress'])
+      expect(options(result, 'status')).toContainEqual({
+        value: 'InProgress',
+        text: 'Draft',
+        selected: true
+      })
+      expect(result).toMatch(
+        /data-testid="change-request-status-item-in-progress"[^>]*>\s*Draft\s*</
+      )
     })
 
     test('filters by type', async () => {
@@ -1131,9 +1145,9 @@ describe('#manageChangeRequestsController', () => {
       expect(second.statusCode).toBe(statusCodes.ok)
       expect([...statuses(first.result), ...statuses(second.result)]).toEqual([
         'Queried',
-        'Ready to submit',
-        'Ready to submit',
-        'Ready to submit',
+        'Draft',
+        'Draft',
+        'Draft',
         'Submitted',
         'Submitted',
         'Submitted',

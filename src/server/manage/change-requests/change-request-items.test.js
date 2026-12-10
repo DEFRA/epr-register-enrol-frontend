@@ -372,10 +372,10 @@ describe('item status tags', () => {
     expect(applicationStatusTag(status, t)).toEqual({ text, classes })
   })
 
-  test('calls an In progress item Ready to submit on the list', () => {
+  test('calls an In progress item a grey Draft on the list', () => {
     expect(itemStatusTag('InProgress', t)).toEqual({
-      text: 'Ready to submit',
-      classes: 'govuk-tag--blue'
+      text: 'Draft',
+      classes: 'govuk-tag--grey'
     })
   })
 
@@ -497,7 +497,7 @@ describe('filterOptions', () => {
     expect(texts(status)).toEqual([
       'Select status',
       'Queried',
-      'Ready to submit',
+      'Draft',
       'Submitted',
       'Updated',
       'Duly made',
