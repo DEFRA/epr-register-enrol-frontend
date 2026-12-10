@@ -1,3 +1,4 @@
+import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import { ITEM_STATUSES } from '../../common/constants/changeRequests.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
@@ -11,17 +12,11 @@ import {
 import {
   changeTypeLabel,
   flattenItems,
-  itemStatusTag
+  itemStatusTag,
+  newestSubmittedFirst
 } from '../change-requests/change-request-items.js'
 
 const TEXT = 'pages.manageRegistrationAccreditation.changeRequests'
-
-// RA-875 (Figma): this table's Submitted and Queried tags are blue and
-// yellow, not the shared status tags' green and orange.
-const tag = (status, classes, t) => ({
-  text: t(`common.applicationStatuses.${status}`),
-  classes
-})
 
 const charge = (pence) =>
   pence == null ? '-' : formatCurrency(pence / PENCE_PER_POUND)
@@ -34,9 +29,6 @@ const submissionType = (request, t) =>
   t(
     `${TEXT}.types.${request.sites?.length || !request.tonnageBandUpgrade ? 'overseasSites' : 'tonnageBand'}`
   )
-
-const newestSubmittedFirst = (a, b) =>
-  (Date.parse(b.submittedAt) || 0) - (Date.parse(a.submittedAt) || 0)
 
 function draftRow(request, { t, params, currentLocale }) {
   return {
@@ -59,7 +51,7 @@ function unpaidRow(request, { t, params, currentLocale }) {
     application: { reference },
     typeLabel: submissionType(request, t),
     charge: charge(totalOf(request)),
-    statusTag: tag(ITEM_STATUSES.submitted, 'govuk-tag--blue', t),
+    statusTag: applicationStatusTag(ITEM_STATUSES.submitted, t),
     action: {
       text: t(`${TEXT}.viewAndPay`),
       hiddenText: reference,
@@ -95,7 +87,7 @@ function queriedRows(
       },
       typeLabel,
       charge: charge(row.chargePence),
-      statusTag: tag(ITEM_STATUSES.queried, 'govuk-tag--yellow', t),
+      statusTag: applicationStatusTag(ITEM_STATUSES.queried, t),
       action: {
         text: t('pages.manageChangeRequests.view'),
         hiddenText: t('pages.manageChangeRequests.viewHidden', {
@@ -115,7 +107,7 @@ function queriedRows(
  *
  * @param {{ view: object, submissions: Map }} states - loadSubmissionStates'
  */
-export function actionRows({ view, submissions }, links) {
+export function actionRows({ view, submissions }, rowContext) {
   const entries = [...submissions.values()]
   const withState = (state) =>
     entries
@@ -127,13 +119,13 @@ export function actionRows({ view, submissions }, links) {
     .sort(newestSubmittedFirst)
   return [
     ...withState(SUBMISSION_STATES.draft).map((request) =>
-      draftRow(request, links)
+      draftRow(request, rowContext)
     ),
     ...withState(SUBMISSION_STATES.submittedUnpaid)
       .sort(newestSubmittedFirst)
-      .map((request) => unpaidRow(request, links)),
+      .map((request) => unpaidRow(request, rowContext)),
     ...submitted.flatMap((request) =>
-      queriedRows(request, view.sites ?? [], links)
+      queriedRows(request, view.sites ?? [], rowContext)
     )
   ]
 }

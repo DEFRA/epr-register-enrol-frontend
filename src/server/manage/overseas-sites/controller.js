@@ -297,13 +297,13 @@ function changeAction(site, { view, submissions, params, currentLocale }) {
   }
 }
 
-function withChangeAction(site, links) {
+function withChangeAction(site, rowContext) {
   if (!site.pending && !site.inProgress) {
     return site
   }
   return {
     ...site,
-    changeAction: changeAction(site, links),
+    changeAction: changeAction(site, rowContext),
     hasActions: true
   }
 }
@@ -339,14 +339,14 @@ export const manageOverseasSitesController = {
     const heading = t('pages.manageOverseasSites.heading')
     const { changeRequests } = list
     const requestsUrl = changeApplicationUrl(request.params, currentLocale)
-    const links = {
+    const rowContext = {
       view: list.view,
       submissions: list.submissions,
       params: request.params,
       currentLocale
     }
     const sites = [...list.sites, ...newSiteRows(list.view)].map((site) =>
-      withChangeAction(site, links)
+      withChangeAction(site, rowContext)
     )
     const readyForSubmissionCount = changeRequests?.readyForSubmissionCount ?? 0
     // RA-814: the list is ordered before it is paged, and the banners count

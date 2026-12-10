@@ -23,7 +23,6 @@
 {% macro siteActions(site) %}
   {% if site.hasActions %}
     <div class="app-ors-table__actions">
-      {# RA-876: a held ORS's one action, its change's. #}
       {% if site.changeAction.kind == 'pay' %}
         <a class="govuk-link" href="{{ site.changeAction.href }}" data-testid="pay-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.viewAndPay') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
       {% elif site.changeAction %}

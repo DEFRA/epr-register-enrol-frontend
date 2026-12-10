@@ -7,6 +7,7 @@ const YELLOW = 'govuk-tag--yellow'
 // Shared so a status looks the same on every page that shows one.
 export const APPLICATION_STATUS_TAGS = {
   Saved: { tagClass: GREY },
+  Draft: { tagClass: GREY },
   Started: { tagClass: BLUE },
   NotStarted: { tagClass: GREY },
   InProgress: { tagClass: BLUE },

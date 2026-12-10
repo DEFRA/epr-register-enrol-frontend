@@ -64,8 +64,8 @@ function rowAction(row, state, { t, params, currentLocale }) {
   }
 }
 
-function toRowView(row, state, links) {
-  const { t } = links
+function toRowView(row, state, rowContext) {
+  const { t } = rowContext
   const typeLabel = changeTypeLabel(row.changeType, t, row.selected)
   return {
     itemId: row.itemId,
@@ -83,7 +83,7 @@ function toRowView(row, state, links) {
     siteAddress: row.siteAddress,
     typeLabel,
     statusTag: itemStatusTag(row.status, t),
-    action: rowAction(row, state, links),
+    action: rowAction(row, state, rowContext),
     // A tonnage upgrade has no site, so its type alone names the row.
     actionHiddenText: row.isTonnage
       ? typeLabel

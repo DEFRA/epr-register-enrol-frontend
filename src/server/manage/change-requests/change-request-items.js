@@ -4,7 +4,10 @@ import {
   isChargeableItem,
   isNewOrs
 } from '../../common/constants/changeRequests.js'
-import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
+import {
+  APPLICATION_STATUS_TAGS,
+  applicationStatusTag
+} from '../../common/constants/applicationStatusTags.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 
@@ -194,7 +197,7 @@ export function changeKindsFor({ isRegistrationOnly }) {
 const knownOrNull = (value, known) =>
   typeof value === 'string' && known.has(value) ? value : null
 
-const newestSubmittedFirst = (a, b) =>
+export const newestSubmittedFirst = (a, b) =>
   (Date.parse(b.submittedAt) || 0) - (Date.parse(a.submittedAt) || 0)
 
 /**
@@ -290,14 +293,14 @@ export function findItem(requests, itemId) {
 }
 
 // RA-659: an In progress item is one the operator has yet to submit. RA-875:
-// Case Management calls that Draft (grey), so every in-year change page does
+// Case Management calls that Draft, so every in-year change page does
 // too. Other applications keep the shared In progress label.
 export function itemStatusTag(status, t) {
   const tag = applicationStatusTag(status, t)
   return status === 'InProgress'
     ? {
         text: t('pages.manageChangeRequests.draftTag'),
-        classes: 'govuk-tag--grey'
+        classes: APPLICATION_STATUS_TAGS.Draft.tagClass
       }
     : tag
 }

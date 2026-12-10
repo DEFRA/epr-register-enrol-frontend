@@ -23,6 +23,7 @@ describe('#applicationStatusTag', () => {
   // Case Management; every other status keeps its colour.
   test.each([
     ['Saved', 'govuk-tag--grey'],
+    ['Draft', 'govuk-tag--grey'],
     ['Started', 'govuk-tag--blue'],
     ['NotStarted', 'govuk-tag--grey'],
     ['InProgress', 'govuk-tag--blue'],
