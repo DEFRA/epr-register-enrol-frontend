@@ -157,6 +157,7 @@ function unpaidPaymentView(
       heading: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
       body: t(STATUS_UNKNOWN),
       caption: manageCaption(view, t),
+      outcome: 'unknown',
       backLink: applicationUrl,
       applicationUrl
     })

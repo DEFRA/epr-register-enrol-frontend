@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { startTagManager } from './analytics.js'
+import { reportPaymentOutcome, startTagManager } from './analytics.js'
 
 const GTM_SRC = 'https://www.googletagmanager.com/gtm.js?id=GTM-TEST'
 
@@ -79,5 +79,59 @@ describe('startTagManager', () => {
     expect(tagManagerScripts()[0].src).toBe(
       'https://www.googletagmanager.com/gtm.js?id=GTM-TEST%26l%3Dother'
     )
+  })
+})
+
+describe('reportPaymentOutcome', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    delete window.dataLayer
+  })
+
+  function showOutcome(outcome) {
+    document.body.innerHTML = `<h1 data-outcome="${outcome}">Heading</h1>`
+  }
+
+  it.each([
+    'success',
+    'declined',
+    'cancelled',
+    'failed',
+    'not-applied',
+    'unknown'
+  ])('tells GA4 the %s outcome', (outcome) => {
+    window.dataLayer = []
+    showOutcome(outcome)
+
+    reportPaymentOutcome()
+
+    expect(window.dataLayer).toEqual([
+      { event: 'payment_outcome', payment_outcome: outcome }
+    ])
+  })
+
+  it('sends nothing without analytics consent (no data layer)', () => {
+    showOutcome('success')
+
+    reportPaymentOutcome()
+
+    expect(window.dataLayer).toBeUndefined()
+  })
+
+  it('sends nothing on a page with no outcome', () => {
+    window.dataLayer = []
+
+    reportPaymentOutcome()
+
+    expect(window.dataLayer).toEqual([])
+  })
+
+  it('sends nothing for a value it does not know', () => {
+    window.dataLayer = []
+    showOutcome('someone@example.com')
+
+    reportPaymentOutcome()
+
+    expect(window.dataLayer).toEqual([])
   })
 })

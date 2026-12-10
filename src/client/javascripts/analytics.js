@@ -27,4 +27,30 @@ export function startTagManager() {
   document.head.appendChild(tag)
 }
 
+// RA-844: every card payment outcome renders at the same return URL, so page
+// views can't tell them apart. The outcome page marks its heading with
+// data-outcome and this tells GA4 which one it was. Only the known values are
+// sent, so nothing else on the page can reach analytics.
+const PAYMENT_OUTCOMES = new Set([
+  'success',
+  'declined',
+  'cancelled',
+  'failed',
+  'not-applied',
+  'unknown'
+])
+
+export function reportPaymentOutcome() {
+  const outcome = document
+    .querySelector('[data-outcome]')
+    ?.getAttribute('data-outcome')
+
+  if (!window.dataLayer || !PAYMENT_OUTCOMES.has(outcome)) {
+    return
+  }
+
+  window.dataLayer.push({ event: 'payment_outcome', payment_outcome: outcome })
+}
+
 startTagManager()
+reportPaymentOutcome()

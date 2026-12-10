@@ -443,6 +443,8 @@ describe('#pay (RA-600)', () => {
     expect($('.govuk-panel__title').text().trim()).toBe(
       'Your payment was successful'
     )
+    // RA-844: the outcome GA4 is told about.
+    expect($('.govuk-panel__title').attr('data-outcome')).toBe('success')
     expect($('.govuk-panel__body').text()).toContain(
       'Your payment reference number is'
     )
@@ -570,6 +572,12 @@ describe('#pay (RA-600)', () => {
       mockGet({ payment: { paid: false, requestId: REQ, ...state } })
       const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
       expect(result).toContain('We cannot confirm your payment right now')
+      // RA-844: the outcome GA4 is told about.
+      expect(
+        cheerio
+          .load(result)('[data-testid="page-heading"]')
+          .attr('data-outcome')
+      ).toBe('unknown')
       expect(result).toContain(BASE)
       expect(result).not.toContain('Your payment has failed')
       expect(result).not.toContain(`${BASE}/bank-transfer`)
