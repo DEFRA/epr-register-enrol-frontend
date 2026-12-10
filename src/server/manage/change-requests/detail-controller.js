@@ -7,8 +7,7 @@ import {
   ITEM_STATUSES,
   isNewOrs,
   isOrsUpdate,
-  isOrsWithdrawal,
-  isRegisteredOrsUpdate
+  isOrsWithdrawal
 } from '../../common/constants/changeRequests.js'
 import { TONNAGE_OPTIONS } from '../../common/constants/tonnageBands.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
@@ -35,6 +34,7 @@ import {
 } from '../helpers/manage-page.js'
 import { changeRequestsUrl } from '../helpers/manage-urls.js'
 import { changeTypeLabel, findItem } from './change-request-items.js'
+import { proposedOf, withProposed } from './proposed-details.js'
 import { findQueriedInterimSite } from './respond/load.js'
 import { FLASH_PROBLEM, FLASH_UPDATED } from './respond/steps.js'
 import { interimSiteUrl, respondUrl } from './respond/urls.js'
@@ -159,48 +159,6 @@ function withEffective(site, effective = {}) {
     merged.repatriatedLoads = effective.rejectedLoadsArrangements
   }
   return merged
-}
-
-// A registered ORS's update keeps what the operator changed as the item's
-// proposed details and leaves its answers empty, so its effective values are
-// only the ORS's own. A cleared value is shown as cleared.
-const PROPOSED_SITE_FIELDS = [
-  'siteName',
-  'addressLine1',
-  'addressLine2',
-  'townOrCity',
-  'stateOrRegion',
-  'postcode',
-  'contactName',
-  'contactEmail',
-  'contactPhone',
-  'repatriatedLoads'
-]
-
-const PROPOSED_EFFECTIVE_FIELDS = ['country', 'coordinates', 'operationCodes']
-
-const proposedOf = (item) =>
-  isRegisteredOrsUpdate(item) ? (item.proposed ?? null) : null
-
-function withProposed({ site, effective }, item) {
-  const proposed = proposedOf(item)
-  if (!proposed) {
-    return { site, effective }
-  }
-  const proposedSite = { ...site }
-  for (const field of PROPOSED_SITE_FIELDS) {
-    proposedSite[field] = proposed[field] ?? null
-  }
-  const proposedEffective = { ...effective }
-  for (const field of PROPOSED_EFFECTIVE_FIELDS) {
-    proposedEffective[field] = proposed[field] ?? null
-  }
-  proposedEffective.rejectedLoadsArrangements =
-    proposed.repatriatedLoads ?? null
-  return {
-    site: { ...proposedSite, country: proposedEffective.country },
-    effective: proposedEffective
-  }
 }
 
 // The ORS's details as this item shows them: the ORS's own, the item's answers
