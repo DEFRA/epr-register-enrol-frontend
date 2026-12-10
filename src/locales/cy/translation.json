@@ -985,9 +985,9 @@
       "interimDisclosure": "[Welsh] Interim sites",
       "returnToHome": "[Welsh] Return to home",
       "requestsBanner": {
-        "title": "[Welsh] Important",
-        "body": "[Welsh] You have an in-year change application that’s ready to submit.",
-        "link": "[Welsh] View this application"
+        "title": "[Welsh] In-year change application",
+        "body": "[Welsh] There’s currently a change application ready to submit.",
+        "link": "[Welsh] View change application"
       },
       "pendingBanner": {
         "title": "[Welsh] Important",
@@ -1003,8 +1003,8 @@
         "inProgress": "[Welsh] Draft"
       },
       "addToAccreditation": "[Welsh] Add to accreditation",
-      "payForChange": "[Welsh] Pay for this application",
-      "viewChangeApplication": "[Welsh] View this application",
+      "viewAndPay": "[Welsh] View and pay",
+      "viewChangeApplication": "[Welsh] View change application",
       "view": "[Welsh] View",
       "cancel": "[Welsh] Cancel",
       "change": "[Welsh] Change",

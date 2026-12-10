@@ -841,6 +841,11 @@ describe('#pay (RA-600)', () => {
           '?from=change-requests',
           `${MANAGE_URL}/change-requests`
         ],
+        [
+          'the Manage overseas reprocessing sites page',
+          '?from=overseas-sites',
+          `${MANAGE_URL}/overseas-sites`
+        ],
         ['no origin: the manage page', '', MANAGE_URL],
         ['an unknown origin: the manage page', '?from=elsewhere', MANAGE_URL],
         [

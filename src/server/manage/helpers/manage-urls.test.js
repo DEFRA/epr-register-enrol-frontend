@@ -87,7 +87,8 @@ describe('the in-year change application page origin (RA-875)', () => {
 
   test.each([
     [APPLICATION_ORIGINS.manage, `${BASE}?from=manage`],
-    [APPLICATION_ORIGINS.changeRequests, `${BASE}?from=change-requests`]
+    [APPLICATION_ORIGINS.changeRequests, `${BASE}?from=change-requests`],
+    [APPLICATION_ORIGINS.overseasSites, `${BASE}?from=overseas-sites`]
   ])('links to the page from %s', (from, expected) => {
     expect(submittedApplicationUrlFrom(PARAMS, REQ, from, 'en')).toBe(expected)
   })
@@ -110,6 +111,7 @@ describe('the in-year change application page origin (RA-875)', () => {
   test.each([
     ['manage', MANAGE],
     ['change-requests', `${MANAGE}/change-requests`],
+    ['overseas-sites', `${MANAGE}/overseas-sites`],
     [undefined, MANAGE],
     ['', MANAGE],
     ['https://example.com', MANAGE],

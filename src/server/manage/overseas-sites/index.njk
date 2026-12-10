@@ -4,17 +4,11 @@
 {% from "ors-site-cell/macro.njk" import orsSiteCell %}
 {% from "govuk/components/pagination/macro.njk" import govukPagination %}
 
-{# RA-659: one tag per row. Where the ORS's in-year change stands (Ready to
-   submit or Submitted) takes the place of its own status (Approved or
-   Registered) until the change is decided. A new ORS is neither Approved nor
-   Registered until it is granted, so without a change tag it shows "-". #}
+{# RA-876: only the ORS's own status, whatever change holds it. A new ORS is
+   neither Approved nor Registered until it is granted, so it shows "-". #}
 {% macro siteStatus(site) %}
   <div class="app-ors-table__status">
-    {% if site.pending %}
-      <strong class="govuk-tag govuk-tag--yellow" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.pending') }}</strong>
-    {% elif site.inProgress %}
-      <strong class="govuk-tag govuk-tag--grey" data-testid="site-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
-    {% elif site.isApproved %}
+    {% if site.isApproved %}
       <strong class="govuk-tag govuk-tag--green" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.approved') }}</strong>
     {% elif not site.isNew %}
       <strong class="govuk-tag govuk-tag--grey" data-testid="ors-status-tag-{{ site.siteId }}">{{ t('pages.manageOverseasSites.status.registered') }}</strong>
@@ -29,11 +23,11 @@
 {% macro siteActions(site) %}
   {% if site.hasActions %}
     <div class="app-ors-table__actions">
-      {% if site.payUrl %}
-        <a class="govuk-link" href="{{ site.payUrl }}" data-testid="pay-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.payForChange') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
-      {% endif %}
-      {% if site.viewUrl %}
-        <a class="govuk-link" href="{{ site.viewUrl }}" data-testid="view-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.viewChangeApplication') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
+      {# RA-876: a held ORS's one action, its change's. #}
+      {% if site.changeAction.kind == 'pay' %}
+        <a class="govuk-link" href="{{ site.changeAction.href }}" data-testid="pay-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.viewAndPay') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
+      {% elif site.changeAction %}
+        <a class="govuk-link" href="{{ site.changeAction.href }}" data-testid="view-request-{{ site.siteId }}">{{ t('pages.manageOverseasSites.viewChangeApplication') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>
       {% endif %}
       {% if site.changeUrl %}
         <a class="govuk-link" href="{{ site.changeUrl }}" data-testid="change-site-{{ site.siteId }}">{{ t('pages.manageOverseasSites.change') }}<span class="govuk-visually-hidden"> {{ site.siteName }}</span></a>

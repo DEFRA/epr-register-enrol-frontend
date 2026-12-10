@@ -66,12 +66,15 @@ export function submittedApplicationUrl(params, requestId, currentLocale) {
 // a URL; anything else is the manage page.
 export const APPLICATION_ORIGINS = Object.freeze({
   manage: 'manage',
-  changeRequests: 'change-requests'
+  changeRequests: 'change-requests',
+  // RA-876: Manage overseas reprocessing sites (Q29).
+  overseasSites: 'overseas-sites'
 })
 
 const ORIGIN_URLS = new Map([
   [APPLICATION_ORIGINS.manage, manageUrl],
-  [APPLICATION_ORIGINS.changeRequests, changeRequestsUrl]
+  [APPLICATION_ORIGINS.changeRequests, changeRequestsUrl],
+  [APPLICATION_ORIGINS.overseasSites, overseasSitesUrl]
 ])
 
 export function submittedApplicationUrlFrom(
