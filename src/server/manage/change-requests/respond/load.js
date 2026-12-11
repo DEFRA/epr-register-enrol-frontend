@@ -2,7 +2,7 @@ import Boom from '@hapi/boom'
 
 import {
   ITEM_STATUSES,
-  isNewOrs
+  isRegistrationScopedOrs
 } from '../../../common/constants/changeRequests.js'
 import { isItemForSite } from '../../../common/helpers/changeRequestSite.js'
 import { fetchChangeRequestsView } from '../../helpers/change-requests-view.js'
@@ -47,16 +47,16 @@ function isAnswerableHere(found, context) {
   if (!found || found.isTonnage) {
     return false
   }
-  return !context.isRegistrationOnly || isNewOrs(found.item)
+  return !context.isRegistrationOnly || isRegistrationScopedOrs(found.item)
 }
 
 /**
  * Where the item is answered (`itemScope`) and what a BES upload's object key
- * is filed under (`uploadScopeId`): the accreditation, or a new ORS's
- * registration.
+ * is filed under (`uploadScopeId`): the accreditation, or the registration of
+ * a new ORS or of an update of a registered ORS (RA-856).
  */
 function scopesOf(item, context) {
-  if (isNewOrs(item)) {
+  if (isRegistrationScopedOrs(item)) {
     return {
       itemScope: {
         registrationId: context.registrationId,
@@ -75,10 +75,10 @@ function scopesOf(item, context) {
  * anything else (a tonnage item, an unknown item) is a 404, and an item that
  * is no longer Queried goes back to its own page, which is read only.
  *
- * A new ORS isn't on an accreditation until it is granted, so its
- * item is answered on the registration's routes (`itemScope`), and a
- * registration-only operator can answer one. Any other registration-only item
- * has no accreditation to answer on, so is a 404.
+ * A new ORS isn't on an accreditation until it is granted, and an update of a
+ * registered ORS (RA-856) is on none, so each is answered on the registration's
+ * routes (`itemScope`), and a registration-only operator can answer one. Any
+ * other registration-only item has no accreditation to answer on, so is a 404.
  */
 export async function loadQueriedItem(request, h) {
   const { context, t, currentLocale, response } = await loadManagePage(

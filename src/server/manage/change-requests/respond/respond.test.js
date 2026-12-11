@@ -1398,3 +1398,122 @@ describe('responding to a queried new ORS (RA-667)', () => {
     expect(response.statusCode).toBe(statusCodes.redirect)
   })
 })
+
+// An update of a registered ORS is on the registration's draft, not an
+// accreditation's, so its query is answered on the registration's item routes,
+// over what the update proposes, and a registration-only operator can answer
+// one. It has no rejected loads, BES evidence or interim sites.
+describe('responding to a queried update of a registered ORS (RA-856)', () => {
+  const page = setupManagePageServer()
+  const post = (url, payload = {}) =>
+    page.server.inject({ method: 'POST', url, payload })
+  const REGISTRATION =
+    '/api/v1/accreditation-changes/reex-org-123/registrations/REG001/Plastic'
+
+  let patch
+  let postSpy
+
+  beforeEach(() => {
+    patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+    postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+  })
+
+  // The update proposes a new name; the operator's response changed the
+  // contact, which is kept as an answer beside the proposal.
+  const registeredUpdate = () =>
+    queriedItem(
+      {
+        changeType: 'update-overseas-site',
+        siteId: 4,
+        orsId: '004',
+        siteName: 'Porto Plastics',
+        selected: false,
+        proposed: {
+          siteName: 'Porto Renamed',
+          addressLine1: '1 Rua Nova',
+          townOrCity: 'Porto',
+          contactName: 'Rui Costa',
+          contactEmail: 'rui@example.com',
+          country: 'Portugal'
+        },
+        answers: { contactName: 'Marta Silva' },
+        effective: {
+          siteName: 'Porto Renamed',
+          addressLine1: '1 Rua Nova',
+          townOrCity: 'Porto',
+          contactName: 'Marta Silva',
+          contactEmail: 'rui@example.com',
+          country: 'Portugal'
+        }
+      },
+      {
+        editableFields: EDITABLE.filter(
+          (f) => f !== 'rejectedLoadsArrangements' && f !== 'besEvidence'
+        ),
+        interimSites: []
+      }
+    )
+
+  const updateView = (item) => ({ ...viewWith(item), sites: [] })
+
+  const loadRegistrationOnly = () =>
+    mockManageGets([], registrationOnlyExporter, updateView(registeredUpdate()))
+
+  const loadAccredited = () =>
+    mockManageGets([app], undefined, updateView(registeredUpdate()))
+
+  test('a registration-only operator sees the response over the proposal', async () => {
+    loadRegistrationOnly()
+
+    const { result } = await page.get(ITEM_URL)
+
+    expect(result).toContain('Porto Renamed')
+    expect(result).toContain('Marta Silva')
+    expect(result).not.toContain('Rui Costa')
+    expect(result).toContain('data-testid="row-site-name-action"')
+    expect(result).not.toContain('data-testid="row-repatriated-loads-action"')
+  })
+
+  test("the name page offers what the update proposes, on the registration's routes", async () => {
+    loadRegistrationOnly()
+
+    const { result } = await page.get(`${ITEM_URL}/site-name`)
+    await post(`${ITEM_URL}/site-name`, { siteName: 'Porto Recycling' })
+
+    expect(result).toContain('value="Porto Renamed"')
+    expect(patch).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/answers`,
+      { siteName: 'Porto Recycling' }
+    )
+  })
+
+  test("an operator with an accreditation answers it on the registration's routes too", async () => {
+    loadAccredited()
+
+    await post(`${ITEM_URL}/site-name`, { siteName: 'Porto Recycling' })
+
+    expect(patch).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/answers`,
+      { siteName: 'Porto Recycling' }
+    )
+  })
+
+  test("the declaration resubmits on the registration's routes, with no BES step to pass", async () => {
+    loadRegistrationOnly()
+
+    const declaration = await page.get(`${ITEM_URL}/declaration`)
+    const response = await post(`${ITEM_URL}/declaration`, {
+      fullName: 'Jane Smith',
+      jobTitle: 'Director',
+      declaration: 'confirmed'
+    })
+
+    expect(declaration.statusCode).toBe(statusCodes.ok)
+    expect(postSpy).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/resubmit`,
+      expect.objectContaining({ fullName: 'Jane Smith' }),
+      { timeout: 20000 }
+    )
+    expect(response.statusCode).toBe(statusCodes.redirect)
+  })
+})

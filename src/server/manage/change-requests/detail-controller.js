@@ -7,6 +7,7 @@ import {
   ITEM_STATUSES,
   isNewOrs,
   isOrsUpdate,
+  isRegistrationScopedOrs,
   isOrsWithdrawal
 } from '../../common/constants/changeRequests.js'
 import { TONNAGE_OPTIONS } from '../../common/constants/tonnageBands.js'
@@ -363,12 +364,12 @@ function findItemSite(view, item) {
 }
 
 // RA-698: the operator may answer an accredited operator's own Queried item.
-// And a registration-only operator a new ORS, which is answered on the
-// registration's routes.
+// And a registration-only operator a new ORS or (RA-856) an update of a
+// registered ORS, each answered on the registration's routes.
 function respondDetails({ found, context, params, currentLocale }) {
   const { item } = found
   if (
-    (context.isRegistrationOnly && !isNewOrs(item)) ||
+    (context.isRegistrationOnly && !isRegistrationScopedOrs(item)) ||
     item.status !== ITEM_STATUSES.queried ||
     !item.query
   ) {
