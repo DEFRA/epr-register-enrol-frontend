@@ -37,6 +37,7 @@ import {
   findItem,
   itemStatusTag
 } from './change-request-items.js'
+import { proposedOf, withProposed } from './proposed-details.js'
 import { findQueriedInterimSite } from './respond/load.js'
 import { FLASH_PROBLEM, FLASH_UPDATED } from './respond/steps.js'
 import { interimSiteUrl, respondUrl } from './respond/urls.js'
@@ -163,6 +164,22 @@ function withEffective(site, effective = {}) {
   return merged
 }
 
+// The ORS's details as this item shows them: the ORS's own, the item's answers
+// over them, and a registered update's proposed details over those.
+function shownDetails(entry, item) {
+  const effective = item.effective ?? {}
+  return withProposed(
+    {
+      site: {
+        ...withEffective(entry.site, effective),
+        country: effective.country ?? entry.site.country
+      },
+      effective
+    },
+    item
+  )
+}
+
 const CONTACT_STEP = 'contact-details'
 
 // RA-698: a queried item's row -> the page that changes it, and the field the
@@ -237,15 +254,12 @@ function withActions(rows, { respond, t }) {
   })
 }
 
-function siteRows({ t, entry, item, files, respond, materialType }) {
-  const site = {
-    ...withEffective(entry.site, item.effective),
-    country: item.effective?.country ?? entry.site.country
-  }
+function siteRows({ t, entry, item, shown, files, respond, materialType }) {
+  const { site, effective } = shown
   const rows = buildSiteDetailRows({
     t,
     entry: { ...entry, site },
-    requestSite: item,
+    requestSite: { ...item, effective },
     materialType
   })
     .filter((row) => !HIDDEN_ROWS.has(row.id))
@@ -398,13 +412,11 @@ function orsDetail({
       ? newOrsSite(item)
       : { siteId: item.siteId, orsId: item.orsId, siteName: item.siteName }
   }
-  const site = {
-    ...withEffective(entry.site, item.effective),
-    country: item.effective?.country ?? entry.site.country
-  }
+  const shown = shownDetails(entry, item)
+  const { site } = shown
   const files = besEvidenceFiles(entry.site, item)
   const notApplicable = t('pages.manageChangeRequests.notApplicable')
-  const siteName = item.siteName ?? site.siteName
+  const siteName = proposedOf(item)?.siteName ?? item.siteName ?? site.siteName
   const orsId = item.orsId ?? site.orsId
   return {
     heading: orsId ? `${siteName} (${orsId})` : siteName,
@@ -418,7 +430,8 @@ function orsDetail({
     rows: siteRows({
       t,
       entry,
-      item: { ...item, effective: item.effective ?? {} },
+      item,
+      shown,
       files,
       respond,
       materialType

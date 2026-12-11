@@ -119,6 +119,7 @@ function assertExporterIfRequired(exportersOnly, operator) {
  * is its number, and the same lookup gives ReEx's id for it, which the
  * accreditation and change request calls then use. A number with no
  * registration record, or one that organisation doesn't hold, is a 404.
+ * RA-885: so is a registration that isn't Approved.
  *
  * RA-697: an Approved registration with no Approved current-year
  * accreditation is registration only. Pages opt in with allowRegistrationOnly
@@ -152,6 +153,11 @@ export async function loadManagePage(
   if (!registration?.reExOrganisationId) {
     return { response: serviceProblem(request, h, t) }
   }
+  // RA-885: an expected state, not a fault. Re/Ex only links here for an
+  // Approved registration.
+  if (!isApprovedRegistration(registration, request.logger)) {
+    throw Boom.notFound()
+  }
 
   const accreditation = await fetchCurrentAccreditation({
     organisationId: registration.reExOrganisationId,
@@ -163,10 +169,7 @@ export async function loadManagePage(
   if (application) {
     assertExporterIfRequired(exportersOnly, application)
   }
-  if (
-    accreditation.failed ||
-    !isApprovedRegistration(registration, request.logger)
-  ) {
+  if (accreditation.failed) {
     return { response: serviceProblem(request, h, t) }
   }
 

@@ -7,6 +7,7 @@ import {
   APPLICATION_STATUS_TAGS,
   applicationStatusTag
 } from '../../common/constants/applicationStatusTags.js'
+import { proposedOf } from './proposed-details.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 
@@ -50,6 +51,11 @@ const TONNAGE_ROW_SITE = {
  */
 export function flattenItems(requests, accreditationSites = []) {
   const addressOf = (item) => {
+    // A registered ORS's update is of the ORS's address as the operator proposed it.
+    const proposed = proposedOf(item)
+    if (proposed) {
+      return orsAddressLine(proposed) || null
+    }
     const site = accreditationSites.find((entry) =>
       isItemForSite(item, entry)
     )?.site
@@ -64,7 +70,7 @@ export function flattenItems(requests, accreditationSites = []) {
     isTonnage: false,
     siteId: item.siteId,
     orsId: item.orsId ?? null,
-    siteName: item.siteName,
+    siteName: proposedOf(item)?.siteName ?? item.siteName,
     siteAddress: addressOf(item)
   })
   return requests.flatMap((request) => [
