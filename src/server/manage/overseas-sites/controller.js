@@ -287,10 +287,10 @@ function changeAction(site, { view, submissions, params, currentLocale }) {
   }
   return {
     kind: 'view',
-    href: submission?.submissionReference
+    href: submission?.request.submissionReference
       ? changeRequestsByReferenceUrl(
           params,
-          submission.submissionReference,
+          submission.request.submissionReference,
           currentLocale
         )
       : changeRequestsUrl(params, currentLocale)

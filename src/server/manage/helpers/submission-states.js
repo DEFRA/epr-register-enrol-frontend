@@ -34,11 +34,11 @@ function stateOf(changeRequest, paymentStates) {
 }
 
 /**
- * RA-875 / RA-876: the change requests view, with each request's state and
- * submission reference keyed by request ID, so the manage page, the in-year
- * change applications list and the manage overseas reprocessing sites page
- * agree on them. The view is null when it cannot be read, and
- * paymentStatusesFailed is set when the payment statuses cannot.
+ * RA-875 / RA-876: the change requests view, with each request and its state
+ * keyed by request ID, so the manage page, the in-year change applications
+ * list and the manage overseas reprocessing sites page agree on them. The view
+ * is null when it cannot be read, and paymentStatusesFailed is set when the
+ * payment statuses cannot.
  *
  * @param {object} context - loadManagePage's context
  */
@@ -53,8 +53,7 @@ export async function loadSubmissionStates(request, context) {
       changeRequest.requestId,
       {
         request: changeRequest,
-        state: stateOf(changeRequest, paymentStates),
-        submissionReference: changeRequest.submissionReference ?? null
+        state: stateOf(changeRequest, paymentStates)
       }
     ])
   )

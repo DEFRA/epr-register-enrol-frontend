@@ -103,8 +103,8 @@ describe('loadSubmissionStates (RA-875)', () => {
       exporterContext
     )
 
-    expect(submissions.get('r-1').submissionReference).toBe('SUB-r-1')
-    expect(submissions.get('r-draft').submissionReference).toBeNull()
+    expect(submissions.get('r-1').request.submissionReference).toBe('SUB-r-1')
+    expect(submissions.get('r-draft').request.submissionReference).toBeNull()
   })
 
   test('returns the view it sorted', async () => {
