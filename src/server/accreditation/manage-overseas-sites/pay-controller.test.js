@@ -218,6 +218,17 @@ describe('#pay (RA-600)', () => {
     ).toEqual(['IYC-ORS-2026-00001', 'IYC-ORS-2026-00002'])
   })
 
+  test('shows a single item by its own reference until the submission reference is known', async () => {
+    mockGet({ requests: [submittedRequest(1)] })
+    const { result } = await server.inject(`${BASE}/pay`)
+    const $ = cheerio.load(result)
+    expect(
+      $('[data-testid="reference"]')
+        .map((_, el) => $(el).text())
+        .get()
+    ).toEqual(['IYC-ORS-2026-00001'])
+  })
+
   test('charges what the backend will take, without sites the regulator has since refused (RA-719)', async () => {
     mockGet({
       requests: [submittedRequest(3)],

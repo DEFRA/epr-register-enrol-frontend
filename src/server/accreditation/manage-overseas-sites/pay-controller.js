@@ -151,8 +151,7 @@ function cardMessageFor(t, ctx) {
   }
 }
 
-// An in-year change submission is known by its submission reference, however
-// many items it has; item references stand in only until it is known.
+// RA-895: a submission is known by its submission reference, even with a single item.
 function submittedReferences(submitted) {
   if (submitted.submissionReference) {
     return [submitted.submissionReference]
