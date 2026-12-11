@@ -41,13 +41,14 @@ export async function fetchRegistration({
 
 /**
  * No RA-425 page may show an accreditation view for a registration that isn't
- * in good standing: Created, Rejected or Cancelled.
+ * in good standing: Created, Rejected or Cancelled. That is an expected state
+ * (the page 404s), not a fault, so it is logged at info rather than warn.
  */
 export function isApprovedRegistration(registration, logger) {
   if (registration.status === APPROVED_STATUS) {
     return true
   }
-  logger.warn(
+  logger.info(
     {
       registrationId: registration.registrationId,
       registrationStatus: registration.status

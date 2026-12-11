@@ -208,6 +208,18 @@ describe('#manageOverseasSitesController', () => {
     expect(getSpy).not.toHaveBeenCalled()
   })
 
+  // RA-885: Re/Ex only links to the manage pages for an Approved registration.
+  test.each(['Created', 'Rejected', 'Cancelled'])(
+    'returns 404 when the registration is %s',
+    async (status) => {
+      mockManageGets([makeApp()], { ...approvedRegistration, status })
+
+      const { statusCode } = await get(PAGE_URL)
+
+      expect(statusCode).toBe(statusCodes.notFound)
+    }
+  )
+
   test('returns 404 for a reprocessor accreditation', async () => {
     mockManageGets([makeApp({ wasteProcessingType: 'reprocessor' })])
 
@@ -276,15 +288,6 @@ describe('#manageOverseasSitesController', () => {
       expectServiceProblem(response)
       expect(response.result).not.toContain('overseas-sites-table')
     })
-
-    test.each(['Created', 'Rejected', 'Cancelled'])(
-      'when the registration is %s',
-      async (status) => {
-        mockManageGets([makeApp()], { ...approvedRegistration, status })
-
-        expectServiceProblem(await get(PAGE_URL))
-      }
-    )
 
     test('when the API fails', async () => {
       vi.spyOn(apiClient, 'get').mockRejectedValue(
