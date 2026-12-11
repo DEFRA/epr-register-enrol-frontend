@@ -41,6 +41,7 @@ describe('#buildQueryTaskListViewModel', () => {
 
     const businessPlan = vm.tasks.find((t) => t.testId === 'task-business-plan')
     expect(businessPlan.statusTagText).toBe('Queried')
+    expect(businessPlan.statusTagClass).toBe('govuk-tag--yellow')
     expect(businessPlan.locked).toBe(false)
     expect(businessPlan.readOnly).toBe(false)
     expect(businessPlan.url).toBe(
@@ -62,6 +63,16 @@ describe('#buildQueryTaskListViewModel', () => {
     expect(samplingPlan.url).toBe(
       `/accreditation/sampling-plan/${APPLICATION_ID}`
     )
+  })
+
+  test('a Submitted section shows a blue Submitted tag', () => {
+    const vm = buildQueryTaskListViewModel(
+      makeApplication({ prns: { sectionStatus: 'Submitted' } }),
+      t
+    )
+    const prns = vm.tasks.find((t) => t.testId === 'task-prns')
+    expect(prns.statusTagText).toBe('Submitted')
+    expect(prns.statusTagClass).toBe('govuk-tag--blue')
   })
 
   test('NotStarted/InProgress sections stay locked with no link', () => {

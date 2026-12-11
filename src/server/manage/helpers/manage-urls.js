@@ -17,6 +17,14 @@ export function changeRequestsUrl(params, currentLocale) {
   return `${manageUrl(params, currentLocale)}/change-requests`
 }
 
+export function changeRequestsByReferenceUrl(
+  params,
+  submissionReference,
+  currentLocale
+) {
+  return `${changeRequestsUrl(params, currentLocale)}?reference=${encodeURIComponent(submissionReference)}`
+}
+
 export function changeRequestItemUrl(params, itemId, currentLocale) {
   return `${changeRequestsUrl(params, currentLocale)}/${encodeURIComponent(itemId)}`
 }
@@ -49,6 +57,36 @@ export function changeApplicationSubmittedUrl(
 // still the one /change-application.
 export function submittedApplicationUrl(params, requestId, currentLocale) {
   return `${manageUrl(params, currentLocale)}/change-applications/${encodeURIComponent(requestId)}`
+}
+
+// RA-875: the pages that link to the submitted in-year change application,
+// so its Cancel and Back return there. Only these names are read back, never
+// a URL; anything else is the manage page.
+export const APPLICATION_ORIGINS = Object.freeze({
+  manage: 'manage',
+  changeRequests: 'change-requests',
+  // RA-876: Manage overseas reprocessing sites (Q29).
+  overseasSites: 'overseas-sites'
+})
+
+const ORIGIN_URLS = new Map([
+  [APPLICATION_ORIGINS.manage, manageUrl],
+  [APPLICATION_ORIGINS.changeRequests, changeRequestsUrl],
+  [APPLICATION_ORIGINS.overseasSites, overseasSitesUrl]
+])
+
+export function submittedApplicationUrlFrom(
+  params,
+  requestId,
+  from,
+  currentLocale
+) {
+  const url = submittedApplicationUrl(params, requestId, currentLocale)
+  return ORIGIN_URLS.has(from) ? `${url}?from=${from}` : url
+}
+
+export function applicationOriginUrl(params, from, currentLocale) {
+  return (ORIGIN_URLS.get(from) ?? manageUrl)(params, currentLocale)
 }
 
 // GOV.UK Pay's return to us carries only our own opaque token (RA-719).

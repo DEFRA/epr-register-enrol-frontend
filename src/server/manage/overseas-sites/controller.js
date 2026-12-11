@@ -6,24 +6,24 @@ import {
   changeRequestsSummary,
   registeredSiteActions
 } from '../../accreditation/manage-overseas-sites/view-model.js'
-import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
 import {
-  owedRequestIds,
-  readPaymentStatuses
-} from '../helpers/payment-statuses.js'
+  SUBMISSION_STATES,
+  loadSubmissionStates
+} from '../helpers/submission-states.js'
 import {
   loadManagePage,
   manageCaption,
   serviceProblem
 } from '../helpers/manage-page.js'
 import {
+  APPLICATION_ORIGINS,
   changeApplicationUrl,
+  changeRequestsByReferenceUrl,
+  changeRequestsUrl,
   manageUrl,
   newSiteUrl,
   overseasSitesUrl,
-  submittedApplicationUrl,
-  UPDATE_ORS_STEPS,
-  updateRegisteredOrsStepUrl,
+  submittedApplicationUrlFrom,
   updateRegisteredOrsUrl
 } from '../helpers/manage-urls.js'
 import {
@@ -59,8 +59,8 @@ function toOrsView(site, isApproved) {
 }
 
 // RA-814: hasActions says whether the Actions cell has any link in it, so the
-// template need not list every action a later flow adds. RA-659: the pending
-// and inProgress tags are in the Status cell, so they do not count.
+// template need not list every action a later flow adds. pending and
+// inProgress say where the ORS's change stands, so they do not count.
 function withActions(view, { pending, inProgress, ...links }) {
   return {
     ...view,
@@ -72,7 +72,7 @@ function withActions(view, { pending, inProgress, ...links }) {
 }
 
 // RA-682: where an approved ORS's change stands. Without the change
-// requests view or an accreditation the row has no change tag or action.
+// requests view or an accreditation the row has no change action.
 function approvedSiteView(site, applicationId, changeRequests) {
   const view = toOrsView(site, true)
   if (!changeRequests || !applicationId) {
@@ -83,9 +83,7 @@ function approvedSiteView(site, applicationId, changeRequests) {
     approvedSiteActions(
       applicationId,
       site.siteId,
-      changeRequests.pendingRequestStatus(site.siteId),
-      changeRequests.isInDraftRequest(site.siteId),
-      changeRequests.isWithdrawalInDraft(site.siteId)
+      changeRequests.pendingRequestStatus(site.siteId)
     )
   )
 }
@@ -93,8 +91,7 @@ function approvedSiteView(site, applicationId, changeRequests) {
 // RA-492: where a registered ORS stands in the in-year change requests.
 // RA-697: applicationId is null for registration only.
 // RA-683: Change opens the ORS's details page, while no change holds it (the
-// link goes while it is in the draft or submitted); a draft change to its
-// details is Ready to submit, with View on its check your answers.
+// link goes while it is in the draft or submitted).
 function registeredSiteView(site, applicationId, changeRequests, orsUrls) {
   const view = toOrsView(site, false)
   if (!changeRequests) {
@@ -104,19 +101,13 @@ function registeredSiteView(site, applicationId, changeRequests, orsUrls) {
   const actions = registeredSiteActions(
     applicationId,
     site.siteId,
-    changeRequests.pendingRequestStatus(site.siteId),
-    changeRequests.isInDraftRequest(site.siteId)
+    changeRequests.pendingRequestStatus(site.siteId)
   )
   const canChange = site.orsId && orsUrls
   const free = !actions.pending && !actions.inProgress
-  const updating =
-    canChange &&
-    actions.inProgress &&
-    changeRequests.isRegisteredUpdateInDraft(site.siteId)
   return withActions(view, {
     ...actions,
-    changeUrl: canChange && free ? orsUrls.details(site.orsId) : null,
-    ownViewUrl: updating ? orsUrls.checkYourAnswers(site.orsId) : null
+    changeUrl: canChange && free ? orsUrls.details(site.orsId) : null
   })
 }
 
@@ -144,11 +135,10 @@ function byOrsId(a, b) {
 // application journey, an ORS with no selected value is not approved: on an
 // issued accreditation only an explicit selection counts.
 // RA-492: with the change requests, each registered ORS offers "Add to
-// accreditation"; one in the draft request shows "Ready to submit" and View, and
-// one in a submitted request shows "Submitted" and no action (AC09). It stays
-// Registered until the regulator approves it. RA-682: each approved ORS offers
-// Change, or shows "Submitted", or "Ready to submit" and View, for its own update.
-// Without the change requests the rows are RA-425's alone.
+// accreditation", and RA-682 each approved ORS Change, while no change holds
+// it. It stays Registered until the regulator approves it. RA-876: one a
+// change holds has only that change's action (see changeAction). Without the
+// change requests the rows are RA-425's alone.
 function accreditationSites(sites, applicationId, changeRequests, orsUrls) {
   return sites
     .filter((site) => site.selected === true || !site.isNewSite)
@@ -175,12 +165,14 @@ async function accreditationList(request, context, orsUrls) {
     )
     return null
   }
-  const view = await fetchChangeRequestsView(request, context)
+  const states = await loadSubmissionStates(request, context)
   // Set either way: the RA-492 pages handle their own errors.
   enterAccreditationSession(request, context)
+  const { view } = states
   const changeRequests = view && changeRequestsSummary(view)
   return {
     view,
+    submissions: states.submissions,
     changeRequests,
     sites: accreditationSites(
       application.overseasSites.sites,
@@ -196,13 +188,14 @@ async function accreditationList(request, context, orsUrls) {
 // registered, and none approved. With no accreditation there is no
 // accreditation session for RA-492's pages.
 async function registrationOnlyList(request, context, orsUrls) {
-  const view = await fetchChangeRequestsView(request, context)
+  const { view, submissions } = await loadSubmissionStates(request, context)
   if (!Array.isArray(view?.sites)) {
     return null
   }
   const changeRequests = changeRequestsSummary(view)
   return {
     view,
+    submissions,
     changeRequests,
     sites: view.sites
       .map((entry) => entry.site)
@@ -213,10 +206,8 @@ async function registrationOnlyList(request, context, orsUrls) {
 
 /**
  * RA-659: the new ORSs the operator's requests are adding, after the existing
- * ORSs, each with RA-814's tag in its Status cell: "Ready to submit" while in
- * the draft, "Submitted" once submitted. Its View, like every Ready to submit
- * row's, goes to the change application (set by the handler). It has no
- * Approved or Registered status yet, and no ORS ID until submitted.
+ * ORSs. It has no Approved or Registered status yet (RA-876: "-"), and no ORS
+ * ID until submitted. Its action is its change's, as any other row's.
  */
 function newSiteRows(view) {
   return (view?.requests ?? [])
@@ -267,49 +258,63 @@ function pendingRequestId(view, site) {
 }
 
 /**
- * RA-659: a Submitted row whose application still owes its charge links to
- * RA-600's application page to pay, in place of RA-777's banner (see the
- * RA-777 comment on the change). Without the payment statuses no row links
- * to pay.
+ * RA-876: an ORS a change holds has one action, by where its submission
+ * stands: the draft goes to the draft submission page, for every kind of
+ * change; a submission still to pay for to its in-year change application
+ * page, back to this page; any other to the In-year change applications list
+ * filtered to its reference. When the payment statuses can't be read, or the
+ * submission isn't found, the list is the safe place to send the operator.
  */
-async function withPayLinks(request, context, view, sites, currentLocale) {
-  if (!sites.some((site) => site.pending)) {
-    return sites
-  }
-  const owed = owedRequestIds(await readPaymentStatuses(request, context))
-  return sites.map((site) => {
-    if (!site.pending) {
-      return site
+function changeAction(site, { view, submissions, params, currentLocale }) {
+  if (site.inProgress) {
+    return {
+      kind: 'view',
+      href: changeApplicationUrl(params, currentLocale)
     }
-    const requestId = site.requestId ?? pendingRequestId(view, site)
-    return owed.has(requestId)
-      ? {
-          ...site,
-          payUrl: submittedApplicationUrl(
-            request.params,
-            requestId,
-            currentLocale
-          ),
-          hasActions: true
-        }
-      : site
-  })
+  }
+  const requestId = site.requestId ?? pendingRequestId(view, site)
+  const submission = submissions?.get(requestId)
+  if (submission?.state === SUBMISSION_STATES.submittedUnpaid) {
+    return {
+      kind: 'pay',
+      href: submittedApplicationUrlFrom(
+        params,
+        requestId,
+        APPLICATION_ORIGINS.overseasSites,
+        currentLocale
+      )
+    }
+  }
+  return {
+    kind: 'view',
+    href: submission?.request.submissionReference
+      ? changeRequestsByReferenceUrl(
+          params,
+          submission.request.submissionReference,
+          currentLocale
+        )
+      : changeRequestsUrl(params, currentLocale)
+  }
+}
+
+function withChangeAction(site, rowContext) {
+  if (!site.pending && !site.inProgress) {
+    return site
+  }
+  return {
+    ...site,
+    changeAction: changeAction(site, rowContext),
+    hasActions: true
+  }
 }
 
 // RA-683: why a registered ORS's change could not be made, shown here after
 // the update pages send the operator back.
 export const FLASH_ORS_PROBLEM = 'registeredOrsProblem'
 
-// RA-683: where a registered ORS's Change and View go.
+// RA-683: where a registered ORS's Change goes.
 const updateOrsUrls = (params, locale) => ({
-  details: (orsId) => updateRegisteredOrsUrl(params, orsId, locale),
-  checkYourAnswers: (orsId) =>
-    updateRegisteredOrsStepUrl(
-      params,
-      orsId,
-      UPDATE_ORS_STEPS.checkYourAnswers,
-      locale
-    )
+  details: (orsId) => updateRegisteredOrsUrl(params, orsId, locale)
 })
 
 export const manageOverseasSitesController = {
@@ -334,23 +339,14 @@ export const manageOverseasSitesController = {
     const heading = t('pages.manageOverseasSites.heading')
     const { changeRequests } = list
     const requestsUrl = changeApplicationUrl(request.params, currentLocale)
-    // RA-659: a Ready to submit row's View goes where the requests
-    // banner's link does, the change application, for every kind of change.
-    const sites = await withPayLinks(
-      request,
-      context,
-      list.view,
-      [...list.sites, ...newSiteRows(list.view)].map((site) => {
-        if (!site.inProgress) {
-          return site
-        }
-        return {
-          ...site,
-          viewUrl: site.ownViewUrl ?? requestsUrl,
-          hasActions: true
-        }
-      }),
+    const rowContext = {
+      view: list.view,
+      submissions: list.submissions,
+      params: request.params,
       currentLocale
+    }
+    const sites = [...list.sites, ...newSiteRows(list.view)].map((site) =>
+      withChangeAction(site, rowContext)
     )
     const readyForSubmissionCount = changeRequests?.readyForSubmissionCount ?? 0
     // RA-814: the list is ordered before it is paged, and the banners count

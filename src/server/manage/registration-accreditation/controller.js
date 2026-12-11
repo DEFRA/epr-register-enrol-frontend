@@ -4,41 +4,28 @@ import {
   reExBackLinkUrl
 } from '../../common/helpers/accreditationUrls.js'
 import { currentYear, endOfYear } from '../../common/helpers/currentYear.js'
-import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
+import { loadSubmissionStates } from '../helpers/submission-states.js'
 import { loadManagePage, manageCaption } from '../helpers/manage-page.js'
 import { changeRequestsUrl, overseasSitesUrl } from '../helpers/manage-urls.js'
 import {
   applicationDeadlineYear,
   applicationOffer
 } from '../helpers/application-offer.js'
-import {
-  changeKindLabel,
-  flattenItems,
-  summariseByKind
-} from '../change-requests/change-request-items.js'
+import { actionRows } from './action-rows.js'
 
-// RA-697: null leaves the section out.
-// RA-659: one row per kind of change, with no charge (over RA-600's one row
-// per application). Following RA-492's overseas-sites page, an outage of the
-// change requests never takes the dashboard down, and an empty state then
-// would wrongly say nothing is in flight.
+// RA-697: null leaves the section out. Following RA-492's overseas-sites
+// page, an outage never takes the dashboard down, and an empty state then
+// would wrongly say nothing is in flight. RA-875: the rows are what the
+// operator must act on, so they need the payment statuses too.
 async function changeRequestsSection(request, context, t, currentLocale) {
-  const view = await fetchChangeRequestsView(request, context)
-  if (!view) {
+  const states = await loadSubmissionStates(request, context)
+  if (!states.view || states.paymentStatusesFailed) {
     return null
   }
-
-  const listUrl = changeRequestsUrl(request.params, currentLocale)
+  const { params } = request
   return {
-    listUrl,
-    rows: summariseByKind(flattenItems(view.requests ?? [])).map(
-      ({ kind, status }) => ({
-        kind,
-        typeLabel: changeKindLabel(kind, t),
-        statusTag: applicationStatusTag(status, t),
-        viewUrl: `${listUrl}?${new URLSearchParams({ type: kind })}`
-      })
-    )
+    listUrl: changeRequestsUrl(params, currentLocale),
+    rows: actionRows(states, { t, params, currentLocale })
   }
 }
 

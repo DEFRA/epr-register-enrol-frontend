@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import {
   approvedSiteActions,
+  registeredSiteActions,
   changeRequestsSummary,
   findRequestSite
 } from './view-model.js'
@@ -40,25 +41,7 @@ describe('changeRequestsSummary', () => {
   test('copes with a view with no sites list', () => {
     const summary = changeRequestsSummary({ activeRequest: null })
     expect(summary.pendingRequestStatus(1)).toBeNull()
-    expect(summary.isInDraftRequest(1)).toBe(false)
-    expect(summary.isWithdrawalInDraft(1)).toBe(false)
     expect(summary.readyForSubmissionCount).toBe(0)
-  })
-
-  // RA-676
-  test('says whether the draft item for an ORS withdraws it', () => {
-    const summary = changeRequestsSummary({
-      sites: [],
-      activeRequest: {
-        sites: [
-          { siteId: 1, changeType: 'withdraw-overseas-site' },
-          { siteId: 2, changeType: 'update-overseas-site' }
-        ]
-      }
-    })
-    expect(summary.isWithdrawalInDraft(1)).toBe(true)
-    expect(summary.isWithdrawalInDraft(2)).toBe(false)
-    expect(summary.isWithdrawalInDraft(3)).toBe(false)
   })
 })
 
@@ -66,46 +49,43 @@ const APP = 'a26000000000000000050018'
 
 describe('approvedSiteActions (RA-682, RA-676)', () => {
   test('an approved ORS with no active item offers Change and Withdraw', () => {
-    expect(approvedSiteActions(APP, 7, null, false)).toEqual({
+    expect(approvedSiteActions(APP, 7, null)).toEqual({
       pending: false,
       inProgress: false,
-      viewUrl: null,
       changeUrl: `/accreditation/manage-overseas-sites/${APP}/update/7`,
       withdrawUrl: `/accreditation/manage-overseas-sites/${APP}/withdraw/7`
     })
   })
 
-  test('a Submitted request holds it: Pending and no link', () => {
-    expect(approvedSiteActions(APP, 7, 'Submitted', false)).toEqual({
-      pending: true,
+  test.each([
+    ['a Submitted request', 'Submitted', { pending: true, inProgress: false }],
+    ['the draft', 'InProgress', { pending: false, inProgress: true }]
+  ])('%s holds it: no link', (_, status, held) => {
+    expect(approvedSiteActions(APP, 7, status)).toEqual({
+      ...held,
+      changeUrl: null,
+      withdrawUrl: null
+    })
+  })
+})
+
+describe('registeredSiteActions (RA-492)', () => {
+  test('a registered ORS with no active item offers Add to accreditation', () => {
+    expect(registeredSiteActions(APP, 7, null)).toEqual({
+      pending: false,
       inProgress: false,
-      viewUrl: null,
-      changeUrl: null,
-      withdrawUrl: null
+      addUrl: `/accreditation/manage-overseas-sites/${APP}/sites/7`
     })
   })
 
-  test('its update in the draft is In progress, with View to the update and no Withdraw', () => {
-    expect(approvedSiteActions(APP, 7, 'InProgress', true)).toEqual({
-      pending: false,
-      inProgress: true,
-      viewUrl: `/accreditation/manage-overseas-sites/${APP}/update/7`,
-      changeUrl: null,
-      withdrawUrl: null
-    })
-  })
+  test.each(['Submitted', 'InProgress'])(
+    'a %s request holds it: no link',
+    (status) => {
+      expect(registeredSiteActions(APP, 7, status).addUrl).toBeNull()
+    }
+  )
 
-  test('its withdrawal in the draft is In progress, with View to the withdrawal', () => {
-    expect(approvedSiteActions(APP, 7, 'InProgress', true, true)).toEqual({
-      pending: false,
-      inProgress: true,
-      viewUrl: `/accreditation/manage-overseas-sites/${APP}/withdraw/7`,
-      changeUrl: null,
-      withdrawUrl: null
-    })
-  })
-
-  test('a draft held for a site in another request shows no View', () => {
-    expect(approvedSiteActions(APP, 7, 'InProgress', false).viewUrl).toBeNull()
+  test('registration only: nothing to add it to', () => {
+    expect(registeredSiteActions(null, 7, null).addUrl).toBeNull()
   })
 })

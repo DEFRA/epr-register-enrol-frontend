@@ -9,9 +9,9 @@ import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import { isCharged, loadViewFor, submittedRequest } from './controller.js'
 import { onSubmittedApplication, redirectToSites } from './payment-route.js'
 import {
+  applicationOriginUrl,
   cameFromQuery,
   changeRequestItemUrl,
-  manageUrl,
   overseasSitesUrl,
   submittedApplicationBankTransferUrl,
   submittedApplicationPaymentReturnUrl,
@@ -240,11 +240,16 @@ export const applicationGetController = onSubmittedApplication(
       ? status.chargedPence
       : (submitted.charge?.totalPence ?? 0)
     const heading = t('pages.manageOverseasSites.application.heading')
-    // Figma (Returning to pay later): back to the dashboard it is reached from.
+    // RA-875: Cancel and Back return to the page it was opened from.
+    const originUrl = applicationOriginUrl(
+      params,
+      request.query?.from,
+      currentLocale
+    )
     return h.view(VIEWS.application, {
       pageTitle: heading,
       heading,
-      backLink: manageUrl(params, currentLocale),
+      backLink: originUrl,
       caption: manageCaption(view, t),
       state: status.state,
       states: PAYMENT_STATES,
@@ -262,7 +267,7 @@ export const applicationGetController = onSubmittedApplication(
             currentLocale
           )
         : null,
-      homeUrl: overseasSitesUrl(params, currentLocale)
+      cancelUrl: originUrl
     })
   }
 )

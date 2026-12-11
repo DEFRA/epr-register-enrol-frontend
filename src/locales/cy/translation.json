@@ -951,7 +951,17 @@
       "changeRequests": {
         "title": "[Welsh] In-year change applications",
         "noActive": "[Welsh] You currently have no active change applications.",
-        "viewAll": "[Welsh] View your in-year change applications"
+        "viewAll": "[Welsh] View all in-year change applications",
+        "table": {
+          "application": "[Welsh] Application"
+        },
+        "notSubmitted": "[Welsh] Not submitted",
+        "types": {
+          "overseasSites": "[Welsh] Overseas reprocessing sites",
+          "tonnageBand": "[Welsh] Tonnage band upgrade"
+        },
+        "continue": "[Welsh] Continue",
+        "viewAndPay": "[Welsh] View and pay"
       },
       "applyBanner": {
         "title": "[Welsh] Important",
@@ -975,9 +985,9 @@
       "interimDisclosure": "[Welsh] Interim sites",
       "returnToHome": "[Welsh] Return to home",
       "requestsBanner": {
-        "title": "[Welsh] Important",
-        "body": "[Welsh] You have an in-year change application that’s ready to submit.",
-        "link": "[Welsh] View this application"
+        "title": "[Welsh] In-year change application",
+        "body": "[Welsh] There’s currently a change application ready to submit.",
+        "link": "[Welsh] View change application"
       },
       "pendingBanner": {
         "title": "[Welsh] Important",
@@ -990,11 +1000,11 @@
         "approved": "[Welsh] Approved",
         "registered": "[Welsh] Registered",
         "pending": "[Welsh] Submitted",
-        "inProgress": "[Welsh] Ready to submit"
+        "inProgress": "[Welsh] Draft"
       },
       "addToAccreditation": "[Welsh] Add to accreditation",
-      "payForChange": "[Welsh] Pay for this application",
-      "viewChangeApplication": "[Welsh] View this application",
+      "viewAndPay": "[Welsh] View and pay",
+      "viewChangeApplication": "[Welsh] View change application",
       "view": "[Welsh] View",
       "cancel": "[Welsh] Cancel",
       "change": "[Welsh] Change",
@@ -1210,10 +1220,12 @@
         "statusPlaceholder": "[Welsh] Select status",
         "type": "[Welsh] Type",
         "typePlaceholder": "[Welsh] Select type",
+        "reference": "[Welsh] Filter by reference",
+        "referencePlaceholder": "[Welsh] Select reference",
         "clearFilters": "[Welsh] Clear filters",
         "statuses": {
           "Queried": "[Welsh] Queried",
-          "InProgress": "[Welsh] Ready to submit",
+          "InProgress": "[Welsh] Draft",
           "Submitted": "[Welsh] Submitted",
           "Updated": "[Welsh] Updated",
           "DulyMade": "[Welsh] Duly made",
@@ -1231,8 +1243,10 @@
       },
       "notApplicable": "[Welsh] Not applicable",
       "view": "[Welsh] View",
+      "continue": "[Welsh] Continue",
+      "viewAndPay": "[Welsh] View and pay",
       "viewHidden": "[Welsh] {{type}} for {{site}}",
-      "readyToSubmitTag": "[Welsh] Ready to submit",
+      "draftTag": "[Welsh] Draft",
       "types": {
         "addOverseasSite": "[Welsh] Add registered ORS to accreditation",
         "updateRegisteredOrs": "[Welsh] Update registered ORS",

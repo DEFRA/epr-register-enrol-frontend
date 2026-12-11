@@ -1,10 +1,12 @@
 import {
-  ACTIVE_ITEM_STATUSES,
   CHANGE_TYPES,
   ITEM_STATUS_ORDER,
   isNewOrs
 } from '../../common/constants/changeRequests.js'
-import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
+import {
+  APPLICATION_STATUS_TAGS,
+  applicationStatusTag
+} from '../../common/constants/applicationStatusTags.js'
 import { proposedOf } from './proposed-details.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
@@ -12,19 +14,16 @@ import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 // RA-697: screens read each item's own type and status, never the request's,
 // because one request's ORS items are decided separately.
 
-// RA-682 AC05: only adding a registered ORS to the accreditation is charged.
-// The request's per-site price is the one submitted at, or today's while a
-// draft.
-function chargeOf(request, item) {
-  return item.changeType === CHANGE_TYPES.addOverseasSite
-    ? (request.charge?.chargePerSitePence ?? null)
-    : null
-}
+// RA-875: the item's own charge, as the backend works it out, so its pricing
+// rules live there alone. A free item's is 0, and a tonnage item has none.
+const chargeOf = (item) => (item.chargePence > 0 ? item.chargePence : null)
 
 function rowFor(request, item, site) {
   return {
     itemId: item.itemId,
-    chargePence: chargeOf(request, item),
+    requestId: request.requestId,
+    submissionReference: request.submissionReference ?? null,
+    chargePence: chargeOf(item),
     changeType: item.changeType,
     selected: item.selected === true,
     status: item.status,
@@ -198,19 +197,40 @@ export function changeKindsFor({ isRegistrationOnly }) {
 const knownOrNull = (value, known) =>
   typeof value === 'string' && known.has(value) ? value : null
 
-// `?status=` and `?type=` aren't validated by the route, so an unknown value,
-// or the placeholder's empty one, just means no filter.
-export function readFilters(query = {}, kinds = KIND_ORDER) {
+export const newestSubmittedFirst = (a, b) =>
+  (Date.parse(b.submittedAt) || 0) - (Date.parse(a.submittedAt) || 0)
+
+/**
+ * RA-875: the submission reference of every submitted request, finished or
+ * not, newest submitted first. A draft has none until it is submitted.
+ */
+export function submissionReferences(requests) {
+  return [
+    ...new Set(
+      requests
+        .filter((request) => request.submittedAt && request.submissionReference)
+        .sort(newestSubmittedFirst)
+        .map((request) => request.submissionReference)
+    )
+  ]
+}
+
+// `?status=`, `?type=` and `?reference=` aren't validated by the route, so an
+// unknown value, or the placeholder's empty one, just means no filter.
+export function readFilters(query = {}, kinds = KIND_ORDER, references = []) {
   return {
     status: knownOrNull(query.status, FILTER_STATUSES),
-    type: knownOrNull(query.type, new Set(kinds))
+    type: knownOrNull(query.type, new Set(kinds)),
+    reference: knownOrNull(query.reference, new Set(references))
   }
 }
 
-export function filterItems(rows, { status, type }) {
+export function filterItems(rows, { status, type, reference }) {
   return rows.filter(
     (row) =>
-      (!status || row.status === status) && (!type || kindIdOf(row) === type)
+      (!status || row.status === status) &&
+      (!type || kindIdOf(row) === type) &&
+      (!reference || row.submissionReference === reference)
   )
 }
 
@@ -224,7 +244,12 @@ const optionsFor = (values, selected, placeholder, labelFor) => [
 ]
 
 // Status options are sentence case, as in Figma, not the upper-case tag labels.
-export function filterOptions({ status, type }, t, kinds = KIND_ORDER) {
+export function filterOptions(
+  { status, type, reference },
+  t,
+  kinds = KIND_ORDER,
+  references = []
+) {
   return {
     status: optionsFor(
       ITEM_STATUS_ORDER,
@@ -237,29 +262,14 @@ export function filterOptions({ status, type }, t, kinds = KIND_ORDER) {
       type,
       t(`${FILTER_KEYS}.typePlaceholder`),
       (value) => changeKindLabel(value, t)
+    ),
+    reference: optionsFor(
+      references,
+      reference,
+      t(`${FILTER_KEYS}.referencePlaceholder`),
+      (value) => value
     )
   }
-}
-
-const kindRank = rankIn(KIND_ORDER)
-
-// RA-697: the dashboard shows only work in progress, so final items count for
-// nothing, and a kind with only final items gets no entry.
-export function summariseByKind(rows) {
-  const byKind = new Map()
-  for (const row of rows) {
-    if (!ACTIVE_ITEM_STATUSES.has(row.status)) {
-      continue
-    }
-    const kind = kindIdOf(row)
-    const current = byKind.get(kind)
-    if (!current || statusRank(row.status) < statusRank(current)) {
-      byKind.set(kind, row.status)
-    }
-  }
-  return [...byKind]
-    .map(([kind, status]) => ({ kind, status }))
-    .sort((a, b) => kindRank(a.kind) - kindRank(b.kind))
 }
 
 /**
@@ -282,12 +292,15 @@ export function findItem(requests, itemId) {
   return null
 }
 
-// RA-659: an In progress item is one the operator has yet to submit, so this
-// list calls it Ready to submit, as the manage ORS list does. Other pages keep
-// the shared In progress label.
+// RA-659: an In progress item is one the operator has yet to submit. RA-875:
+// Case Management calls that Draft, so every in-year change page does
+// too. Other applications keep the shared In progress label.
 export function itemStatusTag(status, t) {
   const tag = applicationStatusTag(status, t)
   return status === 'InProgress'
-    ? { ...tag, text: t('pages.manageChangeRequests.readyToSubmitTag') }
+    ? {
+        text: t('pages.manageChangeRequests.draftTag'),
+        classes: APPLICATION_STATUS_TAGS.Draft.tagClass
+      }
     : tag
 }

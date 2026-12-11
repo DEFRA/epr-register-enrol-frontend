@@ -130,9 +130,10 @@ function requestSiteView(site, entry, materialType) {
 const siteFor = (sites, item) => sites.find((site) => isItemForSite(item, site))
 
 function requestView(request, siteList, materialType) {
-  const sites = request.sites.map((entry) =>
-    requestSiteView(siteFor(siteList, entry) ?? {}, entry, materialType)
-  )
+  const sites = request.sites.map((entry) => ({
+    ...requestSiteView(siteFor(siteList, entry) ?? {}, entry, materialType),
+    chargePence: isChargeableItem(entry) ? CHARGE_PER_SITE_PENCE : 0
+  }))
   const chargeableSites = request.sites.filter(isChargeableItem).length
   return {
     requestId: request.requestId,

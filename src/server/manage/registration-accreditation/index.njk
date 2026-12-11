@@ -68,37 +68,58 @@
     </div>
   {% endif %}
 
-  {# RA-697: left out when the change requests can't be read. #}
+  {# RA-697: left out when the change requests can't be read. RA-875: or the
+     payment statuses. #}
   {% if changeRequests %}
     <div class="govuk-grid-row govuk-!-margin-bottom-6" data-testid="change-requests-section">
       <div class="govuk-grid-column-full">
         <h2 class="govuk-heading-m" data-testid="change-requests-heading">{{ t('pages.manageRegistrationAccreditation.changeRequests.title') }}</h2>
         {% if changeRequests.rows.length %}
-          <table class="govuk-table" data-testid="change-requests-summary-table">
+          <table class="govuk-table" data-testid="change-requests-table">
             <thead class="govuk-table__head">
               <tr class="govuk-table__row">
+                <th scope="col" class="govuk-table__header">{{ t('pages.manageRegistrationAccreditation.changeRequests.table.application') }}</th>
                 <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.type') }}</th>
+                <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.charge') }}</th>
                 <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.status') }}</th>
                 <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.action') }}</th>
               </tr>
             </thead>
             <tbody class="govuk-table__body">
               {% for row in changeRequests.rows %}
-                <tr class="govuk-table__row" data-testid="change-requests-summary-row-{{ row.kind }}">
-                  <td class="govuk-table__cell" data-testid="change-requests-summary-type-{{ row.kind }}">{{ row.typeLabel }}</td>
+                <tr class="govuk-table__row" data-testid="change-requests-row-{{ row.key }}">
+                  <td class="govuk-table__cell" data-testid="change-requests-application-{{ row.key }}">
+                    {% if row.application.reference %}
+                      <strong class="govuk-!-font-weight-bold">{{ row.application.reference }}</strong>
+                    {% elif row.application.name %}
+                      <div class="app-ors-table__details">
+                        <strong class="govuk-!-font-weight-bold">{{ row.application.name }}</strong>
+                        {% if row.application.address %}
+                          <span class="app-ors-table__address">{{ row.application.address }}</span>
+                        {% endif %}
+                      </div>
+                    {% else %}
+                      {{ row.application.text }}
+                    {% endif %}
+                  </td>
+                  <td class="govuk-table__cell" data-testid="change-requests-type-{{ row.key }}">{{ row.typeLabel }}</td>
+                  <td class="govuk-table__cell" data-testid="change-requests-charge-{{ row.key }}">{{ row.charge }}</td>
                   <td class="govuk-table__cell">
-                    <strong class="govuk-tag {{ row.statusTag.classes }}" data-testid="change-requests-summary-status-{{ row.kind }}">{{ row.statusTag.text }}</strong>
+                    <strong class="govuk-tag {{ row.statusTag.classes }}" data-testid="change-requests-status-{{ row.key }}">{{ row.statusTag.text }}</strong>
                   </td>
                   <td class="govuk-table__cell">
-                    <a class="govuk-link" href="{{ row.viewUrl }}" data-testid="change-requests-summary-view-{{ row.kind }}">{{ t('pages.manageChangeRequests.view') }}<span class="govuk-visually-hidden"> {{ row.typeLabel }}</span></a>
+                    <a class="govuk-link" href="{{ row.action.href }}" data-testid="change-requests-action-{{ row.key }}">{{ row.action.text }}{% if row.action.hiddenText %}<span class="govuk-visually-hidden"> {{ row.action.hiddenText }}</span>{% endif %}</a>
                   </td>
                 </tr>
               {% endfor %}
             </tbody>
           </table>
         {% else %}
-          <p class="govuk-body" data-testid="no-active-change-requests">{{ t('pages.manageRegistrationAccreditation.changeRequests.noActive') }} <a href="{{ changeRequests.listUrl }}" class="govuk-link" data-testid="view-change-requests-link">{{ t('pages.manageRegistrationAccreditation.changeRequests.viewAll') }}</a>.</p>
+          <p class="govuk-body" data-testid="no-active-change-requests">{{ t('pages.manageRegistrationAccreditation.changeRequests.noActive') }}</p>
         {% endif %}
+        <p class="govuk-body">
+          <a href="{{ changeRequests.listUrl }}" class="govuk-link" data-testid="view-change-requests-link">{{ t('pages.manageRegistrationAccreditation.changeRequests.viewAll') }}</a>
+        </p>
       </div>
     </div>
   {% endif %}

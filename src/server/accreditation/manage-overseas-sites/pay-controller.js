@@ -151,15 +151,14 @@ function cardMessageFor(t, ctx) {
   }
 }
 
-// Agreed at the 2 Dec 2026 review: a batch is known by the submission
-// reference its items share, not by each item's.
+// RA-895: a submission is known by its submission reference, even with a single item.
 function submittedReferences(submitted) {
-  const itemReferences = (submitted.sites ?? [])
+  if (submitted.submissionReference) {
+    return [submitted.submissionReference]
+  }
+  return (submitted.sites ?? [])
     .map((site) => site.caseManagementReference)
     .filter(Boolean)
-  return itemReferences.length > 1 && submitted.submissionReference
-    ? [submitted.submissionReference]
-    : itemReferences
 }
 
 function payViewData(t, ctx, extra = {}) {

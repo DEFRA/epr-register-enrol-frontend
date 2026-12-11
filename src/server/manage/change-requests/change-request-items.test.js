@@ -12,8 +12,7 @@ import {
   flattenItems,
   itemStatusTag,
   readFilters,
-  sortItems,
-  summariseByKind
+  sortItems
 } from './change-request-items.js'
 
 const english = JSON.parse(
@@ -124,6 +123,7 @@ describe('flattenItems', () => {
     const rows = flattenItems(
       [
         request('r1', {
+          submissionReference: 'IYC-SUB-2027-00001',
           sites: [
             siteItem('item-1', {
               caseManagementReference: 'IYC-ORS-2027-00001'
@@ -157,6 +157,8 @@ describe('flattenItems', () => {
     expect(rows).toEqual([
       {
         itemId: 'item-1',
+        requestId: 'r1',
+        submissionReference: 'IYC-SUB-2027-00001',
         changeType: 'update-overseas-site',
         selected: false,
         status: 'Submitted',
@@ -173,6 +175,7 @@ describe('flattenItems', () => {
       },
       expect.objectContaining({
         itemId: 'item-2',
+        requestId: 'r1',
         status: 'Queried',
         siteName: 'Paris Paper',
         reference: 'IYC-ORS-2027-00002',
@@ -181,6 +184,8 @@ describe('flattenItems', () => {
       }),
       {
         itemId: 'item-3',
+        requestId: 'r2',
+        submissionReference: null,
         changeType: 'upgrade-tonnage-band',
         selected: false,
         status: 'InProgress',
@@ -196,6 +201,27 @@ describe('flattenItems', () => {
         reference: null
       }
     ])
+  })
+
+  // RA-875: the item's own charge, never one worked out from the request's.
+  test('takes each item’s own charge, and none for a free item', () => {
+    const rows = flattenItems(
+      [
+        request('r1', {
+          charge: { chargeableSites: 1, chargePerSitePence: 99900 },
+          sites: [
+            siteItem('item-add', {
+              changeType: 'add-overseas-site',
+              chargePence: 41000
+            }),
+            siteItem('item-update', { chargePence: 0 })
+          ]
+        })
+      ],
+      accreditationSites
+    )
+
+    expect(rows.map((row) => row.chargePence)).toEqual([41000, null])
   })
 
   test('gives no rows when there are no requests', () => {
@@ -401,9 +427,9 @@ describe('changeKindsFor', () => {
 
 describe('item status tags', () => {
   test.each([
-    ['Queried', 'Queried', 'govuk-tag--orange'],
+    ['Queried', 'Queried', 'govuk-tag--yellow'],
     ['InProgress', 'In progress', 'govuk-tag--blue'],
-    ['Submitted', 'Submitted', 'govuk-tag--green'],
+    ['Submitted', 'Submitted', 'govuk-tag--blue'],
     ['Updated', 'Updated', 'govuk-tag--turquoise'],
     ['DulyMade', 'Duly made', 'govuk-tag--turquoise'],
     ['Approved', 'Granted', 'govuk-tag--green'],
@@ -413,10 +439,10 @@ describe('item status tags', () => {
     expect(applicationStatusTag(status, t)).toEqual({ text, classes })
   })
 
-  test('calls an In progress item Ready to submit on the list', () => {
+  test('calls an In progress item a grey Draft on the list', () => {
     expect(itemStatusTag('InProgress', t)).toEqual({
-      text: 'Ready to submit',
-      classes: 'govuk-tag--blue'
+      text: 'Draft',
+      classes: 'govuk-tag--grey'
     })
   })
 
@@ -431,7 +457,21 @@ describe('readFilters', () => {
   test('keeps a known status and type', () => {
     expect(
       readFilters({ status: 'Queried', type: 'upgrade-tonnage-band' })
-    ).toEqual({ status: 'Queried', type: 'upgrade-tonnage-band' })
+    ).toEqual({
+      status: 'Queried',
+      type: 'upgrade-tonnage-band',
+      reference: null
+    })
+  })
+
+  test('keeps a reference only when it is one of the given references', () => {
+    const references = ['IYC-SUB-2027-00002', 'IYC-SUB-2027-00001']
+    expect(
+      readFilters({ reference: 'IYC-SUB-2027-00001' }, undefined, references)
+    ).toEqual({ status: null, type: null, reference: 'IYC-SUB-2027-00001' })
+    expect(
+      readFilters({ reference: 'IYC-SUB-2027-00009' }, undefined, references)
+    ).toEqual({ status: null, type: null, reference: null })
   })
 
   test.each([
@@ -441,13 +481,17 @@ describe('readFilters', () => {
     ['the wrong case', { status: 'queried', type: 'UPGRADE-TONNAGE-BAND' }],
     ['repeated values', { status: ['Queried', 'Submitted'], type: ['a', 'b'] }]
   ])('ignores %s', (_, query) => {
-    expect(readFilters(query)).toEqual({ status: null, type: null })
+    expect(readFilters(query)).toEqual({
+      status: null,
+      type: null,
+      reference: null
+    })
   })
 
   test('ignores an unknown value without dropping the other filter', () => {
     expect(
       readFilters({ status: 'Expired', type: 'add-overseas-site' })
-    ).toEqual({ status: null, type: 'add-overseas-site' })
+    ).toEqual({ status: null, type: 'add-overseas-site', reference: null })
   })
 })
 
@@ -538,7 +582,7 @@ describe('filterOptions', () => {
     expect(texts(status)).toEqual([
       'Select status',
       'Queried',
-      'Ready to submit',
+      'Draft',
       'Submitted',
       'Updated',
       'Duly made',
@@ -608,94 +652,6 @@ describe('filterOptions', () => {
 
     expect(selected(status)).toEqual(['DulyMade'])
     expect(selected(type)).toEqual(['update-approved-ors'])
-  })
-})
-
-describe('summariseByKind', () => {
-  const row = (changeType, status, selected) => ({
-    changeType,
-    status,
-    selected
-  })
-
-  test('gives each kind its highest-priority active status, in kind order', () => {
-    expect(
-      summariseByKind([
-        row('upgrade-tonnage-band', 'DulyMade'),
-        row('update-overseas-site', 'Submitted', true),
-        row('update-overseas-site', 'Updated', true),
-        row('update-overseas-site', 'Queried', true),
-        row('add-overseas-site', 'Submitted'),
-        row('add-overseas-site', 'InProgress'),
-        row('add-new-overseas-site', 'Submitted', false),
-        row('upgrade-tonnage-band', 'Updated')
-      ])
-    ).toEqual([
-      { kind: 'new-registered-ors', status: 'Submitted' },
-      { kind: 'add-overseas-site', status: 'InProgress' },
-      { kind: 'update-approved-ors', status: 'Queried' },
-      { kind: 'upgrade-tonnage-band', status: 'Updated' }
-    ])
-  })
-
-  test('gives a registered and an approved ORS their own entries, registered first', () => {
-    expect(
-      summariseByKind([
-        row('add-new-overseas-site', 'Submitted', true),
-        row('update-overseas-site', 'Queried', true),
-        row('update-overseas-site', 'Submitted'),
-        row('add-new-overseas-site', 'InProgress', false)
-      ])
-    ).toEqual([
-      { kind: 'new-registered-ors', status: 'InProgress' },
-      { kind: 'new-approved-ors', status: 'Submitted' },
-      { kind: 'update-registered-ors', status: 'Submitted' },
-      { kind: 'update-approved-ors', status: 'Queried' }
-    ])
-  })
-
-  test('ignores final items, even when they outnumber the active ones', () => {
-    expect(
-      summariseByKind([
-        row('update-overseas-site', 'Approved', true),
-        row('update-overseas-site', 'Rejected', true),
-        row('update-overseas-site', 'DulyMade', true),
-        row('update-overseas-site', 'Withdrawn', true)
-      ])
-    ).toEqual([{ kind: 'update-approved-ors', status: 'DulyMade' }])
-  })
-
-  test('gives no entry to a kind whose items are all final', () => {
-    expect(
-      summariseByKind([
-        row('add-overseas-site', 'Approved'),
-        row('add-overseas-site', 'Rejected'),
-        row('upgrade-tonnage-band', 'Withdrawn'),
-        row('update-overseas-site', 'Submitted', true)
-      ])
-    ).toEqual([{ kind: 'update-approved-ors', status: 'Submitted' }])
-  })
-
-  test('is empty with no items, or only final ones', () => {
-    expect(summariseByKind([])).toEqual([])
-    expect(
-      summariseByKind([
-        row('add-overseas-site', 'Approved'),
-        row('upgrade-tonnage-band', 'Rejected')
-      ])
-    ).toEqual([])
-  })
-
-  test('lists a type it does not know after the known ones', () => {
-    expect(
-      summariseByKind([
-        row('remove-overseas-site', 'Submitted'),
-        row('upgrade-tonnage-band', 'Submitted')
-      ])
-    ).toEqual([
-      { kind: 'upgrade-tonnage-band', status: 'Submitted' },
-      { kind: 'remove-overseas-site', status: 'Submitted' }
-    ])
   })
 })
 

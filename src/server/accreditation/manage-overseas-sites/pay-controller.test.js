@@ -192,7 +192,7 @@ describe('#pay (RA-600)', () => {
     ).toEqual(['SUB-2026-0001'])
   })
 
-  test('shows a single item by its own reference', async () => {
+  test('shows a single item by the submission reference too', async () => {
     mockGet({
       requests: [
         { ...submittedRequest(1), submissionReference: 'SUB-2026-0001' }
@@ -204,7 +204,7 @@ describe('#pay (RA-600)', () => {
       $('[data-testid="reference"]')
         .map((_, el) => $(el).text())
         .get()
-    ).toEqual(['IYC-ORS-2026-00001'])
+    ).toEqual(['SUB-2026-0001'])
   })
 
   test('shows each item reference until the submission reference is known', async () => {
@@ -216,6 +216,17 @@ describe('#pay (RA-600)', () => {
         .map((_, el) => $(el).text())
         .get()
     ).toEqual(['IYC-ORS-2026-00001', 'IYC-ORS-2026-00002'])
+  })
+
+  test('shows a single item by its own reference until the submission reference is known', async () => {
+    mockGet({ requests: [submittedRequest(1)] })
+    const { result } = await server.inject(`${BASE}/pay`)
+    const $ = cheerio.load(result)
+    expect(
+      $('[data-testid="reference"]')
+        .map((_, el) => $(el).text())
+        .get()
+    ).toEqual(['IYC-ORS-2026-00001'])
   })
 
   test('charges what the backend will take, without sites the regulator has since refused (RA-719)', async () => {
@@ -823,6 +834,68 @@ describe('#pay (RA-600)', () => {
       expect(result).toMatch(/data-testid="outstanding-total">£656.00</)
       expect(result).toContain(`${BASE}/pay?resume=1`)
       expect(result).not.toContain('data-testid="payment-summary-link"')
+    })
+
+    describe('Cancel and Back return to where it was opened from (RA-875)', () => {
+      const exits = (html) => {
+        const $ = cheerio.load(html)
+        return {
+          back: $('[data-testid="back-link"]').attr('href'),
+          cancel: $('[data-testid="return-home"]').attr('href')
+        }
+      }
+
+      test.each([
+        ['the manage page', '?from=manage', MANAGE_URL],
+        [
+          'the In-year change applications list',
+          '?from=change-requests',
+          `${MANAGE_URL}/change-requests`
+        ],
+        [
+          'the Manage overseas reprocessing sites page',
+          '?from=overseas-sites',
+          `${MANAGE_URL}/overseas-sites`
+        ],
+        ['no origin: the manage page', '', MANAGE_URL],
+        ['an unknown origin: the manage page', '?from=elsewhere', MANAGE_URL],
+        [
+          'a URL, never followed: the manage page',
+          `?from=${encodeURIComponent('https://example.com')}`,
+          MANAGE_URL
+        ],
+        [
+          'a repeated origin: the manage page',
+          '?from=change-requests&from=manage',
+          MANAGE_URL
+        ]
+      ])('%s', async (_, query, expected) => {
+        mockGet()
+        const { statusCode, result } = await server.inject(`${BASE}${query}`)
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(exits(result)).toEqual({ back: expected, cancel: expected })
+      })
+
+      test('keeps the Welsh prefix', async () => {
+        mockGet()
+        const { result } = await server.inject(
+          `/cy${BASE}?from=change-requests`
+        )
+        expect(exits(result)).toEqual({
+          back: `/cy${MANAGE_URL}/change-requests`,
+          cancel: `/cy${MANAGE_URL}/change-requests`
+        })
+      })
+
+      test('Pay application charge still goes to choose how to pay', async () => {
+        mockGet()
+        const { result } = await server.inject(`${BASE}?from=change-requests`)
+        expect(
+          cheerio
+            .load(result)('[data-testid="pay-application-charge"]')
+            .attr('href')
+        ).toBe(`${BASE}/pay?resume=1`)
+      })
     })
 
     const siteCharges = (html) => {

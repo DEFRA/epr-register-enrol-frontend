@@ -71,7 +71,7 @@ Auth uses scope helpers from `src/server/common/helpers/auth/auth-scopes.js`.
 ## Conventions & Patterns
 
 - Tests use Vitest; server integration tests use `server.inject()` with mock apiClient via `vi.spyOn`
-- GDS tag classes: grey=Saved, blue=Started, turquoise=Sent, green=Approved, red=Rejected. In year change application payment status (Figma "In year change application"): blue=Submitted (as Figma shows it), blue=Payment in progress, green=Paid, grey=Payment status unknown
+- GDS tag classes: grey=Saved/Draft/Withdrawn, blue=Started/In progress/Submitted, turquoise=Sent/Duly made/Updated, yellow=Queried, purple=Awaiting decision, green=Approved/Granted, red=Rejected/Refused. Submitted is blue and Queried yellow on every operator page (in-year changes and re-accreditation), as in Figma and Case Management. Blue uses `govuk-tag--blue`; never use light blue (GOV.UK Frontend 6.4 has no blue or light-blue modifier). In year change application payment status (Figma "In year change application"): blue=Submitted, blue=Payment in progress, green=Paid, grey=Payment status unknown
 - Translations live in `src/locales/{en,cy}/translation.json` under `pages.<routeName>`
 - `data-testid` attributes on all interactive/testable elements for e2e and unit tests
 - No comments that explain what code does; only non-obvious why

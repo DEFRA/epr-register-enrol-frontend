@@ -952,7 +952,17 @@
       "changeRequests": {
         "title": "In-year change applications",
         "noActive": "You currently have no active change applications.",
-        "viewAll": "View your in-year change applications"
+        "viewAll": "View all in-year change applications",
+        "table": {
+          "application": "Application"
+        },
+        "notSubmitted": "Not submitted",
+        "types": {
+          "overseasSites": "Overseas reprocessing sites",
+          "tonnageBand": "Tonnage band upgrade"
+        },
+        "continue": "Continue",
+        "viewAndPay": "View and pay"
       },
       "applyBanner": {
         "title": "Important",
@@ -976,9 +986,9 @@
       "interimDisclosure": "Interim sites",
       "returnToHome": "Return to home",
       "requestsBanner": {
-        "title": "Important",
-        "body": "You have an in-year change application that’s ready to submit.",
-        "link": "View this application"
+        "title": "In-year change application",
+        "body": "There’s currently a change application ready to submit.",
+        "link": "View change application"
       },
       "pendingBanner": {
         "title": "Important",
@@ -991,11 +1001,11 @@
         "approved": "Approved",
         "registered": "Registered",
         "pending": "Submitted",
-        "inProgress": "Ready to submit"
+        "inProgress": "Draft"
       },
       "addToAccreditation": "Add to accreditation",
-      "payForChange": "Pay for this application",
-      "viewChangeApplication": "View this application",
+      "viewAndPay": "View and pay",
+      "viewChangeApplication": "View change application",
       "view": "View",
       "cancel": "Cancel",
       "change": "Change",
@@ -1211,10 +1221,12 @@
         "statusPlaceholder": "Select status",
         "type": "Type",
         "typePlaceholder": "Select type",
+        "reference": "Filter by reference",
+        "referencePlaceholder": "Select reference",
         "clearFilters": "Clear filters",
         "statuses": {
           "Queried": "Queried",
-          "InProgress": "Ready to submit",
+          "InProgress": "Draft",
           "Submitted": "Submitted",
           "Updated": "Updated",
           "DulyMade": "Duly made",
@@ -1232,8 +1244,10 @@
       },
       "notApplicable": "Not applicable",
       "view": "View",
+      "continue": "Continue",
+      "viewAndPay": "View and pay",
       "viewHidden": "{{type}} for {{site}}",
-      "readyToSubmitTag": "Ready to submit",
+      "draftTag": "Draft",
       "types": {
         "addOverseasSite": "Add registered ORS to accreditation",
         "updateRegisteredOrs": "Update registered ORS",

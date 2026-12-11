@@ -644,6 +644,45 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(headers.location).toBe(MANAGE)
     })
 
+    // RA-875: Remove on the change application takes the site out and
+    // returns there, including when there is nothing left to remove.
+    test.each([
+      ['removed', () => vi.spyOn(apiClient, 'delete').mockResolvedValue({})],
+      [
+        'already gone',
+        () => vi.spyOn(apiClient, 'delete').mockRejectedValue(apiError(404))
+      ],
+      [
+        'fixed by an earlier send',
+        () => vi.spyOn(apiClient, 'delete').mockRejectedValue(apiError(409))
+      ]
+    ])(
+      'Remove from the change application (%s) returns to the change application',
+      async (_, mockDelete) => {
+        mockGet(makeView())
+        const del = mockDelete()
+        const { statusCode, headers } = await server.inject({
+          method: 'POST',
+          url: `${BASE}/add/900182/cancel?from=change-application`
+        })
+        expect(del).toHaveBeenCalledWith(
+          expect.stringMatching(/\/requests\/current\/sites\/900182$/)
+        )
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(headers.location).toBe(CHANGE_APPLICATION)
+      }
+    )
+
+    test('Cancel with an unknown origin returns to the list', async () => {
+      mockGet(makeView())
+      vi.spyOn(apiClient, 'delete').mockResolvedValue({})
+      const { headers } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/add/900182/cancel?from=https%3A%2F%2Fevil.example`
+      })
+      expect(headers.location).toBe(MANAGE)
+    })
+
     test('a backend failure on Cancel is not hidden', async () => {
       vi.spyOn(apiClient, 'delete').mockRejectedValue(apiError(500))
       const { statusCode } = await server.inject({

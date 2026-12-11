@@ -86,7 +86,7 @@ describe('#buildLandingViewModel', () => {
     expect(vm.statusTagClass).toBe('govuk-tag--blue')
   })
 
-  test('Submitted maps to green tag', () => {
+  test('Submitted maps to blue tag', () => {
     const vm = buildLandingViewModel(
       makeApp({ applicationStatus: 'Submitted' }),
       'Org Name',
@@ -94,10 +94,10 @@ describe('#buildLandingViewModel', () => {
       2027,
       t
     )
-    expect(vm.statusTagClass).toBe('govuk-tag--green')
+    expect(vm.statusTagClass).toBe('govuk-tag--blue')
   })
 
-  test('Queried maps to orange tag', () => {
+  test('Queried maps to yellow tag', () => {
     const vm = buildLandingViewModel(
       makeApp({ applicationStatus: 'Queried' }),
       'Org Name',
@@ -105,7 +105,7 @@ describe('#buildLandingViewModel', () => {
       2027,
       t
     )
-    expect(vm.statusTagClass).toBe('govuk-tag--orange')
+    expect(vm.statusTagClass).toBe('govuk-tag--yellow')
   })
 
   test('Updated maps to turquoise tag', () => {
