@@ -79,14 +79,18 @@ const accreditationSites = [
 ]
 
 describe('flattenItems', () => {
-  test('gives a registered ORS update’s row the address the operator proposed', () => {
+  test('gives a registered ORS update’s row the name and address the operator proposed', () => {
     const [row] = flattenItems(
       [
         request('r1', {
           sites: [
             siteItem('item-1', {
               selected: false,
-              proposed: { addressLine1: '9 New Road', country: 'Spain' }
+              proposed: {
+                siteName: 'Renamed Recycling',
+                addressLine1: '9 New Road',
+                country: 'Spain'
+              }
             })
           ]
         })
@@ -94,6 +98,7 @@ describe('flattenItems', () => {
       accreditationSites
     )
 
+    expect(row.siteName).toBe('Renamed Recycling')
     expect(row.siteAddress).toBe('9 New Road, Spain')
   })
 

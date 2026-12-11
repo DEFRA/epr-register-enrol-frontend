@@ -1204,8 +1204,9 @@ describe('#manageChangeRequestDetailController', () => {
       country: 'Portugal',
       interimSites: []
     }
-    // The backend's effective is the ORS's own, as a registered update's
-    // answers are empty.
+    // The backend leaves a registered update's effective as the ORS's own, as
+    // its answers are empty; the page overlays `proposed` itself (the only
+    // source of the proposed details).
     const updateItem = (changes = {}) =>
       orsItem(ITEM.submitted, 'Submitted', {
         siteId: 7,
