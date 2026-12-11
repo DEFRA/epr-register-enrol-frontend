@@ -1179,6 +1179,127 @@ describe('#manageChangeRequestDetailController', () => {
     })
   })
 
+  describe('registered ORS update', () => {
+    const PROPOSED = {
+      siteName: 'Porto Plasticos (New) Lda',
+      addressLine1: 'Rua Nova 9',
+      addressLine2: null,
+      townOrCity: 'Porto',
+      stateOrRegion: null,
+      postcode: null,
+      country: 'Portugal',
+      coordinates: '41.1, -8.6',
+      contactName: 'Reproduction Contact Beta',
+      contactEmail: 'beta.contact@example.com',
+      contactPhone: null,
+      repatriatedLoads: 'Returned to the UK by road',
+      operationCodes: ['R3', 'R12']
+    }
+    const OLD_SITE = {
+      ...ROTTERDAM,
+      siteId: 7,
+      orsId: '007',
+      siteName: 'Porto Plasticos Lda',
+      addressLine1: 'Rua do Porto 12',
+      country: 'Portugal',
+      interimSites: []
+    }
+    // The backend leaves a registered update's effective as the ORS's own, as
+    // its answers are empty; the page overlays `proposed` itself (the only
+    // source of the proposed details).
+    const updateItem = (changes = {}) =>
+      orsItem(ITEM.submitted, 'Submitted', {
+        siteId: 7,
+        orsId: '007',
+        siteName: 'Porto Plasticos Lda',
+        answers: {},
+        effective: {
+          country: 'Portugal',
+          coordinates: '51.9, 4.4',
+          operationCodes: ['R3'],
+          baselCodes: ['B3011', 'B3020'],
+          rejectedLoadsArrangements: 'Returned to the UK by sea',
+          conditionsOfExport: false,
+          siteName: 'Porto Plasticos Lda',
+          addressLine1: 'Rua do Porto 12',
+          contactName: 'Jan de Vries',
+          contactEmail: 'jan@rotterdam.example',
+          contactPhone: '+31 10 123 4567'
+        },
+        selected: false,
+        proposed: PROPOSED,
+        ...changes
+      })
+    const viewWith = (item) => ({
+      ...noChangeRequests,
+      applicationId: null,
+      accreditationReference: null,
+      sites: [
+        { ...accreditationSite(OLD_SITE), accreditationStatus: 'Registered' }
+      ],
+      requests: [
+        submittedRequest('U001', '2027-04-01T09:00:00Z', { sites: [item] })
+      ]
+    })
+
+    async function getRegistered(item) {
+      mockManageGets([], registrationOnlyExporter, viewWith(item))
+      const response = await get(detailUrl(ITEM.submitted))
+      expect(response.statusCode).toBe(statusCodes.ok)
+      return response.result
+    }
+
+    test('shows what the operator proposed, not the ORS’s own details', async () => {
+      const result = await getRegistered(updateItem())
+
+      expect({
+        heading: valueOf(result, 'page-heading'),
+        location: valueOf(result, 'header-location'),
+        siteName: valueOf(result, 'row-site-name-value'),
+        rowLocation: valueOf(result, 'row-location-value'),
+        contactName: valueOf(result, 'row-contact-name-value'),
+        contactEmail: valueOf(result, 'row-contact-email-value'),
+        operation: valueOf(result, 'row-recycling-operation-value'),
+        loads: valueOf(result, 'row-repatriated-loads-value')
+      }).toEqual({
+        heading: 'Porto Plasticos (New) Lda (007)',
+        location: 'Rua Nova 9, Porto, Portugal',
+        siteName: 'Porto Plasticos (New) Lda',
+        rowLocation: 'Rua Nova 9, Porto, Portugal',
+        contactName: 'Reproduction Contact Beta',
+        contactEmail: 'beta.contact@example.com',
+        operation: 'R3, R12',
+        loads: 'Returned to the UK by road'
+      })
+    })
+
+    test('shows a value the operator cleared as not provided', async () => {
+      const result = await getRegistered(updateItem())
+
+      expect(valueOf(result, 'row-contact-phone-value')).toBe('Not provided')
+    })
+
+    test('shows the ORS’s own details for an update of an approved ORS', async () => {
+      const result = await getRegistered(updateItem({ selected: true }))
+
+      expect({
+        contactName: valueOf(result, 'row-contact-name-value'),
+        contactEmail: valueOf(result, 'row-contact-email-value'),
+        contactPhone: valueOf(result, 'row-contact-phone-value')
+      }).toEqual({
+        contactName: 'Jan de Vries',
+        contactEmail: 'jan@rotterdam.example',
+        contactPhone: '+31 10 123 4567'
+      })
+    })
+
+    test('falls back to the ORS’s own details when the item holds no proposed details', async () => {
+      const result = await getRegistered(updateItem({ proposed: null }))
+
+      expect(valueOf(result, 'row-contact-name-value')).toBe('Jan de Vries')
+    })
+  })
+
   // RA-697 task 013: an accredited view also lists registration-only items,
   // whose numeric site key may not be the accreditation's.
   describe('site lookup', () => {

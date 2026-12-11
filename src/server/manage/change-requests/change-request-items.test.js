@@ -79,6 +79,47 @@ const accreditationSites = [
 ]
 
 describe('flattenItems', () => {
+  test('gives a registered ORS update’s row the name and address the operator proposed', () => {
+    const [row] = flattenItems(
+      [
+        request('r1', {
+          sites: [
+            siteItem('item-1', {
+              selected: false,
+              proposed: {
+                siteName: 'Renamed Recycling',
+                addressLine1: '9 New Road',
+                country: 'Spain'
+              }
+            })
+          ]
+        })
+      ],
+      accreditationSites
+    )
+
+    expect(row.siteName).toBe('Renamed Recycling')
+    expect(row.siteAddress).toBe('9 New Road, Spain')
+  })
+
+  test('gives an approved ORS update’s row the ORS’s own address', () => {
+    const [row] = flattenItems(
+      [
+        request('r1', {
+          sites: [
+            siteItem('item-1', {
+              selected: true,
+              proposed: { addressLine1: '9 New Road', country: 'Spain' }
+            })
+          ]
+        })
+      ],
+      accreditationSites
+    )
+
+    expect(row.siteAddress).toBe('1 Industrial Road, India')
+  })
+
   test('gives one row per ORS item and per tonnage item, carrying its request’s fields and its own reference', () => {
     const rows = flattenItems(
       [
