@@ -99,13 +99,16 @@ const CURRENT_VIEW = {
     {
       ...submittedRequest('draft', null, {
         sites: [
-          orsItem(
-            'item-in-progress',
-            4,
-            'Dragon Plastics',
-            'add-overseas-site',
-            'InProgress'
-          )
+          {
+            ...orsItem(
+              'item-in-progress',
+              4,
+              'Dragon Plastics',
+              'add-overseas-site',
+              'InProgress'
+            ),
+            chargePence: 32800
+          }
         ]
       }),
       charge: {
@@ -334,7 +337,7 @@ describe('#manageChangeRequestsController', () => {
       )
     })
 
-    // RA-875: every chargeable item shows its request's per-site charge.
+    // RA-875: each item shows its own charge, as the backend gives it.
     test('shows the charge of every chargeable item, and "-" for the rest', async () => {
       const result = await getPage({
         ...CURRENT_VIEW,
@@ -342,13 +345,16 @@ describe('#manageChangeRequestsController', () => {
           {
             ...submittedRequest('r9', '2027-04-01T09:00:00Z', {
               sites: [
-                orsItem(
-                  'item-add',
-                  1,
-                  'Bharat Recycling',
-                  'add-overseas-site',
-                  'Submitted'
-                ),
+                {
+                  ...orsItem(
+                    'item-add',
+                    1,
+                    'Bharat Recycling',
+                    'add-overseas-site',
+                    'Submitted'
+                  ),
+                  chargePence: 41000
+                },
                 {
                   ...orsItem(
                     'item-new-approved',
@@ -357,15 +363,19 @@ describe('#manageChangeRequestsController', () => {
                     'add-new-overseas-site',
                     'Submitted'
                   ),
-                  selected: true
+                  selected: true,
+                  chargePence: 30000
                 },
-                orsItem(
-                  'item-new-registered',
-                  null,
-                  'Porto Paper',
-                  'add-new-overseas-site',
-                  'Submitted'
-                ),
+                {
+                  ...orsItem(
+                    'item-new-registered',
+                    null,
+                    'Porto Paper',
+                    'add-new-overseas-site',
+                    'Submitted'
+                  ),
+                  chargePence: 0
+                },
                 orsItem(
                   'item-withdraw',
                   2,
@@ -374,12 +384,7 @@ describe('#manageChangeRequestsController', () => {
                   'Submitted'
                 )
               ]
-            }),
-            charge: {
-              chargeableSites: 2,
-              chargePerSitePence: 41000,
-              totalPence: 82000
-            }
+            })
           }
         ]
       })
@@ -397,7 +402,7 @@ describe('#manageChangeRequestsController', () => {
           'item-new-registered',
           'item-withdraw'
         ].map(chargeOf)
-      ).toEqual(['£410.00', '£410.00', '-', '-'])
+      ).toEqual(['£410.00', '£300.00', '-', '-'])
     })
 
     const newOrsWithoutId = {

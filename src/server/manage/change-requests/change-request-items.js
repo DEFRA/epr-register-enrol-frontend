@@ -1,7 +1,6 @@
 import {
   CHANGE_TYPES,
   ITEM_STATUS_ORDER,
-  isChargeableItem,
   isNewOrs
 } from '../../common/constants/changeRequests.js'
 import {
@@ -14,21 +13,16 @@ import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 // RA-697: screens read each item's own type and status, never the request's,
 // because one request's ORS items are decided separately.
 
-// RA-682 AC05, RA-875: each chargeable item (as the backend's IsChargeable)
-// costs the request's per-site price: the one submitted at, or today's while
-// a draft. Any other item has no charge.
-function chargeOf(request, item) {
-  return isChargeableItem(item)
-    ? (request.charge?.chargePerSitePence ?? null)
-    : null
-}
+// RA-875: the item's own charge, as the backend works it out, so its pricing
+// rules live there alone. A free item's is 0, and a tonnage item has none.
+const chargeOf = (item) => (item.chargePence > 0 ? item.chargePence : null)
 
 function rowFor(request, item, site) {
   return {
     itemId: item.itemId,
     requestId: request.requestId,
     submissionReference: request.submissionReference ?? null,
-    chargePence: chargeOf(request, item),
+    chargePence: chargeOf(item),
     changeType: item.changeType,
     selected: item.selected === true,
     status: item.status,

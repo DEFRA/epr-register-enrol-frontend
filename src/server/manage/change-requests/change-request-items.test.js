@@ -162,6 +162,27 @@ describe('flattenItems', () => {
     ])
   })
 
+  // RA-875: the item's own charge, never one worked out from the request's.
+  test('takes each item’s own charge, and none for a free item', () => {
+    const rows = flattenItems(
+      [
+        request('r1', {
+          charge: { chargeableSites: 1, chargePerSitePence: 99900 },
+          sites: [
+            siteItem('item-add', {
+              changeType: 'add-overseas-site',
+              chargePence: 41000
+            }),
+            siteItem('item-update', { chargePence: 0 })
+          ]
+        })
+      ],
+      accreditationSites
+    )
+
+    expect(rows.map((row) => row.chargePence)).toEqual([41000, null])
+  })
+
   test('gives no rows when there are no requests', () => {
     expect(flattenItems([], accreditationSites)).toEqual([])
   })

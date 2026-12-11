@@ -1549,7 +1549,10 @@ describe('#manageRegistrationAccreditationController', () => {
         viewWith([
           submitted('r1', '2027-03-01T09:00:00Z', {
             sites: [
-              item('q1', 'add-overseas-site', 'Queried', 2),
+              {
+                ...item('q1', 'add-overseas-site', 'Queried', 2),
+                chargePence: 32800
+              },
               item('a1', 'add-overseas-site', 'Submitted', 1)
             ],
             charge
@@ -1595,7 +1598,12 @@ describe('#manageRegistrationAccreditationController', () => {
         const result = await getSection(
           viewWith([
             submitted('r1', '2027-03-01T09:00:00Z', {
-              sites: [item('q1', 'update-overseas-site', 'Queried')]
+              sites: [
+                {
+                  ...item('q1', 'update-overseas-site', 'Queried'),
+                  chargePence: 0
+                }
+              ]
             })
           ])
         )
