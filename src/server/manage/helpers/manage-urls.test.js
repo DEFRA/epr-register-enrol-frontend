@@ -1,13 +1,17 @@
 import { describe, expect, test } from 'vitest'
 
 import {
+  APPLICATION_ORIGINS,
+  applicationOriginUrl,
   cameFromQuery,
+  changeRequestsByReferenceUrl,
   submittedApplicationBankTransferUrl,
   submittedApplicationPaymentReturnUrl,
   submittedApplicationPaymentSummaryUrl,
   submittedApplicationPayUrl,
   submittedApplicationResumePayUrl,
-  submittedApplicationUrl
+  submittedApplicationUrl,
+  submittedApplicationUrlFrom
 } from './manage-urls.js'
 
 const PARAMS = {
@@ -75,5 +79,66 @@ describe('payment page origins', () => {
     [undefined, {}]
   ])('reads %o back as %o, and nothing it does not know', (query, expected) => {
     expect(cameFromQuery(query)).toEqual(expected)
+  })
+})
+
+describe('the in-year change application page origin (RA-875)', () => {
+  const MANAGE = '/manage/50018/R26EX0500180001PL/Plastic'
+
+  test.each([
+    [APPLICATION_ORIGINS.manage, `${BASE}?from=manage`],
+    [APPLICATION_ORIGINS.changeRequests, `${BASE}?from=change-requests`],
+    [APPLICATION_ORIGINS.overseasSites, `${BASE}?from=overseas-sites`]
+  ])('links to the page from %s', (from, expected) => {
+    expect(submittedApplicationUrlFrom(PARAMS, REQ, from, 'en')).toBe(expected)
+  })
+
+  test('links to the page with no origin it does not know', () => {
+    expect(submittedApplicationUrlFrom(PARAMS, REQ, 'elsewhere', 'en')).toBe(
+      BASE
+    )
+  })
+
+  test('keeps the Welsh prefix', () => {
+    expect(
+      submittedApplicationUrlFrom(PARAMS, REQ, APPLICATION_ORIGINS.manage, 'cy')
+    ).toBe(`/cy${BASE}?from=manage`)
+    expect(
+      applicationOriginUrl(PARAMS, APPLICATION_ORIGINS.changeRequests, 'cy')
+    ).toBe(`/cy${MANAGE}/change-requests`)
+  })
+
+  test.each([
+    ['manage', MANAGE],
+    ['change-requests', `${MANAGE}/change-requests`],
+    ['overseas-sites', `${MANAGE}/overseas-sites`],
+    [undefined, MANAGE],
+    ['', MANAGE],
+    ['https://example.com', MANAGE],
+    ['//example.com', MANAGE],
+    ['constructor', MANAGE],
+    ['__proto__', MANAGE],
+    [['change-requests', 'manage'], MANAGE]
+  ])(
+    'reads %o back as %s, and the manage page for anything else',
+    (from, url) => {
+      expect(applicationOriginUrl(PARAMS, from, 'en')).toBe(url)
+    }
+  )
+})
+
+describe('the in-year change applications list by reference (RA-876)', () => {
+  const LIST = '/manage/50018/R26EX0500180001PL/Plastic/change-requests'
+
+  test('filters the list by the submission reference', () => {
+    expect(
+      changeRequestsByReferenceUrl(PARAMS, 'IYC-SUB-2027-00001', 'en')
+    ).toBe(`${LIST}?reference=IYC-SUB-2027-00001`)
+  })
+
+  test('encodes the reference and keeps the Welsh prefix', () => {
+    expect(changeRequestsByReferenceUrl(PARAMS, 'A&B 1', 'cy')).toBe(
+      `/cy${LIST}?reference=A%26B%201`
+    )
   })
 })

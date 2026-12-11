@@ -70,6 +70,12 @@ describe('stubAccreditationChanges (RA-492)', () => {
     ).rejects.toMatchObject({ status: 404 })
   })
 
+  // RA-875: the stub records no payments, so it owes none, as when the
+  // payment statuses were not stubbed and a page read none.
+  test('reads no payment statuses', async () => {
+    expect(await call('get', '/payment-status')).toEqual([])
+  })
+
   test('adding a site already in the draft does not add it twice', async () => {
     await call('post', '/requests/current/sites', { siteId: 2 })
     const draft = await call('post', '/requests/current/sites', { siteId: 2 })

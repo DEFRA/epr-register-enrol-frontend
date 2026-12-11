@@ -46,6 +46,15 @@ export function addToAccreditationUrl(applicationId, siteId) {
   return `${journeyUrl(applicationId)}/add/${siteId}`
 }
 
+// RA-875: Cancel on the summary returns to Manage overseas reprocessing
+// sites; Remove on the change application returns there instead.
+export const CANCEL_ADD_FROM_CHANGE_APPLICATION = 'change-application'
+
+export function cancelAddToAccreditationUrl(applicationId, siteId, from) {
+  const url = `${addToAccreditationUrl(applicationId, siteId)}/cancel`
+  return from ? `${url}?from=${from}` : url
+}
+
 export function stepUrl(applicationId, siteId, step) {
   return `${addToAccreditationUrl(applicationId, siteId)}/${step}`
 }

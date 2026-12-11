@@ -32,6 +32,14 @@
             {% endfor %}
           </select>
         </div>
+        <div class="govuk-form-group app-filters__field">
+          <label class="govuk-label" for="reference">{{ t('pages.manageChangeRequests.filters.reference') }}</label>
+          <select class="govuk-select" id="reference" name="reference" data-testid="reference-filter">
+            {% for option in filterOptions.reference %}
+              <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.text }}</option>
+            {% endfor %}
+          </select>
+        </div>
         <p class="govuk-body app-filters__clear">
           <a href="{{ listUrl }}" class="govuk-link" data-testid="clear-filters-link">{{ t('pages.manageChangeRequests.filters.clearFilters') }}</a>
         </p>
@@ -81,7 +89,9 @@
               <strong class="govuk-tag {{ row.statusTag.classes }}" data-testid="change-request-status-{{ row.itemId }}">{{ row.statusTag.text }}</strong>
             </td>
             <td class="govuk-table__cell">
-              <a class="govuk-link" href="{{ row.viewUrl }}" data-testid="change-request-view-{{ row.itemId }}">{{ t('pages.manageChangeRequests.view') }}<span class="govuk-visually-hidden"> {{ row.viewHiddenText }}</span></a>
+              {# RA-875: Continue, View and pay or View; the test id is kept from when
+                 every row's action was View. #}
+              <a class="govuk-link" href="{{ row.action.href }}" data-testid="change-request-view-{{ row.itemId }}">{{ row.action.text }}<span class="govuk-visually-hidden"> {{ row.actionHiddenText }}</span></a>
             </td>
           </tr>
         {% endfor %}

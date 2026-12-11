@@ -286,7 +286,9 @@ describe('#updateOverseasSite (RA-682)', () => {
       )
       const { result } = await server.inject(`${UPDATE}?updated=site-name`)
 
-      expect(result).toMatch(/data-testid="site-status-tag">Ready to submit/)
+      expect(result).toMatch(
+        /govuk-tag--grey" data-testid="site-status-tag">Draft</
+      )
       expect(result).toContain('Site name updated.')
       expect(result).toMatch(
         /data-testid="row-site-name-value">Gdansk Recycling</
@@ -326,7 +328,9 @@ describe('#updateOverseasSite (RA-682)', () => {
       mockGet(makeView({ pending: 'Submitted' }))
       const { result } = await server.inject(UPDATE)
 
-      expect(result).toMatch(/data-testid="site-status-tag">Submitted/)
+      expect(result).toMatch(
+        /class="govuk-tag govuk-tag--blue" data-testid="site-status-tag">Submitted</
+      )
       expect(result).toContain('data-testid="pending-inset"')
       expect(result).not.toContain('data-testid="row-site-name-action"')
       expect(result).not.toContain('data-testid="add-interim-site"')

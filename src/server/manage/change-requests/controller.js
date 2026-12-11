@@ -6,16 +6,22 @@ import {
   countText,
   paginate
 } from '../../common/helpers/pagination.js'
-import { fetchChangeRequestsView } from '../helpers/change-requests-view.js'
+import {
+  SUBMISSION_STATES,
+  loadSubmissionStates
+} from '../helpers/submission-states.js'
 import {
   loadManagePage,
   manageCaption,
   serviceProblem
 } from '../helpers/manage-page.js'
 import {
+  APPLICATION_ORIGINS,
+  changeApplicationUrl,
   changeRequestItemUrl,
   changeRequestsUrl,
-  manageUrl
+  manageUrl,
+  submittedApplicationUrlFrom
 } from '../helpers/manage-urls.js'
 import {
   changeTypeLabel,
@@ -25,10 +31,41 @@ import {
   flattenItems,
   itemStatusTag,
   readFilters,
-  sortItems
+  sortItems,
+  submissionReferences
 } from './change-request-items.js'
 
-function toRowView(row, { t, params, currentLocale }) {
+// RA-875: a draft's rows go back to the draft submission page, and every row
+// of a submission still to pay for to its in-year change application page
+// (for the whole submission, back to this list), in place of View, queried
+// rows too. Otherwise, and when the payment statuses can't be read, View opens
+// the item's details, which show its query when it's queried.
+function rowAction(row, state, { t, params, currentLocale }) {
+  if (state === SUBMISSION_STATES.draft) {
+    return {
+      text: t('pages.manageChangeRequests.continue'),
+      href: changeApplicationUrl(params, currentLocale)
+    }
+  }
+  if (state === SUBMISSION_STATES.submittedUnpaid) {
+    return {
+      text: t('pages.manageChangeRequests.viewAndPay'),
+      href: submittedApplicationUrlFrom(
+        params,
+        row.requestId,
+        APPLICATION_ORIGINS.changeRequests,
+        currentLocale
+      )
+    }
+  }
+  return {
+    text: t('pages.manageChangeRequests.view'),
+    href: changeRequestItemUrl(params, row.itemId, currentLocale)
+  }
+}
+
+function toRowView(row, state, rowContext) {
+  const { t } = rowContext
   const typeLabel = changeTypeLabel(row.changeType, t, row.selected)
   return {
     itemId: row.itemId,
@@ -46,9 +83,9 @@ function toRowView(row, { t, params, currentLocale }) {
     siteAddress: row.siteAddress,
     typeLabel,
     statusTag: itemStatusTag(row.status, t),
-    viewUrl: changeRequestItemUrl(params, row.itemId, currentLocale),
+    action: rowAction(row, state, rowContext),
     // A tonnage upgrade has no site, so its type alone names the row.
-    viewHiddenText: row.isTonnage
+    actionHiddenText: row.isTonnage
       ? typeLabel
       : t('pages.manageChangeRequests.viewHidden', {
           type: typeLabel,
@@ -68,7 +105,7 @@ export const manageChangeRequestsController = {
       return response
     }
 
-    const view = await fetchChangeRequestsView(request, context)
+    const { view, submissions } = await loadSubmissionStates(request, context)
     if (!view) {
       return serviceProblem(request, h, t)
     }
@@ -77,7 +114,8 @@ export const manageChangeRequestsController = {
     const heading = t('pages.manageChangeRequests.heading')
     const listUrl = changeRequestsUrl(params, currentLocale)
     const kinds = changeKindsFor(context)
-    const filters = readFilters(request.query, kinds)
+    const references = submissionReferences(view.requests ?? [])
+    const filters = readFilters(request.query, kinds, references)
     const paged = paginate(
       filterItems(
         sortItems(flattenItems(view.requests ?? [], view.sites ?? [])),
@@ -97,9 +135,13 @@ export const manageChangeRequestsController = {
         context.registrationId
       ),
       listUrl,
-      filterOptions: filterOptions(filters, t, kinds),
+      filterOptions: filterOptions(filters, t, kinds, references),
       rows: paged.rows.map((row) =>
-        toRowView(row, { t, params, currentLocale })
+        toRowView(row, submissions.get(row.requestId)?.state, {
+          t,
+          params,
+          currentLocale
+        })
       ),
       countText: countText(paged, t),
       pagination: buildPagination({

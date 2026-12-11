@@ -825,6 +825,68 @@ describe('#pay (RA-600)', () => {
       expect(result).not.toContain('data-testid="payment-summary-link"')
     })
 
+    describe('Cancel and Back return to where it was opened from (RA-875)', () => {
+      const exits = (html) => {
+        const $ = cheerio.load(html)
+        return {
+          back: $('[data-testid="back-link"]').attr('href'),
+          cancel: $('[data-testid="return-home"]').attr('href')
+        }
+      }
+
+      test.each([
+        ['the manage page', '?from=manage', MANAGE_URL],
+        [
+          'the In-year change applications list',
+          '?from=change-requests',
+          `${MANAGE_URL}/change-requests`
+        ],
+        [
+          'the Manage overseas reprocessing sites page',
+          '?from=overseas-sites',
+          `${MANAGE_URL}/overseas-sites`
+        ],
+        ['no origin: the manage page', '', MANAGE_URL],
+        ['an unknown origin: the manage page', '?from=elsewhere', MANAGE_URL],
+        [
+          'a URL, never followed: the manage page',
+          `?from=${encodeURIComponent('https://example.com')}`,
+          MANAGE_URL
+        ],
+        [
+          'a repeated origin: the manage page',
+          '?from=change-requests&from=manage',
+          MANAGE_URL
+        ]
+      ])('%s', async (_, query, expected) => {
+        mockGet()
+        const { statusCode, result } = await server.inject(`${BASE}${query}`)
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(exits(result)).toEqual({ back: expected, cancel: expected })
+      })
+
+      test('keeps the Welsh prefix', async () => {
+        mockGet()
+        const { result } = await server.inject(
+          `/cy${BASE}?from=change-requests`
+        )
+        expect(exits(result)).toEqual({
+          back: `/cy${MANAGE_URL}/change-requests`,
+          cancel: `/cy${MANAGE_URL}/change-requests`
+        })
+      })
+
+      test('Pay application charge still goes to choose how to pay', async () => {
+        mockGet()
+        const { result } = await server.inject(`${BASE}?from=change-requests`)
+        expect(
+          cheerio
+            .load(result)('[data-testid="pay-application-charge"]')
+            .attr('href')
+        ).toBe(`${BASE}/pay?resume=1`)
+      })
+    })
+
     const siteCharges = (html) => {
       const $ = cheerio.load(html)
       return $('[data-testid="site-charge"]')

@@ -37,9 +37,9 @@
           <dt class="govuk-summary-list__key">{{ t('pages.updateOverseasSite.status.label') }}</dt>
           <dd class="govuk-summary-list__value">
             {% if status == 'pending' %}
-              <strong class="govuk-tag govuk-tag--yellow" data-testid="site-status-tag">{{ t('pages.manageOverseasSites.status.pending') }}</strong>
+              <strong class="govuk-tag govuk-tag--blue" data-testid="site-status-tag">{{ t('pages.manageOverseasSites.status.pending') }}</strong>
             {% elif status == 'inProgress' %}
-              <strong class="govuk-tag govuk-tag--blue" data-testid="site-status-tag">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
+              <strong class="govuk-tag govuk-tag--grey" data-testid="site-status-tag">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong>
             {% else %}
               <strong class="govuk-tag govuk-tag--green" data-testid="site-status-tag">{{ t('pages.updateOverseasSite.status.approved') }}</strong>
             {% endif %}

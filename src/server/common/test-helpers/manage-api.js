@@ -96,7 +96,8 @@ const responseOrThrow = (response) => {
 export function mockManageGets(
   apps,
   registration = approvedRegistration,
-  changes = noChangeRequests
+  changes = noChangeRequests,
+  paymentStatuses = []
 ) {
   return vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
     if (url.startsWith('/api/v1/registrations/')) {
@@ -105,7 +106,7 @@ export function mockManageGets(
     if (url.startsWith('/api/v1/accreditation-changes/')) {
       // RA-777: the dashboard's in year change payment statuses.
       if (url.endsWith('/payment-status')) {
-        return []
+        return responseOrThrow(paymentStatuses)
       }
       const applicationId = decodeURIComponent(url.split('/').pop())
       return responseOrThrow(

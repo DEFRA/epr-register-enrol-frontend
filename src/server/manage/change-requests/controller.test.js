@@ -81,6 +81,8 @@ const submittedRequest = (requestId, submittedAt, items) => ({
   updatedAt: submittedAt,
   submittedAt,
   submittedBy: SUBMITTER,
+  // RA-875: Case Management's reference for the whole submission.
+  submissionReference: submittedAt ? `SUB-${requestId}` : null,
   sites: items.sites ?? [],
   tonnageBandUpgrade: items.tonnage ?? null
 })
@@ -97,13 +99,16 @@ const CURRENT_VIEW = {
     {
       ...submittedRequest('draft', null, {
         sites: [
-          orsItem(
-            'item-in-progress',
-            4,
-            'Dragon Plastics',
-            'add-overseas-site',
-            'InProgress'
-          )
+          {
+            ...orsItem(
+              'item-in-progress',
+              4,
+              'Dragon Plastics',
+              'add-overseas-site',
+              'InProgress'
+            ),
+            chargePence: 32800
+          }
         ]
       }),
       charge: {
@@ -312,12 +317,12 @@ describe('#manageChangeRequestsController', () => {
         /data-testid="change-request-type-item-queried"[^>]*>\s*Update approved ORS\s*</
       )
       expect(queried).toMatch(
-        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="change-request-status-item-queried"[^>]*>\s*Queried\s*</
+        /class="govuk-tag govuk-tag--yellow"[^>]*data-testid="change-request-status-item-queried"[^>]*>\s*Queried\s*</
       )
     })
 
-    // Figma 800:37654, RA-682 AC05: only adding a registered ORS to the
-    // accreditation is charged; every other row's charge is "-".
+    // Figma 800:37654, RA-682 AC05: an update or a tonnage band upgrade has
+    // no charge, so shows "-".
     test.each([
       ['item-in-progress', '£328.00'],
       ['item-queried', '-'],
@@ -330,6 +335,74 @@ describe('#manageChangeRequestsController', () => {
           `data-testid="change-request-charge-${itemId}"[^>]*>\\s*${charge}\\s*<`
         )
       )
+    })
+
+    // RA-875: each item shows its own charge, as the backend gives it.
+    test('shows the charge of every chargeable item, and "-" for the rest', async () => {
+      const result = await getPage({
+        ...CURRENT_VIEW,
+        requests: [
+          {
+            ...submittedRequest('r9', '2027-04-01T09:00:00Z', {
+              sites: [
+                {
+                  ...orsItem(
+                    'item-add',
+                    1,
+                    'Bharat Recycling',
+                    'add-overseas-site',
+                    'Submitted'
+                  ),
+                  chargePence: 41000
+                },
+                {
+                  ...orsItem(
+                    'item-new-approved',
+                    null,
+                    'Lisbon Plastics',
+                    'add-new-overseas-site',
+                    'Submitted'
+                  ),
+                  selected: true,
+                  chargePence: 30000
+                },
+                {
+                  ...orsItem(
+                    'item-new-registered',
+                    null,
+                    'Porto Paper',
+                    'add-new-overseas-site',
+                    'Submitted'
+                  ),
+                  chargePence: 0
+                },
+                orsItem(
+                  'item-withdraw',
+                  2,
+                  'Paris Paper',
+                  'withdraw-overseas-site',
+                  'Submitted'
+                )
+              ]
+            })
+          }
+        ]
+      })
+
+      const chargeOf = (itemId) =>
+        row(result, itemId).match(
+          new RegExp(
+            `data-testid="change-request-charge-${itemId}"[^>]*>\\s*([^<]+?)\\s*<`
+          )
+        )[1]
+      expect(
+        [
+          'item-add',
+          'item-new-approved',
+          'item-new-registered',
+          'item-withdraw'
+        ].map(chargeOf)
+      ).toEqual(['£410.00', '£300.00', '-', '-'])
     })
 
     const newOrsWithoutId = {
@@ -392,15 +465,10 @@ describe('#manageChangeRequestsController', () => {
       [
         'item-in-progress',
         'Add registered ORS to accreditation',
-        'govuk-tag--blue',
-        'Ready to submit'
+        'govuk-tag--grey',
+        'Draft'
       ],
-      [
-        'item-submitted',
-        'Update approved ORS',
-        'govuk-tag--green',
-        'Submitted'
-      ],
+      ['item-submitted', 'Update approved ORS', 'govuk-tag--blue', 'Submitted'],
       [
         'item-updated',
         'Update approved ORS',
@@ -451,10 +519,13 @@ describe('#manageChangeRequestsController', () => {
       expect(tonnage).not.toContain('change-request-orsid-item-tonnage')
     })
 
-    test('links each row’s View to the item’s detail page', async () => {
+    // RA-875: the draft's row has Continue instead (see row actions).
+    test('links each submitted row’s View to the item’s detail page', async () => {
       const result = await getPage()
 
-      for (const itemId of EXPECTED_ORDER) {
+      for (const itemId of EXPECTED_ORDER.filter(
+        (id) => id !== 'item-in-progress'
+      )) {
         expect(row(result, itemId)).toMatch(
           new RegExp(
             `href="${PAGE_URL}/${itemId}"[^>]*data-testid="change-request-view-${itemId}"[^>]*>\\s*View<span class="govuk-visually-hidden">`
@@ -502,6 +573,105 @@ describe('#manageChangeRequestsController', () => {
         )
       )
       expect(result).toContain('[Welsh] In-year change applications')
+    })
+  })
+
+  // RA-875: each row's action follows its submission's state: Continue on a
+  // draft, View and pay on every row of a submission still to pay for (in
+  // place of View, queried rows too), and View otherwise.
+  describe('row actions', () => {
+    const DRAFT_URL = `${MANAGE_URL}/change-application`
+    const applicationUrl = (requestId) =>
+      `${MANAGE_URL}/change-applications/${requestId}?from=change-requests`
+
+    async function getPageWithPayments(paymentStatuses, url = PAGE_URL) {
+      mockManageGets([currentApp], undefined, CURRENT_VIEW, paymentStatuses)
+      const response = await get(url)
+      expect(response.statusCode).toBe(statusCodes.ok)
+      return response.result
+    }
+
+    const action = (html, itemId) => {
+      const match = row(html, itemId).match(
+        new RegExp(
+          `<a class="govuk-link" href="([^"]*)"[^>]*data-testid="change-request-view-${itemId}"[^>]*>\\s*([^<]+?)\\s*<span class="govuk-visually-hidden">\\s*([^<]*?)\\s*</span>`
+        )
+      )
+      expect(match).not.toBeNull()
+      return { href: match[1], text: match[2], hiddenText: match[3] }
+    }
+
+    test('shows Continue to the draft submission page on a draft row', async () => {
+      const result = await getPageWithPayments([])
+
+      expect(action(result, 'item-in-progress')).toEqual({
+        href: DRAFT_URL,
+        text: 'Continue',
+        hiddenText: 'Add registered ORS to accreditation for Dragon Plastics'
+      })
+    })
+
+    test.each(['Outstanding', 'InProgress', 'Unknown'])(
+      'shows View and pay on every row of a %s submission, queried ones too, to its application page from this list',
+      async (state) => {
+        const result = await getPageWithPayments([{ requestId: 'r2', state }])
+
+        for (const itemId of ['item-queried', 'item-submitted']) {
+          expect(action(result, itemId)).toMatchObject({
+            href: applicationUrl('r2'),
+            text: 'View and pay'
+          })
+        }
+        expect(action(result, 'item-queried').hiddenText).toBe(
+          'Update approved ORS for Bharat Recycling'
+        )
+        expect(action(result, 'item-updated')).toMatchObject({
+          href: `${PAGE_URL}/item-updated`,
+          text: 'View'
+        })
+      }
+    )
+
+    test.each(['Paid', 'NotCharged', 'PayingByBankTransfer'])(
+      'shows View to the item details on the rows of a %s submission',
+      async (state) => {
+        const result = await getPageWithPayments([{ requestId: 'r2', state }])
+
+        for (const itemId of ['item-queried', 'item-submitted']) {
+          expect(action(result, itemId)).toMatchObject({
+            href: `${PAGE_URL}/${itemId}`,
+            text: 'View'
+          })
+        }
+      }
+    )
+
+    test('shows View when the payment statuses cannot be read', async () => {
+      const result = await getPageWithPayments(
+        apiError(statusCodes.internalServerError)
+      )
+
+      expect(action(result, 'item-queried')).toMatchObject({
+        href: `${PAGE_URL}/item-queried`,
+        text: 'View'
+      })
+      expect(action(result, 'item-in-progress').text).toBe('Continue')
+    })
+
+    test('keeps the Welsh prefix and labels on Continue and View and pay', async () => {
+      const result = await getPageWithPayments(
+        [{ requestId: 'r2', state: 'Outstanding' }],
+        WELSH_PAGE_URL
+      )
+
+      expect(action(result, 'item-in-progress')).toMatchObject({
+        href: `/cy${DRAFT_URL}`,
+        text: '[Welsh] Continue'
+      })
+      expect(action(result, 'item-queried')).toMatchObject({
+        href: `/cy${applicationUrl('r2')}`,
+        text: '[Welsh] View and pay'
+      })
     })
   })
 
@@ -682,6 +852,26 @@ describe('#manageChangeRequestsController', () => {
       ])
     })
 
+    test('keeps the reference filter in the pagination links', async () => {
+      const oneSubmission = {
+        ...MANY_VIEW,
+        requests: [
+          submittedRequest('big', '2027-05-01T09:00:00Z', {
+            sites: MANY_VIEW.requests.flatMap((request) => request.sites)
+          }),
+          ...MANY_VIEW.requests
+        ]
+      }
+      const result = await getListPage('?reference=SUB-big', oneSubmission)
+      const filtered = `${PAGE_URL}?reference=SUB-big`
+
+      expect(countLine(result)).toBe('Showing 1-10 of 23')
+      expect(paginationLinks(result).at(-1)).toEqual([
+        'next',
+        `${filtered}&page=2`
+      ])
+    })
+
     test('shows no pagination when the filtered items fit on one page', async () => {
       const result = await getListPage('?type=upgrade-tonnage-band', {
         ...MANY_VIEW,
@@ -776,7 +966,7 @@ describe('#manageChangeRequestsController', () => {
       expect(options(result, 'status').map((option) => option.text)).toEqual([
         'Select status',
         'Queried',
-        'Ready to submit',
+        'Draft',
         'Submitted',
         'Updated',
         'Duly made',
@@ -804,6 +994,25 @@ describe('#manageChangeRequestsController', () => {
       ])
     })
 
+    // RA-875: every submitted submission, finished or not; the draft has none.
+    test('offers a placeholder and every submission reference, newest submitted first', async () => {
+      const result = await getFiltered('')
+
+      expect(filterForm(result)).toMatch(
+        /<label[^>]*for="reference"[^>]*>\s*Filter by reference\s*</
+      )
+      expect(
+        options(result, 'reference').map(({ value, text }) => [value, text])
+      ).toEqual([
+        ['', 'Select reference'],
+        ['SUB-r4', 'SUB-r4'],
+        ['SUB-r3', 'SUB-r3'],
+        ['SUB-r2', 'SUB-r2'],
+        ['SUB-r1', 'SUB-r1']
+      ])
+      expect(selectedValue(result, 'reference')).toBe('')
+    })
+
     test('has a Clear filters link to the unfiltered list', async () => {
       const result = await getFiltered('?status=Queried')
 
@@ -816,7 +1025,7 @@ describe('#manageChangeRequestsController', () => {
 
     test('brings back the full list from Clear filters', async () => {
       const filtered = await getFiltered(
-        '?status=Queried&type=add-overseas-site'
+        '?status=Queried&type=add-overseas-site&reference=SUB-r2'
       )
       const clearHref = filtered.match(
         /href="([^"]+)"[^>]*data-testid="clear-filters-link"/
@@ -827,6 +1036,7 @@ describe('#manageChangeRequestsController', () => {
       expect(rowIds(result)).toEqual(EXPECTED_ORDER)
       expect(selectedValue(result, 'status')).toBe('')
       expect(selectedValue(result, 'type')).toBe('')
+      expect(selectedValue(result, 'reference')).toBe('')
     })
 
     test('filters by status', async () => {
@@ -835,6 +1045,20 @@ describe('#manageChangeRequestsController', () => {
       expect(rowIds(result)).toEqual(['item-queried'])
       expect(selectedValue(result, 'status')).toBe('Queried')
       expect(countLine(result)).toBe('Showing 1-1 of 1')
+    })
+
+    test('filters by the Draft status, keeping its value InProgress', async () => {
+      const result = await getFiltered('?status=InProgress')
+
+      expect(rowIds(result)).toEqual(['item-in-progress'])
+      expect(options(result, 'status')).toContainEqual({
+        value: 'InProgress',
+        text: 'Draft',
+        selected: true
+      })
+      expect(result).toMatch(
+        /data-testid="change-request-status-item-in-progress"[^>]*>\s*Draft\s*</
+      )
     })
 
     test('filters by type', async () => {
@@ -860,6 +1084,32 @@ describe('#manageChangeRequestsController', () => {
       expect(selectedValue(result, 'type')).toBe('update-approved-ors')
     })
 
+    test('filters by submission reference, keeping it selected', async () => {
+      const result = await getFiltered('?reference=SUB-r2')
+
+      expect(rowIds(result)).toEqual(['item-queried', 'item-submitted'])
+      expect(selectedValue(result, 'reference')).toBe('SUB-r2')
+      expect(countLine(result)).toBe('Showing 1-2 of 2')
+    })
+
+    test('filters by reference, status and type together', async () => {
+      const result = await getFiltered(
+        '?reference=SUB-r1&status=Approved&type=update-approved-ors'
+      )
+
+      expect(rowIds(result)).toEqual(['item-granted'])
+      expect(selectedValue(result, 'reference')).toBe('SUB-r1')
+      expect(selectedValue(result, 'status')).toBe('Approved')
+      expect(selectedValue(result, 'type')).toBe('update-approved-ors')
+    })
+
+    test('shows the no-results message when the reference and status match nothing together', async () => {
+      const result = await getFiltered('?reference=SUB-r4&status=Queried')
+
+      expect(result).toContain('data-testid="no-results-title"')
+      expect(selectedValue(result, 'reference')).toBe('SUB-r4')
+    })
+
     test('treats a placeholder as no filter for that select only', async () => {
       const result = await getFiltered('?status=&type=add-overseas-site')
 
@@ -869,12 +1119,20 @@ describe('#manageChangeRequestsController', () => {
 
     test('ignores unknown filter values', async () => {
       const result = await getFiltered(
-        '?status=Expired&type=remove-overseas-site'
+        '?status=Expired&type=remove-overseas-site&reference=SUB-unknown'
       )
 
       expect(rowIds(result)).toEqual(EXPECTED_ORDER)
       expect(selectedValue(result, 'status')).toBe('')
       expect(selectedValue(result, 'type')).toBe('')
+      expect(selectedValue(result, 'reference')).toBe('')
+    })
+
+    test('ignores an unknown reference but keeps the other filters', async () => {
+      const result = await getFiltered('?reference=SUB-unknown&status=Queried')
+
+      expect(rowIds(result)).toEqual(['item-queried'])
+      expect(selectedValue(result, 'reference')).toBe('')
     })
 
     test('shows the no-results message with the filters still set when nothing matches', async () => {
@@ -908,6 +1166,8 @@ describe('#manageChangeRequestsController', () => {
       expect(form).toMatch(new RegExp(`<form[^>]*action="${WELSH_PAGE_URL}"`))
       expect(form).toContain('[Welsh] Filter by')
       expect(form).toContain('[Welsh] Select status')
+      expect(form).toContain('[Welsh] Filter by reference')
+      expect(form).toContain('[Welsh] Select reference')
       expect(form).toMatch(
         new RegExp(
           `href="${WELSH_PAGE_URL}"[^>]*data-testid="clear-filters-link"`
@@ -1131,9 +1391,9 @@ describe('#manageChangeRequestsController', () => {
       expect(second.statusCode).toBe(statusCodes.ok)
       expect([...statuses(first.result), ...statuses(second.result)]).toEqual([
         'Queried',
-        'Ready to submit',
-        'Ready to submit',
-        'Ready to submit',
+        'Draft',
+        'Draft',
+        'Draft',
         'Submitted',
         'Submitted',
         'Submitted',

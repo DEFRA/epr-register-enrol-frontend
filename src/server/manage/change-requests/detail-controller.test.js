@@ -418,7 +418,7 @@ describe('#manageChangeRequestDetailController', () => {
       )
       expect(valueOf(result, 'header-site-id')).toBe('001')
       expect(result).toMatch(
-        /class="govuk-tag govuk-tag--orange"[^>]*data-testid="header-status"[^>]*>\s*Queried\s*</
+        /class="govuk-tag govuk-tag--yellow"[^>]*data-testid="header-status"[^>]*>\s*Queried\s*</
       )
       expect(valueOf(result, 'header-date-added')).toBe('1 Apr 2027')
       // The item's own evidence, not the ORS's older file.
@@ -711,7 +711,7 @@ describe('#manageChangeRequestDetailController', () => {
       )
       expect(result).toMatch(/<title>\s*Tonnage band upgrade/)
       expect(result).toMatch(
-        /class="govuk-tag govuk-tag--green"[^>]*data-testid="header-status"[^>]*>\s*Submitted\s*</
+        /class="govuk-tag govuk-tag--blue"[^>]*data-testid="header-status"[^>]*>\s*Submitted\s*</
       )
     })
 
@@ -779,7 +779,7 @@ describe('#manageChangeRequestDetailController', () => {
       expect(valueOf(result, 'request-reference')).toBe('CR27R000-1')
     })
 
-    test('shows "Not submitted" and no reference for an In progress item', async () => {
+    test('shows a grey Draft, "Not submitted" and no reference for an In progress item', async () => {
       const result = await getPage(
         ITEM.tonnage,
         tonnageView(
@@ -796,6 +796,8 @@ describe('#manageChangeRequestDetailController', () => {
       expect(valueOf(result, 'request-sent')).toBe('Not submitted')
       expect(valueOf(result, 'request-submitted-by')).toBe('Not submitted')
       expect(valueOf(result, 'request-reference')).toBe('Not applicable')
+      expect(valueOf(result, 'header-status')).toBe('Draft')
+      expect(result).toMatch(/govuk-tag--grey"[^>]*data-testid="header-status"/)
     })
 
     test('a granted item is valid from its approval date to 31 Dec of the compliance year', async () => {
@@ -885,7 +887,7 @@ describe('#manageChangeRequestDetailController', () => {
       }
     )
 
-    test('shows "Not submitted" and no reference for an In progress item', async () => {
+    test('shows a grey Draft, "Not submitted" and no reference for an In progress item', async () => {
       const result = await getPage(ITEM.inProgress)
 
       expect(valueOf(result, 'request-type')).toBe(
@@ -894,6 +896,8 @@ describe('#manageChangeRequestDetailController', () => {
       expect(valueOf(result, 'request-sent')).toBe('Not submitted')
       expect(valueOf(result, 'request-submitted-by')).toBe('Not submitted')
       expect(valueOf(result, 'request-reference')).toBe('Not applicable')
+      expect(valueOf(result, 'header-status')).toBe('Draft')
+      expect(result).toMatch(/govuk-tag--grey"[^>]*data-testid="header-status"/)
     })
 
     test('shows "Not applicable" for a submitted request with no reference', async () => {

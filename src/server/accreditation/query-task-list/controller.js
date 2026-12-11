@@ -12,8 +12,8 @@ const SECTION_STATUS_CONFIG = {
   NotStarted: { tagText: 'Not started', tagClass: 'govuk-tag--grey' },
   InProgress: { tagText: 'In progress', tagClass: 'govuk-tag--blue' },
   Completed: { tagText: 'Completed', tagClass: 'govuk-tag--green' },
-  Submitted: { tagText: 'Submitted', tagClass: 'govuk-tag--green' },
-  Queried: { tagText: 'Queried', tagClass: 'govuk-tag--orange' }
+  Submitted: { tagText: 'Submitted', tagClass: 'govuk-tag--blue' },
+  Queried: { tagText: 'Queried', tagClass: 'govuk-tag--yellow' }
 }
 
 function sectionStatus(value) {

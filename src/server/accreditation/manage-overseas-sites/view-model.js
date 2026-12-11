@@ -1,15 +1,10 @@
-import {
-  ITEM_STATUSES,
-  isRegisteredOrsUpdate,
-  isOrsWithdrawal
-} from '../../common/constants/changeRequests.js'
+import { ITEM_STATUSES } from '../../common/constants/changeRequests.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import { requiresConditionsOfExport } from '../../common/helpers/overseasSiteAnswerValidation.js'
 import {
   addSiteToRequestUrl,
-  addToAccreditationUrl,
   besEvidenceFileDeleteUrl,
   stepUrl,
   updateUrl,
@@ -79,20 +74,12 @@ export function changeRequestsSummary(view) {
   return {
     pendingRequestStatus: (siteId) =>
       statusBySiteId.get(String(siteId)) ?? null,
-    isInDraftRequest: (siteId) => Boolean(findRequestSite(view, siteId)),
-    // RA-676: the draft's item for the ORS withdraws it.
-    isWithdrawalInDraft: (siteId) =>
-      isOrsWithdrawal(findRequestSite(view, siteId)),
-    // RA-683: the draft's item for the ORS changes a registered ORS's details.
-    isRegisteredUpdateInDraft: (siteId) => {
-      const item = findRequestSite(view, siteId)
-      return isRegisteredOrsUpdate(item)
-    },
     readyForSubmissionCount: view.activeRequest?.sites?.length ?? 0
   }
 }
 
-// RA-492 and RA-682: the change tags a row's in-year request status gives it.
+// RA-492 and RA-682: whether a row's in-year request holds it, submitted
+// (pending) or in the draft (inProgress).
 function changeTags(status) {
   return {
     pending: status === ITEM_STATUSES.submitted,
@@ -101,72 +88,44 @@ function changeTags(status) {
 }
 
 /**
- * RA-682's actions for an approved ORS: "Submitted" and no action while a
- * submitted request holds it (AC03), "Ready to submit" and View while its change
- * is in the draft, otherwise Change. All lead to its details page.
+ * RA-682's actions for an approved ORS: Change, while no change holds it
+ * (AC03). RA-676: it can also be withdrawn then.
  *
  * RA-814: each link is its own value, set only when it shows, as for a
  * registered ORS, so the combined table renders them without an either/or.
- * RA-676: an approved ORS with no active item can also be withdrawn, so
- * withdrawUrl shows with Change, and goes with it while the ORS is held. The
- * View link of an ORS whose draft item is its withdrawal opens the withdrawal's
- * own page (`withdrawing`), not the update's details.
+ * RA-876: a held ORS's one action is its change's, which the page adds.
  */
-export function approvedSiteActions(
-  applicationId,
-  siteId,
-  status,
-  isInDraftRequest,
-  withdrawing = false
-) {
-  const detailsUrl = withdrawing
-    ? withdrawUrl(applicationId, siteId)
-    : updateUrl(applicationId, siteId)
+export function approvedSiteActions(applicationId, siteId, status) {
   const { pending, inProgress } = changeTags(status)
   const free = !pending && !inProgress
   return {
     pending,
     inProgress,
-    viewUrl: inProgress && isInDraftRequest ? detailsUrl : null,
-    changeUrl: free ? detailsUrl : null,
+    changeUrl: free ? updateUrl(applicationId, siteId) : null,
     withdrawUrl: free ? withdrawUrl(applicationId, siteId) : null
   }
 }
 
 /**
  * RA-492's actions for a registered ORS on RA-425's Manage overseas
- * reprocessing sites page: "Submitted" and no action while it is in a submitted
- * request (AC09), "Ready to submit" and a View link while it is in the draft
- * request, otherwise "Add to accreditation".
+ * reprocessing sites page: "Add to accreditation", while no change holds it
+ * (AC09).
  *
  * RA-697: with no accreditation (a null applicationId, for registration only)
- * there is nothing to add the ORS to, and RA-492's View link has no
- * registration-only page yet, so neither link; the tag still follows the data.
- * View is also left out for an ORS tagged Ready to submit in a draft other than the
- * accreditation's own (a registration-only one), which this journey can't
- * open.
+ * there is nothing to add the ORS to.
  *
  * RA-814: each link is its own value, set only when it shows, so later flows
- * (RA-683, RA-676) can add theirs to a row alongside these.
+ * (RA-683, RA-676) can add theirs to a row alongside these. RA-876: a held
+ * ORS's one action is its change's, which the page adds.
  */
-export function registeredSiteActions(
-  applicationId,
-  siteId,
-  status,
-  isInDraftRequest
-) {
-  const hasAccreditation = Boolean(applicationId)
+export function registeredSiteActions(applicationId, siteId, status) {
   const { pending, inProgress } = changeTags(status)
   return {
     pending,
     inProgress,
     addUrl:
-      hasAccreditation && !pending && !inProgress
+      applicationId && !pending && !inProgress
         ? addSiteToRequestUrl(applicationId, siteId)
-        : null,
-    viewUrl:
-      hasAccreditation && inProgress && isInDraftRequest
-        ? addToAccreditationUrl(applicationId, siteId)
         : null
   }
 }

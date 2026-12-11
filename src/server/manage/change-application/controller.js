@@ -29,6 +29,8 @@ import {
 } from '../../accreditation/manage-overseas-sites/controller.js'
 import {
   addToAccreditationUrl,
+  CANCEL_ADD_FROM_CHANGE_APPLICATION,
+  cancelAddToAccreditationUrl,
   cancelUpdateUrl,
   updateUrl,
   withdrawUrl
@@ -168,9 +170,16 @@ function removeUrl(site, context, request, currentLocale) {
     )
   }
   const applicationId = accreditationOf(site, context)
-  return (isOrsUpdate(site) || isOrsWithdrawal(site)) && applicationId
+  if (!applicationId) {
+    return null
+  }
+  return isOrsUpdate(site) || isOrsWithdrawal(site)
     ? cancelUpdateUrl(applicationId, site.siteId)
-    : null
+    : cancelAddToAccreditationUrl(
+        applicationId,
+        site.siteId,
+        CANCEL_ADD_FROM_CHANGE_APPLICATION
+      )
 }
 
 function chargeFor(charge) {

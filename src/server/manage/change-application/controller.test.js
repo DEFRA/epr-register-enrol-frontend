@@ -219,9 +219,11 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).toMatch(
         /data-testid="request-site-name-002">[\s\S]*?<span[^>]*>Ejbyvvej, Denmark<\/span>/
       )
-      // RA-717 (Figma "Request"): one Ready to submit status for the application,
+      // RA-717 (Figma "Request"): one Draft status for the application,
       // each row's charge and the charge per new ORS, in whole pounds.
-      expect(result).toMatch(/data-testid="request-status">Ready to submit</)
+      expect(result).toMatch(
+        /govuk-tag--grey" data-testid="request-status">Draft</
+      )
       expect(result).not.toContain('data-testid="request-status-002"')
       expect(result).toMatch(/data-testid="request-charge-002">£328.00</)
       expect(result).toContain(
@@ -275,6 +277,20 @@ describe('#changeApplication (RA-659)', () => {
       )
       expect(result).toContain(`action="${ITEM_BASE}/update/900181/cancel"`)
       expect(result).not.toContain('data-testid="charge-inset"')
+    })
+
+    // RA-875 (Q46/Q47): adding a registered ORS to the accreditation is taken
+    // out by the same red Remove, and comes back to this page.
+    test('an add to accreditation item has the red Remove button, returning here', async () => {
+      mockReads({ draft: draftOf([complete()]) })
+      const { result } = await get(PAGE)
+
+      expect(result).toMatch(
+        new RegExp(
+          `<form method="post" action="${ITEM_BASE}/add/900182/cancel\\?from=change-application"[\\s\\S]*?` +
+            'select-overseas-sites-link-button--red[^>]*data-testid="request-remove-002">Remove<span class="govuk-visually-hidden"> Denmark PR</span></button>'
+        )
+      )
     })
 
     test('links each item to its own accreditation’s step pages', async () => {

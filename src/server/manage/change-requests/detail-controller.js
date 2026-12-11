@@ -1,7 +1,6 @@
 import Boom from '@hapi/boom'
 
 import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
-import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
 import {
   CHANGE_TYPES,
   ITEM_STATUSES,
@@ -33,7 +32,11 @@ import {
   serviceProblem
 } from '../helpers/manage-page.js'
 import { changeRequestsUrl } from '../helpers/manage-urls.js'
-import { changeTypeLabel, findItem } from './change-request-items.js'
+import {
+  changeTypeLabel,
+  findItem,
+  itemStatusTag
+} from './change-request-items.js'
 import { proposedOf, withProposed } from './proposed-details.js'
 import { findQueriedInterimSite } from './respond/load.js'
 import { FLASH_PROBLEM, FLASH_UPDATED } from './respond/steps.js'
@@ -420,7 +423,7 @@ function orsDetail({
     header: {
       location: orsFullAddressLine(site),
       siteId: orsId,
-      statusTag: applicationStatusTag(item.status, t),
+      statusTag: itemStatusTag(item.status, t),
       dateAdded: dateOr(request.createdAt, notApplicable, currentLocale),
       besExpiry: dateOr(latestExpiry(files), notApplicable, currentLocale)
     },
@@ -480,7 +483,7 @@ function tonnageDetail({ found, year, t, currentLocale }) {
   return {
     isTonnage: true,
     heading: changeTypeLabel(item.changeType, t, item.selected),
-    header: { statusTag: applicationStatusTag(item.status, t) },
+    header: { statusTag: itemStatusTag(item.status, t) },
     rows: [requestedBandRow(item, t)],
     ...itemDetail({ found, year, t, currentLocale })
   }
