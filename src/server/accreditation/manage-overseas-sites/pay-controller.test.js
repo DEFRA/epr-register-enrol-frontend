@@ -192,7 +192,7 @@ describe('#pay (RA-600)', () => {
     ).toEqual(['SUB-2026-0001'])
   })
 
-  test('shows a single item by its own reference', async () => {
+  test('shows a single item by the submission reference too', async () => {
     mockGet({
       requests: [
         { ...submittedRequest(1), submissionReference: 'SUB-2026-0001' }
@@ -204,7 +204,7 @@ describe('#pay (RA-600)', () => {
       $('[data-testid="reference"]')
         .map((_, el) => $(el).text())
         .get()
-    ).toEqual(['IYC-ORS-2026-00001'])
+    ).toEqual(['SUB-2026-0001'])
   })
 
   test('shows each item reference until the submission reference is known', async () => {
