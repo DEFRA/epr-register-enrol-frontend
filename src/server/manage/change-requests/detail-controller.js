@@ -1,28 +1,16 @@
 import Boom from '@hapi/boom'
 
-import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 import {
-  CHANGE_TYPES,
   ITEM_STATUSES,
-  canChangeInterimSites,
   isNewOrs,
   isOrsUpdate,
-  isRegistrationScopedOrs,
-  isOrsWithdrawal
+  isRegistrationScopedOrs
 } from '../../common/constants/changeRequests.js'
 import { TONNAGE_OPTIONS } from '../../common/constants/tonnageBands.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
-import { endOfYear } from '../../common/helpers/currentYear.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
-import {
-  activeInterimSites,
-  allInterimSites
-} from '../../common/helpers/interimSites.js'
+import { activeInterimSites } from '../../common/helpers/interimSites.js'
 import { orsFullAddressLine } from '../../common/helpers/orsAddress.js'
-import {
-  interimChangeTag,
-  interimLine
-} from '../../accreditation/manage-overseas-sites/update/view-model.js'
 import {
   buildSiteDetailRows,
   manageSitesText
@@ -39,53 +27,26 @@ import {
   findItem,
   itemStatusTag
 } from './change-request-items.js'
+import {
+  interimChangeRows,
+  interimSiteActions,
+  interimSiteLine,
+  interimSiteResponse,
+  listsInterimChanges,
+  queriedAddedInterimSites,
+  withInterimValues
+} from './detail-interim-sites.js'
+import { dateOr, validity } from './detail-validity.js'
 import { proposedOf, withProposed } from './proposed-details.js'
 import { findQueriedInterimSite } from './respond/load.js'
 import { FLASH_PROBLEM, FLASH_UPDATED } from './respond/steps.js'
 import { interimSiteUrl, respondUrl } from './respond/urls.js'
-
-const DATE_FORMAT = 'd MMM yyyy'
 
 // Rows not shown on Figma 604:137479's site details.
 const HIDDEN_ROWS = new Set(['coordinates'])
 
 const text = (t, key, params) =>
   t(`pages.manageChangeRequests.detail.${key}`, params)
-
-function dateOr(value, fallback, currentLocale) {
-  return value ? formatDate(value, DATE_FORMAT, currentLocale) : fallback
-}
-
-/**
- * RA-697: a granted item applies from its approval date to the end of the
- * compliance year; a withdrawn one until its withdrawal. Anything else is
- * not in effect, whatever dates it carries.
- */
-function validity(item, year, notApplicable, currentLocale) {
-  // RA-676 AC03: a granted withdrawal starts nothing; the ORS is accredited until
-  // the date the caseworker entered. RA-812: the backend keeps it as the item's
-  // validTo; an item granted before that holds it as its validFrom.
-  if (isOrsWithdrawal(item)) {
-    return {
-      validFrom: notApplicable,
-      validTo:
-        item.status === ITEM_STATUSES.approved
-          ? dateOr(item.validTo ?? item.validFrom, notApplicable, currentLocale)
-          : notApplicable
-    }
-  }
-  const until = {
-    [ITEM_STATUSES.approved]: endOfYear(year),
-    [ITEM_STATUSES.withdrawn]: item.withdrawnAt
-  }[item.status]
-  if (!until) {
-    return { validFrom: notApplicable, validTo: notApplicable }
-  }
-  return {
-    validFrom: dateOr(item.validFrom, notApplicable, currentLocale),
-    validTo: dateOr(until, notApplicable, currentLocale)
-  }
-}
 
 // Validity dates apply only to approved ORSs, so a New or Update
 // registered ORS has none, whatever its status.
@@ -284,146 +245,6 @@ function siteRows({ t, entry, item, shown, files, respond, materialType }) {
     value: row.missing ? text(t, 'notProvided') : row.value
   }))
   return withActions(all, { respond, t })
-}
-
-function interimSiteLine(interimSite) {
-  return [
-    interimSite.siteName,
-    interimSite.country,
-    (interimSite.operationCodes ?? []).join(', ')
-  ]
-    .filter(Boolean)
-    .join(', ')
-}
-
-// The operator's own edits to an interim site over the ORS's record of it.
-function withInterimValues(interimSite, item) {
-  const values = item.query?.interimSites?.find(
-    (queried) => String(queried.siteId) === String(interimSite.siteId)
-  )?.values
-  const merged = { ...interimSite }
-  for (const [field, value] of Object.entries(values ?? {})) {
-    if (hasValue(value)) {
-      // The query's answers carry the recycling operations as one comma list.
-      merged[field] =
-        field === 'operationCodes' && typeof value === 'string'
-          ? value
-              .split(',')
-              .map((code) => code.trim())
-              .filter(Boolean)
-              .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-          : value
-    }
-  }
-  return merged
-}
-
-/**
- * The interim sites a queried item adds, as its open query lists them
- * (by their add change's id, with the operator's answers over the details
- * they were submitted with), so they can be answered like the ORS's own.
- */
-const queriedAddedInterimSites = (item) =>
-  (item.query?.interimSites ?? [])
-    .filter((queried) => queried.changeId != null)
-    .map((queried) => ({
-      ...queried.values,
-      siteId: queried.changeId,
-      country: queried.country,
-      operationCodes: queried.operationCodes
-    }))
-
-// Interim site changes are an Update approved ORS's, an
-// Add registered ORS's and a New approved ORS's (all additions, numbered only
-// when granted); an Update registered ORS keeps listing the ORS's interim
-// sites. A queried item keeps the list, whose sites the operator answers.
-const listsInterimChanges = (item, respond) =>
-  ((isOrsUpdate(item) && item.selected) ||
-    item.changeType === CHANGE_TYPES.addOverseasSite ||
-    (isNewOrs(item) && item.selected)) &&
-  !respond
-
-/**
- * An ORS update's interim site changes, tagged as the Update approved
- * ORS details page tags them: changes and removals first, then additions. A
- * granted removal is gone from the ORS, so the change's own details name it,
- * and the ORS's record only stands in when the change has none.
- */
-function interimChangeRows(site, item, t) {
-  const changes = item.interimSiteChanges ?? []
-  const ordered = [
-    ...changes.filter((change) => change.action !== 'add'),
-    ...changes.filter((change) => change.action === 'add')
-  ]
-  return ordered.map((change) => {
-    const details =
-      change.proposed ??
-      change.previous ??
-      allInterimSites(site).find(
-        (interim) => String(interim.siteId) === String(change.interimSiteId)
-      ) ??
-      {}
-    return {
-      key: `interim-change-${change.changeId}`,
-      line: interimLine(details),
-      tag: interimChangeTag(t, change.action)
-    }
-  })
-}
-
-const responseUrl = (respond, itemId, currentLocale, path) =>
-  respondUrl(respond.params, itemId, currentLocale, `response/${path}`)
-
-/**
- * AC02B: what the operator can do to one interim site of a queried item:
- * remove the ORS's own, or change or remove one added in the response (an
- * addition the regulator holds is answered as before, and removed here too).
- */
-function interimSiteActions({ item, respond, interimSite, currentLocale, t }) {
-  if (!respond || !canChangeInterimSites(item)) {
-    return {}
-  }
-  const queried = findQueriedInterimSite(item, interimSite.siteId)
-  if (!queried) {
-    return {}
-  }
-  const url = (path) =>
-    responseUrl(respond, respond.itemId, currentLocale, path)
-  if (queried.changeId == null) {
-    return {
-      removeUrl: url(`interim-sites/${queried.siteId}/remove`)
-    }
-  }
-  return {
-    ...(queried.inResponse && {
-      changeUrl: url(`interim-site-changes/${queried.changeId}`),
-      tag: interimChangeTag(t, 'add')
-    }),
-    removeUrl: url(`interim-site-changes/${queried.changeId}/remove`)
-  }
-}
-
-/**
- * AC02B: the response's "Add an interim site" link and the interim sites it
- * removes, each with an undo.
- */
-function interimSiteResponse({ item, respond, currentLocale, t }) {
-  if (!respond || !canChangeInterimSites(item)) {
-    return {}
-  }
-  const url = (path) =>
-    responseUrl(respond, respond.itemId, currentLocale, path)
-  return {
-    addInterimSiteUrl: url('interim-sites/new'),
-    removedInterimSites: (item.query?.removedInterimSites ?? []).map(
-      (removed) => ({
-        key: removed.changeId,
-        line: interimLine(removed),
-        tag: interimChangeTag(t, 'remove'),
-        undoUrl: url(`interim-site-changes/${removed.changeId}/undo`)
-      })
-    )
-  }
 }
 
 function findItemSite(view, item) {

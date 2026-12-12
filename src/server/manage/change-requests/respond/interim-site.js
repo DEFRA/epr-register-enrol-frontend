@@ -81,15 +81,12 @@ function buildRows(ctx, interim) {
         )
       : null
   }))
+  const detailsPath =
+    interim.changeId == null
+      ? `response/interim-sites/${interim.siteId}`
+      : `response/interim-site-changes/${interim.changeId}`
   const detailsUrl = canChangeInterimSites(ctx.item)
-    ? respondUrl(
-        ctx.params,
-        ctx.item.itemId,
-        ctx.currentLocale,
-        interim.changeId == null
-          ? `response/interim-sites/${interim.siteId}`
-          : `response/interim-site-changes/${interim.changeId}`
-      )
+    ? respondUrl(ctx.params, ctx.item.itemId, ctx.currentLocale, detailsPath)
     : null
   const fixed = (id, text, value) => ({
     id,

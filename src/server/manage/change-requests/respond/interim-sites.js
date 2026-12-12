@@ -34,7 +34,7 @@ async function loadResponse(request, h) {
 
 // 404/422: the item or site has gone, or its type has no interim sites; 409
 // (a refusal shown on the item's page) is the item no longer being Queried.
-function save(request, h, { ctx }, call) {
+function save(_request, h, { ctx }, call) {
   return savedOrRefused(h, call, {
     redirectOn: [statusCodes.notFound, statusCodes.unprocessableEntity],
     redirectUrl: ctx.itemUrl
