@@ -304,7 +304,14 @@ function withInterimValues(interimSite, item) {
   const merged = { ...interimSite }
   for (const [field, value] of Object.entries(values ?? {})) {
     if (hasValue(value)) {
-      merged[field] = value
+      // The query's answers carry the recycling operations as one comma list.
+      merged[field] =
+        field === 'operationCodes' && typeof value === 'string'
+          ? value
+              .split(',')
+              .map((code) => code.trim())
+              .filter(Boolean)
+          : value
     }
   }
   return merged
