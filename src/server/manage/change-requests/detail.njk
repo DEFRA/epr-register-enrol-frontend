@@ -106,13 +106,34 @@
   {% if interimSites.length %}
     <ul class="govuk-list app-detail-interim-list" data-testid="interim-sites">
       {% for interimSite in interimSites %}
-        <li class="app-detail-interim-list__item" data-testid="interim-site-{{ interimSite.siteId }}">{{ interimSite.line }}{% if interimSite.changeUrl %}
+        <li class="app-detail-interim-list__item" data-testid="interim-site-{{ interimSite.siteId }}">{{ interimSite.line }}{% if interimSite.tag %}<strong class="govuk-tag govuk-tag--{{ interimSite.tag.colour }} govuk-!-margin-left-2" data-testid="interim-site-{{ interimSite.siteId }}-state">{{ interimSite.tag.text }}</strong>{% endif %}{% if interimSite.changeUrl %}
           <a class="govuk-link app-detail-interim-list__action govuk-!-margin-left-3" href="{{ interimSite.changeUrl }}" data-testid="change-interim-site-{{ interimSite.siteId }}">{{ respond.labels.change }}<span class="govuk-visually-hidden"> {{ t('pages.manageChangeRequests.detail.interimSiteHidden', { name: interimSite.name }) }}</span></a>
+        {% endif %}{% if interimSite.removeUrl %}
+          <form method="post" action="{{ interimSite.removeUrl }}" class="app-detail-interim-list__action govuk-!-display-inline govuk-!-margin-left-3">
+            <input type="hidden" name="crumb" value="{{ crumb }}">
+            <button type="submit" class="select-overseas-sites-link-button select-overseas-sites-link-button--blue govuk-body" data-testid="remove-interim-site-{{ interimSite.siteId }}">{{ t('pages.manageChangeRequests.respond.interimSites.remove') }}<span class="govuk-visually-hidden"> {{ t('pages.manageChangeRequests.detail.interimSiteHidden', { name: interimSite.name }) }}</span></button>
+          </form>
         {% endif %}</li>
       {% endfor %}
     </ul>
   {% else %}
     <p class="govuk-body" data-testid="no-interim-sites">{{ t('pages.manageChangeRequests.detail.noInterimSites') }}</p>
+  {% endif %}
+  {% if removedInterimSites and removedInterimSites.length %}
+    <h3 class="govuk-heading-s" data-testid="removed-interim-sites-heading">{{ t('pages.manageChangeRequests.respond.interimSites.removedHeading') }}</h3>
+    <ul class="govuk-list app-detail-interim-list" data-testid="removed-interim-sites">
+      {% for removed in removedInterimSites %}
+        <li class="app-detail-interim-list__item" data-testid="removed-interim-site-{{ removed.key }}">{{ removed.line }}{% if removed.tag %}<strong class="govuk-tag govuk-tag--{{ removed.tag.colour }} govuk-!-margin-left-2">{{ removed.tag.text }}</strong>{% endif %}
+          <form method="post" action="{{ removed.undoUrl }}" class="app-detail-interim-list__action govuk-!-display-inline govuk-!-margin-left-3">
+            <input type="hidden" name="crumb" value="{{ crumb }}">
+            <button type="submit" class="select-overseas-sites-link-button select-overseas-sites-link-button--blue govuk-body" data-testid="undo-interim-site-{{ removed.key }}">{{ t('pages.manageChangeRequests.respond.interimSites.undo') }}</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if addInterimSiteUrl %}
+    <p class="govuk-body"><a class="govuk-link" href="{{ addInterimSiteUrl }}" data-testid="add-interim-site-link">{{ t('pages.manageChangeRequests.respond.interimSites.add') }}</a></p>
   {% endif %}
   {% endif %}
   {% endif %}

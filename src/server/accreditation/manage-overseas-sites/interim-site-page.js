@@ -23,6 +23,8 @@ import { validateInterim } from './update/validation.js'
  * - `calls`: the backend calls for its actions, each given
  *   `{ organisationId, params, loaded }` first;
  * - `urls`: `back(params)` for back and cancel, `saved(params)` after a save;
+ * - `resolver.openDetails`: true when a changed interim site's country and
+ *   recycling operations can change too (a queried item's response);
  * - `actions`: which of INTERIM_ACTIONS it allows. Only their routes exist.
  * - `refusedOnParent(h, request, locale, loaded, result)` shows a refused
  *   remove or undo (`{ errors }` or `{ message }`) on the page it was taken
@@ -76,7 +78,7 @@ function renderInterim(
   h,
   t,
   request,
-  { isNew, values, errors = {}, pageError }
+  { isNew, values, errors = {}, pageError, open = false }
 ) {
   const heading = t(
     `pages.updateOverseasSite.interim.${isNew ? 'addHeading' : 'changeHeading'}`
@@ -87,7 +89,7 @@ function renderInterim(
     heading,
     backLink: backUrl,
     cancelUrl: backUrl,
-    isNew,
+    isNew: isNew || open,
     countryItems: [
       { value: '', text: '' },
       ...COUNTRIES.map((country) => ({
@@ -122,13 +124,17 @@ const goBack = (page, request, h) => h.redirect(page.urls.back(request.params))
 // `locked` holds a changed interim site's country and recycling operations,
 // which stay as they are whatever is posted.
 async function saveInterim(page, request, h, t, loaded, { locked, call }) {
-  const isNew = !locked
+  const open = Boolean(page.resolver.openDetails)
+  const isNew = !locked && !open
   const values = { ...formValues(request.payload), ...locked }
-  const errors = validateInterim(t, values, { isNew })
+  const errors = validateInterim(t, values, { isNew: isNew || open })
   if (Object.keys(errors).length > 0) {
-    return renderInterim(page, h, t, request, { isNew, values, errors }).code(
-      statusCodes.badRequest
-    )
+    return renderInterim(page, h, t, request, {
+      isNew,
+      open,
+      values,
+      errors
+    }).code(statusCodes.badRequest)
   }
   const result = await page.resolver.save(request, h, loaded, () =>
     call(callContext(request, loaded), requestBody(values))
@@ -139,6 +145,7 @@ async function saveInterim(page, request, h, t, loaded, { locked, call }) {
   if (result) {
     return renderInterim(page, h, t, request, {
       isNew,
+      open,
       values,
       ...refused(t, result, FIELDS)
     }).code(refusedStatus(result))
@@ -196,7 +203,11 @@ const showExisting = (page) =>
   controller(page, (request, h, { t }, loaded) => {
     const fields = page.resolver.existing(loaded, request.params.interimSiteId)
     return fields
-      ? renderInterim(page, h, t, request, { isNew: false, values: fields })
+      ? renderInterim(page, h, t, request, {
+          isNew: false,
+          open: Boolean(page.resolver.openDetails),
+          values: fields
+        })
       : goBack(page, request, h)
   })
 
@@ -208,10 +219,12 @@ const saveExisting = (page) =>
       return goBack(page, request, h)
     }
     return saveInterim(page, request, h, t, loaded, {
-      locked: {
-        country: fields.country,
-        operationCodes: fields.operationCodes
-      },
+      locked: page.resolver.openDetails
+        ? undefined
+        : {
+            country: fields.country,
+            operationCodes: fields.operationCodes
+          },
       call: (ctx, body) => page.calls.change(ctx, interimSiteId, body)
     })
   })

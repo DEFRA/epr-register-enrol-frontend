@@ -4,6 +4,7 @@ import { formatDate } from '../../../config/nunjucks/filters/format-date.js'
 import {
   CHANGE_TYPES,
   ITEM_STATUSES,
+  canChangeInterimSites,
   isNewOrs,
   isOrsUpdate,
   isRegistrationScopedOrs,
@@ -362,6 +363,61 @@ function interimChangeRows(site, item, t) {
   })
 }
 
+const responseUrl = (respond, itemId, currentLocale, path) =>
+  respondUrl(respond.params, itemId, currentLocale, `response/${path}`)
+
+/**
+ * AC02B: what the operator can do to one interim site of a queried item:
+ * remove the ORS's own, or change or remove one added in the response (an
+ * addition the regulator holds is answered as before, and removed here too).
+ */
+function interimSiteActions({ item, respond, interimSite, currentLocale, t }) {
+  if (!respond || !canChangeInterimSites(item)) {
+    return {}
+  }
+  const queried = findQueriedInterimSite(item, interimSite.siteId)
+  if (!queried) {
+    return {}
+  }
+  const url = (path) =>
+    responseUrl(respond, respond.itemId, currentLocale, path)
+  if (queried.changeId == null) {
+    return {
+      removeUrl: url(`interim-sites/${queried.siteId}/remove`)
+    }
+  }
+  return {
+    ...(queried.inResponse && {
+      changeUrl: url(`interim-site-changes/${queried.changeId}`),
+      tag: interimChangeTag(t, 'add')
+    }),
+    removeUrl: url(`interim-site-changes/${queried.changeId}/remove`)
+  }
+}
+
+/**
+ * AC02B: the response's "Add an interim site" link and the interim sites it
+ * removes, each with an undo.
+ */
+function interimSiteResponse({ item, respond, currentLocale, t }) {
+  if (!respond || !canChangeInterimSites(item)) {
+    return {}
+  }
+  const url = (path) =>
+    responseUrl(respond, respond.itemId, currentLocale, path)
+  return {
+    addInterimSiteUrl: url('interim-sites/new'),
+    removedInterimSites: (item.query?.removedInterimSites ?? []).map(
+      (removed) => ({
+        key: removed.changeId,
+        line: interimLine(removed),
+        tag: interimChangeTag(t, 'remove'),
+        undoUrl: url(`interim-site-changes/${removed.changeId}/undo`)
+      })
+    )
+  }
+}
+
 function findItemSite(view, item) {
   return view.sites?.find((entry) => isItemForSite(item, entry))
 }
@@ -451,6 +507,7 @@ function orsDetail({
       siteId: interimSite.siteId,
       line: interimSiteLine(interimSite),
       name: interimSite.siteName,
+      ...interimSiteActions({ item, respond, interimSite, currentLocale, t }),
       // The query lists only the interim sites the item lets the
       // operator answer, so not one the item removes.
       changeUrl:
@@ -463,6 +520,7 @@ function orsDetail({
             )
           : null
     })),
+    ...interimSiteResponse({ item, respond, currentLocale, t }),
     ...itemDetail({ found, year, t, currentLocale })
   }
 }

@@ -3,13 +3,15 @@ import {
   loadQueriedItem,
   queriedInterimId
 } from './load.js'
-import { interimSiteUrl } from './urls.js'
+import { canChangeInterimSites } from '../../../common/constants/changeRequests.js'
+import { interimSiteUrl, respondUrl } from './urls.js'
 import { FLASH_UPDATED } from './steps.js'
 
 // RA-698: an interim site of the queried ORS, in the layout of the ORS's own
-// summary. Its name, address and contact can change; its country and
-// recycling operations cannot, and interim sites are never added or removed.
-// The same goes for an interim site the item adds.
+// summary. Its name, address and contact can change. AC02B (RA-856): so can
+// its country and recycling operations, on the page that adds and changes
+// interim sites, for the types that have them. The same goes for an interim
+// site the item adds.
 
 const CONTACT_STEP = 'contact-details'
 
@@ -79,11 +81,21 @@ function buildRows(ctx, interim) {
         )
       : null
   }))
+  const detailsUrl = canChangeInterimSites(ctx.item)
+    ? respondUrl(
+        ctx.params,
+        ctx.item.itemId,
+        ctx.currentLocale,
+        interim.changeId == null
+          ? `response/interim-sites/${interim.siteId}`
+          : `response/interim-site-changes/${interim.changeId}`
+      )
+    : null
   const fixed = (id, text, value) => ({
     id,
     label: text,
     value,
-    changeUrl: null
+    changeUrl: detailsUrl
   })
   return [
     ...editable,
