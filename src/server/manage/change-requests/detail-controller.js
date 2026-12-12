@@ -311,6 +311,7 @@ function withInterimValues(interimSite, item) {
               .split(',')
               .map((code) => code.trim())
               .filter(Boolean)
+              .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
           : value
     }
   }
