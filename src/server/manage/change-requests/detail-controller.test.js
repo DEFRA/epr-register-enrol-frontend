@@ -582,6 +582,40 @@ describe('#manageChangeRequestDetailController', () => {
       expect(result).not.toContain('Calais Storage SARL')
     })
 
+    test('shows an interim site whose operations come back as one comma list', async () => {
+      const view = {
+        ...CURRENT_VIEW,
+        requests: [
+          submittedRequest('R009', '2027-04-01T09:00:00Z', {
+            sites: [
+              orsItem(ITEM.queried, 'Queried', {
+                ...ADD_REGISTERED,
+                query: {
+                  queryNote: 'Check',
+                  editableFields: [],
+                  interimSites: [
+                    {
+                      siteId: 901802,
+                      values: {
+                        siteName: 'Calais Depot',
+                        operationCodes: 'R3, R13'
+                      }
+                    }
+                  ]
+                }
+              })
+            ]
+          })
+        ]
+      }
+
+      const result = await getPage(ITEM.queried, view)
+
+      expect(valueOf(result, 'interim-site-901802')).toContain(
+        'Calais Depot, France, R3, R13'
+      )
+    })
+
     // An Update registered ORS lists the ORS's interim sites; an
     // Add registered ORS and an Update approved ORS list their changes.
     const updateRegisteredView = (site) => ({

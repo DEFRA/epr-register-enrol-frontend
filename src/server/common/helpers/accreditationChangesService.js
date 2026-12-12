@@ -324,6 +324,29 @@ export const accreditationChangesService = {
     )
   },
 
+  /**
+   * AC02B (RA-856): adds an interim site in the response to a queried item
+   * (201). 422 when the item's type has no interim sites, 409 when the item
+   * is not Queried, 400 for invalid details.
+   */
+  addItemInterimSite(organisationId, scope, itemId, body) {
+    return apiClient.post(
+      `${item(organisationId, scope, itemId)}/interim-sites`,
+      body
+    )
+  },
+
+  /**
+   * AC02B: removes one of the ORS's interim sites in the response (by its
+   * site id), or takes back a change made in it (by the change's id: an
+   * added site goes, a removal is undone). 404 when nothing matches.
+   */
+  removeItemInterimSite(organisationId, scope, itemId, interimSiteOrChangeId) {
+    return apiClient.delete(
+      `${item(organisationId, scope, itemId)}/interim-sites/${encodeURIComponent(interimSiteOrChangeId)}`
+    )
+  },
+
   /** RA-698: as patchItem, for one interim site of the queried ORS. */
   patchItemInterimSite(
     organisationId,

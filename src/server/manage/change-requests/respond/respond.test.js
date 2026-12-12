@@ -503,7 +503,7 @@ describe('responding to a queried item (RA-698)', () => {
   describe('the interim site pages', () => {
     const INTERIM_URL = `${ITEM_URL}/interim-sites/901802`
 
-    test('the summary shows country and recycling operations without Change links', async () => {
+    test('the summary shows country and recycling operations, which change on the interim site page (AC02B)', async () => {
       load()
 
       const { result } = await page.get(INTERIM_URL)
@@ -511,9 +511,19 @@ describe('responding to a queried item (RA-698)', () => {
       expect(result).toContain('Calais Storage SARL')
       expect(result).toContain('data-testid="change-site-name"')
       expect(result).toContain('data-testid="change-contact-email"')
+      expect(result).toContain('data-testid="change-country"')
+      expect(result).toContain('data-testid="change-operation-codes"')
+      expect(result).toContain(`${ITEM_URL}/response/interim-sites/901802`)
+      expect(result).toContain('R13')
+    })
+
+    test('a type with no interim sites keeps country and operations fixed', async () => {
+      load(queriedItem({ changeType: 'update-overseas-site', selected: false }))
+
+      const { result } = await page.get(INTERIM_URL)
+
       expect(result).not.toContain('data-testid="change-country"')
       expect(result).not.toContain('data-testid="change-operation-codes"')
-      expect(result).toContain('R13')
     })
 
     test('POST the interim name patches the interim site', async () => {
@@ -577,7 +587,7 @@ describe('responding to a queried item (RA-698)', () => {
       expect(result).toContain('Antwerp Hub, Belgium, R12')
     })
 
-    test('its summary locks country and recycling operations', async () => {
+    test('its summary lets country and recycling operations change (AC02B)', async () => {
       loadWithAdded()
 
       const { result } = await page.get(ADDED_URL)
@@ -585,8 +595,10 @@ describe('responding to a queried item (RA-698)', () => {
       expect(result).toContain('Antwerp Hub')
       expect(result).toContain(`${ADDED_URL}/site-name`)
       expect(result).toContain('data-testid="change-contact-email"')
-      expect(result).not.toContain('data-testid="change-country"')
-      expect(result).not.toContain('data-testid="change-operation-codes"')
+      expect(result).toContain('data-testid="change-country"')
+      expect(result).toContain(
+        `${ITEM_URL}/response/interim-site-changes/${ADDED_CHANGE_ID}`
+      )
       expect(result).toContain('Belgium')
     })
 
@@ -623,6 +635,193 @@ describe('responding to a queried item (RA-698)', () => {
       const response = await page.get(
         `${ITEM_URL}/interim-sites/00000000-0000-4000-8000-000000000000/site-name`
       )
+
+      expect(response.headers.location).toBe(ITEM_URL)
+    })
+  })
+
+  describe('interim sites added, changed and removed in the response (AC02B)', () => {
+    const RESPONSE = `${ITEM_URL}/response`
+    const IN_RESPONSE = {
+      ...ADDED_INTERIM,
+      inResponse: true,
+      changeId: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'
+    }
+    const REMOVED = {
+      changeId: '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e',
+      siteId: 901803,
+      siteName: 'Dunkirk Depot',
+      country: 'France',
+      operationCodes: ['R12']
+    }
+    const FORM = {
+      siteName: 'Ghent Yard',
+      addressLine1: '5 Dock Road',
+      townOrCity: 'Ghent',
+      contactName: 'Els',
+      contactEmail: 'els@ghent.example',
+      contactPhone: '+32 9 123 45 67',
+      country: 'Belgium',
+      operationCodes: ['R12', 'R13']
+    }
+
+    test('the detail page offers Add, Remove, Undo and tags a site added in the response', async () => {
+      load(
+        queriedItem(
+          {},
+          {
+            interimSites: [INTERIM, IN_RESPONSE],
+            removedInterimSites: [REMOVED]
+          }
+        )
+      )
+
+      const { result } = await page.get(ITEM_URL)
+
+      expect(result).toContain(`${RESPONSE}/interim-sites/new`)
+      expect(result).toContain(`${RESPONSE}/interim-sites/901802/remove`)
+      expect(result).toContain(
+        `${RESPONSE}/interim-site-changes/${IN_RESPONSE.changeId}/remove`
+      )
+      expect(result).toContain(
+        `${RESPONSE}/interim-site-changes/${IN_RESPONSE.changeId}`
+      )
+      expect(result).toContain(
+        `data-testid="interim-site-${IN_RESPONSE.changeId}-state"`
+      )
+      expect(result).toContain('Dunkirk Depot')
+      expect(result).toContain(
+        `${RESPONSE}/interim-site-changes/${REMOVED.changeId}/undo`
+      )
+    })
+
+    test.each([
+      ['update-overseas-site', false],
+      ['add-new-overseas-site', false]
+    ])(
+      'a registered-only %s has no add or remove links',
+      async (changeType, selected) => {
+        load(queriedItem({ changeType, selected }))
+
+        const { result } = await page.get(ITEM_URL)
+
+        expect(result).not.toContain('add-interim-site-link')
+        expect(result).not.toContain('/response/interim-sites/')
+      }
+    )
+
+    test('the new interim site form takes country and recycling operations', async () => {
+      load()
+
+      const { result } = await page.get(`${RESPONSE}/interim-sites/new`)
+
+      expect(result).toContain('data-testid="country-input"')
+      expect(result).toContain('data-testid="operation-R13"')
+    })
+
+    test('POST a new interim site adds it to the item', async () => {
+      load()
+
+      const response = await post(`${RESPONSE}/interim-sites/new`, FORM)
+
+      expect(postSpy).toHaveBeenCalledWith(
+        `${CHANGES}/items/${ITEM_ID}/interim-sites`,
+        expect.objectContaining({
+          siteName: 'Ghent Yard',
+          country: 'Belgium',
+          operationCodes: ['R12', 'R13']
+        })
+      )
+      expect(response.headers.location).toBe(ITEM_URL)
+    })
+
+    test('POST a new interim site without a country shows the error', async () => {
+      load()
+
+      const response = await post(`${RESPONSE}/interim-sites/new`, {
+        ...FORM,
+        country: ''
+      })
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect(postSpy).not.toHaveBeenCalled()
+    })
+
+    test('POST a change to an existing interim site can change its country and operations', async () => {
+      load()
+
+      const response = await post(`${RESPONSE}/interim-sites/901802`, FORM)
+
+      expect(patch).toHaveBeenCalledWith(
+        `${CHANGES}/items/${ITEM_ID}/interim-sites/901802/answers`,
+        expect.objectContaining({
+          country: 'Belgium',
+          operationCodes: ['R12', 'R13']
+        })
+      )
+      expect(response.headers.location).toBe(ITEM_URL)
+    })
+
+    test('POST a change to a site added in the response patches it by change id', async () => {
+      load(queriedItem({}, { interimSites: [INTERIM, IN_RESPONSE] }))
+
+      await post(
+        `${RESPONSE}/interim-site-changes/${IN_RESPONSE.changeId}`,
+        FORM
+      )
+
+      expect(patch).toHaveBeenCalledWith(
+        `${CHANGES}/items/${ITEM_ID}/interim-sites/${IN_RESPONSE.changeId}/answers`,
+        expect.objectContaining({ siteName: 'Ghent Yard' })
+      )
+    })
+
+    test('POST remove deletes an existing interim site', async () => {
+      load()
+      const del = vi.spyOn(apiClient, 'delete').mockResolvedValue({})
+
+      const response = await post(`${RESPONSE}/interim-sites/901802/remove`)
+
+      expect(del).toHaveBeenCalledWith(
+        `${CHANGES}/items/${ITEM_ID}/interim-sites/901802`
+      )
+      expect(response.headers.location).toBe(ITEM_URL)
+    })
+
+    test('POST remove and undo delete a change by its id', async () => {
+      load(queriedItem({}, { interimSites: [INTERIM, IN_RESPONSE] }))
+      const del = vi.spyOn(apiClient, 'delete').mockResolvedValue({})
+
+      await post(
+        `${RESPONSE}/interim-site-changes/${IN_RESPONSE.changeId}/remove`
+      )
+      await post(`${RESPONSE}/interim-site-changes/${REMOVED.changeId}/undo`)
+
+      expect(del).toHaveBeenNthCalledWith(
+        1,
+        `${CHANGES}/items/${ITEM_ID}/interim-sites/${IN_RESPONSE.changeId}`
+      )
+      expect(del).toHaveBeenNthCalledWith(
+        2,
+        `${CHANGES}/items/${ITEM_ID}/interim-sites/${REMOVED.changeId}`
+      )
+    })
+
+    test('an item that is no longer Queried is refused with a message on its page', async () => {
+      load()
+      vi.spyOn(apiClient, 'delete').mockRejectedValue(
+        apiError(statusCodes.conflict)
+      )
+
+      const response = await post(`${RESPONSE}/interim-sites/901802/remove`)
+
+      expect(response.headers.location).toBe(ITEM_URL)
+    })
+
+    test('a registered-only type is sent back to the item page', async () => {
+      load(queriedItem({ changeType: 'update-overseas-site', selected: false }))
+
+      const response = await page.get(`${RESPONSE}/interim-sites/new`)
 
       expect(response.headers.location).toBe(ITEM_URL)
     })
@@ -1380,6 +1579,125 @@ describe('responding to a queried new ORS (RA-667)', () => {
 
   // And resubmits it, with no BES step to pass.
   test('a registration-only operator resubmits a new registered ORS on the registration routes', async () => {
+    loadRegistrationOnly()
+
+    const declaration = await page.get(`${ITEM_URL}/declaration`)
+    const response = await post(`${ITEM_URL}/declaration`, {
+      fullName: 'Jane Smith',
+      jobTitle: 'Director',
+      declaration: 'confirmed'
+    })
+
+    expect(declaration.statusCode).toBe(statusCodes.ok)
+    expect(postSpy).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/resubmit`,
+      expect.objectContaining({ fullName: 'Jane Smith' }),
+      { timeout: 20000 }
+    )
+    expect(response.statusCode).toBe(statusCodes.redirect)
+  })
+})
+
+// An update of a registered ORS is on the registration's draft, not an
+// accreditation's, so its query is answered on the registration's item routes,
+// over what the update proposes, and a registration-only operator can answer
+// one. It has no rejected loads, BES evidence or interim sites.
+describe('responding to a queried update of a registered ORS (RA-856)', () => {
+  const page = setupManagePageServer()
+  const post = (url, payload = {}) =>
+    page.server.inject({ method: 'POST', url, payload })
+  const REGISTRATION =
+    '/api/v1/accreditation-changes/reex-org-123/registrations/REG001/Plastic'
+
+  let patch
+  let postSpy
+
+  beforeEach(() => {
+    patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+    postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+  })
+
+  // The update proposes a new name; the operator's response changed the
+  // contact, which is kept as an answer beside the proposal.
+  const registeredUpdate = () =>
+    queriedItem(
+      {
+        changeType: 'update-overseas-site',
+        siteId: 4,
+        orsId: '004',
+        siteName: 'Porto Plastics',
+        selected: false,
+        proposed: {
+          siteName: 'Porto Renamed',
+          addressLine1: '1 Rua Nova',
+          townOrCity: 'Porto',
+          contactName: 'Rui Costa',
+          contactEmail: 'rui@example.com',
+          country: 'Portugal'
+        },
+        answers: { contactName: 'Marta Silva' },
+        effective: {
+          siteName: 'Porto Renamed',
+          addressLine1: '1 Rua Nova',
+          townOrCity: 'Porto',
+          contactName: 'Marta Silva',
+          contactEmail: 'rui@example.com',
+          country: 'Portugal'
+        }
+      },
+      {
+        editableFields: EDITABLE.filter(
+          (f) => f !== 'rejectedLoadsArrangements' && f !== 'besEvidence'
+        ),
+        interimSites: []
+      }
+    )
+
+  const updateView = (item) => ({ ...viewWith(item), sites: [] })
+
+  const loadRegistrationOnly = () =>
+    mockManageGets([], registrationOnlyExporter, updateView(registeredUpdate()))
+
+  const loadAccredited = () =>
+    mockManageGets([app], undefined, updateView(registeredUpdate()))
+
+  test('a registration-only operator sees the response over the proposal', async () => {
+    loadRegistrationOnly()
+
+    const { result } = await page.get(ITEM_URL)
+
+    expect(result).toContain('Porto Renamed')
+    expect(result).toContain('Marta Silva')
+    expect(result).not.toContain('Rui Costa')
+    expect(result).toContain('data-testid="row-site-name-action"')
+    expect(result).not.toContain('data-testid="row-repatriated-loads-action"')
+  })
+
+  test("the name page offers what the update proposes, on the registration's routes", async () => {
+    loadRegistrationOnly()
+
+    const { result } = await page.get(`${ITEM_URL}/site-name`)
+    await post(`${ITEM_URL}/site-name`, { siteName: 'Porto Recycling' })
+
+    expect(result).toContain('value="Porto Renamed"')
+    expect(patch).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/answers`,
+      { siteName: 'Porto Recycling' }
+    )
+  })
+
+  test("an operator with an accreditation answers it on the registration's routes too", async () => {
+    loadAccredited()
+
+    await post(`${ITEM_URL}/site-name`, { siteName: 'Porto Recycling' })
+
+    expect(patch).toHaveBeenCalledWith(
+      `${REGISTRATION}/items/${ITEM_ID}/answers`,
+      { siteName: 'Porto Recycling' }
+    )
+  })
+
+  test("the declaration resubmits on the registration's routes, with no BES step to pass", async () => {
     loadRegistrationOnly()
 
     const declaration = await page.get(`${ITEM_URL}/declaration`)

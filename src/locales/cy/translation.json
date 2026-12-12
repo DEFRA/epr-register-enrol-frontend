@@ -1211,6 +1211,13 @@
         },
         "declaration": {
           "confirm": "[Welsh] Confirm and submit"
+        },
+        "interimSites": {
+          "add": "Ychwanegu safle interim",
+          "remove": "Dileu",
+          "undo": "Dadwneud",
+          "removedHeading": "Safleoedd interim rydych wedi eu dileu",
+          "refused": "Ni allem newid y safleoedd interim. Rhowch gynnig arall arni."
         }
       },
       "heading": "[Welsh] In-year change applications",

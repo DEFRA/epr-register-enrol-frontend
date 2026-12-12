@@ -92,6 +92,24 @@ export function isNewOrs(item) {
   return item?.changeType === CHANGE_TYPES.addNewOverseasSite
 }
 
+// RA-856: an item on the registration's draft rather than an accreditation's:
+// a new ORS (approved or registered) and an update of a registered ORS. Its
+// query is answered on the registration's item routes, which a
+// registration-only operator can use too.
+export function isRegistrationScopedOrs(item) {
+  return isNewOrs(item) || isRegisteredOrsUpdate(item)
+}
+
+// AC02B (RA-856): the types whose ORS has interim sites to change in a
+// response to a query: an Add registered ORS to the accreditation, and a New
+// or Update approved ORS (selected). A registered-only ORS has none.
+export function canChangeInterimSites(item) {
+  return (
+    item?.changeType === CHANGE_TYPES.addOverseasSite ||
+    ((isOrsUpdate(item) || isNewOrs(item)) && item.selected === true)
+  )
+}
+
 // Only adding an ORS to the accreditation is charged: a
 // registered ORS or a new ORS added to it (selected, a "New
 // approved ORS"). A new registered ORS is free. As the backend's IsChargeable.

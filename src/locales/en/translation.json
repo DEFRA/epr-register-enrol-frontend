@@ -1197,8 +1197,8 @@
           "body": "{{field}} updated"
         },
         "requestUpdated": "Application updated",
-        "queryInstruction": "Change the details you can change and upload any new evidence. Then save and continue to send your response.",
-        "nothingChanged": "Change at least one detail or upload new evidence before you continue.",
+        "queryInstruction": "Change the details you can change, add, change or remove interim sites and upload any new evidence. Then save and continue to send your response.",
+        "nothingChanged": "Change at least one detail, add or remove an interim site, or upload new evidence before you continue.",
         "besRequired": "Upload evidence of broadly equivalent standards before you continue.",
         "lockedHint": "This cannot be changed in response to a query.",
         "interimSite": {
@@ -1212,6 +1212,13 @@
         },
         "declaration": {
           "confirm": "Confirm and submit"
+        },
+        "interimSites": {
+          "add": "Add an interim site",
+          "remove": "Remove",
+          "undo": "Undo",
+          "removedHeading": "Interim sites you have removed",
+          "refused": "We could not change the interim sites. Try again."
         }
       },
       "heading": "In-year change applications",
