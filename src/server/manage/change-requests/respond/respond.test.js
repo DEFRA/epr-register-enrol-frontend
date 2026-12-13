@@ -193,6 +193,28 @@ describe('responding to a queried item (RA-698)', () => {
     mockManageGets([app], undefined, viewWith(item))
 
   describe('the detail page', () => {
+    // AC02B: a registered-only item has no interim sites to change, so its
+    // instruction does not offer them.
+    test.each([
+      [{}, true],
+      [{ changeType: 'update-overseas-site', selected: false }, false],
+      [{ changeType: 'update-overseas-site', selected: true }, true]
+    ])(
+      'the instruction %j mentions interim sites: %s',
+      async (extra, mentions) => {
+        load(queriedItem(extra))
+
+        const { result } = await page.get(ITEM_URL)
+
+        if (mentions) {
+          expect(result).toContain('add, change or remove interim sites')
+        } else {
+          expect(result).toContain('Change the details you can change and')
+          expect(result).not.toContain('interim sites')
+        }
+      }
+    )
+
     test('shows the query note and Change links only for editable fields', async () => {
       load(
         queriedItem(

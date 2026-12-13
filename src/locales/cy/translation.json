@@ -1198,6 +1198,8 @@
         "requestUpdated": "[Welsh] Application updated",
         "queryInstruction": "[Welsh] Change the details you can change, add, change or remove interim sites and upload any new evidence. Then save and continue to send your response.",
         "nothingChanged": "[Welsh] Change at least one detail, add or remove an interim site, or upload new evidence before you continue.",
+        "queryInstructionNoInterim": "[Welsh] Change the details you can change and upload any new evidence. Then save and continue to send your response.",
+        "nothingChangedNoInterim": "[Welsh] Change at least one detail or upload new evidence before you continue.",
         "besRequired": "[Welsh] Upload evidence of broadly equivalent standards before you continue.",
         "lockedHint": "[Welsh] This cannot be changed in response to a query.",
         "interimSite": {

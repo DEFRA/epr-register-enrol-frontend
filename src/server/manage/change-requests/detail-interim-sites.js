@@ -1,9 +1,4 @@
-import {
-  CHANGE_TYPES,
-  canChangeInterimSites,
-  isNewOrs,
-  isOrsUpdate
-} from '../../common/constants/changeRequests.js'
+import { canChangeInterimSites } from '../../common/constants/changeRequests.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
 import { allInterimSites } from '../../common/helpers/interimSites.js'
 import {
@@ -68,10 +63,7 @@ export const queriedAddedInterimSites = (item) =>
 // when granted); an Update registered ORS keeps listing the ORS's interim
 // sites. A queried item keeps the list, whose sites the operator answers.
 export const listsInterimChanges = (item, respond) =>
-  ((isOrsUpdate(item) && item.selected) ||
-    item.changeType === CHANGE_TYPES.addOverseasSite ||
-    (isNewOrs(item) && item.selected)) &&
-  !respond
+  canChangeInterimSites(item) && !respond
 
 /**
  * An ORS update's interim site changes, tagged as the Update approved

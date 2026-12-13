@@ -93,7 +93,7 @@ const itemRouteOptions = {
   }
 }
 
-const newSiteInterimOptions = {
+const interimRouteOptions = {
   ...itemRouteOptions,
   validate: {
     ...itemRouteOptions.validate,
@@ -214,7 +214,7 @@ const newSiteRoutes = [
     newSiteBesDeleteController
   ),
   ...newSiteInterimPage
-    .routes(NEW_SITE_ITEM, newSiteInterimOptions)
+    .routes(NEW_SITE_ITEM, interimRouteOptions)
     .map(({ method, path, handler, options }) => ({
       method,
       path,
@@ -295,7 +295,7 @@ const ROUTES = [
   ),
   // AC02B: interim sites added, changed and removed in the response.
   ...queriedInterimSitesPage
-    .routes(`${ITEM}/response`, newSiteInterimOptions)
+    .routes(`${ITEM}/response`, interimRouteOptions)
     .map(({ method, path, handler, options }) => ({
       method,
       path,

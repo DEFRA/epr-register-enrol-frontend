@@ -89,7 +89,9 @@ function renderInterim(
     heading,
     backLink: backUrl,
     cancelUrl: backUrl,
-    isNew: isNew || open,
+    // Country and operations can be edited on a new site, and on an existing
+    // one in a query response (`open`).
+    detailsEditable: isNew || open,
     countryItems: [
       { value: '', text: '' },
       ...COUNTRIES.map((country) => ({
@@ -127,7 +129,9 @@ async function saveInterim(page, request, h, t, loaded, { locked, call }) {
   const open = Boolean(page.resolver.openDetails)
   const isNew = !locked && !open
   const values = { ...formValues(request.payload), ...locked }
-  const errors = validateInterim(t, values, { isNew: isNew || open })
+  const errors = validateInterim(t, values, {
+    detailsEditable: isNew || open
+  })
   if (Object.keys(errors).length > 0) {
     return renderInterim(page, h, t, request, {
       isNew,

@@ -2,6 +2,7 @@ import Boom from '@hapi/boom'
 
 import {
   ITEM_STATUSES,
+  canChangeInterimSites,
   isNewOrs,
   isOrsUpdate,
   isRegistrationScopedOrs
@@ -390,7 +391,12 @@ function respondView({ respond, found, params, currentLocale, t }) {
     ),
     cancelUrl: changeRequestsUrl(params, currentLocale),
     labels: {
-      instruction: respondText(t, 'queryInstruction'),
+      instruction: respondText(
+        t,
+        canChangeInterimSites(found.item)
+          ? 'queryInstruction'
+          : 'queryInstructionNoInterim'
+      ),
       saveAndContinue: respondText(t, 'actions.saveAndContinue'),
       cancel: respondText(t, 'actions.cancel'),
       change: respondText(t, 'actions.change')
