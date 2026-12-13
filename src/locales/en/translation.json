@@ -309,9 +309,9 @@
       "heading": "Declaration",
       "declarationIntro": "By entering your name and submitting this application, you are verifying:",
       "bullets": {
-        "eligiblePerson": "you are an approved person for your organisation OR an approved person has confirmed by email to your regulator that they authorise this submission",
+        "eligiblePerson": "you are an approved or delegated person for your organisation OR an approved person has confirmed by email to your regulator that they authorise this submission",
         "accurateInformation": "the information you are submitting is accurate",
-        "enforcementAction": "you understand that you may face enforcement action if you submit false or misleading information"
+        "enforcementAction": "you understand that you may face enforcement action if you submit false or misleading data"
       },
       "fullNameLabel": "Enter your full name",
       "fullNameHint": "This is your full name as it appears on this account",
@@ -405,9 +405,9 @@
       "declarationSubHeading": "Declaration",
       "declarationIntro": "By entering your name and resubmitting this application, you are verifying:",
       "bullets": {
-        "eligiblePerson": "you are an approved person for your organisation OR an approved person has confirmed by email to your regulator that they authorise this submission",
+        "eligiblePerson": "you are an approved or delegated person for your organisation OR an approved person has confirmed by email to your regulator that they authorise this submission",
         "accurateInformation": "the information you are submitting is accurate",
-        "enforcementAction": "you understand that you may face enforcement action if you submit false or misleading information"
+        "enforcementAction": "you understand that you may face enforcement action if you submit false or misleading data"
       },
       "fullNameLabel": "Enter your full name",
       "fullNameHint": "This is your full name as it appears on this account",
@@ -1074,8 +1074,8 @@
         "remove": "Remove"
       },
       "pay": {
-        "title": "In-year change application submitted",
-        "panelTitle": "In-year change application submitted",
+        "title": "Change application submitted",
+        "panelTitle": "Change application submitted",
         "panelReference": "Your reference number:",
         "furtherActionHeading": "Further action needed",
         "furtherActionBody": "Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
@@ -1430,9 +1430,11 @@
       },
       "saveAndContinue": "Save and continue",
       "submitted": {
-        "title": "In-year change application submitted",
+        "title": "Change application submitted",
         "reference": "Your reference number:",
         "whatHappensNextHeading": "What happens next",
+        "whatHappensNextBody": "A regulator will assess your application and email you when they’ve made their determination.",
+        "newOrsBody": "You can export to a new overseas reprocessing site now, but cannot issue PERNs for waste sent to it until it has been approved and added to your accreditation.",
         "whatYouCanDoNowHeading": "What you can do now",
         "checkStatus": "Check the status of your change application",
         "makeAnotherChange": "Make another change",

@@ -666,6 +666,11 @@ describe('#changeApplication (RA-659)', () => {
   })
 
   describe('submitted', () => {
+    const WHAT_HAPPENS_NEXT =
+      'A regulator will assess your application and email you when they’ve made their determination.'
+    const NEW_ORS_PARAGRAPH =
+      'You can export to a new overseas reprocessing site now, but cannot issue PERNs for waste sent to it until it has been approved and added to your accreditation.'
+
     test('AC06: shows the newest free request, not a newer charged one', async () => {
       mockReads({
         view: {
@@ -690,7 +695,10 @@ describe('#changeApplication (RA-659)', () => {
         }
       })
       const { result } = await get(SUBMITTED)
-      expect(result).toContain('In-year change application submitted')
+      expect(result).toMatch(/<title>\s*Change application submitted \|/)
+      expect(result).toContain(
+        '<h1 class="govuk-panel__title">Change application submitted</h1>'
+      )
       expect(result).toContain('SUB-2026-0007')
       expect(result).not.toContain('SUB-2026-0009')
     })
@@ -719,9 +727,7 @@ describe('#changeApplication (RA-659)', () => {
       )
       expect(result).not.toContain('IYC-ORS-2026-00007')
       expect(result).toContain('What happens next')
-      expect(result).toContain(
-        'Your in-year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.'
-      )
+      expect(result).toContain(WHAT_HAPPENS_NEXT)
       expect(result).toContain('What you can do now')
       expect(result).toContain(
         `href="${MANAGE_URL}/change-requests" data-testid="check-status-link">Check the status of your change application`
@@ -764,24 +770,45 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).not.toContain('SUB-2026-0011')
     })
 
-    // RA-600: withdrawals end with RA-600's what-next text too.
-    test('a withdrawal-only request ends with the RA-600 what-next text', async () => {
+    // RA-835: every free request ends with the same determination text, once;
+    // the new ORS paragraph only when the request includes a new ORS.
+    test.each([
+      ['updates only', ['update-overseas-site'], false],
+      ['withdrawals only', ['withdraw-overseas-site'], false],
+      [
+        'updates and withdrawals',
+        ['update-overseas-site', 'withdraw-overseas-site'],
+        false
+      ],
+      ['a new registered ORS', ['add-new-overseas-site'], true],
+      [
+        'an update and a new registered ORS',
+        ['update-overseas-site', 'add-new-overseas-site'],
+        true
+      ]
+    ])('what happens next for %s', async (_name, changeTypes, hasNewOrs) => {
       mockReads({
         view: {
           requests: [
             {
               status: 'Submitted',
               submissionReference: 'SUB-2026-0020',
-              sites: [{ changeType: 'withdraw-overseas-site' }],
+              sites: changeTypes.map((changeType) => ({ changeType })),
               charge: { chargeableSites: 0 }
             }
           ]
         }
       })
       const { result } = await get(SUBMITTED)
-      expect(result).toContain('SUB-2026-0020')
-      expect(/data-testid="submitted-next">([^<]*)</.exec(result)?.[1]).toBe(
-        'Your in-year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.'
+      const textsOf = (testId) =>
+        [
+          ...result.matchAll(
+            new RegExp(`data-testid="${testId}">([^<]*)<`, 'g')
+          )
+        ].map(([, text]) => text)
+      expect(textsOf('submitted-next')).toEqual([WHAT_HAPPENS_NEXT])
+      expect(textsOf('submitted-new-ors')).toEqual(
+        hasNewOrs ? [NEW_ORS_PARAGRAPH] : []
       )
     })
 

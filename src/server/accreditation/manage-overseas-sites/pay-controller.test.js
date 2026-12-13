@@ -156,7 +156,7 @@ describe('#pay (RA-600)', () => {
     mockGet({ requests: [submittedRequest(2)] })
     const { statusCode, result } = await server.inject(`${BASE}/pay`)
     expect(statusCode).toBe(statusCodes.ok)
-    expect(result).toContain('In-year change application submitted')
+    expect(result).toContain('Change application submitted')
     expect(result).toContain('IYC-ORS-2026-00001')
     const $ = cheerio.load(result)
     // RA-717 (Figma): whole pounds, and the charge not in bold.
@@ -390,9 +390,7 @@ describe('#pay (RA-600)', () => {
     })
     expect(statusCode).toBe(statusCodes.badRequest)
     expect(result).toContain('Select how you would like to pay')
-    expect(result).toMatch(
-      /<title>\s*Error: In-year change application submitted \|/
-    )
+    expect(result).toMatch(/<title>\s*Error: Change application submitted \|/)
   })
 
   test('the error message is prefixed with the translated word for error (F12)', async () => {
@@ -411,7 +409,7 @@ describe('#pay (RA-600)', () => {
   test('the title has no error prefix when there is no error', async () => {
     mockGet()
     const { result } = await server.inject(`${BASE}/pay`)
-    expect(result).toMatch(/<title>\s*In-year change application submitted \|/)
+    expect(result).toMatch(/<title>\s*Change application submitted \|/)
   })
 
   test.each([
