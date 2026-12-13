@@ -76,7 +76,6 @@ const discard = (context, changeId) =>
 export const queriedInterimSitesPage = interimSitePage({
   resolver: {
     load: loadResponse,
-    openDetails: true,
     existing: ({ ctx }, interimSiteId) =>
       detailsOf(
         queriedSite(
@@ -88,6 +87,10 @@ export const queriedInterimSitesPage = interimSitePage({
       ),
     addition: ({ ctx }, changeId) =>
       detailsOf(queriedSite(ctx, (site) => site.changeId === changeId)),
+    // Only a site the operator added in this response can change its country
+    // and recycling operations; a submitted addition's stay as they are.
+    additionLocked: ({ ctx }, changeId) =>
+      !queriedSite(ctx, (site) => site.changeId === changeId)?.inResponse,
     save
   },
   calls: {

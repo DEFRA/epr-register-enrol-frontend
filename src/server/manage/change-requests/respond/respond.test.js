@@ -769,7 +769,7 @@ describe('responding to a queried item (RA-698)', () => {
       expect(postSpy).not.toHaveBeenCalled()
     })
 
-    test('POST a change to an existing interim site can change its country and operations', async () => {
+    test('POST a change to an existing interim site keeps its country and operations', async () => {
       load()
 
       const response = await post(`${RESPONSE}/interim-sites/901802`, FORM)
@@ -777,8 +777,8 @@ describe('responding to a queried item (RA-698)', () => {
       expect(patch).toHaveBeenCalledWith(
         `${CHANGES}/items/${ITEM_ID}/interim-sites/901802/answers`,
         expect.objectContaining({
-          country: 'Belgium',
-          operationCodes: ['R12', 'R13']
+          country: INTERIM.country,
+          operationCodes: INTERIM.operationCodes
         })
       )
       expect(response.headers.location).toBe(ITEM_URL)
@@ -794,7 +794,29 @@ describe('responding to a queried item (RA-698)', () => {
 
       expect(patch).toHaveBeenCalledWith(
         `${CHANGES}/items/${ITEM_ID}/interim-sites/${IN_RESPONSE.changeId}/answers`,
-        expect.objectContaining({ siteName: 'Ghent Yard' })
+        expect.objectContaining({
+          siteName: 'Ghent Yard',
+          country: 'Belgium',
+          operationCodes: ['R12', 'R13']
+        })
+      )
+    })
+
+    test('POST a change to a submitted addition keeps its country and operations', async () => {
+      load(queriedItem({}, { interimSites: [INTERIM, ADDED_INTERIM] }))
+
+      await post(`${RESPONSE}/interim-site-changes/${ADDED_CHANGE_ID}`, {
+        ...FORM,
+        country: 'France',
+        operationCodes: ['R13']
+      })
+
+      expect(patch).toHaveBeenCalledWith(
+        `${CHANGES}/items/${ITEM_ID}/interim-sites/${ADDED_CHANGE_ID}/answers`,
+        expect.objectContaining({
+          country: 'Belgium',
+          operationCodes: ['R12']
+        })
       )
     })
 
