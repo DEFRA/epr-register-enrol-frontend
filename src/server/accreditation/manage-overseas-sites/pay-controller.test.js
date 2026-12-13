@@ -156,9 +156,11 @@ describe('#pay (RA-600)', () => {
     mockGet({ requests: [submittedRequest(2)] })
     const { statusCode, result } = await server.inject(`${BASE}/pay`)
     expect(statusCode).toBe(statusCodes.ok)
-    expect(result).toContain('Change application submitted')
     expect(result).toContain('IYC-ORS-2026-00001')
     const $ = cheerio.load(result)
+    expect($('.govuk-panel__title').text().trim()).toBe(
+      'Change application submitted'
+    )
     // RA-717 (Figma): whole pounds, and the charge not in bold.
     expect($('[data-testid="charge"]').text()).toBe('£656.00')
     expect($('[data-testid="charge"] strong')).toHaveLength(0)
