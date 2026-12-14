@@ -4,7 +4,7 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
-import { isOrsUpdate } from '../../common/constants/changeRequests.js'
+import { isNewOrs, isOrsUpdate } from '../../common/constants/changeRequests.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import { isCharged, loadViewFor, submittedRequest } from './controller.js'
 import { onSubmittedApplication, redirectToSites } from './payment-route.js'
@@ -100,6 +100,7 @@ export const paymentReturnController = onSubmittedApplication(
       currentLocale
     )
     if (payment.paid) {
+      const submitted = submittedRequest(view, requestId, isCharged)
       return h.view(VIEWS.success, {
         pageTitle: t('pages.manageOverseasSites.paymentReturn.successTitle'),
         payment,
@@ -111,6 +112,7 @@ export const paymentReturnController = onSubmittedApplication(
           currentLocale,
           { returnToken: token }
         ),
+        hasNewOrs: submitted?.sites?.some(isNewOrs) ?? false,
         backLink: applicationUrl,
         homeUrl
       })

@@ -1155,7 +1155,9 @@
         "cancel": "Cancel",
         "payingByBankTransfer": "Your regulator is recording your bank transfer for this application."
       },
+      "newOrsBody": "You can export to a new overseas reprocessing site now, but cannot issue PERNs for waste sent to it until it has been approved and added to your accreditation.",
       "bankTransfer": {
+        "whatHappensNextHeading": "What happens next",
         "intro": "You need to visit your bank’s website, app or branch and use the regulator’s bank details to pay by bank transfer.",
         "howLong": "Bank transfers can take 3 to 5 working days.",
         "bankDetailsHeading": "Regulator’s bank details",
@@ -1434,7 +1436,6 @@
         "reference": "Your reference number:",
         "whatHappensNextHeading": "What happens next",
         "whatHappensNextBody": "A regulator will assess your application and email you when they’ve made their determination.",
-        "newOrsBody": "You can export to a new overseas reprocessing site now, but cannot issue PERNs for waste sent to it until it has been approved and added to your accreditation.",
         "whatYouCanDoNowHeading": "What you can do now",
         "checkStatus": "Check the status of your change application",
         "makeAnotherChange": "Make another change",

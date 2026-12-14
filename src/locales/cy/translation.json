@@ -1154,7 +1154,9 @@
         "cancel": "[Welsh] Cancel",
         "payingByBankTransfer": "[Welsh] Your regulator is recording your bank transfer for this application."
       },
+      "newOrsBody": "[Welsh] You can export to a new overseas reprocessing site now, but cannot issue PERNs for waste sent to it until it has been approved and added to your accreditation.",
       "bankTransfer": {
+        "whatHappensNextHeading": "[Welsh] What happens next",
         "intro": "[Welsh] You need to visit your bank’s website, app or branch and use the regulator’s bank details to pay by bank transfer.",
         "howLong": "[Welsh] Bank transfers can take 3 to 5 working days.",
         "bankDetailsHeading": "[Welsh] Regulator’s bank details",
@@ -1433,7 +1435,6 @@
         "reference": "[Welsh] Your reference number:",
         "whatHappensNextHeading": "[Welsh] What happens next",
         "whatHappensNextBody": "[Welsh] A regulator will assess your application and email you when they’ve made their determination.",
-        "newOrsBody": "[Welsh] You can export to a new overseas reprocessing site now, but cannot issue PERNs for waste sent to it until it has been approved and added to your accreditation.",
         "whatYouCanDoNowHeading": "[Welsh] What you can do now",
         "checkStatus": "[Welsh] Check the status of your change application",
         "makeAnotherChange": "[Welsh] Make another change",
