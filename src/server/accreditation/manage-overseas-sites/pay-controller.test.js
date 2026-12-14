@@ -247,11 +247,22 @@ describe('#pay (RA-600)', () => {
     expect(result).toContain('Add 2 new overseas reprocessing sites')
   })
 
+  // RA-900 AC01, AC02: still the submitted panel and charges, with no choice.
   test('offers only bank transfer for a regulator GOV.UK Pay does not serve', async () => {
     mockGet({ nation: 'Scotland' })
     const { result } = await server.inject(`${BASE}/pay`)
+    const $ = cheerio.load(result)
+    expect($('[data-testid="submitted-panel"]').text()).toContain(
+      'In-year change application submitted'
+    )
+    expect($('[data-testid="charges"]')).toHaveLength(1)
     expect(result).not.toContain('data-testid="pay-by-card"')
-    expect(result).toContain('data-testid="card-not-available"')
+    expect(result).not.toContain('data-testid="pay-by-bank-transfer"')
+    expect($('[data-testid="card-not-available"]').text()).toBe(
+      'Card payment is not available for your regulator, so you’ll need to pay by bank transfer.'
+    )
+    expect($('[data-testid="continue-button"]')).toHaveLength(1)
+    expect($('[data-testid="pay-later-button"]')).toHaveLength(1)
   })
 
   test('offers only bank transfer over the card limit', async () => {
@@ -1121,14 +1132,6 @@ describe('#pay (RA-600)', () => {
       mockGet()
       const { result } = await server.inject(`${BANK_TRANSFER}?${query}`)
       expect(backLink(result)).toBe(back)
-    })
-
-    test('goes back to the dashboard when sent straight from the declaration, with no choice to go back to', async () => {
-      mockGet()
-      const { result } = await server.inject(`${BANK_TRANSFER}?from=submitted`)
-      const $ = cheerio.load(result)
-      expect(backLink(result)).toBe(MANAGE_URL)
-      expect($('[data-testid="return-home"]').attr('href')).toBe(MANAGE_URL)
     })
 
     test('charges the ORS request, not a tonnage one', async () => {

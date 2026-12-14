@@ -94,10 +94,9 @@ export const PAYMENT_RETURN_TOKEN = /^[A-Za-z0-9_-]{20,100}$/
 
 // A payment page reached from more than one place is told which, so its Back
 // link goes there: the first "How would you like to pay?" straight after the
-// declaration (`pay`), the page GOV.UK Pay returned to (its token), or the
-// declaration itself when card isn't offered (`submitted`). Only these are
-// read back, never a URL.
-const CAME_FROM = ['pay', 'submitted']
+// declaration (`pay`), or the page GOV.UK Pay returned to (its token). Only
+// these are read back, never a URL.
+const CAME_FROM = ['pay']
 
 function withCameFrom(url, cameFrom) {
   if (cameFrom?.returnToken) {

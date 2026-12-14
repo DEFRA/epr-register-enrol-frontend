@@ -433,8 +433,9 @@ describe('#changeApplication (RA-659)', () => {
       )
     })
 
-    // RA-718 AC07: a regulator that takes no card payments (SEPA, NIEA).
-    test('with a charge and no card payments goes straight to Pay by bank transfer', async () => {
+    // RA-900 AC01: a regulator that takes no card payments (SEPA, NIEA) still
+    // shows the submitted page, which then offers bank transfer only.
+    test('with a charge and no card payments goes to the submitted page, not straight to Pay by bank transfer', async () => {
       const spy = mockReads()
       const reads = spy.getMockImplementation()
       const requestId = '7a1c2d0e-0000-4000-8000-000000000007'
@@ -452,7 +453,7 @@ describe('#changeApplication (RA-659)', () => {
         jobTitle: 'Director'
       })
       expect(headers.location).toBe(
-        `${SUBMITTED_APPLICATIONS}/${requestId}/bank-transfer?from=submitted`
+        `${SUBMITTED_APPLICATIONS}/${requestId}/pay`
       )
     })
 
