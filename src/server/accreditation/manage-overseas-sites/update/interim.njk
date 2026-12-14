@@ -42,7 +42,7 @@
         {{ textInput('stateOrRegion', t('pages.addInterimSite.siteLocation.stateOrRegionLabel'), values.stateOrRegion, errors.stateOrRegion, 'govuk-input--width-20') }}
         {{ textInput('postcode', t('pages.addInterimSite.siteLocation.postcodeLabel'), values.postcode, errors.postcode, 'govuk-input--width-10') }}
 
-        {% if isNew %}
+        {% if detailsEditable %}
           {{ govukSelect({
             id: 'country',
             name: 'country',

@@ -6,6 +6,7 @@ import {
   buildViewData,
   validateDeclaration
 } from '../../../accreditation/submit-declaration/controller.js'
+import { canChangeInterimSites } from '../../../common/constants/changeRequests.js'
 import { manageUrl } from '../../helpers/manage-urls.js'
 import { loadQueriedItem } from './load.js'
 import { FLASH_PROBLEM } from './steps.js'
@@ -55,7 +56,13 @@ async function resubmit(request, h, ctx, { fullName, jobTitle }) {
     }
     // 422: nothing has changed since the query.
     if (err.status === statusCodes.unprocessableEntity) {
-      return backWithProblem(ctx, h, 'nothingChanged')
+      return backWithProblem(
+        ctx,
+        h,
+        canChangeInterimSites(ctx.item)
+          ? 'nothingChanged'
+          : 'nothingChangedNoInterim'
+      )
     }
     logStructuredError(
       request.logger,

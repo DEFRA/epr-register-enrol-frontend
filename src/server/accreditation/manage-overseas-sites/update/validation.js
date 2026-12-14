@@ -71,13 +71,13 @@ export const STEP_VALIDATORS = {
 }
 
 /** An interim site's form. A new one also needs its country and recycling operations. */
-export function validateInterim(t, fields, { isNew }) {
+export function validateInterim(t, fields, { detailsEditable }) {
   const errors = {
     ...only('siteName', validateInterimSiteName(t, fields.siteName)),
     ...validateInterimSiteLocation(t, fields),
     ...contactErrors(validateInterimContactDetails, t, fields)
   }
-  if (isNew) {
+  if (detailsEditable) {
     Object.assign(
       errors,
       only('country', validateInterimCountry(t, fields.country)),
