@@ -275,7 +275,7 @@ describe('#pay (RA-600)', () => {
     const { result } = await server.inject(`${BASE}/pay`)
     const $ = cheerio.load(result)
     expect($('[data-testid="submitted-panel"]').text()).toContain(
-      'In-year change application submitted'
+      'Change application submitted'
     )
     expect($('[data-testid="charges"]')).toHaveLength(1)
     expect(result).not.toContain('data-testid="pay-by-card"')
