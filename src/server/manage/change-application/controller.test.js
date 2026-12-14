@@ -433,16 +433,12 @@ describe('#changeApplication (RA-659)', () => {
       )
     })
 
-    // RA-718 AC07: a regulator that takes no card payments (SEPA, NIEA).
-    test('with a charge and no card payments goes straight to Pay by bank transfer', async () => {
+    // RA-900 AC01: whether or not the regulator takes card payments, the
+    // submitted page decides how to pay, so submitting never reads the
+    // payment status.
+    test('with a charge goes to the submitted page without reading the payment status', async () => {
       const spy = mockReads()
-      const reads = spy.getMockImplementation()
       const requestId = '7a1c2d0e-0000-4000-8000-000000000007'
-      spy.mockImplementation(async (url, ...rest) =>
-        url.includes(`/requests/${requestId}/payment-status`)
-          ? { cardAvailable: false }
-          : reads(url, ...rest)
-      )
       vi.spyOn(apiClient, 'post').mockResolvedValue({
         requestId,
         charge: chargeOf(1)
@@ -452,8 +448,11 @@ describe('#changeApplication (RA-659)', () => {
         jobTitle: 'Director'
       })
       expect(headers.location).toBe(
-        `${SUBMITTED_APPLICATIONS}/${requestId}/bank-transfer?from=submitted`
+        `${SUBMITTED_APPLICATIONS}/${requestId}/pay`
       )
+      expect(
+        spy.mock.calls.filter(([url]) => url.includes('/payment-status'))
+      ).toEqual([])
     })
 
     test('AC05/AC06: with nothing to pay goes to the confirmation', async () => {
@@ -467,29 +466,6 @@ describe('#changeApplication (RA-659)', () => {
         jobTitle: 'Director'
       })
       expect(headers.location).toBe(`${SUBMITTED}?request=req-2`)
-    })
-
-    test('a charged request whose payment status cannot be read goes to the pay page, which says so', async () => {
-      const spy = mockReads()
-      const reads = spy.getMockImplementation()
-      const requestId = '7a1c2d0e-0000-4000-8000-000000000008'
-      spy.mockImplementation(async (url, ...rest) => {
-        if (url.includes(`/requests/${requestId}/payment-status`)) {
-          throw Object.assign(new Error('Backend down'), { status: 500 })
-        }
-        return reads(url, ...rest)
-      })
-      vi.spyOn(apiClient, 'post').mockResolvedValue({
-        requestId,
-        charge: chargeOf(1)
-      })
-      const { headers } = await post(DECLARATION, {
-        fullName: 'Jane Smith',
-        jobTitle: 'Director'
-      })
-      expect(headers.location).toBe(
-        `${SUBMITTED_APPLICATIONS}/${requestId}/pay`
-      )
     })
 
     test('with no request in the reply goes to the pay page for the newest charged one', async () => {

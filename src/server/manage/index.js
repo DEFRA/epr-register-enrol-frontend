@@ -22,6 +22,7 @@ import {
   declarationPostController
 } from './change-requests/respond/declaration.js'
 import { interimSiteController } from './change-requests/respond/interim-site.js'
+import { queriedInterimSitesPage } from './change-requests/respond/interim-sites.js'
 import {
   changeApplicationGetController,
   changeApplicationPostController,
@@ -92,7 +93,7 @@ const itemRouteOptions = {
   }
 }
 
-const newSiteInterimOptions = {
+const interimRouteOptions = {
   ...itemRouteOptions,
   validate: {
     ...itemRouteOptions.validate,
@@ -213,7 +214,7 @@ const newSiteRoutes = [
     newSiteBesDeleteController
   ),
   ...newSiteInterimPage
-    .routes(NEW_SITE_ITEM, newSiteInterimOptions)
+    .routes(NEW_SITE_ITEM, interimRouteOptions)
     .map(({ method, path, handler, options }) => ({
       method,
       path,
@@ -292,6 +293,15 @@ const ROUTES = [
     `${INTERIM}/contact-details`,
     interimStepControllers['contact-details']
   ),
+  // AC02B: interim sites added, changed and removed in the response.
+  ...queriedInterimSitesPage
+    .routes(`${ITEM}/response`, interimRouteOptions)
+    .map(({ method, path, handler, options }) => ({
+      method,
+      path,
+      controller: { handler },
+      options
+    })),
   respond('GET', `${ITEM}/declaration`, declarationGetController),
   respond('POST', `${ITEM}/declaration`, declarationPostController),
   ...newSiteRoutes,

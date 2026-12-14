@@ -26,13 +26,9 @@ const BANK_TRANSFER_VIEW = 'accreditation/manage-overseas-sites/bank-transfer'
 
 // Back to where the operator chose bank transfer: the first "How would you
 // like to pay?", the page GOV.UK Pay returned to, or (from the application
-// page, and by default) the resumed choice. Sent here straight from the
-// declaration, there is no choice to go back to, so the dashboard.
-function bankTransferBackLink(keys, requestId, cameFrom, homeUrl) {
+// page, and by default) the resumed choice.
+function bankTransferBackLink(keys, requestId, cameFrom) {
   const { params, currentLocale } = keys
-  if (cameFrom.submitted) {
-    return homeUrl
-  }
   if (cameFrom.returnToken) {
     return submittedApplicationPaymentReturnUrl(
       params,
@@ -76,8 +72,7 @@ export const bankTransferGetController = onSubmittedApplication(
       backLink: bankTransferBackLink(
         keys,
         submitted.requestId,
-        cameFromQuery(request.query),
-        homeUrl
+        cameFromQuery(request.query)
       ),
       bank: paymentDetails,
       regulatorContact: resolveRegulatorContact(nation),

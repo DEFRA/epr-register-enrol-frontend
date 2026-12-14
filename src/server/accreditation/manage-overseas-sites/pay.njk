@@ -96,11 +96,11 @@
               </div>
             </fieldset>
           </div>
-        {% else %}
+        {% elif cardMessage %}
           <div class="govuk-inset-text" data-testid="card-not-available">{{ cardMessage }}</div>
         {% endif %}
         <div class="govuk-button-group">
-          <button type="submit" name="submitAction" value="continue" class="govuk-button" data-module="govuk-button" data-testid="continue-button">{{ t('pages.manageOverseasSites.pay.continue') }}</button>
+          <button type="submit" name="submitAction" value="continue" class="govuk-button" data-module="govuk-button" data-testid="continue-button">{{ t('pages.manageOverseasSites.pay.continue' if cardAllowed else 'pages.manageOverseasSites.pay.continueToPayment') }}</button>
           {% if not resume %}
             <button type="submit" name="submitAction" value="payLater" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-testid="pay-later-button">{{ t('pages.manageOverseasSites.pay.payLater') }}</button>
           {% endif %}

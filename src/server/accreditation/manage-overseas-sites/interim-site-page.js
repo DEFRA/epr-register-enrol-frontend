@@ -23,6 +23,9 @@ import { validateInterim } from './update/validation.js'
  * - `calls`: the backend calls for its actions, each given
  *   `{ organisationId, params, loaded }` first;
  * - `urls`: `back(params)` for back and cancel, `saved(params)` after a save;
+ * - `resolver.additionLocked(loaded, changeId)` (optional): true when an added
+ *   interim site's country and recycling operations stay as they are (a queried
+ *   item's submitted additions; only a site added in the response can change them);
  * - `actions`: which of INTERIM_ACTIONS it allows. Only their routes exist.
  * - `refusedOnParent(h, request, locale, loaded, result)` shows a refused
  *   remove or undo (`{ errors }` or `{ message }`) on the page it was taken
@@ -87,7 +90,8 @@ function renderInterim(
     heading,
     backLink: backUrl,
     cancelUrl: backUrl,
-    isNew,
+    // Country and operations can be edited only on a new site.
+    detailsEditable: isNew,
     countryItems: [
       { value: '', text: '' },
       ...COUNTRIES.map((country) => ({
@@ -124,11 +128,13 @@ const goBack = (page, request, h) => h.redirect(page.urls.back(request.params))
 async function saveInterim(page, request, h, t, loaded, { locked, call }) {
   const isNew = !locked
   const values = { ...formValues(request.payload), ...locked }
-  const errors = validateInterim(t, values, { isNew })
+  const errors = validateInterim(t, values, { detailsEditable: isNew })
   if (Object.keys(errors).length > 0) {
-    return renderInterim(page, h, t, request, { isNew, values, errors }).code(
-      statusCodes.badRequest
-    )
+    return renderInterim(page, h, t, request, {
+      isNew,
+      values,
+      errors
+    }).code(statusCodes.badRequest)
   }
   const result = await page.resolver.save(request, h, loaded, () =>
     call(callContext(request, loaded), requestBody(values))
@@ -196,7 +202,10 @@ const showExisting = (page) =>
   controller(page, (request, h, { t }, loaded) => {
     const fields = page.resolver.existing(loaded, request.params.interimSiteId)
     return fields
-      ? renderInterim(page, h, t, request, { isNew: false, values: fields })
+      ? renderInterim(page, h, t, request, {
+          isNew: false,
+          values: fields
+        })
       : goBack(page, request, h)
   })
 
@@ -233,21 +242,31 @@ const removeExisting = (page) =>
     return h.redirect(page.urls.saved(request.params))
   })
 
+const additionLocked = (page, loaded, changeId) =>
+  Boolean(page.resolver.additionLocked?.(loaded, changeId))
+
 const showAddition = (page) =>
   controller(page, (request, h, { t }, loaded) => {
     const values = page.resolver.addition(loaded, request.params.changeId)
     return values
-      ? renderInterim(page, h, t, request, { isNew: true, values })
+      ? renderInterim(page, h, t, request, {
+          isNew: !additionLocked(page, loaded, request.params.changeId),
+          values
+        })
       : goBack(page, request, h)
   })
 
 const saveAddition = (page) =>
   controller(page, (request, h, { t }, loaded) => {
     const { changeId } = request.params
-    if (!page.resolver.addition(loaded, changeId)) {
+    const fields = page.resolver.addition(loaded, changeId)
+    if (!fields) {
       return goBack(page, request, h)
     }
     return saveInterim(page, request, h, t, loaded, {
+      locked: additionLocked(page, loaded, changeId)
+        ? { country: fields.country, operationCodes: fields.operationCodes }
+        : undefined,
       call: (ctx, body) => page.calls.changeAddition(ctx, changeId, body)
     })
   })
