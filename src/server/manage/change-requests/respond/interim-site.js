@@ -88,21 +88,25 @@ function buildRows(ctx, interim) {
   const detailsUrl = canChangeInterimSites(ctx.item)
     ? respondUrl(ctx.params, ctx.item.itemId, ctx.currentLocale, detailsPath)
     : null
-  const fixed = (id, text, value) => ({
+  // Country and operations change only where the backend leaves them open: on a
+  // site added in the response.
+  const fixed = (id, field, text, value) => ({
     id,
     label: text,
     value,
-    changeUrl: detailsUrl
+    changeUrl: open.has(field) ? detailsUrl : null
   })
   return [
     ...editable,
     fixed(
+      'country',
       'country',
       ctx.t('pages.manageChangeRequests.respond.rows.country'),
       interim.country ?? ''
     ),
     fixed(
       'operation-codes',
+      'operationCodes',
       ctx.t('pages.manageChangeRequests.respond.rows.recyclingOperation'),
       (interim.operationCodes ?? []).join(', ')
     )

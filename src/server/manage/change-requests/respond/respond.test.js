@@ -525,7 +525,7 @@ describe('responding to a queried item (RA-698)', () => {
   describe('the interim site pages', () => {
     const INTERIM_URL = `${ITEM_URL}/interim-sites/901802`
 
-    test('the summary shows country and recycling operations, which change on the interim site page (AC02B)', async () => {
+    test("the summary shows an existing site's country and recycling operations with no Change link", async () => {
       load()
 
       const { result } = await page.get(INTERIM_URL)
@@ -533,9 +533,8 @@ describe('responding to a queried item (RA-698)', () => {
       expect(result).toContain('Calais Storage SARL')
       expect(result).toContain('data-testid="change-site-name"')
       expect(result).toContain('data-testid="change-contact-email"')
-      expect(result).toContain('data-testid="change-country"')
-      expect(result).toContain('data-testid="change-operation-codes"')
-      expect(result).toContain(`${ITEM_URL}/response/interim-sites/901802`)
+      expect(result).not.toContain('data-testid="change-country"')
+      expect(result).not.toContain('data-testid="change-operation-codes"')
       expect(result).toContain('R13')
     })
 
@@ -609,7 +608,7 @@ describe('responding to a queried item (RA-698)', () => {
       expect(result).toContain('Antwerp Hub, Belgium, R12')
     })
 
-    test('its summary lets country and recycling operations change (AC02B)', async () => {
+    test('its summary keeps country and recycling operations fixed', async () => {
       loadWithAdded()
 
       const { result } = await page.get(ADDED_URL)
@@ -617,7 +616,36 @@ describe('responding to a queried item (RA-698)', () => {
       expect(result).toContain('Antwerp Hub')
       expect(result).toContain(`${ADDED_URL}/site-name`)
       expect(result).toContain('data-testid="change-contact-email"')
+      expect(result).not.toContain('data-testid="change-country"')
+      expect(result).toContain('Belgium')
+    })
+
+    test('the summary of a site added in the response lets country and recycling operations change (AC02B)', async () => {
+      load(
+        queriedItem(
+          {},
+          {
+            interimSites: [
+              INTERIM,
+              {
+                ...ADDED_INTERIM,
+                inResponse: true,
+                editableFields: [
+                  ...INTERIM.editableFields,
+                  'country',
+                  'operationCodes'
+                ],
+                lockedFields: []
+              }
+            ]
+          }
+        )
+      )
+
+      const { result } = await page.get(ADDED_URL)
+
       expect(result).toContain('data-testid="change-country"')
+      expect(result).toContain('data-testid="change-operation-codes"')
       expect(result).toContain(
         `${ITEM_URL}/response/interim-site-changes/${ADDED_CHANGE_ID}`
       )
