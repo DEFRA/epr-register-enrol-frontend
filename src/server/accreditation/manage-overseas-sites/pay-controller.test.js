@@ -265,6 +265,17 @@ describe('#pay (RA-600)', () => {
     expect($('[data-testid="pay-later-button"]')).toHaveLength(1)
   })
 
+  // RA-900 AC03: with no choice to make, Continue goes to bank transfer.
+  test('Continue with no card for the regulator goes to Pay by bank transfer', async () => {
+    mockGet({ nation: 'Scotland' })
+    const { headers } = await server.inject({
+      method: 'POST',
+      url: `${BASE}/pay`,
+      payload: { submitAction: 'continue' }
+    })
+    expect(headers.location).toBe(`${BASE}/bank-transfer?from=pay`)
+  })
+
   test('offers only bank transfer over the card limit', async () => {
     mockGet({ requests: [submittedRequest(16)] })
     const { result } = await server.inject(`${BASE}/pay`)
