@@ -134,6 +134,8 @@ export function buildPaymentDetails(application, t, nation) {
 // charge (in pence) and is the single source of the amount; there is no
 // tonnage fee, so tonnageDisplay and amountTonnageDue are absent and the
 // payment-details macro leaves the tonnage line out.
+// RA-497: a tonnage band upgrade is paid for the same way: its amount is the
+// request's total (band fee difference and admin fee), never TONNAGE_FEES.
 export function buildInYearOrsPaymentDetails(application, t, nation, charge) {
   const amountOrsDue = charge.totalPence / PENCE_PER_POUND
   return {

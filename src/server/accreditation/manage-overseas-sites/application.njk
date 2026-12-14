@@ -25,7 +25,7 @@
   <table class="govuk-table" data-testid="application-sites">
     <thead class="govuk-table__head">
       <tr class="govuk-table__row">
-        <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.application.ors') }}</th>
+        <th scope="col" class="govuk-table__header" data-testid="application-sites-heading">{{ firstColumn }}</th>
         <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.applicationType') }}</th>
         <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.charge') }}</th>
         <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.application.action') }}</th>
@@ -34,7 +34,7 @@
     <tbody class="govuk-table__body">
       {% for row in rows %}
         <tr class="govuk-table__row" data-testid="application-site">
-          <td class="govuk-table__cell"><strong>{{ row.name }}</strong><br><span class="govuk-body-s">{{ row.address }}</span></td>
+          <td class="govuk-table__cell"><strong>{{ row.name }}</strong>{% if row.address !== null %}<br><span class="govuk-body-s">{{ row.address }}</span>{% endif %}</td>
           <td class="govuk-table__cell"{% if row.itemId %} data-testid="request-type-{{ row.itemId }}"{% endif %}>{{ row.typeLabel }}</td>
           <td class="govuk-table__cell" data-testid="site-charge">{% if row.charge !== null %}{{ row.charge | formatCurrency }}{% else %}-{% endif %}</td>
           <td class="govuk-table__cell">
@@ -51,6 +51,7 @@
         <div class="govuk-inset-text" data-testid="outstanding-charge">
           <p class="govuk-body">{{ t('pages.manageOverseasSites.application.payBody') }}</p>
           <p class="govuk-body">{{ t('pages.manageOverseasSites.application.alreadyPaidBody') }}</p>
+          {% if adminFeeNotice %}<p class="govuk-body" data-testid="admin-fee-notice">{{ adminFeeNotice }}</p>{% endif %}
           <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">{{ t('pages.manageOverseasSites.application.totalCharge') }}</p>
           <p class="govuk-heading-m govuk-!-margin-bottom-0" data-testid="outstanding-total">{{ total | formatCurrency }}</p>
         </div>

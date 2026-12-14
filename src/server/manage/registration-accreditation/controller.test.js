@@ -1545,6 +1545,35 @@ describe('#manageRegistrationAccreditationController', () => {
         expect(cell(row, 'type', 'submission-r1')).toBe('Tonnage band upgrade')
         expect(cell(row, 'charge', 'submission-r1')).toBe('£1,200.00')
       })
+
+      // RA-497: a reprocessor pays for a tonnage band upgrade too.
+      test('of a reprocessor’s tonnage band upgrade offers View and pay', async () => {
+        const result = await getSection(
+          {
+            ...viewWith([
+              submitted('r1', '2027-03-01T09:00:00Z', {
+                tonnage: tonnageItem('t1', 'Submitted'),
+                charge: {
+                  chargeableSites: 0,
+                  chargePerSitePence: 0,
+                  totalPence: 173800
+                }
+              })
+            ]),
+            sites: []
+          },
+          { apps: [reprocessorApp()], statuses: unpaid('r1') }
+        )
+
+        const row = rowOf(result, 'submission-r1')
+        expect(cell(row, 'type', 'submission-r1')).toBe('Tonnage band upgrade')
+        expect(cell(row, 'charge', 'submission-r1')).toBe('£1,738.00')
+        expect(row).toMatch(
+          new RegExp(
+            `href="${PAGE_URL}/change-applications/r1\\?from=manage"[^>]*data-testid="change-requests-action-submission-r1"[^>]*>\\s*View and pay<`
+          )
+        )
+      })
     })
 
     describe('a queried ORS', () => {

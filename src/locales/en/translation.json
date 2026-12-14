@@ -1105,7 +1105,13 @@
         "inProgressTitle": "Your payment is in progress",
         "statusUnknown": "We cannot confirm the status of your payment right now. Try again later.",
         "statusUnknownTitle": "We cannot confirm your payment right now",
-        "payingByBankTransfer": "Your regulator is recording your bank transfer for this application, so it cannot be paid by card."
+        "payingByBankTransfer": "Your regulator is recording your bank transfer for this application, so it cannot be paid by card.",
+        "tonnage": {
+          "adminFee": "Admin fee",
+          "tonnageBand": "Tonnage band",
+          "tonnageBandDetails": "Tonnage band upgrade",
+          "adminFeeNotice": "There is a {{fee}} admin fee on tonnage band upgrade."
+        }
       },
       "paymentReturn": {
         "successTitle": "Your payment was successful",
@@ -1144,6 +1150,8 @@
         "paymentInProgress": "Payment in progress",
         "paymentUnknown": "Payment status unknown",
         "ors": "ORS",
+        "tonnage": "Tonnage",
+        "currentBand": "Current tonnage band: {{band}}",
         "payBody": "Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
         "alreadyPaidBody": "If you’ve already paid then you do not need to do anything else at this stage.",
         "totalCharge": "Total charge",
@@ -1165,7 +1173,8 @@
       },
       "paymentSummary": {
         "heading": "Payment summary",
-        "chargesHeading": "Assessment charges included in this transaction"
+        "chargesHeading": "Assessment charges included in this transaction",
+        "tonnageRow": "Tonnage band upgrade ({{band}})"
       }
     },
     "manageChangeRequests": {

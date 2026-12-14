@@ -70,9 +70,20 @@ export async function loadView(request) {
 
 /** loadView for the given ReEx organisation id and accreditation. */
 export async function loadViewFor(organisationId, applicationId) {
-  let view
+  const view = await fetchViewFor(organisationId, applicationId)
+  if (!view.sites?.length) {
+    throw Boom.notFound()
+  }
+  return view
+}
+
+/**
+ * RA-497: the backend's view of the granted accreditation, with or without
+ * sites: a reprocessor's tonnage band upgrade is paid for on it.
+ */
+export async function fetchViewFor(organisationId, applicationId) {
   try {
-    view = await accreditationChangesService.getView(
+    return await accreditationChangesService.getView(
       organisationId,
       applicationId
     )
@@ -82,10 +93,6 @@ export async function loadViewFor(organisationId, applicationId) {
     }
     throw err
   }
-  if (!view.sites?.length) {
-    throw Boom.notFound()
-  }
-  return view
 }
 
 /**
@@ -420,8 +427,14 @@ export function paymentReferenceFor(application) {
     : null
 }
 
+// RA-497: or by its total, as a tonnage band upgrade charges no sites.
 export function isCharged(changeRequest) {
-  return (changeRequest?.charge?.chargeableSites ?? 0) > 0
+  const charge = changeRequest?.charge
+  return (charge?.chargeableSites ?? 0) > 0 || (charge?.totalPence ?? 0) > 0
+}
+
+export function isTonnageRequest(changeRequest) {
+  return Boolean(changeRequest?.tonnageBandUpgrade)
 }
 
 /**

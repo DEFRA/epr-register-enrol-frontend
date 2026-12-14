@@ -6,11 +6,16 @@ import { logStructuredError } from '../../common/helpers/logging/log-structured-
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
-import { isCharged, loadViewFor, submittedRequest } from './controller.js'
-import { onSubmittedApplication, redirectToSites } from './payment-route.js'
+import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
+import { isCharged, submittedRequest } from './controller.js'
+import {
+  homeUrlFor,
+  loadPaymentView,
+  onSubmittedApplication,
+  redirectToSites
+} from './payment-route.js'
 import {
   manageUrl,
-  overseasSitesUrl,
   submittedApplicationBankTransferUrl,
   submittedApplicationUrl
 } from '../../manage/helpers/manage-urls.js'
@@ -97,10 +102,10 @@ export async function paymentStatus(request, keys, requestId, verify) {
 }
 
 async function loadPayContext(request, keys) {
-  const view = await loadViewFor(keys.organisationId, keys.applicationId)
+  const { view, changeRequest } = await loadPaymentView(keys)
   const submitted = submittedRequest(view, keys.requestId, isCharged)
   if (!submitted) {
-    return { view, submitted: null }
+    return { view, submitted: null, changeRequest }
   }
   const status = await paymentStatus(request, keys, submitted.requestId, true)
   // What the backend will charge: the request's charged sites, less any the
@@ -157,9 +162,64 @@ function submittedReferences(submitted) {
   if (submitted.submissionReference) {
     return [submitted.submissionReference]
   }
-  return (submitted.sites ?? [])
-    .map((site) => site.caseManagementReference)
+  return [...(submitted.sites ?? []), submitted.tonnageBandUpgrade]
+    .map((item) => item?.caseManagementReference)
     .filter(Boolean)
+}
+
+const PAY_TEXT = 'pages.manageOverseasSites.pay'
+const pounds = (pence) => formatCurrency(pence / PENCE_PER_POUND)
+
+// RA-497 (Figma 1:7649): a tonnage band upgrade's charge in its parts, as the
+// backend worked it out: the admin fee, then the band fee difference.
+function tonnageChargeRows(t, charge) {
+  return [
+    {
+      key: 'admin-fee',
+      type: t(`${PAY_TEXT}.tonnage.adminFee`),
+      charge: pounds(charge.adminFeePence),
+      details: t(`${PAY_TEXT}.tonnage.adminFee`)
+    },
+    {
+      key: 'tonnage-band',
+      type: t(`${PAY_TEXT}.tonnage.tonnageBand`),
+      charge: pounds(charge.bandDifferencePence),
+      details: t(`${PAY_TEXT}.tonnage.tonnageBandDetails`)
+    }
+  ]
+}
+
+function orsChargeRows(t, ctx) {
+  const { submitted, view } = ctx
+  return [
+    {
+      key: null,
+      type: t(`${PAY_TEXT}.newOrs`),
+      charge: pounds(ctx.totalPence),
+      details: t(`${PAY_TEXT}.chargeDetails`, {
+        count: ctx.chargeableSites,
+        perSite: pounds(submitted.charge.chargePerSitePence),
+        year: view.year,
+        material: materialDisplayName(view, t).toLowerCase(),
+        accreditationNumber: view.accreditationReference
+      })
+    }
+  ]
+}
+
+/** RA-497: "There is a £100.00 admin fee on tonnage band upgrade." */
+export function adminFeeNotice(t, changeRequest) {
+  const adminFeePence = changeRequest?.tonnageBandUpgrade?.charge?.adminFeePence
+  return adminFeePence
+    ? t(`${PAY_TEXT}.tonnage.adminFeeNotice`, { fee: pounds(adminFeePence) })
+    : null
+}
+
+function chargeRowsFor(t, ctx) {
+  const tonnageCharge = ctx.submitted.tonnageBandUpgrade?.charge
+  return tonnageCharge
+    ? tonnageChargeRows(t, tonnageCharge)
+    : orsChargeRows(t, ctx)
 }
 
 function payViewData(t, ctx, extra = {}) {
@@ -178,17 +238,12 @@ function payViewData(t, ctx, extra = {}) {
     resume: ctx.resume,
     caption: manageCaption(ctx.view, t),
     references,
-    chargeableSites: ctx.chargeableSites,
-    perSite: submitted.charge.chargePerSitePence / PENCE_PER_POUND,
+    charges: chargeRowsFor(t, ctx),
+    adminFeeNotice: adminFeeNotice(t, submitted),
     total: ctx.totalPence / PENCE_PER_POUND,
     cardAllowed: ctx.cardAllowed,
     cardMessage,
     requestId: submitted.requestId,
-    accreditation: {
-      year: ctx.view.year,
-      material: materialDisplayName(ctx.view, t).toLowerCase(),
-      number: ctx.view.accreditationReference
-    },
     // The first visit is straight after submitting, so there is no going
     // back to the declaration: Back goes to the dashboard (agreed 2 Dec 2026).
     backLink: ctx.resume
@@ -246,7 +301,7 @@ export const payGetController = onSubmittedApplication(
     const { t } = getLocaleAndTranslator(request)
     const ctx = await loadPayContext(request, keys)
     if (!ctx.submitted) {
-      return redirectToSites(h, keys)
+      return redirectToSites(h, keys, ctx.changeRequest)
     }
     const stopped = statusResponse(h, t, ctx)
     if (stopped) {
@@ -265,10 +320,10 @@ export const payPostController = onSubmittedApplication(
     const payload = request.payload ?? {}
     const ctx = await loadPayContext(request, keys)
     if (!ctx.submitted) {
-      return redirectToSites(h, keys)
+      return redirectToSites(h, keys, ctx.changeRequest)
     }
     if (payload.submitAction === 'payLater') {
-      return h.redirect(overseasSitesUrl(keys.params, keys.currentLocale))
+      return h.redirect(homeUrlFor(keys, ctx.submitted))
     }
     const stopped = statusResponse(h, t, ctx)
     if (stopped) {

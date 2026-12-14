@@ -51,11 +51,14 @@
               </tr>
             </thead>
             <tbody class="govuk-table__body">
+              {% for row in charges %}
+              {% set suffix = '-' + row.key if row.key else '' %}
               <tr class="govuk-table__row">
-                <td class="govuk-table__cell">{{ t('pages.manageOverseasSites.pay.newOrs') }}</td>
-                <td class="govuk-table__cell" data-testid="charge">{{ total | formatCurrency }}</td>
-                <td class="govuk-table__cell" data-testid="charge-details">{{ t('pages.manageOverseasSites.pay.chargeDetails', { count: chargeableSites, perSite: perSite | formatCurrency, year: accreditation.year, material: accreditation.material, accreditationNumber: accreditation.number }) }}</td>
+                <td class="govuk-table__cell" data-testid="charge-type{{ suffix }}">{{ row.type }}</td>
+                <td class="govuk-table__cell" data-testid="charge{{ suffix }}">{{ row.charge }}</td>
+                <td class="govuk-table__cell" data-testid="charge-details{{ suffix }}">{{ row.details }}</td>
               </tr>
+              {% endfor %}
               <tr class="govuk-table__row">
                 <th scope="row" class="govuk-table__header govuk-!-font-size-24">{{ t('pages.manageOverseasSites.pay.total') }}</th>
                 <td class="govuk-table__cell govuk-!-font-size-24 govuk-!-font-weight-bold" data-testid="total">{{ total | formatCurrency }}</td>
@@ -65,6 +68,9 @@
           </table>
         </div>
       </div>
+      {% if adminFeeNotice %}
+        <p class="govuk-body" data-testid="admin-fee-notice">{{ adminFeeNotice }}</p>
+      {% endif %}
       {% endif %}
 
       <form method="post" novalidate>

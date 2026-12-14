@@ -658,6 +658,41 @@ describe('#manageChangeRequestsController', () => {
       expect(action(result, 'item-in-progress').text).toBe('Continue')
     })
 
+    // RA-497: a reprocessor pays for a tonnage band upgrade too.
+    test('shows a reprocessor View and pay, and the charge, on an unpaid tonnage band upgrade', async () => {
+      mockManageGets(
+        [makeManageApp({ wasteProcessingType: 'reprocessor' })],
+        undefined,
+        {
+          ...noChangeRequests,
+          requests: [
+            submittedRequest('rt', '2027-05-01T09:00:00Z', {
+              tonnage: {
+                ...tonnageItem('item-tonnage', 'Submitted'),
+                charge: {
+                  bandDifferencePence: 163800,
+                  adminFeePence: 10000,
+                  totalPence: 173800
+                }
+              }
+            })
+          ]
+        },
+        [{ requestId: 'rt', state: 'Outstanding' }]
+      )
+      const response = await get(PAGE_URL)
+      expect(response.statusCode).toBe(statusCodes.ok)
+
+      expect(action(response.result, 'item-tonnage')).toEqual({
+        href: applicationUrl('rt'),
+        text: 'View and pay',
+        hiddenText: 'Tonnage band upgrade'
+      })
+      expect(row(response.result, 'item-tonnage')).toMatch(
+        /data-testid="change-request-charge-item-tonnage"[^>]*>\s*£1,738.00\s*</
+      )
+    })
+
     test('keeps the Welsh prefix and labels on Continue and View and pay', async () => {
       const result = await getPageWithPayments(
         [{ requestId: 'r2', state: 'Outstanding' }],
