@@ -854,6 +854,7 @@ describe('#pay (RA-600)', () => {
               item('add-registered', 'add-overseas-site'),
               item('approved-update', 'update-overseas-site', true),
               item('registered-update', 'update-overseas-site', false),
+              item('older-update', 'update-overseas-site'),
               item('withdraw', 'withdraw-overseas-site')
             ]
           }
@@ -870,7 +871,22 @@ describe('#pay (RA-600)', () => {
       )
       expect(typeOf('approved-update')).toBe('Update approved ORS')
       expect(typeOf('registered-update')).toBe('Update registered ORS')
+      expect(typeOf('older-update')).toBe('Update registered ORS')
       expect(typeOf('withdraw')).toBe('Withdraw approved ORS')
+    })
+
+    test('omits the application type testid for an item with no itemId', async () => {
+      mockGet({
+        requests: [
+          {
+            ...submittedRequest(),
+            sites: [{ siteName: 'No id', changeType: 'withdraw-overseas-site' }]
+          }
+        ]
+      })
+      const { result } = await server.inject(BASE)
+      expect(result).toContain('Withdraw approved ORS')
+      expect(result).not.toContain('data-testid="request-type-"')
     })
 
     describe('Cancel and Back return to where it was opened from (RA-875)', () => {
