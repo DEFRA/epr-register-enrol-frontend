@@ -247,7 +247,8 @@ describe('#pay (RA-600)', () => {
     expect(result).toContain('Add 2 new overseas reprocessing sites')
   })
 
-  // RA-900 AC01, AC02: still the submitted panel and charges, with no choice.
+  // RA-900 AC01, AC02: still the submitted panel and charges, with no choice
+  // and no message about card payment.
   test('offers only bank transfer for a regulator GOV.UK Pay does not serve', async () => {
     mockGet({ nation: 'Scotland' })
     const { result } = await server.inject(`${BASE}/pay`)
@@ -258,9 +259,8 @@ describe('#pay (RA-600)', () => {
     expect($('[data-testid="charges"]')).toHaveLength(1)
     expect(result).not.toContain('data-testid="pay-by-card"')
     expect(result).not.toContain('data-testid="pay-by-bank-transfer"')
-    expect($('[data-testid="card-not-available"]').text()).toBe(
-      'Card payment is not available for your regulator, so you’ll need to pay by bank transfer.'
-    )
+    expect($('[data-testid="card-not-available"]')).toHaveLength(0)
+    expect(result).not.toContain('Card payment is not available')
     expect($('[data-testid="continue-button"]')).toHaveLength(1)
     expect($('[data-testid="pay-later-button"]')).toHaveLength(1)
   })
@@ -802,6 +802,15 @@ describe('#pay (RA-600)', () => {
       const { result } = await server.inject(`${BASE}/pay?resume=1`)
       expect(result).toContain('data-testid="page-heading"')
       expect(result).toContain('data-testid="card-not-available"')
+    })
+
+    test('returning to pay for a regulator GOV.UK Pay does not serve still says why there is no card', async () => {
+      mockGet({ nation: 'Scotland' })
+      const { result } = await server.inject(`${BASE}/pay?resume=1`)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="card-not-available"]').text()).toBe(
+        'Card payment is not available for your regulator, so you’ll need to pay by bank transfer.'
+      )
     })
   })
 
