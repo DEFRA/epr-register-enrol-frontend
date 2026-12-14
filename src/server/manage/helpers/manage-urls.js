@@ -29,6 +29,28 @@ export function changeRequestItemUrl(params, itemId, currentLocale) {
   return `${changeRequestsUrl(params, currentLocale)}/${encodeURIComponent(itemId)}`
 }
 
+// RA-497: the Upgrade tonnage link, which goes on to the page for where the
+// upgrade stands, then the journey's pages.
+export const UPGRADE_TONNAGE_STEPS = Object.freeze({
+  band: 'band',
+  topBand: 'top-band',
+  review: 'review',
+  cancel: 'cancel',
+  declaration: 'declaration'
+})
+
+export function upgradeTonnageUrl(params, currentLocale) {
+  return `${manageUrl(params, currentLocale)}/upgrade-tonnage`
+}
+
+export function upgradeTonnageStepUrl(params, step, currentLocale) {
+  return `${upgradeTonnageUrl(params, currentLocale)}/${step}`
+}
+
+export function changeRequestsOfTypeUrl(params, type, currentLocale) {
+  return `${changeRequestsUrl(params, currentLocale)}?type=${encodeURIComponent(type)}`
+}
+
 export function changeApplicationUrl(params, currentLocale) {
   return `${manageUrl(params, currentLocale)}/change-application`
 }

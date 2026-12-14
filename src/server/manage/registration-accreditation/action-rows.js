@@ -5,9 +5,11 @@ import { formatCurrency } from '../../../config/nunjucks/filters/format-currency
 import { SUBMISSION_STATES } from '../helpers/submission-states.js'
 import {
   APPLICATION_ORIGINS,
+  UPGRADE_TONNAGE_STEPS,
   changeApplicationUrl,
   changeRequestItemUrl,
-  submittedApplicationUrlFrom
+  submittedApplicationUrlFrom,
+  upgradeTonnageStepUrl
 } from '../helpers/manage-urls.js'
 import {
   changeTypeLabel,
@@ -30,16 +32,25 @@ const submissionType = (request, t) =>
     `${TEXT}.types.${request.sites?.length || !request.tonnageBandUpgrade ? 'overseasSites' : 'tonnageBand'}`
   )
 
+// RA-497: a tonnage band upgrade draft sits beside the ORS draft, and is
+// resumed on its own review page.
 function draftRow(request, { t, params, currentLocale }) {
+  const isTonnage = Boolean(request.tonnageBandUpgrade)
   return {
-    key: 'draft',
+    key: isTonnage ? 'tonnage-draft' : 'draft',
     application: { text: t(`${TEXT}.notSubmitted`) },
     typeLabel: submissionType(request, t),
     charge: charge(totalOf(request)),
     statusTag: itemStatusTag(ITEM_STATUSES.inProgress, t),
     action: {
       text: t(`${TEXT}.continue`),
-      href: changeApplicationUrl(params, currentLocale)
+      href: isTonnage
+        ? upgradeTonnageStepUrl(
+            params,
+            UPGRADE_TONNAGE_STEPS.review,
+            currentLocale
+          )
+        : changeApplicationUrl(params, currentLocale)
     }
   }
 }

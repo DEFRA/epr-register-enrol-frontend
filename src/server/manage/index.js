@@ -56,6 +56,17 @@ import {
   updateStepControllers
 } from './update-registered-ors/controller.js'
 import {
+  bandGetController as upgradeTonnageBandGetController,
+  bandPostController as upgradeTonnageBandPostController,
+  cancelController as upgradeTonnageCancelController,
+  declarationGetController as upgradeTonnageDeclarationGetController,
+  declarationPostController as upgradeTonnageDeclarationPostController,
+  entryController as upgradeTonnageEntryController,
+  reviewGetController as upgradeTonnageReviewGetController,
+  reviewPostController as upgradeTonnageReviewPostController,
+  topBandController as upgradeTonnageTopBandController
+} from './upgrade-tonnage/controller.js'
+import {
   payGetController,
   payPostController
 } from '../accreditation/manage-overseas-sites/pay-controller.js'
@@ -159,6 +170,8 @@ const NEW_SITE_ITEM = `${NEW_SITE}/{itemId}`
 // RA-683: a registered ORS's details changed, keyed by its ORS id.
 const UPDATE_ORS = `${MANAGE_PATH}/update-registered-ors/{orsId}`
 const SUBMITTED_APPLICATION = `${MANAGE_PATH}/change-applications/{requestId}`
+// RA-497: a tonnage band upgrade of the accreditation.
+const UPGRADE_TONNAGE = `${MANAGE_PATH}/upgrade-tonnage`
 
 // RA-698: the operator's response to a queried item: one page per field the
 // query leaves open, then the declaration.
@@ -306,6 +319,43 @@ const ROUTES = [
   respond('POST', `${ITEM}/declaration`, declarationPostController),
   ...newSiteRoutes,
   ...updateOrsRoutes,
+  { path: UPGRADE_TONNAGE, controller: upgradeTonnageEntryController },
+  {
+    path: `${UPGRADE_TONNAGE}/review`,
+    controller: upgradeTonnageReviewGetController
+  },
+  {
+    method: 'POST',
+    path: `${UPGRADE_TONNAGE}/review`,
+    controller: upgradeTonnageReviewPostController
+  },
+  {
+    path: `${UPGRADE_TONNAGE}/declaration`,
+    controller: upgradeTonnageDeclarationGetController
+  },
+  {
+    method: 'POST',
+    path: `${UPGRADE_TONNAGE}/declaration`,
+    controller: upgradeTonnageDeclarationPostController
+  },
+  {
+    method: 'POST',
+    path: `${UPGRADE_TONNAGE}/cancel`,
+    controller: upgradeTonnageCancelController
+  },
+  {
+    path: `${UPGRADE_TONNAGE}/top-band`,
+    controller: upgradeTonnageTopBandController
+  },
+  {
+    path: `${UPGRADE_TONNAGE}/band`,
+    controller: upgradeTonnageBandGetController
+  },
+  {
+    method: 'POST',
+    path: `${UPGRADE_TONNAGE}/band`,
+    controller: upgradeTonnageBandPostController
+  },
   {
     path: CHANGE_APPLICATION,
     controller: changeApplicationGetController

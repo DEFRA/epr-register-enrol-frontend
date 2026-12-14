@@ -1313,7 +1313,8 @@
           "body": "A query has been raised on this application for change."
         },
         "tonnage": {
-          "requestedBand": "Tonnage band"
+          "requestedBand": "Tonnage band",
+          "fromBand": "Previous tonnage band"
         }
       }
     },
@@ -1470,6 +1471,31 @@
       "problem": {
         "save": "Your change could not be saved. Another change may already hold this overseas site, or the application may already have been sent. Check the site’s status below.",
         "remove": "Your change could not be removed. It may already have been removed or sent. Check the site’s status below."
+      }
+    },
+    "upgradeTonnage": {
+      "select": {
+        "title": "Tonnage band upgrade",
+        "currentBand": "Your current tonnage band is",
+        "legend": "Select a new tonnage band",
+        "saveAndContinue": "Save and continue",
+        "validation": {
+          "requestedBand": "Select a higher tonnage band"
+        }
+      },
+      "topBand": {
+        "title": "You're already on the highest tonnage band",
+        "yourBand": "Your tonnage band",
+        "noHigherBand": "You cannot upgrade your tonnage band because there's no higher band for this accreditation.",
+        "contactRegulator": "If you think your band is wrong, contact your regulator.",
+        "returnHome": "Return to home"
+      },
+      "review": {
+        "currentBand": "Current tonnage band",
+        "newBand": "New tonnage band",
+        "change": "Change",
+        "changeHidden": "new tonnage band",
+        "cancel": "Cancel"
       }
     }
   },

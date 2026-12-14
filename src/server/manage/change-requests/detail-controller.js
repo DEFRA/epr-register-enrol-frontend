@@ -367,13 +367,27 @@ function requestedBandRow(item, t) {
   }
 }
 
+// RA-497: the band the upgrade is from; an item stored before it was kept
+// has none.
+function fromBandRows(item, t) {
+  return TONNAGE_OPTIONS.includes(item.fromBand)
+    ? [
+        {
+          id: 'from-band',
+          label: text(t, 'tonnage.fromBand'),
+          value: t(`pages.tonnage.options.${item.fromBand}`)
+        }
+      ]
+    : []
+}
+
 function tonnageDetail({ found, year, t, currentLocale }) {
   const { item } = found
   return {
     isTonnage: true,
     heading: changeTypeLabel(item.changeType, t, item.selected),
     header: { statusTag: itemStatusTag(item.status, t) },
-    rows: [requestedBandRow(item, t)],
+    rows: [...fromBandRows(item, t), requestedBandRow(item, t)],
     ...itemDetail({ found, year, t, currentLocale })
   }
 }

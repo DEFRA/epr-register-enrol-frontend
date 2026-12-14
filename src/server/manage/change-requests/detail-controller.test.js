@@ -773,6 +773,28 @@ describe('#manageChangeRequestDetailController', () => {
       expect(valueOf(result, 'row-requested-band-value')).toBe(label)
     })
 
+    // RA-497: the band the upgrade is from, as Case Management shows it.
+    test('shows the band it was upgraded from above the requested band', async () => {
+      const result = await getPage(
+        ITEM.tonnage,
+        tonnageView({ fromBand: 'UpTo500', requestedBand: 'UpTo5000' })
+      )
+
+      expect(valueOf(result, 'row-from-band-label')).toBe(
+        'Previous tonnage band'
+      )
+      expect(valueOf(result, 'row-from-band-value')).toBe('Up to 500 tonnes')
+      expect(result.indexOf('data-testid="row-from-band"')).toBeLessThan(
+        result.indexOf('data-testid="row-requested-band"')
+      )
+    })
+
+    test('has no previous band row for an item stored without one', async () => {
+      const result = await getPage(ITEM.tonnage)
+
+      expect(result).not.toContain('data-testid="row-from-band"')
+    })
+
     test('labels the row "Tonnage band" for an exporter too', async () => {
       const result = await getPage(ITEM.tonnage)
 

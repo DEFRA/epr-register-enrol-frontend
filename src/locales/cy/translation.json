@@ -1312,7 +1312,8 @@
           "body": "[Welsh] A query has been raised on this application for change."
         },
         "tonnage": {
-          "requestedBand": "[Welsh] Tonnage band"
+          "requestedBand": "[Welsh] Tonnage band",
+          "fromBand": "[Welsh] Previous tonnage band"
         }
       }
     },
@@ -1469,6 +1470,31 @@
       "problem": {
         "save": "[Welsh] Your change could not be saved. Another change may already hold this overseas site, or the application may already have been sent. Check the site’s status below.",
         "remove": "[Welsh] Your change could not be removed. It may already have been removed or sent. Check the site’s status below."
+      }
+    },
+    "upgradeTonnage": {
+      "select": {
+        "title": "[Welsh] Tonnage band upgrade",
+        "currentBand": "[Welsh] Your current tonnage band is",
+        "legend": "[Welsh] Select a new tonnage band",
+        "saveAndContinue": "[Welsh] Save and continue",
+        "validation": {
+          "requestedBand": "[Welsh] Select a higher tonnage band"
+        }
+      },
+      "topBand": {
+        "title": "[Welsh] You're already on the highest tonnage band",
+        "yourBand": "[Welsh] Your tonnage band",
+        "noHigherBand": "[Welsh] You cannot upgrade your tonnage band because there's no higher band for this accreditation.",
+        "contactRegulator": "[Welsh] If you think your band is wrong, contact your regulator.",
+        "returnHome": "[Welsh] Return to home"
+      },
+      "review": {
+        "currentBand": "[Welsh] Current tonnage band",
+        "newBand": "[Welsh] New tonnage band",
+        "change": "[Welsh] Change",
+        "changeHidden": "[Welsh] new tonnage band",
+        "cancel": "[Welsh] Cancel"
       }
     }
   },

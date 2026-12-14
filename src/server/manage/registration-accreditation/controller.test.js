@@ -679,13 +679,13 @@ describe('#manageRegistrationAccreditationController', () => {
       )
     })
 
-    test('renders Upgrade tonnage as a link that does not navigate', () => {
-      const anchor = result.match(
-        /<a[^>]*data-testid="upgrade-tonnage-link"[^>]*>/
-      )?.[0]
-      expect(anchor).toBeDefined()
-      expect(anchor).toContain('govuk-link')
-      expect(anchor).not.toContain('href=')
+    // RA-497: the link goes on to the page for where the upgrade stands.
+    test('links Upgrade tonnage to the tonnage band upgrade', () => {
+      expect(result).toMatch(
+        new RegExp(
+          `<a class="govuk-link" href="${PAGE_URL}/upgrade-tonnage" data-testid="upgrade-tonnage-link">\\s*Upgrade tonnage\\s*</a>`
+        )
+      )
     })
 
     test('links back to the Re/Ex material page', () => {
@@ -749,6 +749,32 @@ describe('#manageRegistrationAccreditationController', () => {
       'data-testid="task-card-manage-overseas-sites"'
     )
     expect(result).not.toContain('manage-overseas-sites-link')
+  })
+
+  // RA-497: a reprocessor can upgrade their tonnage band too.
+  test('offers a reprocessor Upgrade tonnage', async () => {
+    mockManageGets([reprocessorApp()])
+
+    const { result } = await get(PAGE_URL)
+
+    expect(result).toMatch(
+      new RegExp(
+        `href="${PAGE_URL}/upgrade-tonnage" data-testid="upgrade-tonnage-link"`
+      )
+    )
+  })
+
+  // RA-497 AC02: only an Approved current-year accreditation is upgraded.
+  test('offers no Upgrade tonnage for an accreditation that is not Approved', async () => {
+    mockManageGets(
+      [makeApp({ applicationStatus: 'Cancelled' })],
+      registrationOnlyExporter
+    )
+
+    const { statusCode, result } = await get(PAGE_URL)
+
+    expect(statusCode).toBe(statusCodes.ok)
+    expect(result).not.toContain('upgrade-tonnage-link')
   })
 
   test('renders under the Welsh path with Welsh-prefixed links', async () => {
@@ -1445,6 +1471,39 @@ describe('#manageRegistrationAccreditationController', () => {
         expect(row).toMatch(
           new RegExp(
             `href="${DRAFT_URL}"[^>]*data-testid="change-requests-action-draft"[^>]*>\\s*Continue<`
+          )
+        )
+      })
+
+      // RA-497: a tonnage band upgrade draft is a draft of its own, beside
+      // the ORS one, resumed on its review page.
+      test('a tonnage band upgrade draft has its own row, Continue to its review', async () => {
+        const tonnageDraft = {
+          ...draft([]),
+          requestId: 'r-tonnage-draft',
+          tonnageBandUpgrade: tonnageItem('t1', 'InProgress'),
+          charge: {
+            chargeableSites: 0,
+            chargePerSitePence: 0,
+            totalPence: 173800
+          }
+        }
+        const result = await getSection(
+          viewWith([
+            draft([item('d1', 'add-overseas-site', 'InProgress')]),
+            tonnageDraft
+          ])
+        )
+
+        expect(rowKeys(result)).toEqual(['draft', 'tonnage-draft'])
+        const row = rowOf(result, 'tonnage-draft')
+        expect(cell(row, 'application', 'tonnage-draft')).toBe('Not submitted')
+        expect(cell(row, 'type', 'tonnage-draft')).toBe('Tonnage band upgrade')
+        expect(cell(row, 'charge', 'tonnage-draft')).toBe('£1,738.00')
+        expect(cell(row, 'status', 'tonnage-draft')).toBe('Draft')
+        expect(row).toMatch(
+          new RegExp(
+            `href="${PAGE_URL}/upgrade-tonnage/review"[^>]*data-testid="change-requests-action-tonnage-draft"[^>]*>\\s*Continue<`
           )
         )
       })

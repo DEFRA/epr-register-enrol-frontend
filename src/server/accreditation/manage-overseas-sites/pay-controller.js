@@ -172,7 +172,7 @@ const pounds = (pence) => formatCurrency(pence / PENCE_PER_POUND)
 
 // RA-497 (Figma 1:7649): a tonnage band upgrade's charge in its parts, as the
 // backend worked it out: the admin fee, then the band fee difference.
-function tonnageChargeRows(t, charge) {
+export function tonnageChargeRows(t, charge) {
   return [
     {
       key: 'admin-fee',

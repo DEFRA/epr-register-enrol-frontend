@@ -658,6 +658,35 @@ describe('#manageChangeRequestsController', () => {
       expect(action(result, 'item-in-progress').text).toBe('Continue')
     })
 
+    // RA-497: a tonnage band upgrade draft resumes on its own review page.
+    test('shows Continue to the tonnage band upgrade review on its draft row', async () => {
+      mockManageGets(
+        [makeManageApp({ wasteProcessingType: 'reprocessor' })],
+        undefined,
+        {
+          ...noChangeRequests,
+          requests: [
+            {
+              ...submittedRequest('rt', null, {
+                tonnage: tonnageItem('item-tonnage', 'InProgress')
+              }),
+              status: 'InProgress',
+              updatedAt: '2027-05-01T09:00:00Z'
+            }
+          ]
+        },
+        []
+      )
+      const response = await get(PAGE_URL)
+      expect(response.statusCode).toBe(statusCodes.ok)
+
+      expect(action(response.result, 'item-tonnage')).toEqual({
+        href: `${MANAGE_URL}/upgrade-tonnage/review`,
+        text: 'Continue',
+        hiddenText: 'Tonnage band upgrade'
+      })
+    })
+
     // RA-497: a reprocessor pays for a tonnage band upgrade too.
     test('shows a reprocessor View and pay, and the charge, on an unpaid tonnage band upgrade', async () => {
       mockManageGets(

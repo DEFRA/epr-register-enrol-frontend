@@ -37,40 +37,7 @@
       {% endif %}
 
       {% if not resume %}
-      <div class="govuk-summary-card" data-testid="charges">
-        <div class="govuk-summary-card__title-wrapper">
-          <h2 class="govuk-summary-card__title">{{ t('pages.manageOverseasSites.pay.chargesHeading') }}</h2>
-        </div>
-        <div class="govuk-summary-card__content">
-          <table class="govuk-table app-card-table govuk-!-margin-bottom-0">
-            <thead class="govuk-table__head">
-              <tr class="govuk-table__row">
-                <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.applicationType') }}</th>
-                <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.charge') }}</th>
-                <th scope="col" class="govuk-table__header">{{ t('pages.manageOverseasSites.pay.details') }}</th>
-              </tr>
-            </thead>
-            <tbody class="govuk-table__body">
-              {% for row in charges %}
-              {% set suffix = '-' + row.key if row.key else '' %}
-              <tr class="govuk-table__row">
-                <td class="govuk-table__cell" data-testid="charge-type{{ suffix }}">{{ row.type }}</td>
-                <td class="govuk-table__cell" data-testid="charge{{ suffix }}">{{ row.charge }}</td>
-                <td class="govuk-table__cell" data-testid="charge-details{{ suffix }}">{{ row.details }}</td>
-              </tr>
-              {% endfor %}
-              <tr class="govuk-table__row">
-                <th scope="row" class="govuk-table__header govuk-!-font-size-24">{{ t('pages.manageOverseasSites.pay.total') }}</th>
-                <td class="govuk-table__cell govuk-!-font-size-24 govuk-!-font-weight-bold" data-testid="total">{{ total | formatCurrency }}</td>
-                <td class="govuk-table__cell"></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      {% if adminFeeNotice %}
-        <p class="govuk-body" data-testid="admin-fee-notice">{{ adminFeeNotice }}</p>
-      {% endif %}
+      {% include "in-year-charges-card/template.njk" %}
       {% endif %}
 
       <form method="post" novalidate>
