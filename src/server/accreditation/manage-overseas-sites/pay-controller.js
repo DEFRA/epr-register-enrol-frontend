@@ -6,7 +6,12 @@ import { logStructuredError } from '../../common/helpers/logging/log-structured-
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
-import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
+import { isTonnageRequest } from '../../common/constants/changeRequests.js'
+import {
+  adminFeeNotice,
+  formatPence,
+  tonnageChargeRows
+} from '../../common/helpers/inYearCharges.js'
 import { isCharged, submittedRequest } from './controller.js'
 import {
   homeUrlFor,
@@ -168,37 +173,16 @@ function submittedReferences(submitted) {
 }
 
 const PAY_TEXT = 'pages.manageOverseasSites.pay'
-const pounds = (pence) => formatCurrency(pence / PENCE_PER_POUND)
-
-// RA-497 (Figma 1:7649): a tonnage band upgrade's charge in its parts, as the
-// backend worked it out: the admin fee, then the band fee difference.
-export function tonnageChargeRows(t, charge) {
-  return [
-    {
-      key: 'admin-fee',
-      type: t(`${PAY_TEXT}.tonnage.adminFee`),
-      charge: pounds(charge.adminFeePence),
-      details: t(`${PAY_TEXT}.tonnage.adminFee`)
-    },
-    {
-      key: 'tonnage-band',
-      type: t(`${PAY_TEXT}.tonnage.tonnageBand`),
-      charge: pounds(charge.bandDifferencePence),
-      details: t(`${PAY_TEXT}.tonnage.tonnageBandDetails`)
-    }
-  ]
-}
-
 function orsChargeRows(t, ctx) {
   const { submitted, view } = ctx
   return [
     {
       key: null,
       type: t(`${PAY_TEXT}.newOrs`),
-      charge: pounds(ctx.totalPence),
+      charge: formatPence(ctx.totalPence),
       details: t(`${PAY_TEXT}.chargeDetails`, {
         count: ctx.chargeableSites,
-        perSite: pounds(submitted.charge.chargePerSitePence),
+        perSite: formatPence(submitted.charge.chargePerSitePence),
         year: view.year,
         material: materialDisplayName(view, t).toLowerCase(),
         accreditationNumber: view.accreditationReference
@@ -207,18 +191,9 @@ function orsChargeRows(t, ctx) {
   ]
 }
 
-/** RA-497: "There is a £100.00 admin fee on tonnage band upgrade." */
-export function adminFeeNotice(t, changeRequest) {
-  const adminFeePence = changeRequest?.tonnageBandUpgrade?.charge?.adminFeePence
-  return adminFeePence
-    ? t(`${PAY_TEXT}.tonnage.adminFeeNotice`, { fee: pounds(adminFeePence) })
-    : null
-}
-
 function chargeRowsFor(t, ctx) {
-  const tonnageCharge = ctx.submitted.tonnageBandUpgrade?.charge
-  return tonnageCharge
-    ? tonnageChargeRows(t, tonnageCharge)
+  return isTonnageRequest(ctx.submitted)
+    ? tonnageChargeRows(t, ctx.submitted.tonnageBandUpgrade.charge)
     : orsChargeRows(t, ctx)
 }
 

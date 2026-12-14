@@ -4,7 +4,12 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
-import { isOrsUpdate } from '../../common/constants/changeRequests.js'
+import {
+  isOrsUpdate,
+  isTonnageRequest
+} from '../../common/constants/changeRequests.js'
+import { tonnageBandLabel } from '../../common/constants/tonnageBands.js'
+import { adminFeeNotice } from '../../common/helpers/inYearCharges.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import { changeTypeLabel } from '../../manage/change-requests/change-request-items.js'
 import { isCharged, submittedRequest } from './controller.js'
@@ -24,17 +29,10 @@ import {
   submittedApplicationResumePayUrl,
   submittedApplicationUrl
 } from '../../manage/helpers/manage-urls.js'
-import {
-  STATUS_UNKNOWN,
-  VIEWS,
-  adminFeeNotice,
-  paymentStatus
-} from './pay-controller.js'
+import { STATUS_UNKNOWN, VIEWS, paymentStatus } from './pay-controller.js'
 
 // After the card payment: GOV.UK Pay's return (RA-719, RA-721), the in year
 // change application page (RA-777) and the detailed payment summary (RA-776).
-
-const bandLabel = (t, band) => t(`pages.tonnage.options.${band}`)
 
 /**
  * RA-776: a site's charge row for the payment summary: its name, address
@@ -48,11 +46,10 @@ function chargeRows(t, view, applications) {
       .flatMap((changeRequest) => changeRequest.sites ?? [])
       .map((site) => [site.itemId, site])
   )
-  // RA-497: a tonnage band upgrade's row names the band asked for.
   const upgrades = new Map(
     requests
+      .filter(isTonnageRequest)
       .map((changeRequest) => changeRequest.tonnageBandUpgrade)
-      .filter(Boolean)
       .map((upgrade) => [upgrade.itemId, upgrade])
   )
   const describe = (application) => {
@@ -70,7 +67,7 @@ function chargeRows(t, view, applications) {
     }
     if (upgrade) {
       return t('pages.manageOverseasSites.paymentSummary.tonnageRow', {
-        band: bandLabel(t, upgrade.requestedBand)
+        band: tonnageBandLabel(t, upgrade.requestedBand)
       })
     }
     return application.label
@@ -216,10 +213,10 @@ function unpaidPaymentView(
 // for, with the band the accreditation is on now.
 function tonnageRow(upgrade, { t, params, currentLocale, pence }) {
   return {
-    name: bandLabel(t, upgrade.requestedBand),
+    name: tonnageBandLabel(t, upgrade.requestedBand),
     address: upgrade.fromBand
       ? t('pages.manageOverseasSites.application.currentBand', {
-          band: bandLabel(t, upgrade.fromBand)
+          band: tonnageBandLabel(t, upgrade.fromBand)
         })
       : null,
     itemId: upgrade.itemId,
@@ -269,15 +266,16 @@ export const applicationGetController = onSubmittedApplication(
         ? (chargedItems.get(site.itemId)?.chargePence ?? null)
         : (submitted.charge?.chargePerSitePence ?? null)
     }
-    const upgrade = submitted.tonnageBandUpgrade
-    const rows = upgrade
+    const isTonnage = isTonnageRequest(submitted)
+    const rows = isTonnage
       ? [
-          tonnageRow(upgrade, {
+          tonnageRow(submitted.tonnageBandUpgrade, {
             t,
             params,
             currentLocale,
             pence: knowsCharge
-              ? (chargedItems.get(upgrade.itemId)?.chargePence ?? null)
+              ? (chargedItems.get(submitted.tonnageBandUpgrade.itemId)
+                  ?.chargePence ?? null)
               : (submitted.charge?.totalPence ?? null)
           })
         ]
@@ -314,7 +312,7 @@ export const applicationGetController = onSubmittedApplication(
       state: status.state,
       states: PAYMENT_STATES,
       firstColumn: t(
-        upgrade
+        isTonnage
           ? 'pages.manageOverseasSites.application.tonnage'
           : 'pages.manageOverseasSites.application.ors'
       ),

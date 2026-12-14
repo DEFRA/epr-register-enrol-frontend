@@ -1,15 +1,16 @@
 import { applicationStatusTag } from '../../common/constants/applicationStatusTags.js'
-import { ITEM_STATUSES } from '../../common/constants/changeRequests.js'
+import {
+  ITEM_STATUSES,
+  isTonnageRequest
+} from '../../common/constants/changeRequests.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
 import { SUBMISSION_STATES } from '../helpers/submission-states.js'
 import {
   APPLICATION_ORIGINS,
-  UPGRADE_TONNAGE_STEPS,
-  changeApplicationUrl,
   changeRequestItemUrl,
-  submittedApplicationUrlFrom,
-  upgradeTonnageStepUrl
+  draftResumeUrl,
+  submittedApplicationUrlFrom
 } from '../helpers/manage-urls.js'
 import {
   changeTypeLabel,
@@ -29,13 +30,12 @@ const totalOf = (request) => request.charge?.totalPence || null
 // A request holds either ORS changes or a tonnage band upgrade.
 const submissionType = (request, t) =>
   t(
-    `${TEXT}.types.${request.sites?.length || !request.tonnageBandUpgrade ? 'overseasSites' : 'tonnageBand'}`
+    `${TEXT}.types.${request.sites?.length || !isTonnageRequest(request) ? 'overseasSites' : 'tonnageBand'}`
   )
 
-// RA-497: a tonnage band upgrade draft sits beside the ORS draft, and is
-// resumed on its own review page.
+// RA-497: a tonnage band upgrade draft sits beside the ORS draft.
 function draftRow(request, { t, params, currentLocale }) {
-  const isTonnage = Boolean(request.tonnageBandUpgrade)
+  const isTonnage = isTonnageRequest(request)
   return {
     key: isTonnage ? 'tonnage-draft' : 'draft',
     application: { text: t(`${TEXT}.notSubmitted`) },
@@ -44,13 +44,7 @@ function draftRow(request, { t, params, currentLocale }) {
     statusTag: itemStatusTag(ITEM_STATUSES.inProgress, t),
     action: {
       text: t(`${TEXT}.continue`),
-      href: isTonnage
-        ? upgradeTonnageStepUrl(
-            params,
-            UPGRADE_TONNAGE_STEPS.review,
-            currentLocale
-          )
-        : changeApplicationUrl(params, currentLocale)
+      href: draftResumeUrl(params, { isTonnage }, currentLocale)
     }
   }
 }

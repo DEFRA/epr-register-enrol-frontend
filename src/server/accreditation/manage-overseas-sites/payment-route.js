@@ -5,7 +5,8 @@ import {
   manageUrl,
   overseasSitesUrl
 } from '../../manage/helpers/manage-urls.js'
-import { fetchViewFor, isTonnageRequest } from './controller.js'
+import { isTonnageRequest } from '../../common/constants/changeRequests.js'
+import { fetchViewFor } from './controller.js'
 
 /**
  * RA-659: RA-600's payment pages live on the manage path, under the

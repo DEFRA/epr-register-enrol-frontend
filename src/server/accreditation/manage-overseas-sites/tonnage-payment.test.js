@@ -135,7 +135,7 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       expect(testIdText($, 'reference')).toBe('SUB-2027-0001')
       expect(testIdText($, 'charge-type-admin-fee')).toBe('Admin fee')
       expect(testIdText($, 'charge-admin-fee')).toBe('£100.00')
-      expect(testIdText($, 'charge-details-admin-fee')).toBe('Admin fee')
+      expect(testIdText($, 'charge-details-admin-fee')).toBe('')
       expect(testIdText($, 'charge-type-tonnage-band')).toBe('Tonnage band')
       expect(testIdText($, 'charge-tonnage-band')).toBe('£1,638.00')
       expect(testIdText($, 'charge-details-tonnage-band')).toBe(

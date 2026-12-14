@@ -1078,16 +1078,13 @@
         "panelReference": "[Welsh] Your reference number:",
         "furtherActionHeading": "[Welsh] Further action needed",
         "furtherActionBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
-        "chargesHeading": "[Welsh] Charges",
         "applicationType": "[Welsh] Application type",
         "charge": "[Welsh] Charge",
-        "details": "[Welsh] Details",
         "newOrs": "[Welsh] Add registered ORS to accreditation",
         "chargeDetails": {
           "one": "[Welsh] Add 1 new overseas reprocessing site to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}}.",
           "other": "[Welsh] Add {{count}} new overseas reprocessing sites to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}} each."
         },
-        "total": "[Welsh] Total",
         "howToPay": "[Welsh] How would you like to pay?",
         "howToPayHint": "[Welsh] If you choose to pay by card, we accept Visa debit, Mastercard debit, Visa credit, Mastercard credit and American Express payments.",
         "payByCard": "[Welsh] Pay by card",
@@ -1104,13 +1101,7 @@
         "inProgressTitle": "[Welsh] Your payment is in progress",
         "statusUnknown": "[Welsh] We cannot confirm the status of your payment right now. Try again later.",
         "statusUnknownTitle": "[Welsh] We cannot confirm your payment right now",
-        "payingByBankTransfer": "[Welsh] Your regulator is recording your bank transfer for this application, so it cannot be paid by card.",
-        "tonnage": {
-          "adminFee": "[Welsh] Admin fee",
-          "tonnageBand": "[Welsh] Tonnage band",
-          "tonnageBandDetails": "[Welsh] Tonnage band upgrade",
-          "adminFeeNotice": "[Welsh] There is a {{fee}} admin fee on tonnage band upgrade."
-        }
+        "payingByBankTransfer": "[Welsh] Your regulator is recording your bank transfer for this application, so it cannot be paid by card."
       },
       "paymentReturn": {
         "successTitle": "[Welsh] Your payment was successful",
@@ -1490,6 +1481,7 @@
         "returnHome": "[Welsh] Return to home"
       },
       "review": {
+        "title": "[Welsh] In-year change application",
         "currentBand": "[Welsh] Current tonnage band",
         "newBand": "[Welsh] New tonnage band",
         "change": "[Welsh] Change",
@@ -1578,6 +1570,17 @@
       "visuallyHiddenPage": "[Welsh] page",
       "page": "[Welsh] Page {{number}}",
       "showing": "[Welsh] Showing {{start}}-{{end}} of {{total}}"
+    },
+    "inYearCharges": {
+      "heading": "[Welsh] Charges",
+      "applicationType": "[Welsh] Application type",
+      "charge": "[Welsh] Charge",
+      "details": "[Welsh] Details",
+      "total": "[Welsh] Total",
+      "adminFee": "[Welsh] Admin fee",
+      "tonnageBand": "[Welsh] Tonnage band",
+      "tonnageBandDetails": "[Welsh] Tonnage band upgrade",
+      "adminFeeNotice": "[Welsh] There is a {{fee}} admin fee on tonnage band upgrade."
     }
   },
   "languageSwitcher": {

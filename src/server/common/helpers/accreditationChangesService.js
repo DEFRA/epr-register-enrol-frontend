@@ -61,20 +61,21 @@ export const accreditationChangesService = {
   },
 
   /**
-   * RA-497: starts the draft with `{ requestedBand }`, or changes its band
-   * (`change`). 400 (`errors.requestedBand`) for a band that isn't higher, 409
-   * when no upgrade can start.
+   * RA-497: starts the draft with `{ requestedBand }`. 400
+   * (`errors.requestedBand`) for a band that isn't higher, 409 when no
+   * upgrade can start.
    */
-  saveTonnageUpgradeBand(
-    organisationId,
-    applicationId,
-    requestedBand,
-    { change = false } = {}
-  ) {
-    const url = tonnageDraft(organisationId, applicationId)
-    return change
-      ? apiClient.patch(url, { requestedBand })
-      : apiClient.post(url, { requestedBand })
+  startTonnageUpgrade(organisationId, applicationId, requestedBand) {
+    return apiClient.post(tonnageDraft(organisationId, applicationId), {
+      requestedBand
+    })
+  },
+
+  /** RA-497: changes the draft's band; fails as startTonnageUpgrade does. */
+  changeTonnageUpgradeBand(organisationId, applicationId, requestedBand) {
+    return apiClient.patch(tonnageDraft(organisationId, applicationId), {
+      requestedBand
+    })
   },
 
   /** RA-497: cancels the draft. 404 without one, 409 once CM may hold it. */

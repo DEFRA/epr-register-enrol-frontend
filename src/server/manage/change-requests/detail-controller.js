@@ -7,7 +7,10 @@ import {
   isOrsUpdate,
   isRegistrationScopedOrs
 } from '../../common/constants/changeRequests.js'
-import { TONNAGE_OPTIONS } from '../../common/constants/tonnageBands.js'
+import {
+  TONNAGE_OPTIONS,
+  tonnageBandLabel
+} from '../../common/constants/tonnageBands.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
 import { activeInterimSites } from '../../common/helpers/interimSites.js'
@@ -375,7 +378,7 @@ function fromBandRows(item, t) {
         {
           id: 'from-band',
           label: text(t, 'tonnage.fromBand'),
-          value: t(`pages.tonnage.options.${item.fromBand}`)
+          value: tonnageBandLabel(t, item.fromBand)
         }
       ]
     : []

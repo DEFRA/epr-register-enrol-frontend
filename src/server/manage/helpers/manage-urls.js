@@ -55,6 +55,14 @@ export function changeApplicationUrl(params, currentLocale) {
   return `${manageUrl(params, currentLocale)}/change-application`
 }
 
+// RA-497: a tonnage band upgrade draft sits beside the ORS draft, and is
+// resumed on its own review page.
+export function draftResumeUrl(params, { isTonnage }, currentLocale) {
+  return isTonnage
+    ? upgradeTonnageStepUrl(params, UPGRADE_TONNAGE_STEPS.review, currentLocale)
+    : changeApplicationUrl(params, currentLocale)
+}
+
 function forRequest(url, requestId) {
   return requestId ? `${url}?request=${encodeURIComponent(requestId)}` : url
 }

@@ -1079,16 +1079,13 @@
         "panelReference": "Your reference number:",
         "furtherActionHeading": "Further action needed",
         "furtherActionBody": "Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
-        "chargesHeading": "Charges",
         "applicationType": "Application type",
         "charge": "Charge",
-        "details": "Details",
         "newOrs": "Add registered ORS to accreditation",
         "chargeDetails": {
           "one": "Add 1 new overseas reprocessing site to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}}.",
           "other": "Add {{count}} new overseas reprocessing sites to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}} each."
         },
-        "total": "Total",
         "howToPay": "How would you like to pay?",
         "howToPayHint": "If you choose to pay by card, we accept Visa debit, Mastercard debit, Visa credit, Mastercard credit and American Express payments.",
         "payByCard": "Pay by card",
@@ -1105,13 +1102,7 @@
         "inProgressTitle": "Your payment is in progress",
         "statusUnknown": "We cannot confirm the status of your payment right now. Try again later.",
         "statusUnknownTitle": "We cannot confirm your payment right now",
-        "payingByBankTransfer": "Your regulator is recording your bank transfer for this application, so it cannot be paid by card.",
-        "tonnage": {
-          "adminFee": "Admin fee",
-          "tonnageBand": "Tonnage band",
-          "tonnageBandDetails": "Tonnage band upgrade",
-          "adminFeeNotice": "There is a {{fee}} admin fee on tonnage band upgrade."
-        }
+        "payingByBankTransfer": "Your regulator is recording your bank transfer for this application, so it cannot be paid by card."
       },
       "paymentReturn": {
         "successTitle": "Your payment was successful",
@@ -1491,6 +1482,7 @@
         "returnHome": "Return to home"
       },
       "review": {
+        "title": "In-year change application",
         "currentBand": "Current tonnage band",
         "newBand": "New tonnage band",
         "change": "Change",
@@ -1580,6 +1572,17 @@
       "visuallyHiddenPage": "page",
       "page": "Page {{number}}",
       "showing": "Showing {{start}}-{{end}} of {{total}}"
+    },
+    "inYearCharges": {
+      "heading": "Charges",
+      "applicationType": "Application type",
+      "charge": "Charge",
+      "details": "Details",
+      "total": "Total",
+      "adminFee": "Admin fee",
+      "tonnageBand": "Tonnage band",
+      "tonnageBandDetails": "Tonnage band upgrade",
+      "adminFeeNotice": "There is a {{fee}} admin fee on tonnage band upgrade."
     }
   },
   "languageSwitcher": {

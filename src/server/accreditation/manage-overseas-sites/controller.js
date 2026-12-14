@@ -433,10 +433,6 @@ export function isCharged(changeRequest) {
   return (charge?.chargeableSites ?? 0) > 0 || (charge?.totalPence ?? 0) > 0
 }
 
-export function isTonnageRequest(changeRequest) {
-  return Boolean(changeRequest?.tonnageBandUpgrade)
-}
-
 /**
  * The submitted request a page after the declaration shows: the one just
  * submitted when the redirect names it, otherwise the most recently created

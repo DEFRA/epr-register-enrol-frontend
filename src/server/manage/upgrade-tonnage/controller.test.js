@@ -4,7 +4,6 @@ import { describe, test, expect, vi } from 'vitest'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/api-client.js'
 import {
-  MANAGE_REEX_URL,
   MANAGE_URL,
   approvedRegistration,
   makeManageApp,
@@ -29,7 +28,8 @@ const APP = 'app-current'
 const API = `/api/v1/accreditation-changes/reex-org-123/${APP}/tonnage-band-upgrade`
 const DRAFT_API = `${API}/requests/current`
 const REQ = '7a1c2d0e-0000-4000-8000-0000000000a1'
-const UNPAID_PAY = `${MANAGE_URL}/change-applications/${REQ}/pay?resume=1`
+// Spec AC6: the submitted application page, as the landing's View and pay.
+const UNPAID_APPLICATION = `${MANAGE_URL}/change-applications/${REQ}`
 const PENDING_LIST = `${MANAGE_URL}/change-requests?type=upgrade-tonnage-band`
 
 function apiError(status, response) {
@@ -130,7 +130,7 @@ describe('#upgradeTonnage (RA-497)', () => {
       ['None', null, BAND],
       ['TopBand', null, TOP_BAND],
       ['Draft', REQ, REVIEW],
-      ['Unpaid', REQ, `${MANAGE_URL}/change-applications/${REQ}/pay?resume=1`],
+      ['Unpaid', REQ, UNPAID_APPLICATION],
       [
         'Pending',
         REQ,
@@ -213,7 +213,7 @@ describe('#upgradeTonnage (RA-497)', () => {
 
     test.each([
       ['TopBand', TOP_BAND],
-      ['Unpaid', UNPAID_PAY],
+      ['Unpaid', UNPAID_APPLICATION],
       ['Pending', PENDING_LIST]
     ])('%s is not offered a band', async (state, location) => {
       mockReads({ state: { ...noneState, state, requestId: REQ } })
@@ -333,7 +333,7 @@ describe('#upgradeTonnage (RA-497)', () => {
       expect(testIdText($, 'contact-regulator')).toBe(
         'If you think your band is wrong, contact your regulator.'
       )
-      expect($('[data-testid=return-home]').attr('href')).toBe(MANAGE_REEX_URL)
+      expect($('[data-testid=return-home]').attr('href')).toBe(MANAGE_URL)
       expect(testIdText($, 'return-home')).toBe('Return to home')
       expect($('[data-testid=back-link]').attr('href')).toBe(MANAGE_URL)
     })

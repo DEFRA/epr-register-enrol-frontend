@@ -17,13 +17,11 @@ import {
 } from '../helpers/manage-page.js'
 import {
   APPLICATION_ORIGINS,
-  UPGRADE_TONNAGE_STEPS,
-  changeApplicationUrl,
   changeRequestItemUrl,
   changeRequestsUrl,
+  draftResumeUrl,
   manageUrl,
-  submittedApplicationUrlFrom,
-  upgradeTonnageStepUrl
+  submittedApplicationUrlFrom
 } from '../helpers/manage-urls.js'
 import {
   changeTypeLabel,
@@ -43,17 +41,10 @@ import {
 // rows too. Otherwise, and when the payment statuses can't be read, View opens
 // the item's details, which show its query when it's queried.
 function rowAction(row, state, { t, params, currentLocale }) {
-  // RA-497: a tonnage band upgrade draft resumes on its own review page.
   if (state === SUBMISSION_STATES.draft) {
     return {
       text: t('pages.manageChangeRequests.continue'),
-      href: row.isTonnage
-        ? upgradeTonnageStepUrl(
-            params,
-            UPGRADE_TONNAGE_STEPS.review,
-            currentLocale
-          )
-        : changeApplicationUrl(params, currentLocale)
+      href: draftResumeUrl(params, row, currentLocale)
     }
   }
   if (state === SUBMISSION_STATES.submittedUnpaid) {
