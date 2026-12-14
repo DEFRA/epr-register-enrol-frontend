@@ -620,10 +620,47 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
       expect(headers.location).toBe(CYA)
     })
 
-    test('a Yes the regulator can’t take (no approved accreditation any more) goes to the change application', async () => {
+    // RA-902: a refused Yes is said on the question, with the answer kept.
+    test('a Yes the regulator can’t take shows the backend’s reason on the question', async () => {
+      mockReads()
+      vi.spyOn(apiClient, 'patch').mockRejectedValue(
+        apiError(
+          statusCodes.conflict,
+          JSON.stringify('Another change already holds this overseas site.')
+        )
+      )
+      const { statusCode, result } = await post(
+        `${ITEM}/add-to-accreditation`,
+        { addToAccreditation: 'yes' }
+      )
+
+      expect(statusCode).toBe(statusCodes.conflict)
+      expect(result).toMatch(
+        /data-testid="add-to-accreditation-error">[\s\S]*Another change already holds this overseas site\./
+      )
+      expect(result).toMatch(/value="yes"\s+checked/)
+    })
+
+    test('a Yes refused without a reason falls back to the general message', async () => {
       mockReads()
       vi.spyOn(apiClient, 'patch').mockRejectedValue(
         apiError(statusCodes.conflict)
+      )
+      const { statusCode, result } = await post(
+        `${ITEM}/add-to-accreditation`,
+        { addToAccreditation: 'yes' }
+      )
+
+      expect(statusCode).toBe(statusCodes.conflict)
+      expect(result).toContain(
+        'This information could not be saved. Check it and try again.'
+      )
+    })
+
+    test('a Yes for an ORS gone from the draft (404) still goes to the change application', async () => {
+      mockReads()
+      vi.spyOn(apiClient, 'patch').mockRejectedValue(
+        apiError(statusCodes.notFound)
       )
       const { headers } = await post(`${ITEM}/add-to-accreditation`, {
         addToAccreditation: 'yes'
@@ -971,12 +1008,125 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
       })
       const { result } = await get(CYA)
 
-      expect(summaryValues(result)['rejected-loads']).toBe('Not provided')
+      // RA-902: marked for completion, not just greyed out.
+      expect(result).toContain('data-testid="missing-rejected-loads"')
+      expect(result).toMatch(
+        /data-testid="change-rejected-loads">Add information/
+      )
+      expect(result).not.toContain('data-testid="not-provided-rejected-loads"')
       expect(result).toMatch(
         new RegExp(
           `href="${ITEM}/rejected-loads"[^>]*data-testid="continue-button"`
         )
       )
+    })
+
+    test('a required BES answer that is missing is tagged and Continue goes to it', async () => {
+      mockReads({
+        draft: draftOf([
+          approvedSite({
+            besEvidenceRequired: true,
+            besEvidenceOffered: true,
+            missingFields: ['besEvidence'],
+            isComplete: false
+          })
+        ])
+      })
+      const { result } = await get(CYA)
+
+      expect(result).toContain('data-testid="missing-bes-evidence"')
+      expect(result).toMatch(
+        /data-testid="change-bes-evidence">Add information/
+      )
+      expect(result).not.toContain('data-testid="missing-basel-codes"')
+      expect(result).toMatch(
+        new RegExp(
+          `href="${ITEM}/bes-evidence"[^>]*data-testid="continue-button"`
+        )
+      )
+    })
+
+    test('a missing location is tagged below the part that is given', async () => {
+      mockReads({
+        draft: draftOf([
+          newSite({
+            answers: { ...newSite().answers, townOrCity: null },
+            missingFields: ['townOrCity'],
+            isComplete: false
+          })
+        ])
+      })
+      const { result } = await get(CYA)
+
+      expect(result).toContain('data-testid="missing-location"')
+      expect(result).toContain('1 Rua Nova')
+      expect(result).toMatch(/data-testid="change-location">Change/)
+    })
+
+    test('an empty optional row keeps Not provided, and a complete site has no tags', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      const { result } = await get(CYA)
+
+      expect(summaryValues(result)['contact-phone']).toBe('Not provided')
+      expect(result).not.toContain('data-testid="missing-')
+    })
+  })
+
+  // RA-902: BES evidence is offered to every site added to the accreditation.
+  describe('optional BES evidence', () => {
+    const offered = (overrides = {}) =>
+      approvedSite({
+        besEvidenceRequired: false,
+        besEvidenceOffered: true,
+        ...overrides
+      })
+
+    test('rejected loads go on to the BES evidence when it is offered but not required', async () => {
+      mockReads({ draft: draftOf([approvedSite()]) })
+      patchReturns(offered())
+      const { headers } = await post(`${ITEM}/rejected-loads`, {
+        repatriatedLoads: 'Returned to the UK.'
+      })
+
+      expect(headers.location).toBe(`${ITEM}/bes-evidence`)
+    })
+
+    test('the BES page opens for an offered site, and skipping it goes to check your answers', async () => {
+      mockReads({ draft: draftOf([offered()]) })
+      const page1 = await get(`${ITEM}/bes-evidence`)
+      expect(page1.statusCode).toBe(statusCodes.ok)
+      expect(page1.result).toContain('data-testid="upload-form"')
+
+      const { headers } = await page.server.inject({
+        method: 'POST',
+        url: `${ITEM}/bes-evidence`,
+        payload: 'action=saveAndComeLater',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' }
+      })
+      expect(headers.location).toBe(CYA)
+    })
+
+    test('check your answers shows an optional BES row as Not provided, untagged, and does not hold Continue', async () => {
+      mockReads({ draft: draftOf([offered()]) })
+      const { result } = await get(CYA)
+
+      expect(summaryValues(result)['bes-evidence']).toBe('Not provided')
+      expect(result).toMatch(
+        /data-testid="change-bes-evidence">Add information/
+      )
+      expect(result).not.toContain('data-testid="missing-bes-evidence"')
+      expect(result).toMatch(
+        new RegExp(
+          `href="${CHANGE_APPLICATION}"[^>]*data-testid="continue-button"`
+        )
+      )
+    })
+
+    test('a site answered No has no BES step', async () => {
+      mockReads({ draft: draftOf([newSite()]) })
+      const { headers } = await get(`${ITEM}/bes-evidence`)
+
+      expect(headers.location).toBe(CYA)
     })
   })
 })

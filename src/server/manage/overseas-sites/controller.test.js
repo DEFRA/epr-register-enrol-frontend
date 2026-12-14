@@ -824,6 +824,49 @@ describe('#manageOverseasSitesController', () => {
         `/accreditation/manage-overseas-sites/${APPLICATION_ID}/add/13`
       )
     })
+
+    // RA-902: a refused Add to accreditation says why on the list, once.
+    test.each([404, 409])(
+      'a refused Add to accreditation (%i) shows its reason on the list once',
+      async (status) => {
+        const { headers } = await getListPage('?page=2', {
+          changes: {
+            ...noChangeRequests,
+            sites: [{ siteId: 9 }],
+            registrationReference: REGISTRATION_NUMBER,
+            materialType: MATERIAL
+          }
+        })
+        vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(status))
+        const cookieOf = (response) =>
+          [response.headers['set-cookie'] ?? headers['set-cookie']]
+            .flat()
+            .map((value) => value.split(';')[0])
+            .join('; ')
+        const refused = await page.server.inject({
+          method: 'POST',
+          url: `/accreditation/manage-overseas-sites/${APPLICATION_ID}/sites/13`,
+          headers: { cookie: cookieOf({ headers }) }
+        })
+        expect(refused.statusCode).toBe(statusCodes.redirect)
+
+        const cookie = cookieOf(refused)
+        const list = await page.server.inject({
+          method: 'GET',
+          url: refused.headers.location,
+          headers: { cookie }
+        })
+        expect(list.result).toMatch(
+          /data-testid="ors-problem">This overseas site could not be added to the accreditation/
+        )
+        const again = await page.server.inject({
+          method: 'GET',
+          url: refused.headers.location,
+          headers: { cookie: cookieOf(list) }
+        })
+        expect(again.result).not.toContain('data-testid="ors-problem"')
+      }
+    )
   })
 
   describe('with the frontend stub API', () => {

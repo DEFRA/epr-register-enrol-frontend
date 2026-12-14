@@ -3,7 +3,11 @@ import {
   ITEM_STATUSES,
   isNewOrs
 } from '../../common/constants/changeRequests.js'
-import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
+import {
+  accreditationChangesService,
+  conflictMessage
+} from '../../common/helpers/accreditationChangesService.js'
+import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import {
   besUploadsOf,
   isFieldAskedFor
@@ -51,7 +55,8 @@ const registrationKey = ({ context }) => [
  * The steps the item has, in order. The accreditation question only
  * with a current-year approved accreditation; the accreditation answers only
  * once the item is selected, conditions of export only for steel and
- * aluminium, and BES evidence only when the site needs it. A draft never
+ * aluminium, and BES evidence when the site is offered it (RA-902: required or
+ * optional). A draft never
  * asked the question (started before it was added) is not selected, so has none.
  */
 export function journey(ctx, item) {
@@ -69,7 +74,9 @@ export function journey(ctx, item) {
     if (isFieldAskedFor('conditionsOfExport', ctx.context.materialType)) {
       steps.push(NEW_SITE_STEPS.conditionsOfExport)
     }
-    if (item.besEvidenceRequired) {
+    // RA-902: offered whether or not the rule requires it; only a required
+    // one is missing, so an optional step never holds the operator.
+    if (item.besEvidenceRequired || item.besEvidenceOffered) {
       steps.push(NEW_SITE_STEPS.besEvidence)
     }
   }
@@ -240,6 +247,27 @@ function stepControllers(name) {
         if (err.status === statusCodes.badRequest) {
           return invalid(refusalErrors(ctx, step, err))
         }
+        // RA-902: a Yes the backend refuses (409: the accreditation can't take
+        // the site, or another change holds it) says so on the question
+        // instead of dropping the operator on the change application.
+        if (
+          name === NEW_SITE_STEPS.addToAccreditation &&
+          err.status === statusCodes.conflict
+        ) {
+          logStructuredError(
+            ctx.request.logger,
+            err,
+            { itemId: ctx.item?.itemId },
+            'Add a new ORS to the accreditation refused'
+          )
+          return step
+            .render(h, ctx, values, {
+              addToAccreditation:
+                conflictMessage(err) ??
+                ctx.t('pages.manageOverseasSites.saveRefused')
+            })
+            .code(statusCodes.conflict)
+        }
         // 404: the ORS has gone from the draft. 409: the draft can't take it
         // (the regulator may hold it, or another tab changed it).
         if (
@@ -273,6 +301,45 @@ export const newSiteStepControllers = Object.fromEntries(
 
 // --- Check your answers -------------------------------------------------------
 
+// RA-902: the row each answer the backend reports missing is shown on.
+const MISSING_FIELD_ROWS = {
+  siteName: 'site-name',
+  addressLine1: 'location',
+  townOrCity: 'location',
+  country: 'location',
+  coordinates: 'coordinates',
+  contactName: 'contact-name',
+  contactEmail: 'contact-email',
+  operationCodes: 'recycling-operations',
+  baselCodes: 'basel-codes',
+  rejectedLoadsArrangements: 'rejected-loads',
+  conditionsOfExport: 'conditions-of-export',
+  besEvidence: 'bes-evidence'
+}
+
+// A row the backend reports missing is tagged; one with nothing to show reads
+// "Add information", as Route B's summary does. Optional BES evidence, offered
+// but not required, reads the same without the tag.
+function markMissing(ctx, rows) {
+  const missing = new Set(
+    (ctx.item.missingFields ?? []).map((field) => MISSING_FIELD_ROWS[field])
+  )
+  return rows.map((entry) => {
+    const hasValue = Boolean(entry.files?.length || entry.value)
+    const isMissing = missing.has(entry.id)
+    const invites = !hasValue && (isMissing || entry.id === 'bes-evidence')
+    return {
+      ...entry,
+      missing: isMissing,
+      actionLabel: ctx.t(
+        invites
+          ? 'pages.manageOverseasSites.addInformation'
+          : 'pages.manageOverseasSites.change'
+      )
+    }
+  })
+}
+
 function cyaRows(ctx) {
   const { item } = ctx
   const answers = item.answers ?? {}
@@ -286,7 +353,7 @@ function cyaRows(ctx) {
     step,
     changeUrl: changeUrl(step)
   })
-  return [
+  const rows = [
     row(
       'site-name',
       respondLabel('rows.siteName'),
@@ -331,6 +398,7 @@ function cyaRows(ctx) {
     ),
     ...accreditationRows(ctx, row)
   ]
+  return markMissing(ctx, rows)
 }
 
 // A site added to the accreditation lists its accreditation answers
@@ -413,7 +481,6 @@ export function renderCheckYourAnswers(ctx, h, errors = []) {
     rows: cyaRows(ctx),
     interim: newSiteInterimSection(t, ctx.item, request.params),
     notProvided: text(ctx, 'cya.notProvided'),
-    changeLabel: t('pages.manageOverseasSites.change'),
     continueButton: t('common.continue'),
     continueUrl: continueUrlFor(ctx),
     cancelLink: t('pages.manageOverseasSites.cancel'),
