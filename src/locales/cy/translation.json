@@ -1142,7 +1142,6 @@
         "paymentInProgress": "[Welsh] Payment in progress",
         "paymentUnknown": "[Welsh] Payment status unknown",
         "ors": "[Welsh] ORS",
-        "updateOrs": "[Welsh] Update approved ORS",
         "payBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
         "alreadyPaidBody": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage.",
         "totalCharge": "[Welsh] Total charge",
