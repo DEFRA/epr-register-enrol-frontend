@@ -1095,6 +1095,7 @@
         "overLimit": "[Welsh] Your total charge amount is more than the card payment limit of {{limit}}, so you’ll need to pay by bank transfer.",
         "cardNotAvailable": "[Welsh] Card payment is not available for your regulator, so you’ll need to pay by bank transfer.",
         "continue": "[Welsh] Continue",
+        "continueToPayment": "[Welsh] Continue to payment",
         "payLater": "[Welsh] Save and come back later",
         "chooseMethod": "[Welsh] Select how you would like to pay",
         "couldNotStart": "[Welsh] Your payment could not be started. Try again, or pay by bank transfer.",

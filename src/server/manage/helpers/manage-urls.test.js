@@ -49,7 +49,6 @@ describe('submitted change application URLs (RA-659)', () => {
 describe('payment page origins', () => {
   test.each([
     [{ pay: true }, `${BASE}/bank-transfer?from=pay`],
-    [{ submitted: true }, `${BASE}/bank-transfer?from=submitted`],
     [
       { returnToken: TOKEN },
       `${BASE}/bank-transfer?from=return&token=${TOKEN}`
@@ -71,7 +70,7 @@ describe('payment page origins', () => {
 
   test.each([
     [{ from: 'pay' }, { pay: true }],
-    [{ from: 'submitted' }, { submitted: true }],
+    [{ from: 'submitted' }, {}],
     [{ from: 'return', token: TOKEN }, { returnToken: TOKEN }],
     [{ from: 'return', token: 'x' }, {}],
     [{ from: 'https://example.com' }, {}],

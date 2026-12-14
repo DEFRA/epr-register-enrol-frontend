@@ -470,43 +470,15 @@ async function newestChargedRequestId(context, logger) {
   }
 }
 
-// RA-718: choose how to pay, or straight to Pay by bank transfer when the
-// regulator takes no card payments (AC07). RA-659: on the manage path,
+// RA-718: the submitted page, to choose how to pay. RA-900: also when the
+// regulator takes no card payments, so the operator still sees the submitted
+// panel; that page then offers bank transfer only. RA-659: on the manage path,
 // under the submitted change request.
-async function paymentPageFor(request, context, requestId, currentLocale) {
-  const applicationId = context.application?.applicationId
-  if (!applicationId || !requestId) {
+function paymentPageFor(request, context, requestId, currentLocale) {
+  if (!context.application?.applicationId || !requestId) {
     return sitesUrl(request, currentLocale)
   }
-  if (await cardNotAvailable(request, context, applicationId, requestId)) {
-    return submittedApplicationBankTransferUrl(
-      request.params,
-      requestId,
-      currentLocale,
-      { submitted: true }
-    )
-  }
   return submittedApplicationPayUrl(request.params, requestId, currentLocale)
-}
-
-// RA-718 AC07. When the backend can't say, the pay page does.
-async function cardNotAvailable(request, context, applicationId, requestId) {
-  try {
-    const status = await accreditationChangesService.getRequestPaymentStatus(
-      context.reExOrganisationId,
-      applicationId,
-      requestId
-    )
-    return status?.cardAvailable === false
-  } catch (err) {
-    logStructuredError(
-      request.logger,
-      err,
-      { applicationId, requestId },
-      'Error reading the payment status after submitting'
-    )
-    return false
-  }
 }
 
 // RA-600: this old manage path address goes to Pay by bank transfer, under
