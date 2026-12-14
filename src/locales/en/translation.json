@@ -1096,6 +1096,7 @@
         "overLimit": "Your total charge amount is more than the card payment limit of {{limit}}, so you’ll need to pay by bank transfer.",
         "cardNotAvailable": "Card payment is not available for your regulator, so you’ll need to pay by bank transfer.",
         "continue": "Continue",
+        "continueToPayment": "Continue to payment",
         "payLater": "Save and come back later",
         "chooseMethod": "Select how you would like to pay",
         "couldNotStart": "Your payment could not be started. Try again, or pay by bank transfer.",
