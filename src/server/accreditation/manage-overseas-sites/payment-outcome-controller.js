@@ -112,7 +112,7 @@ export const paymentReturnController = onSubmittedApplication(
           currentLocale,
           { returnToken: token }
         ),
-        hasNewOrs: submitted?.sites?.some(isNewOrs) ?? false,
+        hasNewOrs: submitted?.sites.some(isNewOrs) ?? false,
         backLink: applicationUrl,
         homeUrl
       })

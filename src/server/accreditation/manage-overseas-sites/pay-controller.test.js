@@ -515,7 +515,8 @@ describe('#pay (RA-600)', () => {
 
   test.each([
     ['a new ORS', [newOrsRequest()], true],
-    ['no new ORS', [submittedRequest()], false]
+    ['no new ORS', [submittedRequest()], false],
+    ['no request found for the payment', [], false]
   ])(
     'return: the success page shows the new ORS paragraph under "What happens next" only for a request with a new ORS, here %s (RA-835)',
     async (_, requests, shown) => {
