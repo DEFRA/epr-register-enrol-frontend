@@ -138,12 +138,11 @@ const cardLimitFormat = new Intl.NumberFormat('en-GB', {
   trailingZeroDisplay: 'stripIfInteger'
 })
 
-// Why card is not offered, when it isn't. RA-900: straight after submitting,
-// a regulator that takes no card payments gets no message: the page just
-// goes on to bank transfer.
+// Why card is not offered, when it isn't. RA-900: a regulator that takes no
+// card payments gets no message: the page just goes on to bank transfer.
 function cardMessageFor(t, ctx) {
   if (!ctx.regulatorAllowsCard) {
-    return ctx.resume ? t(CARD_NOT_AVAILABLE) : null
+    return null
   } else if (!ctx.withinLimit) {
     return t(OVER_LIMIT, {
       limit: cardLimitFormat.format(ctx.cardLimitPence / PENCE_PER_POUND)
