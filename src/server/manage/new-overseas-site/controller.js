@@ -35,7 +35,7 @@ import { STEPS, bodyFor, refusalErrors, text } from './steps.js'
 // are followed by "add it to an existing accreditation?". Yes (the item's
 // selected) goes on through the add-to-accreditation answers: Basel codes,
 // rejected loads, conditions of export (steel and aluminium only) and BES
-// evidence (only when the site needs it). Which steps an item has, and so
+// evidence (RA-902: offered to every site; required only when the rule says so). Which steps an item has, and so
 // each step's back and next, follow from journey(). The steps themselves are
 // steps.js's.
 
@@ -202,8 +202,8 @@ async function save(ctx, step, values) {
  * Runs a step's handler once the page's context loads, with its links.
  * A step the item doesn't have (the accreditation question without an
  * approved accreditation, an accreditation answer on a site not added to it,
- * conditions of export for other materials, BES evidence the site doesn't
- * need) goes to check your answers.
+ * conditions of export for other materials, BES evidence not offered for the
+ * site) goes to check your answers.
  */
 export function stepHandler(name, action) {
   return {
@@ -301,6 +301,8 @@ export const newSiteStepControllers = Object.fromEntries(
 
 // --- Check your answers -------------------------------------------------------
 
+const BES_EVIDENCE_ROW = 'bes-evidence'
+
 // RA-902: the row each answer the backend reports missing is shown on.
 const MISSING_FIELD_ROWS = {
   siteName: 'site-name',
@@ -314,7 +316,7 @@ const MISSING_FIELD_ROWS = {
   baselCodes: 'basel-codes',
   rejectedLoadsArrangements: 'rejected-loads',
   conditionsOfExport: 'conditions-of-export',
-  besEvidence: 'bes-evidence'
+  besEvidence: BES_EVIDENCE_ROW
 }
 
 // A row the backend reports missing is tagged; one with nothing to show reads
@@ -327,7 +329,7 @@ function markMissing(ctx, rows) {
   return rows.map((entry) => {
     const hasValue = Boolean(entry.files?.length || entry.value)
     const isMissing = missing.has(entry.id)
-    const invites = !hasValue && (isMissing || entry.id === 'bes-evidence')
+    const invites = !hasValue && (isMissing || entry.id === BES_EVIDENCE_ROW)
     return {
       ...entry,
       missing: isMissing,
@@ -431,7 +433,7 @@ function accreditationRows(ctx, row) {
     ),
     {
       ...row(
-        'bes-evidence',
+        BES_EVIDENCE_ROW,
         rowText('besEvidence'),
         besUploadsOf(item)
           .map((file) => file.filename)
