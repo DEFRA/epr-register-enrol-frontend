@@ -1696,6 +1696,24 @@ describe('#manageChangeRequestDetailController', () => {
         expectNoteHidden(await getPage(ITEM.queried, view))
       })
 
+      test('is not shown when the query leaves no field open', async () => {
+        const view = {
+          ...CURRENT_VIEW,
+          requests: [
+            submittedRequest('R009', '2027-04-01T09:00:00Z', {
+              sites: [
+                orsItem(ITEM.queried, 'Queried', {
+                  ...ADD_REGISTERED,
+                  query: { queryNote: NOTE }
+                })
+              ]
+            })
+          ]
+        }
+
+        expectNoteHidden(await getPage(ITEM.queried, view))
+      })
+
       test('is not shown to a registration-only operator for a new ORS', async () => {
         const view = {
           ...noChangeRequests,
