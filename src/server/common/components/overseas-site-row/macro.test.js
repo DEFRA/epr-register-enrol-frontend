@@ -18,8 +18,9 @@ const LABELS = {
   change: 'Change',
   withdraw: 'Withdraw from application',
   add: 'Add to application',
-  interimRemove: 'Remove',
-  interimAdd: 'Add',
+  interimRemove: 'Withdraw from application',
+  withdrawnDisclosure: 'Withdrawn interim sites',
+  restore: 'Add to application',
   interimDisclosure: 'Interim sites',
   addAnotherInterimSite: 'Add another interim site',
   incomplete: 'Incomplete'
@@ -310,7 +311,7 @@ describe('overseasSiteRows component', () => {
         '/interim/edit/900001'
       )
       const button = $('[data-testid="remove-button-interim-site-42"]')
-      expect(button.text().trim()).toBe('Remove')
+      expect(button.text().trim()).toBe('Withdraw from application')
       expect(button.attr('value')).toBe('removeInterimSite')
     })
 
@@ -390,42 +391,70 @@ describe('overseasSiteRows component', () => {
     })
   })
 
-  // A previously approved interim site the operator removed stays in
-  // the list, offering "Add" in place of "Change | Remove". There is no
-  // separate withdrawn-sites disclosure.
-  describe('a removed previously approved interim site', () => {
-    const removed = (siteId, siteName) => ({
+  // RA-897: a withdrawn interim site, whether added in this application or
+  // carried over, is listed apart from the active ones, with a way back.
+  describe('withdrawn interim sites', () => {
+    const withdrawn = (siteId, siteName) => ({
       ...interimSite({ siteId, siteName }),
-      removedAt: '2026-08-14T09:30:00.000Z',
-      removed: true
+      removedAt: '2026-08-14T09:30:00.000Z'
     })
 
-    test('is listed with an Add button and no Change or Remove', () => {
+    test('are listed in their own disclosure with a count, apart from the active list', () => {
       const $ = render(
         accreditedParams({
           site: site({
-            interimSites: [interimSite(), removed(51, 'Old Depot')]
+            interimSites: [interimSite()],
+            withdrawnInterimSites: [
+              withdrawn(51, 'Old Depot'),
+              withdrawn(52, 'Older Depot')
+            ]
           })
         })
       )
 
-      expect($('[data-testid="interim-site-name-51"]').text()).toContain(
-        'Old Depot'
+      expect(
+        $(
+          '[data-testid="withdrawn-interim-sites-disclosure-summary-900001"]'
+        ).text()
+      ).toContain('Withdrawn interim sites (2)')
+      const list = $(
+        '[data-testid="withdrawn-interim-sites-disclosure-900001"]'
       )
+      expect(
+        list.find('[data-testid="withdrawn-interim-site-name-51"]').text()
+      ).toContain('Old Depot')
+      expect(
+        list.find('[data-testid="withdrawn-interim-site-row-52"]')
+      ).toHaveLength(1)
+      expect(
+        $('[data-testid="interim-sites-disclosure-summary-900001"]').text()
+      ).toContain('Interim sites (1)')
+      expect($('[data-testid="interim-site-row-51"]')).toHaveLength(0)
+    })
+
+    test('offer an Add to application button with no Change or Remove', () => {
+      const $ = render(
+        accreditedParams({
+          site: site({
+            interimSites: [interimSite()],
+            withdrawnInterimSites: [withdrawn(51, 'Old Depot')]
+          })
+        })
+      )
+
       const button = $('[data-testid="restore-button-interim-site-51"]')
       expect(button.attr('value')).toBe('restoreInterimSite')
-      expect(button.text().trim()).toBe('Add')
+      expect(button.text().trim()).toBe('Add to application')
       expect(button.hasClass('govuk-link')).toBe(true)
       expect(button.hasClass('govuk-button')).toBe(false)
       expect($('[data-testid="change-interim-site-51"]')).toHaveLength(0)
       expect($('[data-testid="remove-button-interim-site-51"]')).toHaveLength(0)
-      expect($('[data-testid="remove-button-interim-site-42"]')).toHaveLength(1)
     })
 
-    test('sends the interim site own id with the Add', () => {
+    test('send the interim site own id with the Add', () => {
       const $ = render(
         accreditedParams({
-          site: site({ interimSites: [removed(51, 'Old Depot')] })
+          site: site({ withdrawnInterimSites: [withdrawn(51, 'Old Depot')] })
         })
       )
 
@@ -434,32 +463,47 @@ describe('overseasSiteRows component', () => {
       expect(form.find('input[name="siteId"]').attr('value')).toBe('900001')
     })
 
-    test('renders no withdrawn-sites disclosure', () => {
+    test('still show "Interim sites (0)" and the add link when every interim site is withdrawn', () => {
       const $ = render(
         accreditedParams({
-          site: site({ interimSites: [removed(51, 'Old Depot')] })
+          site: site({
+            interimSites: [],
+            withdrawnInterimSites: [withdrawn(51, 'Old Depot')]
+          })
         })
       )
 
-      expect($('details')).toHaveLength(1)
+      expect(
+        $('[data-testid="interim-sites-disclosure-summary-900001"]').text()
+      ).toContain('Interim sites (0)')
+      expect($('[data-testid="add-interim-site-900001"]')).toHaveLength(1)
+      expect(
+        $('[data-testid="withdrawn-interim-sites-disclosure-900001"]')
+      ).toHaveLength(1)
+    })
+
+    test('render no disclosure when nothing is withdrawn', () => {
+      const $ = render(
+        accreditedParams({ site: site({ interimSites: [interimSite()] }) })
+      )
+
       expect(
         $('[data-testid="withdrawn-interim-sites-disclosure-900001"]')
       ).toHaveLength(0)
       expect($.text()).not.toContain('Withdrawn interim sites')
     })
 
-    test('offers no Add when the section is read-only', () => {
+    test('offer no Add when the section is read-only', () => {
       const $ = render(
         accreditedParams({
           readOnly: true,
-          site: site({ interimSites: [removed(51, 'Old Depot')] })
+          site: site({ withdrawnInterimSites: [withdrawn(51, 'Old Depot')] })
         })
       )
 
       expect($('[data-testid="restore-button-interim-site-51"]')).toHaveLength(
         0
       )
-      expect($('[data-testid="interim-site-name-51"]')).toHaveLength(1)
     })
   })
 

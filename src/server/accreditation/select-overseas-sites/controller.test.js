@@ -675,6 +675,7 @@ describe('#selectOverseasSitesController', () => {
       expect(result).not.toContain('data-testid="interim-site-row-43"')
       expect(result).not.toContain('Removed Depot')
       expect(result).toContain('Interim sites (1)')
+      expect(result).not.toContain('Withdrawn interim sites')
     })
 
     test('does not render the regulator-query banner for a read-only section, even though another section is Queried', async () => {
@@ -1658,9 +1659,9 @@ describe('#selectOverseasSitesController', () => {
       expect(result).toContain('data-testid="add-interim-site-900001"')
     })
 
-    // An interim site added in this application and soft-withdrawn
-    // before the change (existing drafts) stays hidden.
-    test('omits a soft-withdrawn never-approved interim site and shows the live one', async () => {
+    // RA-897: an interim site added in this application and then withdrawn
+    // moves to the withdrawn list, so it can be added back.
+    test('lists a withdrawn never-approved interim site under withdrawn, apart from the live one', async () => {
       const result = await renderWithSites([
         {
           ...ACCREDITED_SITE,
@@ -1679,11 +1680,14 @@ describe('#selectOverseasSitesController', () => {
 
       expect(result).toContain('data-testid="interim-site-row-43"')
       expect(result).not.toContain('data-testid="interim-site-row-42"')
-      expect(result).not.toContain('Withdrawn Depot')
+      expect(result).toContain('Interim sites (1)')
+      expect(result).toContain('Withdrawn interim sites (1)')
+      expect(result).toContain('data-testid="withdrawn-interim-site-row-42"')
+      expect(result).toContain('Withdrawn Depot')
     })
 
-    // Removing the only previously approved one leaves its row, now
-    // offering "Add", and a way to add another.
+    // Withdrawing the only interim site leaves it in the withdrawn list,
+    // offering "Add to application", and a way to add another.
     test('offers adding back the only interim site once a previously approved one is removed', async () => {
       const result = await renderWithSites([
         {
@@ -1698,6 +1702,8 @@ describe('#selectOverseasSitesController', () => {
         }
       ])
 
+      expect(result).toContain('Interim sites (0)')
+      expect(result).toContain('Withdrawn interim sites (1)')
       expect(result).toContain('data-testid="add-interim-site-900001"')
       expect(result).toContain('data-testid="restore-button-interim-site-42"')
     })
@@ -1831,10 +1837,9 @@ describe('#selectOverseasSitesController', () => {
     })
   })
 
-  // One verb, Remove. The backend hard-deletes a never-approved interim
-  // site and soft-removes a previously approved one, whose row then offers
-  // "Add" in place. No withdrawn-sites list, no banner.
-  describe('RA-667 — removing and adding back interim sites', () => {
+  // RA-897: the backend keeps every removed interim site. It moves to the
+  // "Withdrawn interim sites" list, which offers "Add to application".
+  describe('RA-897 — withdrawing and adding back interim sites', () => {
     const SITE_WITH_INTERIM = {
       ...ACCREDITED_SITE,
       interimSites: [
@@ -1877,7 +1882,7 @@ describe('#selectOverseasSitesController', () => {
       expect(result).not.toContain('Interim site withdrawn')
     })
 
-    test('labels the interim row action "Remove"', async () => {
+    test('labels the interim row action "Withdraw from application"', async () => {
       mockApplication([SITE_WITH_INTERIM])
 
       const { result } = await server.inject({
@@ -1886,7 +1891,7 @@ describe('#selectOverseasSitesController', () => {
       })
 
       expect(result).toMatch(
-        /data-testid="remove-button-interim-site-42"[^>]*>\s*Remove\s*</
+        /data-testid="remove-button-interim-site-42"[^>]*>\s*Withdraw from application\s*</
       )
     })
 
@@ -1965,7 +1970,7 @@ describe('#selectOverseasSitesController', () => {
       )
     })
 
-    test('shows a removed previously approved interim site in the list with "Add" only', async () => {
+    test('shows a withdrawn interim site in the withdrawn list with "Add to application" only', async () => {
       mockApplication([
         {
           ...ACCREDITED_SITE,
@@ -1986,16 +1991,16 @@ describe('#selectOverseasSitesController', () => {
         url: `/accreditation/select-overseas-sites/${APPLICATION_ID}`
       })
 
-      expect(result).toContain('data-testid="interim-site-row-43"')
+      expect(result).not.toContain('data-testid="interim-site-row-43"')
+      expect(result).toContain('data-testid="withdrawn-interim-site-row-43"')
+      expect(result).toContain('Withdrawn interim sites (1)')
       expect(result).toMatch(
-        /data-testid="restore-button-interim-site-43"[^>]*>\s*Add\s*</
+        /data-testid="restore-button-interim-site-43"[^>]*>\s*Add to application\s*</
       )
       expect(result).not.toContain('data-testid="change-interim-site-43"')
       expect(result).not.toContain(
         'data-testid="remove-button-interim-site-43"'
       )
-      expect(result).not.toContain('Withdrawn interim sites')
-      expect(result).not.toContain('Add to application</button>')
     })
 
     test('redirects back without calling the API when the interim site is unknown', async () => {

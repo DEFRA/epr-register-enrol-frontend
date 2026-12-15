@@ -467,8 +467,9 @@
         "registeredSitesAdded": "[Welsh] Registered sites added"
       },
       "interimSite": {
-        "removeButton": "[Welsh] Remove",
-        "addButton": "[Welsh] Add",
+        "removeButton": "[Welsh] Withdraw from application",
+        "restoreButton": "[Welsh] Add to application",
+        "withdrawnDisclosure": "[Welsh] Withdrawn interim sites",
         "disclosure": "[Welsh] Interim sites",
         "addAnother": "[Welsh] Add another interim site"
       },

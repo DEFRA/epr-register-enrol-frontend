@@ -18,7 +18,10 @@ import {
 } from '../../common/helpers/queriedSectionAccess.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
-import { applicationInterimSites } from '../../common/helpers/interimSites.js'
+import {
+  activeInterimSites,
+  withdrawnInterimSites
+} from '../../common/helpers/interimSites.js'
 import {
   removeInterimSite,
   restoreInterimSite
@@ -129,16 +132,15 @@ function decorateInterimSites(applicationId, interimSites) {
   }))
 }
 
-// One list. A removed previously approved interim site stays in it,
-// flagged `removed`, so its row can offer "Add". Read only, it can't be added
-// back, and active means not removed, so it isn't listed.
+// Two lists. Withdrawn interim sites are kept apart from the active ones so the
+// page can offer them back from a "Withdrawn interim sites" list. Read only,
+// nothing can be added back, so that list is empty.
 function decorateSite(applicationId, site, readOnly) {
-  const interimSites = applicationInterimSites(site).filter(
-    (interimSite) => !readOnly || !interimSite.removed
-  )
+  const withdrawn = readOnly ? [] : withdrawnInterimSites(site)
   return {
     ...site,
-    interimSites: decorateInterimSites(applicationId, interimSites),
+    interimSites: decorateInterimSites(applicationId, activeInterimSites(site)),
+    withdrawnInterimSites: decorateInterimSites(applicationId, withdrawn),
     addInterimSiteUrl: addInterimSiteUrl(applicationId, site.siteId)
   }
 }

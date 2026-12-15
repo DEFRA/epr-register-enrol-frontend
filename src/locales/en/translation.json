@@ -468,8 +468,9 @@
         "registeredSitesAdded": "Registered sites added"
       },
       "interimSite": {
-        "removeButton": "Remove",
-        "addButton": "Add",
+        "removeButton": "Withdraw from application",
+        "restoreButton": "Add to application",
+        "withdrawnDisclosure": "Withdrawn interim sites",
         "disclosure": "Interim sites",
         "addAnother": "Add another interim site"
       },
