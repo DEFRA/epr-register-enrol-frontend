@@ -108,6 +108,9 @@ function requestSiteView(site, entry, materialType) {
     answers: entry.answers,
     effective: { ...effective, ...queriedEffective(site, entry) },
     besEvidenceRequired: required,
+    // RA-902: as the backend's, offered on an add to the accreditation (not an
+    // update or a withdrawal) whether or not the rule requires it.
+    besEvidenceOffered: !isUpdate(entry) && !isOrsWithdrawal(entry),
     besEvidence: { besEvidenceUploads: entry.besEvidenceUploads },
     missingFields,
     isComplete: missingFields.length === 0,

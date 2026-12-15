@@ -1012,6 +1012,7 @@
       "addInformation": "[Welsh] Add information",
       "missingInformation": "[Welsh] Missing information",
       "saveRefused": "[Welsh] This information could not be saved. Check it and try again.",
+      "addRefused": "[Welsh] This overseas site could not be added to the accreditation. Another change may already hold it, or the application may already have been sent. Check the site’s status below.",
       "summary": {
         "headingPrefix": "[Welsh] Add to accreditation:"
       },

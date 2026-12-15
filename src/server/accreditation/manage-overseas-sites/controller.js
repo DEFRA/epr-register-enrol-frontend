@@ -38,6 +38,7 @@ import {
   manageSitesUrl
 } from './urls.js'
 import { organisationIdFrom, organisationNumberFrom } from './session.js'
+import { FLASH_ORS_PROBLEM } from '../../manage/overseas-sites/controller.js'
 
 const VIEWS = {
   summary: 'accreditation/manage-overseas-sites/add-to-accreditation'
@@ -132,8 +133,14 @@ export const addSiteToRequestController = {
     } catch (err) {
       // 404 unknown site, 409 already accredited or in a submitted request
       // (AC09), or the draft's sites are fixed by an earlier send to the
-      // regulator: nothing to add, so back to the list that offered it.
+      // regulator: nothing to add, so back to the list that offered it, with
+      // the reason (RA-902) rather than silently.
       if (NOTHING_TO_DO.has(err.status)) {
+        const { t } = getLocaleAndTranslator(request)
+        request.logger.error(
+          `Add to accreditation refused: status=${err.status} applicationId=${applicationId} siteId=${siteId}`
+        )
+        request.yar.flash(FLASH_ORS_PROBLEM, manageSitesText(t, 'addRefused'))
         return redirectToManageSites(request, h)
       }
       throw err
