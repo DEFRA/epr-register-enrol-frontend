@@ -503,12 +503,12 @@ describe('#manageChangeRequestsController', () => {
       }
     )
 
-    test('shows "Not applicable" for a tonnage band upgrade’s site', async () => {
+    test('shows "-" for a tonnage band upgrade’s site', async () => {
       const result = await getPage()
 
       const tonnage = row(result, 'item-tonnage')
       expect(tonnage).toMatch(
-        /data-testid="change-request-site-name-item-tonnage"[^>]*>\s*Not applicable\s*</
+        /data-testid="change-request-site-name-item-tonnage"[^>]*>\s*-\s*</
       )
       expect(tonnage).not.toContain('change-request-site-address-item-tonnage')
       expect(tonnage).not.toContain('change-request-orsid-item-tonnage')

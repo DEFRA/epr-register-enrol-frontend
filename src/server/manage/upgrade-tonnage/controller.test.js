@@ -222,7 +222,7 @@ describe('#upgradeTonnage (RA-497)', () => {
         'Acme Recycling Ltd (2027, Plastic)'
       )
       expect(testIdText($, 'current-band')).toBe(
-        'Your current tonnage band is Up to 5,000 tonnes'
+        'Your current tonnage is Up to 5,000 tonnes'
       )
       expect($('[data-testid=current-band] strong').text()).toBe(
         'Up to 5,000 tonnes'

@@ -1251,6 +1251,7 @@
         "action": "[Welsh] Action"
       },
       "notApplicable": "[Welsh] Not applicable",
+      "tonnageSite": "-",
       "view": "[Welsh] View",
       "continue": "[Welsh] Continue",
       "viewAndPay": "[Welsh] View and pay",
@@ -1303,7 +1304,6 @@
           "body": "[Welsh] A query has been raised on this application for change."
         },
         "tonnage": {
-          "requestedBand": "[Welsh] Requested tonnage band",
           "fromBand": "[Welsh] Previous tonnage band"
         }
       }
@@ -1466,7 +1466,7 @@
     "upgradeTonnage": {
       "select": {
         "title": "[Welsh] Upgrade tonnage",
-        "currentBand": "[Welsh] Your current tonnage band is",
+        "currentBand": "[Welsh] Your current tonnage is",
         "legend": "[Welsh] Select a new tonnage band",
         "saveAndContinue": "[Welsh] Save and continue",
         "validation": {

@@ -1252,6 +1252,7 @@
         "action": "Action"
       },
       "notApplicable": "Not applicable",
+      "tonnageSite": "-",
       "view": "View",
       "continue": "Continue",
       "viewAndPay": "View and pay",
@@ -1304,7 +1305,6 @@
           "body": "A query has been raised on this application for change."
         },
         "tonnage": {
-          "requestedBand": "Requested tonnage band",
           "fromBand": "Previous tonnage band"
         }
       }
@@ -1467,7 +1467,7 @@
     "upgradeTonnage": {
       "select": {
         "title": "Upgrade tonnage",
-        "currentBand": "Your current tonnage band is",
+        "currentBand": "Your current tonnage is",
         "legend": "Select a new tonnage band",
         "saveAndContinue": "Save and continue",
         "validation": {

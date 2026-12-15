@@ -770,7 +770,7 @@ describe('#manageChangeRequestDetailController', () => {
       )
 
       expect(valueOf(result, 'row-requested-band-label')).toBe(
-        'Requested tonnage band'
+        'New tonnage band'
       )
       expect(valueOf(result, 'row-requested-band-value')).toBe(label)
     })
@@ -801,7 +801,7 @@ describe('#manageChangeRequestDetailController', () => {
       const result = await getPage(ITEM.tonnage)
 
       expect(valueOf(result, 'row-requested-band-label')).toBe(
-        'Requested tonnage band'
+        'New tonnage band'
       )
     })
 
@@ -911,7 +911,7 @@ describe('#manageChangeRequestDetailController', () => {
       expect(statusCode).toBe(statusCodes.ok)
       expect(valueOf(result, 'page-heading')).toBe('[Welsh] Upgrade tonnage')
       expect(valueOf(result, 'row-requested-band-label')).toBe(
-        '[Welsh] Requested tonnage band'
+        '[Welsh] New tonnage band'
       )
       expect(valueOf(result, 'row-requested-band-value')).toBe(
         '[Welsh] Up to 10,000 tonnes'

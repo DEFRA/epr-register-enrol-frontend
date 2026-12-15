@@ -359,11 +359,12 @@ function orsDetail({
 }
 
 // RA-697: the bands and their labels are the accreditation journey's.
+// Its label is the upgrade review page's, "New tonnage band".
 function requestedBandRow(item, t) {
   const band = item.requestedBand
   return {
     id: 'requested-band',
-    label: text(t, 'tonnage.requestedBand'),
+    label: t('pages.upgradeTonnage.review.newBand'),
     value: TONNAGE_OPTIONS.includes(band)
       ? t(`pages.tonnage.options.${band}`)
       : text(t, 'notProvided')
