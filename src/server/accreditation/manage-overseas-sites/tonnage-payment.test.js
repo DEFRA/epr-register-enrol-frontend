@@ -256,7 +256,7 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       amountPence: 173800,
       paymentReference: 'PR/PK/REP/50018',
       description:
-        'Upgrade tonnage band to up to 5,000 tonnes for accreditation A27ER0500180001PL',
+        'Upgrade tonnage to up to 5,000 tonnes for accreditation A27ER0500180001PL',
       regulatorCode: 'EA',
       paidAt: '2027-05-01T11:36:35Z',
       requestId: REQ,
