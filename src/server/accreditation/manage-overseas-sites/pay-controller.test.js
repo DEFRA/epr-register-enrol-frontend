@@ -53,6 +53,20 @@ function submittedRequest(sites = 1) {
   }
 }
 
+// RA-835: a charged request that adds a new ORS to the accreditation. The
+// Figma has no new ORS paragraph on any page, so none may be shown.
+function newOrsRequest() {
+  const request = submittedRequest()
+  return {
+    ...request,
+    sites: request.sites.map((site) => ({
+      ...site,
+      changeType: 'add-new-overseas-site',
+      selected: true
+    }))
+  }
+}
+
 function view(requests = [submittedRequest()]) {
   return {
     organisationId: '50018',
@@ -156,9 +170,11 @@ describe('#pay (RA-600)', () => {
     mockGet({ requests: [submittedRequest(2)] })
     const { statusCode, result } = await server.inject(`${BASE}/pay`)
     expect(statusCode).toBe(statusCodes.ok)
-    expect(result).toContain('In-year change application submitted')
     expect(result).toContain('IYC-ORS-2026-00001')
     const $ = cheerio.load(result)
+    expect($('.govuk-panel__title').text().trim()).toBe(
+      'Change application submitted'
+    )
     // RA-717 (Figma): whole pounds, and the charge not in bold.
     expect($('[data-testid="charge"]').text()).toBe('£656.00')
     expect($('[data-testid="charge"] strong')).toHaveLength(0)
@@ -256,7 +272,7 @@ describe('#pay (RA-600)', () => {
     const { result } = await server.inject(`${BASE}/pay`)
     const $ = cheerio.load(result)
     expect($('[data-testid="submitted-panel"]').text()).toContain(
-      'In-year change application submitted'
+      'Change application submitted'
     )
     expect($('[data-testid="charges"]')).toHaveLength(1)
     expect(result).not.toContain('data-testid="pay-by-card"')
@@ -421,9 +437,7 @@ describe('#pay (RA-600)', () => {
     })
     expect(statusCode).toBe(statusCodes.badRequest)
     expect(result).toContain('Select how you would like to pay')
-    expect(result).toMatch(
-      /<title>\s*Error: In-year change application submitted \|/
-    )
+    expect(result).toMatch(/<title>\s*Error: Change application submitted \|/)
   })
 
   test('the error message is prefixed with the translated word for error (F12)', async () => {
@@ -442,7 +456,7 @@ describe('#pay (RA-600)', () => {
   test('the title has no error prefix when there is no error', async () => {
     mockGet()
     const { result } = await server.inject(`${BASE}/pay`)
-    expect(result).toMatch(/<title>\s*In-year change application submitted \|/)
+    expect(result).toMatch(/<title>\s*Change application submitted \|/)
   })
 
   test.each([
@@ -494,6 +508,13 @@ describe('#pay (RA-600)', () => {
     expect(result).toContain('Environment Agency')
     expect($('[data-testid="total-paid"]').text().trim()).toBe('£656.00')
     expect(result).toContain(`${BASE}/payment-summary`)
+  })
+
+  test('return: the success page follows Figma: no new ORS paragraph, and "in year" wording, even for a request with a new ORS (RA-835)', async () => {
+    mockGet({ requests: [newOrsRequest()], payment: CARD_PAYMENT })
+    const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
+    expect(result).not.toContain('cannot issue PERNs')
+    expect(result).toContain('Your in year change application will be assessed')
   })
 
   test('return: the success page has the Figma summary rows, without the application references (2 Dec 2026 review)', async () => {
@@ -622,7 +643,7 @@ describe('#pay (RA-600)', () => {
     mockGet({ payment: CARD_PAYMENT })
     const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
     expect(result).toContain(
-      'You will receive a confirmation email in the next hour.'
+      'You should receive a confirmation email in the next hour.'
     )
     expect(result).not.toContain('jane@example.com')
   })
@@ -1212,6 +1233,13 @@ describe('#pay (RA-600)', () => {
       expect(result).toMatch(/data-testid="return-home">Return to home page</)
       expect(result).not.toMatch(/accreditation for Plastic/)
       expect(result).not.toContain('jane@example.com')
+    })
+
+    test('RA-835: shows no new ORS paragraph or extra "What happens next" heading, even for a request with a new ORS', async () => {
+      mockGet({ requests: [newOrsRequest()] })
+      const { result } = await server.inject(BANK_TRANSFER)
+      expect(result).not.toContain('cannot issue PERNs')
+      expect(result).not.toContain('What happens next')
     })
 
     test.each([

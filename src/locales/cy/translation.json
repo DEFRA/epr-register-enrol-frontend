@@ -308,9 +308,9 @@
       "heading": "[Welsh] Declaration",
       "declarationIntro": "[Welsh] By entering your name and submitting this application, you are verifying:",
       "bullets": {
-        "eligiblePerson": "[Welsh] you are an approved person for your organisation OR an approved person has confirmed by email to your regulator that they authorise this submission",
+        "eligiblePerson": "[Welsh] you are an approved or delegated person for your organisation OR an approved person has confirmed by email to your regulator that they authorise this submission",
         "accurateInformation": "[Welsh] the information you are submitting is accurate",
-        "enforcementAction": "[Welsh] you understand that you may face enforcement action if you submit false or misleading information"
+        "enforcementAction": "[Welsh] you understand that you may face enforcement action if you submit false or misleading data"
       },
       "fullNameLabel": "Rhowch eich enw llawn",
       "fullNameHint": "[Welsh] This is your full name as it appears on this account",
@@ -404,9 +404,9 @@
       "declarationSubHeading": "[Welsh] Declaration",
       "declarationIntro": "[Welsh] By entering your name and resubmitting this application, you are verifying:",
       "bullets": {
-        "eligiblePerson": "[Welsh] you are an approved person for your organisation OR an approved person has confirmed by email to your regulator that they authorise this submission",
+        "eligiblePerson": "[Welsh] you are an approved or delegated person for your organisation OR an approved person has confirmed by email to your regulator that they authorise this submission",
         "accurateInformation": "[Welsh] the information you are submitting is accurate",
-        "enforcementAction": "[Welsh] you understand that you may face enforcement action if you submit false or misleading information"
+        "enforcementAction": "[Welsh] you understand that you may face enforcement action if you submit false or misleading data"
       },
       "fullNameLabel": "Rhowch eich enw llawn",
       "fullNameHint": "[Welsh] This is your full name as it appears on this account",
@@ -1075,8 +1075,8 @@
         "remove": "[Welsh] Remove"
       },
       "pay": {
-        "title": "[Welsh] In-year change application submitted",
-        "panelTitle": "[Welsh] In-year change application submitted",
+        "title": "[Welsh] Change application submitted",
+        "panelTitle": "[Welsh] Change application submitted",
         "panelReference": "[Welsh] Your reference number:",
         "furtherActionHeading": "[Welsh] Further action needed",
         "furtherActionBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
@@ -1111,7 +1111,7 @@
       "paymentReturn": {
         "successTitle": "[Welsh] Your payment was successful",
         "successReference": "[Welsh] Your payment reference number is",
-        "successEmail": "[Welsh] You will receive a confirmation email in the next hour.",
+        "successEmail": "[Welsh] You should receive a confirmation email in the next hour.",
         "summaryHeading": "[Welsh] Payment summary",
         "description": "[Welsh] Description",
         "paymentReference": "[Welsh] Payment reference",
@@ -1119,7 +1119,7 @@
         "dateAndTime": "[Welsh] Date and time",
         "totalPayment": "[Welsh] Total payment",
         "whatNextHeading": "[Welsh] What happens next?",
-        "whatNextBody": "[Welsh] Your in-year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
+        "whatNextBody": "[Welsh] Your in year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
         "returnToHome": "[Welsh] Return to home page",
         "tryAgain": "[Welsh] Try the payment again",
         "regulators": {
@@ -1440,9 +1440,10 @@
       },
       "saveAndContinue": "[Welsh] Save and continue",
       "submitted": {
-        "title": "[Welsh] In-year change application submitted",
+        "title": "[Welsh] Change application submitted",
         "reference": "[Welsh] Your reference number:",
         "whatHappensNextHeading": "[Welsh] What happens next",
+        "whatHappensNextBody": "[Welsh] A regulator will assess your application and email you when they’ve made their determination.",
         "whatYouCanDoNowHeading": "[Welsh] What you can do now",
         "checkStatus": "[Welsh] Check the status of your change application",
         "makeAnotherChange": "[Welsh] Make another change",
