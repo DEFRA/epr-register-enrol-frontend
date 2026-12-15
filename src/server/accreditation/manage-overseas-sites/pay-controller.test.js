@@ -513,7 +513,7 @@ describe('#pay (RA-600)', () => {
     mockGet({ requests: [newOrsRequest()], payment: CARD_PAYMENT })
     const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
     expect(result).not.toContain('cannot issue PERNs')
-    expect(result).toContain('Your in year change application will be assessed')
+    expect(result).toContain('Your in-year change application will be assessed')
   })
 
   test('return: the success page has the Figma summary rows, without the application references (2 Dec 2026 review)', async () => {
