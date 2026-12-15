@@ -39,12 +39,16 @@
                 {% endfor %}
               {% elif row.value %}
                 {{ row.value }}
-              {% else %}
+              {% elif not row.missing %}
                 <span class="govuk-hint govuk-!-margin-bottom-0" data-testid="not-provided-{{ row.id }}">{{ notProvided }}</span>
+              {% endif %}
+              {# RA-902: an answer still needed to accredit the site. #}
+              {% if row.missing %}
+                <div><strong class="govuk-tag govuk-tag--red" data-testid="missing-{{ row.id }}">{{ t('pages.manageOverseasSites.missingInformation') }}</strong></div>
               {% endif %}
             </dd>
             <dd class="govuk-summary-list__actions">
-              <a class="govuk-link" href="{{ row.changeUrl }}" data-testid="change-{{ row.id }}">{{ changeLabel }}<span class="govuk-visually-hidden"> {{ row.label }}</span></a>
+              <a class="govuk-link" href="{{ row.changeUrl }}" data-testid="change-{{ row.id }}">{{ row.actionLabel or changeLabel }}<span class="govuk-visually-hidden"> {{ row.label }}</span></a>
             </dd>
           </div>
         {% endfor %}

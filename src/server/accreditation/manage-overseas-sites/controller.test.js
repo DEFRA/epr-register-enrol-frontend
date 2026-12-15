@@ -213,15 +213,19 @@ describe('#manageOverseasSites (RA-492)', () => {
       expect(headers.location).toBe(`${BASE}/add/900182`)
     })
 
-    test('AC09: a site the backend refuses (accredited, submitted, or the draft sites fixed by an earlier send) goes back to the list', async () => {
-      mockGet(makeView())
-      vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(409))
-      const { headers } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/sites/900182`
-      })
-      expect(headers.location).toBe(MANAGE)
-    })
+    // RA-902: a refusal goes back to the list with the reason, shown once.
+    test.each([404, 409])(
+      'AC09: a site the backend refuses with %i (accredited, submitted, or the draft sites fixed by an earlier send) goes back to the list',
+      async (status) => {
+        mockGet(makeView())
+        vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(status))
+        const response = await server.inject({
+          method: 'POST',
+          url: `${BASE}/sites/900182`
+        })
+        expect(response.headers.location).toBe(MANAGE)
+      }
+    )
 
     test('summary: locked fields have no action, never-filled fields say Add information', async () => {
       mockGet(makeView({ materialType: 'Steel' }))
@@ -338,6 +342,106 @@ describe('#manageOverseasSites (RA-492)', () => {
       const { result } = await server.inject(`${BASE}/add/900182`)
       expect(result).toMatch(/data-testid="filename-h1">held\.pdf/)
       expect(result).not.toContain('data-testid="row-bes-evidence-missing"')
+    })
+
+    // RA-902: BES evidence is offered for a site that doesn't need it too.
+    describe('optional BES evidence', () => {
+      const optional = (overrides = {}) =>
+        requestSite({
+          besEvidenceRequired: false,
+          besEvidenceOffered: true,
+          missingFields: [],
+          isComplete: true,
+          ...overrides
+        })
+
+      test('summary: an offered, not required, BES row says Add information and is not tagged', async () => {
+        mockGet(makeView({ active: [optional()] }))
+        const { result } = await server.inject(`${BASE}/add/900182`)
+
+        expect(result).toContain('data-testid="row-bes-evidence"')
+        expect(result).toMatch(
+          /data-testid="row-bes-evidence-action">Add information/
+        )
+        expect(result).toContain('data-testid="row-bes-evidence-not-provided"')
+        expect(result).not.toContain('data-testid="row-bes-evidence-missing"')
+      })
+
+      test('summary: a site not offered BES has no BES row', async () => {
+        mockGet(makeView({ active: [optional({ besEvidenceOffered: false })] }))
+        const { result } = await server.inject(`${BASE}/add/900182`)
+
+        expect(result).not.toContain('data-testid="row-bes-evidence"')
+      })
+
+      test('Continue without a file goes on', async () => {
+        mockGet(makeView({ active: [optional()] }))
+        const { statusCode } = await server.inject({
+          method: 'POST',
+          url: `${BASE}/add/900182`
+        })
+
+        expect(statusCode).toBe(statusCodes.redirect)
+      })
+
+      test('a file added is listed with Delete and the row says Change', async () => {
+        mockGet(makeView({ active: [optional(WITH_FILE)] }))
+        const { result } = await server.inject(`${BASE}/add/900182`)
+
+        expect(result).toMatch(/data-testid="filename-f1">bes\.pdf/)
+        expect(result).toContain('data-testid="delete-file-button-f1"')
+        expect(result).toMatch(/data-testid="row-bes-evidence-action">Change/)
+      })
+
+      test('the BES upload page opens for it', async () => {
+        mockGet(makeView({ active: [optional()] }))
+        const { statusCode, result } = await server.inject(
+          `${BASE}/add/900182/bes-evidence`
+        )
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain('data-testid="upload-form"')
+      })
+
+      test('a required site still blocks Continue', async () => {
+        mockGet(
+          makeView({
+            active: [
+              optional({
+                besEvidenceRequired: true,
+                missingFields: ['besEvidence'],
+                isComplete: false
+              })
+            ]
+          })
+        )
+        const { statusCode, result } = await server.inject({
+          method: 'POST',
+          url: `${BASE}/add/900182`
+        })
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain('data-testid="row-bes-evidence-missing"')
+      })
+    })
+
+    // RA-902: a row the operator can't complete here is not tagged as missing.
+    test('summary: an ORS with no contact details shows Not provided on those rows, and the tag stays on rows with a link', async () => {
+      const bare = makeView({ materialType: 'Steel' })
+      bare.sites[1].site = {
+        ...bare.sites[1].site,
+        contactName: '',
+        contactEmail: '',
+        contactPhone: ''
+      }
+      mockGet(bare)
+      const { result } = await server.inject(`${BASE}/add/900182`)
+
+      for (const row of ['contact-name', 'contact-email', 'contact-phone']) {
+        expect(result).toContain(`data-testid="row-${row}-not-provided"`)
+        expect(result).not.toContain(`data-testid="row-${row}-missing"`)
+      }
+      expect(result).toContain('data-testid="row-conditions-of-export-missing"')
     })
 
     // 3bb.49: a site the backend refused at submit for its BES files, linked
