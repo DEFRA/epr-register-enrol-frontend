@@ -48,7 +48,7 @@
               {% endif %}
             </dd>
             <dd class="govuk-summary-list__actions">
-              <a class="govuk-link" href="{{ row.changeUrl }}" data-testid="change-{{ row.id }}">{{ row.actionLabel }}<span class="govuk-visually-hidden"> {{ row.label }}</span></a>
+              <a class="govuk-link" href="{{ row.changeUrl }}" data-testid="change-{{ row.id }}">{{ row.actionLabel or changeLabel }}<span class="govuk-visually-hidden"> {{ row.label }}</span></a>
             </dd>
           </div>
         {% endfor %}
