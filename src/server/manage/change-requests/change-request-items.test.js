@@ -195,6 +195,7 @@ describe('flattenItems', () => {
         orsId: null,
         siteName: null,
         siteAddress: null,
+        requestedBand: 'UpTo5000',
         submittedAt: null,
         submittedBy: null,
         updatedAt: '2027-03-01T11:00:00Z',

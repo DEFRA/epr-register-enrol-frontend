@@ -1244,14 +1244,13 @@
         }
       },
       "table": {
-        "siteName": "[Welsh] ORS",
+        "requestedChange": "[Welsh] Requested change",
         "charge": "[Welsh] Charge",
         "type": "[Welsh] Type",
         "status": "[Welsh] Status",
         "action": "[Welsh] Action"
       },
       "notApplicable": "[Welsh] Not applicable",
-      "tonnageSite": "-",
       "view": "[Welsh] View",
       "continue": "[Welsh] Continue",
       "viewAndPay": "[Welsh] View and pay",

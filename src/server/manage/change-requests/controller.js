@@ -1,5 +1,6 @@
 import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
+import { tonnageBandLabel } from '../../common/constants/tonnageBands.js'
 import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
 import {
   buildPagination,
@@ -71,6 +72,10 @@ function toRowView(row, state, rowContext) {
     itemId: row.itemId,
     isTonnage: row.isTonnage,
     siteName: row.siteName,
+    // RA-497: the Requested change column shows a tonnage band upgrade's band.
+    requestedBand: row.isTonnage
+      ? tonnageBandLabel(t, row.requestedBand)
+      : null,
     // RA-659: the ORS ID in its own column, as on the manage ORS list (Figma
     // 800:37654 has "Name (007)"; design to be told). A new ORS has none until
     // submitted, nor does an older registered ORS: the column is then left empty.

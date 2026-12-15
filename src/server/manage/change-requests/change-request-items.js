@@ -81,8 +81,14 @@ export function flattenItems(requests, accreditationSites = []) {
     ...(request.sites ?? []).map((item) =>
       rowFor(request, item, orsRowSite(item))
     ),
+    // RA-497: a tonnage band upgrade’s row names the band it asks for.
     ...(request.tonnageBandUpgrade
-      ? [rowFor(request, request.tonnageBandUpgrade, TONNAGE_ROW_SITE)]
+      ? [
+          rowFor(request, request.tonnageBandUpgrade, {
+            ...TONNAGE_ROW_SITE,
+            requestedBand: request.tonnageBandUpgrade.requestedBand ?? null
+          })
+        ]
       : [])
   ])
 }

@@ -280,7 +280,7 @@ describe('#manageChangeRequestsController', () => {
       expect(result).toMatch(/<title>\s*In-year change applications/)
     })
 
-    test('has ORS, Type, Charge, Status and Action columns', async () => {
+    test('has Requested change, Type, Charge, Status and Action columns', async () => {
       const result = await getPage()
 
       const head = result.slice(
@@ -291,7 +291,7 @@ describe('#manageChangeRequestsController', () => {
         [
           ...head.matchAll(/class="govuk-table__header"[^>]*>\s*([^<]+?)\s*</g)
         ].map((m) => m[1])
-      ).toEqual(['ORS', 'Type', 'Charge', 'Status', 'Action'])
+      ).toEqual(['Requested change', 'Type', 'Charge', 'Status', 'Action'])
     })
 
     test('lists every item, final ones included, most urgent status first', async () => {
@@ -503,13 +503,15 @@ describe('#manageChangeRequestsController', () => {
       }
     )
 
-    test('shows "-" for a tonnage band upgrade’s site', async () => {
+    // RA-497: a tonnage band upgrade has no site, so shows its requested band.
+    test('shows a tonnage band upgrade’s requested band in place of a site', async () => {
       const result = await getPage()
 
       const tonnage = row(result, 'item-tonnage')
       expect(tonnage).toMatch(
-        /data-testid="change-request-site-name-item-tonnage"[^>]*>\s*-\s*</
+        /data-testid="change-request-requested-band-item-tonnage"[^>]*>\s*Up to 10,000 tonnes\s*</
       )
+      expect(tonnage).not.toContain('change-request-site-name-item-tonnage')
       expect(tonnage).not.toContain('change-request-site-address-item-tonnage')
       expect(tonnage).not.toContain('change-request-orsid-item-tonnage')
     })

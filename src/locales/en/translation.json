@@ -1245,14 +1245,13 @@
         }
       },
       "table": {
-        "siteName": "ORS",
+        "requestedChange": "Requested change",
         "charge": "Charge",
         "type": "Type",
         "status": "Status",
         "action": "Action"
       },
       "notApplicable": "Not applicable",
-      "tonnageSite": "-",
       "view": "View",
       "continue": "Continue",
       "viewAndPay": "View and pay",
