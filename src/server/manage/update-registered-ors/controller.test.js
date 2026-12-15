@@ -293,6 +293,9 @@ describe('#updateRegisteredOrs (RA-683)', () => {
     const { statusCode, result } = await get(CYA)
     expect(statusCode).toBe(statusCodes.ok)
     expect(result).toMatch(/data-testid="value-site-name">\s*Madrid Plastics/)
+    expect(result).toMatch(
+      /data-testid="change-site-name">Change<span class="govuk-visually-hidden">/
+    )
     expect(result).toContain(
       `href="${CHANGE_APPLICATION}" role="button" draggable="false" class="govuk-button" data-module="govuk-button" data-testid="continue-button"`
     )
