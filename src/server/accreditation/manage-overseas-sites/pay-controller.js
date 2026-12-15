@@ -22,7 +22,7 @@ import {
 } from '../../manage/helpers/manage-urls.js'
 
 // RA-718: after the declaration the request is already with the regulator;
-// this page asks how to pay (Figma: "In year change application submitted" /
+// this page asks how to pay (Figma: "Change application submitted" /
 // "Further action needed"). Card goes to GOV.UK Pay through the backend; bank
 // transfer goes to the Pay by bank transfer page.
 
