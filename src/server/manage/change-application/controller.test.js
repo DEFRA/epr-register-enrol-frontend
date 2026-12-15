@@ -644,8 +644,6 @@ describe('#changeApplication (RA-659)', () => {
   describe('submitted', () => {
     const WHAT_HAPPENS_NEXT =
       'A regulator will assess your application and email you when they’ve made their determination.'
-    const NEW_ORS_PARAGRAPH =
-      'You can export to a new overseas reprocessing site now, but cannot issue PERNs for waste sent to it until it has been approved and added to your accreditation.'
 
     test('AC06: shows the newest free request, not a newer charged one', async () => {
       mockReads({
@@ -746,23 +744,21 @@ describe('#changeApplication (RA-659)', () => {
       expect(result).not.toContain('SUB-2026-0011')
     })
 
-    // RA-835: every free request ends with the same determination text, once;
-    // the new ORS paragraph only when the request includes a new ORS.
+    // RA-835: every free request ends with the same determination text, once,
+    // and none shows the new ORS paragraph (removed from the Figma).
     test.each([
-      ['updates only', ['update-overseas-site'], false],
-      ['withdrawals only', ['withdraw-overseas-site'], false],
+      ['updates only', ['update-overseas-site']],
+      ['withdrawals only', ['withdraw-overseas-site']],
       [
         'updates and withdrawals',
-        ['update-overseas-site', 'withdraw-overseas-site'],
-        false
+        ['update-overseas-site', 'withdraw-overseas-site']
       ],
-      ['a new registered ORS', ['add-new-overseas-site'], true],
+      ['a new registered ORS', ['add-new-overseas-site']],
       [
         'an update and a new registered ORS',
-        ['update-overseas-site', 'add-new-overseas-site'],
-        true
+        ['update-overseas-site', 'add-new-overseas-site']
       ]
-    ])('what happens next for %s', async (_name, changeTypes, hasNewOrs) => {
+    ])('what happens next for %s', async (_name, changeTypes) => {
       mockReads({
         view: {
           requests: [
@@ -783,9 +779,7 @@ describe('#changeApplication (RA-659)', () => {
           )
         ].map(([, text]) => text)
       expect(textsOf('submitted-next')).toEqual([WHAT_HAPPENS_NEXT])
-      expect(textsOf('submitted-new-ors')).toEqual(
-        hasNewOrs ? [NEW_ORS_PARAGRAPH] : []
-      )
+      expect(result).not.toContain('cannot issue PERNs')
     })
 
     test('with nothing submitted goes back to Manage ORS', async () => {

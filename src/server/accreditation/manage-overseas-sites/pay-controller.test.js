@@ -53,8 +53,8 @@ function submittedRequest(sites = 1) {
   }
 }
 
-// RA-835: a charged request that adds a new ORS to the accreditation, which
-// the success and bank transfer pages tell the operator about.
+// RA-835: a charged request that adds a new ORS to the accreditation. The
+// Figma has no new ORS paragraph on any page, so none may be shown.
 function newOrsRequest() {
   const request = submittedRequest()
   return {
@@ -66,9 +66,6 @@ function newOrsRequest() {
     }))
   }
 }
-
-const NEW_ORS_PARAGRAPH =
-  'You can export to a new overseas reprocessing site now, but cannot issue PERNs for waste sent to it until it has been approved and added to your accreditation.'
 
 function view(requests = [submittedRequest()]) {
   return {
@@ -513,24 +510,12 @@ describe('#pay (RA-600)', () => {
     expect(result).toContain(`${BASE}/payment-summary`)
   })
 
-  test.each([
-    ['a new ORS', [newOrsRequest()], true],
-    ['no new ORS', [submittedRequest()], false],
-    ['no request found for the payment', [], false]
-  ])(
-    'return: the success page shows the new ORS paragraph under "What happens next" only for a request with a new ORS, here %s (RA-835)',
-    async (_, requests, shown) => {
-      mockGet({ requests, payment: CARD_PAYMENT })
-      const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
-      const $ = cheerio.load(result)
-      expect($('[data-testid="success-new-ors"]').length).toBe(shown ? 1 : 0)
-      if (shown) {
-        expect($('[data-testid="success-new-ors"]').text()).toBe(
-          NEW_ORS_PARAGRAPH
-        )
-      }
-    }
-  )
+  test('return: the success page follows Figma: no new ORS paragraph, and "in year" wording, even for a request with a new ORS (RA-835)', async () => {
+    mockGet({ requests: [newOrsRequest()], payment: CARD_PAYMENT })
+    const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
+    expect(result).not.toContain('cannot issue PERNs')
+    expect(result).toContain('Your in year change application will be assessed')
+  })
 
   test('return: the success page has the Figma summary rows, without the application references (2 Dec 2026 review)', async () => {
     mockGet({ payment: CARD_PAYMENT })
@@ -658,7 +643,7 @@ describe('#pay (RA-600)', () => {
     mockGet({ payment: CARD_PAYMENT })
     const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
     expect(result).toContain(
-      'You will receive a confirmation email in the next hour.'
+      'You should receive a confirmation email in the next hour.'
     )
     expect(result).not.toContain('jane@example.com')
   })
@@ -1197,38 +1182,12 @@ describe('#pay (RA-600)', () => {
       expect(result).not.toContain('jane@example.com')
     })
 
-    test.each([
-      ['a new ORS', [newOrsRequest()], true],
-      ['no new ORS', [submittedRequest()], false]
-    ])(
-      'RA-835: shows a "What happens next" heading and the new ORS paragraph, after the bank details and before "Contact the regulator", only for a request with a new ORS, here %s',
-      async (_, requests, shown) => {
-        mockGet({ requests })
-        const { result } = await server.inject(BANK_TRANSFER)
-        const $ = cheerio.load(result)
-        expect($('[data-testid="bank-transfer-next-heading"]').length).toBe(
-          shown ? 1 : 0
-        )
-        expect($('[data-testid="bank-transfer-new-ors"]').length).toBe(
-          shown ? 1 : 0
-        )
-        if (shown) {
-          expect($('[data-testid="bank-transfer-next-heading"]').text()).toBe(
-            'What happens next'
-          )
-          expect($('[data-testid="bank-transfer-new-ors"]').text()).toBe(
-            NEW_ORS_PARAGRAPH
-          )
-          const order = result.indexOf.bind(result)
-          expect(order('data-testid="bank-details-list"')).toBeLessThan(
-            order('data-testid="bank-transfer-new-ors"')
-          )
-          expect(order('data-testid="bank-transfer-new-ors"')).toBeLessThan(
-            order('data-testid="contact-regulator-heading"')
-          )
-        }
-      }
-    )
+    test('RA-835: shows no new ORS paragraph or extra "What happens next" heading, even for a request with a new ORS', async () => {
+      mockGet({ requests: [newOrsRequest()] })
+      const { result } = await server.inject(BANK_TRANSFER)
+      expect(result).not.toContain('cannot issue PERNs')
+      expect(result).not.toContain('What happens next')
+    })
 
     test.each([
       ['the first choice of how to pay', 'from=pay', `${BASE}/pay`],

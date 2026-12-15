@@ -527,7 +527,6 @@ export const submittedGetController = {
       pageTitle: t('pages.updateOverseasSite.submitted.title'),
       // RA-739/767: one reference for the submission, shared by its sites.
       reference: submitted.submissionReference ?? null,
-      hasNewOrs: submitted.sites.some(isNewOrs),
       statusUrl: changeRequestsUrl(request.params, currentLocale),
       manageSitesUrl: sitesUrl(request, currentLocale),
       // RA-425: "home" is the Re/Ex material page.

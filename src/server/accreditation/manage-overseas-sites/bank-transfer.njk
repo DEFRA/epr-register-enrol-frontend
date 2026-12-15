@@ -55,10 +55,6 @@
           <dd class="govuk-summary-list__value" data-testid="bank-payment-reference">{{ paymentReference }}</dd>
         </div>
       </dl>
-      {% if hasNewOrs %}
-        <h2 class="govuk-heading-m" data-testid="bank-transfer-next-heading">{{ t('pages.manageOverseasSites.bankTransfer.whatHappensNextHeading') }}</h2>
-        <p class="govuk-body" data-testid="bank-transfer-new-ors">{{ t('pages.manageOverseasSites.newOrsBody') }}</p>
-      {% endif %}
       {% if regulatorContact %}
         <h2 class="govuk-heading-s" data-testid="contact-regulator-heading">{{ t('pages.manageOverseasSites.bankTransfer.contactRegulator') }}</h2>
         <p class="govuk-body" data-testid="contact-regulator-name">{{ regulatorContact.name }}</p>

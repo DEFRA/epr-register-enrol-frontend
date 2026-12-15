@@ -1109,7 +1109,7 @@
       "paymentReturn": {
         "successTitle": "[Welsh] Your payment was successful",
         "successReference": "[Welsh] Your payment reference number is",
-        "successEmail": "[Welsh] You will receive a confirmation email in the next hour.",
+        "successEmail": "[Welsh] You should receive a confirmation email in the next hour.",
         "summaryHeading": "[Welsh] Payment summary",
         "description": "[Welsh] Description",
         "paymentReference": "[Welsh] Payment reference",
@@ -1117,7 +1117,7 @@
         "dateAndTime": "[Welsh] Date and time",
         "totalPayment": "[Welsh] Total payment",
         "whatNextHeading": "[Welsh] What happens next?",
-        "whatNextBody": "[Welsh] Your in-year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
+        "whatNextBody": "[Welsh] Your in year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
         "returnToHome": "[Welsh] Return to home page",
         "tryAgain": "[Welsh] Try the payment again",
         "regulators": {
@@ -1155,9 +1155,7 @@
         "cancel": "[Welsh] Cancel",
         "payingByBankTransfer": "[Welsh] Your regulator is recording your bank transfer for this application."
       },
-      "newOrsBody": "[Welsh] You can export to a new overseas reprocessing site now, but cannot issue PERNs for waste sent to it until it has been approved and added to your accreditation.",
       "bankTransfer": {
-        "whatHappensNextHeading": "[Welsh] What happens next",
         "intro": "[Welsh] You need to visit your bank’s website, app or branch and use the regulator’s bank details to pay by bank transfer.",
         "howLong": "[Welsh] Bank transfers can take 3 to 5 working days.",
         "bankDetailsHeading": "[Welsh] Regulator’s bank details",

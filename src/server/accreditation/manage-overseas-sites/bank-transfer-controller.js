@@ -12,7 +12,6 @@ import {
   paymentReferenceFor,
   submittedRequest
 } from './controller.js'
-import { isNewOrs } from '../../common/constants/changeRequests.js'
 import { onSubmittedApplication, redirectToSites } from './payment-route.js'
 import {
   cameFromQuery,
@@ -77,7 +76,6 @@ export const bankTransferGetController = onSubmittedApplication(
       bank: paymentDetails,
       regulatorContact: resolveRegulatorContact(nation),
       paymentReference: paymentReferenceFor(application),
-      hasNewOrs: submitted.sites.some(isNewOrs),
       homeUrl
     })
   }
