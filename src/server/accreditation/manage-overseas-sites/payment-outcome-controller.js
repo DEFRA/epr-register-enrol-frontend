@@ -13,11 +13,7 @@ import { adminFeeNotice } from '../../common/helpers/inYearCharges.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import { changeTypeLabel } from '../../manage/change-requests/change-request-items.js'
 import { isCharged, submittedRequest } from './controller.js'
-import {
-  loadPaymentView,
-  onSubmittedApplication,
-  redirectToSites
-} from './payment-route.js'
+import { loadPaymentView, onSubmittedApplication } from './payment-route.js'
 import {
   applicationOriginUrl,
   cameFromQuery,
@@ -114,7 +110,7 @@ export const paymentReturnController = onSubmittedApplication(
       )
     } catch (err) {
       if (err.status === statusCodes.notFound) {
-        return redirectToSites(h, keys)
+        return h.redirect(manageUrl(keys.params, keys.currentLocale))
       }
       throw err
     }
@@ -229,9 +225,9 @@ function tonnageRow(upgrade, { t, params, currentLocale, pence }) {
 }
 
 async function loadSubmitted(keys) {
-  const { view, changeRequest } = await loadPaymentView(keys)
+  const { view } = await loadPaymentView(keys)
   const submitted = submittedRequest(view, keys.requestId, isCharged)
-  return { view, submitted, changeRequest }
+  return { view, submitted }
 }
 
 /**
@@ -244,9 +240,9 @@ export const applicationGetController = onSubmittedApplication(
   async (request, h, keys) => {
     const { t } = getLocaleAndTranslator(request)
     const { params, currentLocale } = keys
-    const { view, submitted, changeRequest } = await loadSubmitted(keys)
+    const { view, submitted } = await loadSubmitted(keys)
     if (!submitted) {
-      return redirectToSites(h, keys, changeRequest)
+      return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
     // Verified, so an attempt the operator abandoned shows as outstanding
     // again once GOV.UK Pay has expired it.
@@ -344,9 +340,9 @@ export const paymentSummaryGetController = onSubmittedApplication(
   async (request, h, keys) => {
     const { t } = getLocaleAndTranslator(request)
     const { params, currentLocale } = keys
-    const { view, submitted, changeRequest } = await loadSubmitted(keys)
+    const { view, submitted } = await loadSubmitted(keys)
     if (!submitted) {
-      return redirectToSites(h, keys, changeRequest)
+      return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
     const status = await paymentStatus(
       request,

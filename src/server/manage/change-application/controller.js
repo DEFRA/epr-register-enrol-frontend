@@ -482,7 +482,8 @@ function paymentPageFor(request, context, requestId, currentLocale) {
 }
 
 // RA-600: this old manage path address goes to Pay by bank transfer, under
-// the request named, otherwise the newest charged one (RA-659).
+// the request named, otherwise the newest charged one (RA-659). Nothing charged:
+// the manage page (RA-497).
 export const paymentGetController = {
   async handler(request, h) {
     const loaded = await loadChangeApplication(request, h)
@@ -492,7 +493,7 @@ export const paymentGetController = {
     const { currentLocale, context, view } = loaded
     const submitted = submittedRequest(view, request.query?.request, isCharged)
     if (!context.application?.applicationId || !submitted) {
-      return h.redirect(sitesUrl(request, currentLocale))
+      return h.redirect(manageUrl(request.params, currentLocale))
     }
     return h.redirect(
       submittedApplicationBankTransferUrl(

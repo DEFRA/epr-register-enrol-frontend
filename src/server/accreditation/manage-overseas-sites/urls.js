@@ -1,5 +1,6 @@
 import {
   changeApplicationUrl,
+  manageUrl,
   overseasSitesUrl
 } from '../../manage/helpers/manage-urls.js'
 
@@ -36,6 +37,14 @@ export function manageSitesUrl(view, currentLocale) {
     manageParams(view, view.organisationNumber),
     currentLocale
   )
+}
+
+/**
+ * Manage your registration and accreditation for `view`: where a payment page
+ * with nothing to pay sends every operator (RA-497).
+ */
+export function manageUrlFor(view, currentLocale) {
+  return manageUrl(manageParams(view, view.organisationNumber), currentLocale)
 }
 
 export function addSiteToRequestUrl(applicationId, siteId) {

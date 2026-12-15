@@ -14,12 +14,7 @@ import {
   tonnageChargeRows
 } from '../../common/helpers/inYearCharges.js'
 import { isCharged, submittedRequest } from './controller.js'
-import {
-  homeUrlFor,
-  loadPaymentView,
-  onSubmittedApplication,
-  redirectToSites
-} from './payment-route.js'
+import { loadPaymentView, onSubmittedApplication } from './payment-route.js'
 import {
   manageUrl,
   submittedApplicationBankTransferUrl,
@@ -108,10 +103,10 @@ export async function paymentStatus(request, keys, requestId, verify) {
 }
 
 async function loadPayContext(request, keys) {
-  const { view, changeRequest } = await loadPaymentView(keys)
+  const { view } = await loadPaymentView(keys)
   const submitted = submittedRequest(view, keys.requestId, isCharged)
   if (!submitted) {
-    return { view, submitted: null, changeRequest }
+    return { view, submitted: null }
   }
   const status = await paymentStatus(request, keys, submitted.requestId, true)
   // What the backend will charge: the request's charged sites, less any the
@@ -269,7 +264,7 @@ export const payGetController = onSubmittedApplication(
     const { t } = getLocaleAndTranslator(request)
     const ctx = await loadPayContext(request, keys)
     if (!ctx.submitted) {
-      return redirectToSites(h, keys, ctx.changeRequest)
+      return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
     const stopped = statusResponse(h, t, ctx)
     if (stopped) {
@@ -288,10 +283,10 @@ export const payPostController = onSubmittedApplication(
     const payload = request.payload ?? {}
     const ctx = await loadPayContext(request, keys)
     if (!ctx.submitted) {
-      return redirectToSites(h, keys, ctx.changeRequest)
+      return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
     if (payload.submitAction === 'payLater') {
-      return h.redirect(homeUrlFor(keys, ctx.submitted))
+      return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
     const stopped = statusResponse(h, t, ctx)
     if (stopped) {

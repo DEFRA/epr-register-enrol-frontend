@@ -1,10 +1,6 @@
 import Boom from '@hapi/boom'
 
 import { loadManagePage } from '../../manage/helpers/manage-page.js'
-import {
-  manageUrl,
-  overseasSitesUrl
-} from '../../manage/helpers/manage-urls.js'
 import { isTonnageRequest } from '../../common/constants/changeRequests.js'
 import { fetchViewFor } from './controller.js'
 
@@ -55,7 +51,8 @@ export function onSubmittedApplication(controller) {
  * The accreditation's change view for a payment page about `requestId`. ORS
  * changes are an exporter's alone, on an accreditation with overseas sites,
  * so anything but a tonnage band upgrade is otherwise a 404, as before RA-497.
- * Returns the view and the change request it names, if any.
+ * Nothing to pay sends every operator back to Manage your registration and
+ * accreditation (manageUrl), ORS exporters included.
  */
 export async function loadPaymentView(keys, requestId = keys.requestId) {
   const view = await fetchViewFor(keys.organisationId, keys.applicationId)
@@ -67,20 +64,5 @@ export async function loadPaymentView(keys, requestId = keys.requestId) {
   ) {
     throw Boom.notFound()
   }
-  return { view, changeRequest }
-}
-
-/**
- * Back to RA-425's Manage overseas reprocessing sites page; RA-497: for a
- * tonnage band upgrade, or a reprocessor, which has no such page, back to
- * Manage your registration and accreditation.
- */
-export function redirectToSites(h, keys, changeRequest = null) {
-  return h.redirect(homeUrlFor(keys, changeRequest))
-}
-
-export function homeUrlFor(keys, changeRequest = null) {
-  return keys.isExporter && !isTonnageRequest(changeRequest)
-    ? overseasSitesUrl(keys.params, keys.currentLocale)
-    : manageUrl(keys.params, keys.currentLocale)
+  return { view }
 }

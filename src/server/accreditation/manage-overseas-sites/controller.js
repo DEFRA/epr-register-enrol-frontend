@@ -35,7 +35,8 @@ import {
   cancelAddToAccreditationUrl,
   changeApplicationUrlFor,
   manageParams,
-  manageSitesUrl
+  manageSitesUrl,
+  manageUrlFor
 } from './urls.js'
 import { organisationIdFrom, organisationNumberFrom } from './session.js'
 
@@ -351,7 +352,7 @@ function redirectToRequestPath(target) {
         isCharged
       )
       if (!submitted) {
-        return redirectToManageSites(request, h, view)
+        return h.redirect(manageUrlFor(view, currentLocale))
       }
       const url = target(
         manageParams(view, view.organisationNumber),
@@ -397,7 +398,7 @@ export const paymentReturnRedirectController = {
       )
     } catch (err) {
       if (err.status === statusCodes.notFound) {
-        return redirectToManageSites(request, h)
+        return h.redirect(manageUrlFor(await loadView(request), currentLocale))
       }
       throw err
     }
