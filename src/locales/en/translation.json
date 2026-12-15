@@ -1140,7 +1140,7 @@
         "paymentUnknown": "Payment status unknown",
         "ors": "ORS",
         "tonnage": "Tonnage band",
-        "currentBand": "Current tonnage band: {{band}}",
+        "currentBand": "Current tonnage: {{band}}",
         "payBody": "Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
         "alreadyPaidBody": "If you’ve already paid, then you do not need to do anything else at this stage.",
         "totalCharge": "Total charge",

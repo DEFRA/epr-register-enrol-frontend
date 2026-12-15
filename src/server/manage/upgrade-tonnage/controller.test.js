@@ -448,7 +448,7 @@ describe('#upgradeTonnage (RA-497)', () => {
       const row = $('[data-testid="application-site"]')
       expect(row).toHaveLength(1)
       expect(row.find('strong').first().text()).toBe('Up to 5,000 tonnes')
-      expect(row.text()).toContain('Current tonnage band: Up to 500 tonnes')
+      expect(row.text()).toContain('Current tonnage: Up to 500 tonnes')
       expect(testIdText($, 'request-type-item-tonnage')).toBe('Upgrade tonnage')
       expect(testIdText($, 'site-charge')).toBe('£1,738.00')
       expect($('[data-testid=site-view-link]')).toHaveLength(0)
