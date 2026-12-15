@@ -208,6 +208,27 @@ describe('isLockedSectionWrite', () => {
     ).toBe(false)
   })
 
+  // RA-903: the overseas sites and BES evidence are answered together.
+  test.each([
+    ['upload-evidence-for-overseas-site', 'overseasSites', 'besEvidence'],
+    ['select-overseas-sites', 'besEvidence', 'overseasSites']
+  ])(
+    'false for a POST to /%s when only %s is Queried, because the pair is answered together',
+    (segment, queriedField, ownField) => {
+      const application = {
+        applicationStatus: 'Updated',
+        [queriedField]: { sectionStatus: 'Queried' },
+        [ownField]: { sectionStatus: 'Completed' }
+      }
+      expect(
+        isLockedSectionWrite(
+          postRequest(`/accreditation/${segment}/abc`),
+          application
+        )
+      ).toBe(false)
+    }
+  )
+
   test.each(['Submitted', 'DulyMade', 'Updated', 'AwaitingDecision'])(
     'true for a POST to a mapped section route when locked (%s) and the section is not Queried',
     (applicationStatus) => {

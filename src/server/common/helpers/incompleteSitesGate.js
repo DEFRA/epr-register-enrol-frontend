@@ -1,4 +1,7 @@
-import { resolveQueriedSectionAccess } from './queriedSectionAccess.js'
+import {
+  accessSectionStatus,
+  resolveQueriedSectionAccess
+} from './queriedSectionAccess.js'
 import {
   INCOMPLETE_SITES_FLASH,
   findIncompleteSites
@@ -22,6 +25,8 @@ import {
  * @param {(key: string) => string} params.t
  * @param {object} params.application - application record
  * @param {string} params.applicationId
+ * @param {'confirm-sites'|'query-response'|'submit'} params.check - which
+ *   gate sent the operator back, for the log
  * @returns {object|null} a redirect to return immediately, or null to proceed
  */
 export function redirectIfSitesIncomplete({
@@ -29,11 +34,12 @@ export function redirectIfSitesIncomplete({
   h,
   t,
   application,
-  applicationId
+  applicationId,
+  check
 }) {
   const { blocked, readOnly } = resolveQueriedSectionAccess(
     application,
-    application.overseasSites?.sectionStatus
+    accessSectionStatus(application, 'overseasSites')
   )
   if (blocked || readOnly) {
     return null
@@ -47,6 +53,18 @@ export function redirectIfSitesIncomplete({
   if (incomplete.length === 0) {
     return null
   }
+
+  // Site ids and field names only - nothing the operator typed - so the log can
+  // show why a site was sent back without holding personal data.
+  const sites = incomplete
+    .map(
+      ({ site, issues }) =>
+        `${site.siteId}:${issues.map(({ row }) => row).join(',')}`
+    )
+    .join(';')
+  request.logger.info(
+    `Incomplete overseas sites: operator sent back to site list. check=${check} organisationId=${application.organisationId} applicationId=${applicationId} sites=${sites}`
+  )
 
   request.yar.flash(INCOMPLETE_SITES_FLASH, true)
   return h.redirect(`/accreditation/select-overseas-sites/${applicationId}`)

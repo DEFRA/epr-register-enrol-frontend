@@ -3,6 +3,7 @@ import { config } from '../../../config/config.js'
 import {
   REGULATOR_QUERY_SECTION_LABEL_KEYS,
   buildRegulatorQuerySummary,
+  isCombinedOrsBesQuery,
   isRegulatorQueryBannerVisible
 } from './regulatorQuery.js'
 
@@ -132,5 +133,21 @@ describe('isRegulatorQueryBannerVisible', () => {
     } finally {
       spy.mockRestore()
     }
+  })
+})
+
+describe('isCombinedOrsBesQuery', () => {
+  test.each([
+    ['overseas sites only', 'Queried', 'Completed', true],
+    ['BES evidence only', 'Completed', 'Queried', true],
+    ['both', 'Queried', 'Queried', true],
+    ['neither', 'Completed', 'InProgress', false]
+  ])('%s', (_name, overseasSites, besEvidence, expected) => {
+    expect(
+      isCombinedOrsBesQuery({
+        overseasSites: { sectionStatus: overseasSites },
+        besEvidence: { sectionStatus: besEvidence }
+      })
+    ).toBe(expected)
   })
 })

@@ -6,7 +6,8 @@ import { queryTaskListUrl } from '../../common/helpers/accreditationUrls.js'
 import { isCombinedOrsBesQuery } from '../../common/helpers/regulatorQuery.js'
 import {
   resolveQueriedSectionAccess,
-  guardSectionWrite
+  guardSectionWrite,
+  accessSectionStatus
 } from '../../common/helpers/queriedSectionAccess.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
@@ -90,7 +91,7 @@ export const confirmOverseasSitesGetController = {
 
     const { blocked, readOnly } = resolveQueriedSectionAccess(
       application,
-      application.overseasSites?.sectionStatus
+      accessSectionStatus(application, 'overseasSites')
     )
     if (blocked) {
       return h.redirect(queryTaskListUrl(applicationId))
@@ -133,7 +134,7 @@ export const confirmOverseasSitesPostController = {
     const guardRedirect = guardSectionWrite({
       h,
       application,
-      sectionStatus: application.overseasSites?.sectionStatus,
+      sectionStatus: accessSectionStatus(application, 'overseasSites'),
       applicationId,
       ownPageUrl: request.path
     })
@@ -146,7 +147,8 @@ export const confirmOverseasSitesPostController = {
       h,
       t,
       application,
-      applicationId
+      applicationId,
+      check: 'confirm-sites'
     })
     if (incompleteRedirect) {
       return incompleteRedirect

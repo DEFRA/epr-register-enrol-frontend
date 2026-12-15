@@ -127,11 +127,44 @@ describe('#buildQueryTaskListViewModel', () => {
     )
   })
 
-  test('exporter journey includes overseas sites and BES evidence as separate tasks when only one is Queried', () => {
+  // RA-903: queries raised before RA-698 set only one of the pair to Queried.
+  // The operator still answers the two together, as one task.
+  test.each([
+    [
+      'overseas sites',
+      { sectionStatus: 'Queried' },
+      { sectionStatus: 'Completed' }
+    ],
+    [
+      'BES evidence',
+      { sectionStatus: 'Completed' },
+      { sectionStatus: 'Queried' }
+    ]
+  ])(
+    'exporter journey shows one combined task when only the %s is Queried',
+    (_name, overseasSites, besEvidence) => {
+      const vm = buildQueryTaskListViewModel(
+        makeApplication({ isExporter: true, overseasSites, besEvidence }),
+        t
+      )
+      const testIds = vm.tasks.map((task) => task.testId)
+      expect(testIds).toContain('task-overseas-sites-bes-evidence')
+      expect(testIds).not.toContain('task-overseas-sites')
+      expect(testIds).not.toContain('task-bes-evidence')
+      const combined = vm.tasks.find(
+        (task) => task.testId === 'task-overseas-sites-bes-evidence'
+      )
+      expect(combined.locked).toBe(false)
+      expect(combined.statusTagText).toBe('Queried')
+    }
+  )
+
+  test('exporter journey shows the overseas sites and BES evidence as separate read-only tasks when another section is Queried', () => {
     const vm = buildQueryTaskListViewModel(
       makeApplication({
         isExporter: true,
-        overseasSites: { sectionStatus: 'Queried' },
+        prns: { sectionStatus: 'Queried' },
+        overseasSites: { sectionStatus: 'Completed' },
         besEvidence: { sectionStatus: 'Completed' }
       }),
       t
@@ -139,6 +172,10 @@ describe('#buildQueryTaskListViewModel', () => {
     const testIds = vm.tasks.map((task) => task.testId)
     expect(testIds).toContain('task-overseas-sites')
     expect(testIds).toContain('task-bes-evidence')
+    expect(testIds).not.toContain('task-overseas-sites-bes-evidence')
+    expect(
+      vm.tasks.find((task) => task.testId === 'task-bes-evidence').readOnly
+    ).toBe(true)
   })
 
   test('RA-698: overseas sites and BES evidence queried together are one task opening the sites section', () => {

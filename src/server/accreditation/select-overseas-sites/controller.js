@@ -14,7 +14,8 @@ import {
 } from './view-banners.js'
 import {
   resolveQueriedSectionAccess,
-  guardSectionWrite
+  guardSectionWrite,
+  accessSectionStatus
 } from '../../common/helpers/queriedSectionAccess.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
@@ -359,7 +360,7 @@ export const selectOverseasSitesGetController = {
 
     const { blocked, readOnly } = resolveQueriedSectionAccess(
       application,
-      application.overseasSites?.sectionStatus
+      accessSectionStatus(application, 'overseasSites')
     )
     if (blocked) {
       return h.redirect(queryTaskListUrl(applicationId))
@@ -507,7 +508,7 @@ export const selectOverseasSitesPostController = {
     const guardRedirect = guardSectionWrite({
       h,
       application,
-      sectionStatus: application.overseasSites?.sectionStatus,
+      sectionStatus: accessSectionStatus(application, 'overseasSites'),
       applicationId,
       ownPageUrl: request.path
     })

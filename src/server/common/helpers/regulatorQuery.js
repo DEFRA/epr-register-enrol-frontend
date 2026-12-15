@@ -26,8 +26,18 @@ export const REGULATOR_QUERY_SECTION_LABEL_KEYS = {
  * @returns {boolean}
  */
 export function isCombinedOrsBesQuery(application) {
+  return isOrsBesQueried(application)
+}
+
+// RA-903: queries raised before RA-698 set only one of the overseas sites and
+// BES evidence sections to Queried, but the operator answers them together.
+/**
+ * @param {object} application - application record from accreditationApiService
+ * @returns {boolean} true when either of the pair is Queried
+ */
+export function isOrsBesQueried(application) {
   return (
-    application?.overseasSites?.sectionStatus === 'Queried' &&
+    application?.overseasSites?.sectionStatus === 'Queried' ||
     application?.besEvidence?.sectionStatus === 'Queried'
   )
 }

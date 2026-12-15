@@ -451,6 +451,29 @@ describe('#uploadEvidenceListController', () => {
       expect(result).not.toContain('Please provide updated BES evidence.')
     })
 
+    test('is editable when only the overseas sites were queried, because the pair is answered together', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        makeApplication({
+          applicationStatus: 'Queried',
+          overseasSites: {
+            ...makeApplication().overseasSites,
+            sectionStatus: 'Queried'
+          },
+          besEvidence: { sectionStatus: 'Completed' }
+        })
+      )
+
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).not.toContain('data-testid="read-only-notice"')
+      expect(result).toContain('data-testid="continue-form"')
+      expect(result).toContain('data-testid="upload-link-900001"')
+    })
+
     test('hides the regulator-query banner when REGULATOR_QUERY_TEXT_DISABLED is true', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
         makeApplication({
@@ -515,6 +538,30 @@ describe('#uploadEvidenceListController', () => {
         `/accreditation/query-task-list/${APPLICATION_ID}`
       )
       expect(patchSpy).not.toHaveBeenCalled()
+    })
+
+    test('accepts the POST when only the overseas sites were queried, because the pair is answered together', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        makeApplication({
+          applicationStatus: 'Queried',
+          overseasSites: {
+            ...makeApplication().overseasSites,
+            sectionStatus: 'Queried'
+          },
+          besEvidence: { sectionStatus: 'Completed' }
+        })
+      )
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+
+      const { headers } = await server.inject({
+        method: 'POST',
+        url: `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`,
+        payload: {}
+      })
+
+      expect(headers.location).not.toBe(
+        `/accreditation/query-task-list/${APPLICATION_ID}`
+      )
     })
 
     test('redirects to query-task-list when application is Queried and BES evidence section is not, without patching', async () => {

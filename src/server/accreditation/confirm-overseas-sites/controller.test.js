@@ -452,6 +452,28 @@ describe('#confirmOverseasSitesController', () => {
       )
     })
 
+    test('goes on to the BES upload when only the sites were queried, because the pair is answered together', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        makeApplication({
+          applicationStatus: 'Queried',
+          overseasSites: { sectionStatus: 'Queried', sites: [SITE_ONE] },
+          besEvidence: { sectionStatus: 'Completed' }
+        })
+      )
+      vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+
+      const { statusCode, headers } = await server.inject({
+        method: 'POST',
+        url: `/accreditation/confirm-overseas-sites/${APPLICATION_ID}`,
+        payload: { submitAction: 'confirm' }
+      })
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(
+        `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
+      )
+    })
+
     test('goes on to the BES upload when the sites were queried together with it', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
         makeApplication({

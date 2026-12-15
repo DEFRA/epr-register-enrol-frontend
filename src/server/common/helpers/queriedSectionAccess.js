@@ -1,10 +1,30 @@
 import { LOCKED_STATUSES } from './accreditationSelection.js'
 import { queryTaskListUrl } from './accreditationUrls.js'
+import { isOrsBesQueried } from './regulatorQuery.js'
+
+export { isOrsBesQueried }
 
 // Section statuses that are safe to open read-only when the application is
 // Queried but this particular section is not the one the regulator queried.
 // NotStarted/InProgress sections have nothing to show and stay blocked.
 const VIEWABLE_WHEN_NOT_QUERIED = new Set(['Completed', 'Submitted'])
+
+const ORS_BES_FIELDS = new Set(['overseasSites', 'besEvidence'])
+
+/**
+ * The sectionStatus to use when deciding whether a section can be edited:
+ * 'Queried' for either of the overseas sites / BES evidence pair when either is
+ * Queried, otherwise the section's own status.
+ * @param {object} application - application record from accreditationApiService
+ * @param {string} sectionField - the application field holding the section
+ * @returns {string|undefined}
+ */
+export function accessSectionStatus(application, sectionField) {
+  if (ORS_BES_FIELDS.has(sectionField) && isOrsBesQueried(application)) {
+    return 'Queried'
+  }
+  return application?.[sectionField]?.sectionStatus
+}
 
 /**
  * Access decision for a section's GET page, covering both the regulator-query
