@@ -90,6 +90,8 @@ export function newOrsItemView(entry, materialType) {
       EFFECTIVE_FIELDS.map((field) => [field, entry.answers[field] ?? null])
     ),
     besEvidenceRequired: besRequired,
+    // RA-902: as the backend's, offered to a new ORS added to the accreditation.
+    besEvidenceOffered: isSelected(entry),
     besEvidence: { besEvidenceUploads: entry.besEvidenceUploads },
     missingFields: missing,
     isComplete: missing.length === 0,

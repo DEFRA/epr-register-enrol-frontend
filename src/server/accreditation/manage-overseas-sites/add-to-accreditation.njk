@@ -53,10 +53,13 @@
                 {% if row.missing %}
                   <strong class="govuk-tag govuk-tag--red" data-testid="row-{{ row.id }}-missing">{{ t('pages.manageOverseasSites.missingInformation') }}</strong>
                 {% endif %}
-              {% elif row.missing %}
+              {% elif row.missing and row.action %}
                 <strong class="govuk-tag govuk-tag--red" data-testid="row-{{ row.id }}-missing">{{ t('pages.manageOverseasSites.missingInformation') }}</strong>
-              {% else %}
+              {% elif row.value %}
                 {{ row.value }}
+              {% else %}
+                {# RA-902: nothing the operator can add here, or optional: not a warning. #}
+                <span class="govuk-hint govuk-!-margin-bottom-0" data-testid="row-{{ row.id }}-not-provided">{{ t('pages.manageChangeRequests.detail.notProvided') }}</span>
               {% endif %}
             </dd>
             {% if row.action %}

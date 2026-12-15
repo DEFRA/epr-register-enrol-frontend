@@ -249,7 +249,12 @@ export function buildSummaryRows({
   const label = (key) => manageSitesText(t, `rows.${key}`)
 
   const { held, added } = grantedBesUploads(entry.site, requestSite)
-  if (requestSite.besEvidenceRequired || held.length + added.length > 0) {
+  // RA-902: also offered, optional, where the rule doesn't require it.
+  if (
+    requestSite.besEvidenceRequired ||
+    requestSite.besEvidenceOffered ||
+    held.length + added.length > 0
+  ) {
     rows.push({
       ...editableRow({
         t,
