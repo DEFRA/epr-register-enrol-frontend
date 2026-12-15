@@ -1487,6 +1487,11 @@
         "change": "[Welsh] Change",
         "changeHidden": "[Welsh] new tonnage band",
         "cancel": "[Welsh] Cancel"
+      },
+      "assumedBand": "[Welsh] We do not have a tonnage band recorded for this accreditation, so we have shown it as Up to 500 tonnes. If this is wrong, contact your regulator before you continue.",
+      "cannotUpgrade": {
+        "title": "[Welsh] You cannot upgrade your tonnage band",
+        "contactRegulator": "[Welsh] Contact your regulator if you think you should be able to."
       }
     }
   },

@@ -40,8 +40,15 @@ const noneState = {
   state: 'None',
   requestId: null,
   currentBand: 'UpTo500',
+  currentBandAssumed: false,
   higherBands: ['UpTo5000', 'UpTo10000', 'Over10000']
 }
+
+// Spec AC17: no band recorded, so the backend assumes Up to 500 tonnes.
+const assumedState = { ...noneState, currentBandAssumed: true }
+
+const ASSUMED_BANNER =
+  'We do not have a tonnage band recorded for this accreditation, so we have shown it as Up to 500 tonnes. If this is wrong, contact your regulator before you continue.'
 
 function draftRequest(overrides = {}) {
   return {
@@ -155,10 +162,41 @@ describe('#upgradeTonnage (RA-497)', () => {
       expect(headers.location).toBe(`/cy${BAND}`)
     })
 
-    test('an accreditation the backend will not upgrade goes back to the manage page', async () => {
+    test.each([ENTRY, BAND, REVIEW])(
+      'AC17: an accreditation the backend will not upgrade says so on %s, not a redirect',
+      async (url) => {
+        mockReads({
+          state: apiError(statusCodes.conflict),
+          draft: draftRequest()
+        })
+        const { statusCode, result } = await get(url)
+        expect(statusCode).toBe(statusCodes.ok)
+        const $ = cheerio.load(result)
+        expect(testIdText($, 'cannot-upgrade-heading')).toBe(
+          'You cannot upgrade your tonnage band'
+        )
+        expect(testIdText($, 'page-caption')).toBe(
+          'Acme Recycling Ltd (2027, Plastic)'
+        )
+        expect(testIdText($, 'cannot-upgrade-body')).toBe(
+          'Contact your regulator if you think you should be able to.'
+        )
+        expect($('[data-testid=return-home]').attr('href')).toBe(MANAGE_URL)
+        expect(testIdText($, 'return-home')).toBe('Return to home')
+      }
+    )
+
+    test('AC17: the cannot upgrade page keeps the Welsh prefix', async () => {
       mockReads({ state: apiError(statusCodes.conflict) })
-      const { headers } = await get(ENTRY)
-      expect(headers.location).toBe(MANAGE_URL)
+      const { statusCode, result } = await get(`/cy${ENTRY}`)
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect($('[data-testid=return-home]').attr('href')).toBe(
+        `/cy${MANAGE_URL}`
+      )
+      expect(testIdText($, 'cannot-upgrade-heading')).toBe(
+        '[Welsh] You cannot upgrade your tonnage band'
+      )
     })
 
     test('a backend failure shows the service problem page', async () => {
@@ -306,6 +344,50 @@ describe('#upgradeTonnage (RA-497)', () => {
       expect(statusCode).toBe(statusCodes.internalServerError)
     })
   })
+  describe('assumed band (Spec AC17)', () => {
+    test.each([
+      ['the band page', BAND],
+      ['the review page', REVIEW]
+    ])('%s warns that the band was assumed', async (_, url) => {
+      mockReads({ state: assumedState, draft: draftRequest() })
+      const { statusCode, result } = await get(url)
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      const banner = $('[data-testid=assumed-band-banner]')
+      expect(banner).toHaveLength(1)
+      expect(banner.hasClass('govuk-notification-banner--success')).toBe(false)
+      expect(
+        banner.find('.govuk-notification-banner__title').text().trim()
+      ).toBe('Important')
+      expect(
+        banner
+          .find('.govuk-notification-banner__content')
+          .text()
+          .replace(/\s+/g, ' ')
+          .trim()
+      ).toBe(ASSUMED_BANNER)
+    })
+
+    test.each([
+      ['the band page', BAND],
+      ['the review page', REVIEW]
+    ])('%s has no warning when the band was recorded', async (_, url) => {
+      mockReads({ draft: draftRequest() })
+      const { result } = await get(url)
+      const $ = cheerio.load(result)
+      expect($('[data-testid=assumed-band-banner]')).toHaveLength(0)
+    })
+
+    test('the warning is in Welsh on the Welsh page', async () => {
+      mockReads({ state: assumedState })
+      const { result } = await get(`/cy${BAND}`)
+      const $ = cheerio.load(result)
+      expect(testIdText($, 'assumed-band-banner')).toContain(
+        `[Welsh] ${ASSUMED_BANNER}`
+      )
+    })
+  })
+
   describe('top band (Figma 1:6563)', () => {
     test('AC03: says there is no higher band, with the band and a way home', async () => {
       mockReads({
@@ -388,6 +470,15 @@ describe('#upgradeTonnage (RA-497)', () => {
       mockReads()
       const { headers } = await get(REVIEW)
       expect(headers.location).toBe(ENTRY)
+    })
+
+    test('a backend failure reading the state shows the service problem page', async () => {
+      mockReads({
+        state: apiError(statusCodes.serviceUnavailable),
+        draft: draftRequest()
+      })
+      const { statusCode } = await get(REVIEW)
+      expect(statusCode).toBe(statusCodes.internalServerError)
     })
 
     test('a backend failure reading the draft is not hidden', async () => {

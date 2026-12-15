@@ -1,0 +1,14 @@
+{% extends 'layouts/page.njk' %}
+
+{# RA-497 (AC17): the Upgrade tonnage link for an accreditation the backend won't upgrade. #}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <span class="govuk-caption-l" data-testid="page-caption">{{ applicationHeader.captionText }}</span>
+      <h1 class="govuk-heading-l" data-testid="cannot-upgrade-heading">{{ heading }}</h1>
+
+      <p class="govuk-body" data-testid="cannot-upgrade-body">{{ t('pages.upgradeTonnage.cannotUpgrade.contactRegulator') }}</p>
+      <p class="govuk-body"><a class="govuk-link" href="{{ homeUrl }}" data-testid="return-home">{{ t('pages.upgradeTonnage.topBand.returnHome') }}</a></p>
+    </div>
+  </div>
+{% endblock %}

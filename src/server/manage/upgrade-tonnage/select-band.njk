@@ -1,4 +1,5 @@
 {% extends 'layouts/page.njk' %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 
 {# RA-497 (Figma 32:4320): the tonnage band upgrade's band, from the bands higher than the current one. #}
 {% block content %}
@@ -15,6 +16,10 @@
             </div>
           </div>
         </div>
+      {% endif %}
+
+      {% if currentBandAssumed %}
+        {{ govukNotificationBanner({ text: t('pages.upgradeTonnage.assumedBand'), attributes: { 'data-testid': 'assumed-band-banner' } }) }}
       {% endif %}
 
       <span class="govuk-caption-l" data-testid="page-caption">{{ applicationHeader.captionText }}</span>

@@ -85,10 +85,32 @@ function withUpgradePage(controller) {
   }
 }
 
+const VIEWS = {
+  select: 'manage/upgrade-tonnage/select-band',
+  topBand: 'manage/upgrade-tonnage/top-band',
+  cannotUpgrade: 'manage/upgrade-tonnage/cannot-upgrade',
+  review: 'manage/upgrade-tonnage/review',
+  declaration: 'accreditation/submit-declaration/index'
+}
+
+const TEXT = 'pages.upgradeTonnage'
+
+// Spec AC17: never a silent bounce, so the operator knows to ask.
+function cannotUpgrade(request, h, page) {
+  const { t, currentLocale } = page
+  const title = t(`${TEXT}.cannotUpgrade.title`)
+  return h.view(VIEWS.cannotUpgrade, {
+    pageTitle: title,
+    heading: title,
+    backLink: manageUrl(request.params, currentLocale),
+    homeUrl: manageUrl(request.params, currentLocale)
+  })
+}
+
 /**
  * The upgrade's state, or { response } instead: a 409 (an accreditation the
- * backend won't upgrade) goes back to the manage page, any other failure is
- * the service problem page.
+ * backend won't upgrade) says so, any other failure is the service problem
+ * page.
  */
 async function readState(request, h, page) {
   try {
@@ -99,9 +121,7 @@ async function readState(request, h, page) {
     }
   } catch (err) {
     if (err.status === statusCodes.conflict) {
-      return {
-        response: h.redirect(manageUrl(request.params, page.currentLocale))
-      }
+      return { response: cannotUpgrade(request, h, page) }
     }
     logStructuredError(
       request.logger,
@@ -143,15 +163,6 @@ export const entryController = withUpgradePage(async (request, h, page) => {
   return h.redirect(urlForState(request, page, state))
 })
 
-const VIEWS = {
-  select: 'manage/upgrade-tonnage/select-band',
-  topBand: 'manage/upgrade-tonnage/top-band',
-  review: 'manage/upgrade-tonnage/review',
-  declaration: 'accreditation/submit-declaration/index'
-}
-
-const TEXT = 'pages.upgradeTonnage'
-
 /** The page's state, or { response } when the page isn't for that state. */
 async function readStateFor(request, h, page, allowed) {
   const read = await readState(request, h, page)
@@ -186,6 +197,7 @@ function renderSelect(h, request, page, state, { selected, error } = {}) {
         ? stepUrl(request, page, UPGRADE_TONNAGE_STEPS.review)
         : manageUrl(request.params, page.currentLocale),
     currentBand: tonnageBandLabel(t, state.currentBand),
+    currentBandAssumed: state.currentBandAssumed === true,
     bands: (state.higherBands ?? []).map((band) => ({
       value: band,
       text: tonnageBandLabel(t, band),
@@ -300,6 +312,10 @@ function reviewRows(request, page, item) {
 }
 
 export const reviewGetController = withUpgradePage(async (request, h, page) => {
+  const read = await readState(request, h, page)
+  if (read.response) {
+    return read.response
+  }
   const { draft, response } = await requireDraft(request, h, page)
   if (response) {
     return response
@@ -311,6 +327,7 @@ export const reviewGetController = withUpgradePage(async (request, h, page) => {
     pageTitle: title,
     heading: title,
     backLink: stepUrl(request, page, UPGRADE_TONNAGE_STEPS.band),
+    currentBandAssumed: read.state.currentBandAssumed === true,
     rows: reviewRows(request, page, item),
     charges: tonnageChargeRows(t, item.charge),
     total: (item.charge?.totalPence ?? 0) / PENCE_PER_POUND,

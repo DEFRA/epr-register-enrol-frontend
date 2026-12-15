@@ -1488,6 +1488,11 @@
         "change": "Change",
         "changeHidden": "new tonnage band",
         "cancel": "Cancel"
+      },
+      "assumedBand": "We do not have a tonnage band recorded for this accreditation, so we have shown it as Up to 500 tonnes. If this is wrong, contact your regulator before you continue.",
+      "cannotUpgrade": {
+        "title": "You cannot upgrade your tonnage band",
+        "contactRegulator": "Contact your regulator if you think you should be able to."
       }
     }
   },
