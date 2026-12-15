@@ -490,7 +490,7 @@ describe('#queryDeclarationController', () => {
     // RA-884: the regulator's determination closed the query while the
     // declaration was open, so the reply is refused with the not-queried
     // message rather than a silent bounce to the landing page.
-    test.each(['AwaitingDecision', 'Approved', 'Rejected'])(
+    test.each(['AwaitingDecision', 'Approved', 'Rejected', 'Withdrawn'])(
       'refuses the reply with the not-queried message when the query was closed (%s)',
       async (applicationStatus) => {
         vi.spyOn(apiClient, 'get').mockResolvedValue(
@@ -511,6 +511,33 @@ describe('#queryDeclarationController', () => {
         expect(result).toContain('data-testid="error-summary"')
         expect(result).toContain(
           'This application is no longer awaiting a response to a query.'
+        )
+        expect(postSpy).not.toHaveBeenCalled()
+      }
+    )
+
+    // The not-queried message only covers a query that has been closed; any
+    // other non-Queried status goes back to the landing page as before.
+    test.each(['Draft', 'Submitted', 'DulyMade'])(
+      'redirects to the landing page without the not-queried message (%s)',
+      async (applicationStatus) => {
+        vi.spyOn(apiClient, 'get').mockResolvedValue(
+          makeApplication({ applicationStatus })
+        )
+        const postSpy = vi.spyOn(apiClient, 'post')
+
+        const { statusCode, headers } = await server.inject({
+          method: 'POST',
+          url: `/accreditation/query-declaration/${APPLICATION_ID}`,
+          payload: {
+            fullName: 'Jane Doe',
+            role: 'Manager'
+          }
+        })
+
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(headers.location).toBe(
+          '/operator-accreditation/test-operator-id/test-registration-id/Steel/2027'
         )
         expect(postSpy).not.toHaveBeenCalled()
       }

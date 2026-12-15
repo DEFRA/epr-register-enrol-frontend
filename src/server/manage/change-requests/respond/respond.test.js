@@ -192,6 +192,22 @@ describe('responding to a queried item (RA-698)', () => {
   const load = (item = queriedItem()) =>
     mockManageGets([app], undefined, viewWith(item))
 
+  // The item's page, as the redirect lands on it with the session's flash.
+  const itemPageAfter = (response, item) => {
+    const cookie = response.headers['set-cookie']
+      ?.map((c) => c.split(';')[0])
+      .join('; ')
+    load(item)
+    return page.server.inject({
+      method: 'GET',
+      url: ITEM_URL,
+      headers: { cookie }
+    })
+  }
+
+  const NOT_QUERIED =
+    'This application is no longer awaiting a response to a query.'
+
   describe('the detail page', () => {
     // AC02B: a registered-only item has no interim sites to change, so its
     // instruction does not offer them.
@@ -1262,6 +1278,23 @@ describe('responding to a queried item (RA-698)', () => {
       expect(response.headers.location).toBe(ITEM_URL)
     })
 
+    // RA-884: the regulator's determination closed the query while the
+    // declaration was open, so the backend refuses the reply.
+    test('a 409 returns to the detail page with the not-queried message', async () => {
+      load()
+      postSpy.mockRejectedValue(apiError(statusCodes.conflict))
+
+      const response = await post(DECLARATION, details)
+
+      expect(response.headers.location).toBe(ITEM_URL)
+      const { result } = await itemPageAfter(
+        response,
+        queriedItem({ status: 'DulyMade' })
+      )
+      expect(result).toContain('data-testid="error-summary-link"')
+      expect(result).toContain(NOT_QUERIED)
+    })
+
     test('a backend failure keeps the declaration with an error', async () => {
       load()
       postSpy.mockRejectedValue(
@@ -1307,6 +1340,57 @@ describe('responding to a queried item (RA-698)', () => {
         expect(response.headers.location).toBe(ITEM_URL)
       }
     )
+
+    // RA-884: a determination closed the query (DulyMade), or the item has
+    // since been decided or withdrawn, so a reply gets the not-queried message.
+    test.each(['DulyMade', 'Approved', 'Rejected', 'Withdrawn'])(
+      'a reply once the query is closed (%s) goes back with the not-queried message',
+      async (status) => {
+        load(queriedItem({ status }))
+
+        const response = await post(`${ITEM_URL}/declaration`, {
+          fullName: 'Sam Patel',
+          jobTitle: 'Director'
+        })
+
+        expect(response.headers.location).toBe(ITEM_URL)
+        expect(postSpy).not.toHaveBeenCalled()
+        const { result } = await itemPageAfter(
+          response,
+          queriedItem({ status })
+        )
+        expect(result).toContain(NOT_QUERIED)
+      }
+    )
+
+    test('a step page once the query is closed goes back with the not-queried message', async () => {
+      load(queriedItem({ status: 'DulyMade' }))
+
+      const response = await page.get(`${ITEM_URL}/site-name`)
+
+      expect(response.headers.location).toBe(ITEM_URL)
+      const { result } = await itemPageAfter(
+        response,
+        queriedItem({ status: 'DulyMade' })
+      )
+      expect(result).toContain(NOT_QUERIED)
+    })
+
+    test("the operator's own reply (Updated) goes back without the message", async () => {
+      load(queriedItem({ status: 'Updated' }))
+
+      const response = await post(`${ITEM_URL}/declaration`, {
+        fullName: 'Sam Patel',
+        jobTitle: 'Director'
+      })
+
+      expect(response.headers.location).toBe(ITEM_URL)
+      const { result } = await itemPageAfter(
+        response,
+        queriedItem({ status: 'Updated' })
+      )
+      expect(result).not.toContain(NOT_QUERIED)
+    })
 
     test('the BES status page goes back to the detail page once the item is no longer Queried', async () => {
       load()

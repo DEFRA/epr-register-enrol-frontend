@@ -24,7 +24,7 @@ import { interimSiteUrl } from './urls.js'
 // own PATCH, then returns to the page it came from with a success banner.
 
 export const FLASH_UPDATED = 'changeRequestUpdated'
-export const FLASH_PROBLEM = 'changeRequestProblem'
+export { FLASH_PROBLEM } from './load.js'
 
 const ORS_VIEWS = {
   siteName: 'accreditation/add-overseas-site/site-name/index',

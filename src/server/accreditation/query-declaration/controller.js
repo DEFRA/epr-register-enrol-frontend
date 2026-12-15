@@ -10,6 +10,15 @@ import { logStructuredError } from '../../common/helpers/logging/log-structured-
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
 import { redirectIfSitesIncomplete } from '../../common/helpers/incompleteSitesGate.js'
 
+// Statuses an application can move to when the query is closed under the
+// operator (a determination, or a withdrawal).
+const QUERY_CLOSED_STATUSES = new Set([
+  'AwaitingDecision',
+  'Approved',
+  'Rejected',
+  'Withdrawn'
+])
+
 function renderPage(h, viewData) {
   return h.view('accreditation/query-declaration/index', viewData)
 }
@@ -161,16 +170,16 @@ export const queryDeclarationPostController = {
     }
 
     // RA-884: a determination can close the query while this page is open;
-    // only the operator's own resubmission (Updated) goes back silently.
-    if (application.applicationStatus === 'Updated') {
-      return h.redirect(landingUrl(application))
-    }
-    if (application.applicationStatus !== 'Queried') {
+    // those statuses get the not-queried message, any other goes back silently.
+    if (QUERY_CLOSED_STATUSES.has(application.applicationStatus)) {
       return notQueriedResponse(h, t, application, {
         applicationId,
         fullName,
         role
       })
+    }
+    if (application.applicationStatus !== 'Queried') {
+      return h.redirect(landingUrl(application))
     }
 
     const incompleteRedirect = redirectIfSitesIncomplete({
