@@ -224,6 +224,47 @@ export function tonnageRow(upgrade, { t, params, currentLocale, pence }) {
   }
 }
 
+function siteRow(site, { t, params, currentLocale, pence }) {
+  return {
+    name: site.orsId ? `${site.siteName} (${site.orsId})` : site.siteName,
+    address: orsAddressLine(site.effective ?? {}),
+    itemId: site.itemId,
+    typeLabel: changeTypeLabel(site.changeType, t, site.selected),
+    charge: pence === null ? null : pence / PENCE_PER_POUND,
+    viewUrl: site.itemId
+      ? changeRequestItemUrl(params, site.itemId, currentLocale)
+      : null
+  }
+}
+
+/**
+ * The submitted application's rows: its tonnage band upgrade, or each of its
+ * sites. As the pay page: the backend's charge, which leaves out refused or
+ * withdrawn sites, and the submitted charge only when the status couldn't be
+ * read. An ORS update has no charge.
+ */
+function applicationRows(submitted, status, { t, params, currentLocale }) {
+  const knowsCharge = status.chargedPence !== undefined
+  const chargedItems = new Map(
+    (status.items ?? []).map((item) => [item.itemId, item])
+  )
+  const chargePence = (itemId, submittedPence) =>
+    knowsCharge
+      ? (chargedItems.get(itemId)?.chargePence ?? null)
+      : (submittedPence ?? null)
+  if (isTonnageRequest(submitted)) {
+    const upgrade = submitted.tonnageBandUpgrade
+    const pence = chargePence(upgrade.itemId, submitted.charge?.totalPence)
+    return [tonnageRow(upgrade, { t, params, currentLocale, pence })]
+  }
+  return (submitted.sites ?? []).map((site) => {
+    const pence = isOrsUpdate(site)
+      ? null
+      : chargePence(site.itemId, submitted.charge?.chargePerSitePence)
+    return siteRow(site, { t, params, currentLocale, pence })
+  })
+}
+
 async function loadSubmitted(keys) {
   const { view } = await loadPaymentView(keys)
   const submitted = submittedRequest(view, keys.requestId, isCharged)
@@ -247,52 +288,16 @@ export const applicationGetController = onSubmittedApplication(
     // Verified, so an attempt the operator abandoned shows as outstanding
     // again once GOV.UK Pay has expired it.
     const status = await paymentStatus(request, keys, submitted.requestId, true)
-    const chargedItems = new Map(
-      (status.items ?? []).map((item) => [item.itemId, item])
-    )
-    // As the pay page: the backend's charge, which leaves out refused or
-    // withdrawn sites, and the submitted charge only when the status
-    // couldn't be read.
-    const knowsCharge = status.chargedPence !== undefined
-    const siteChargePence = (site) => {
-      if (isOrsUpdate(site)) {
-        return null
-      }
-      return knowsCharge
-        ? (chargedItems.get(site.itemId)?.chargePence ?? null)
-        : (submitted.charge?.chargePerSitePence ?? null)
-    }
     const isTonnage = isTonnageRequest(submitted)
-    const rows = isTonnage
-      ? [
-          tonnageRow(submitted.tonnageBandUpgrade, {
-            t,
-            params,
-            currentLocale,
-            pence: knowsCharge
-              ? (chargedItems.get(submitted.tonnageBandUpgrade.itemId)
-                  ?.chargePence ?? null)
-              : (submitted.charge?.totalPence ?? null)
-          })
-        ]
-      : (submitted.sites ?? []).map((site) => {
-          const pence = siteChargePence(site)
-          return {
-            name: site.orsId
-              ? `${site.siteName} (${site.orsId})`
-              : site.siteName,
-            address: orsAddressLine(site.effective ?? {}),
-            itemId: site.itemId,
-            typeLabel: changeTypeLabel(site.changeType, t, site.selected),
-            charge: pence === null ? null : pence / PENCE_PER_POUND,
-            viewUrl: site.itemId
-              ? changeRequestItemUrl(params, site.itemId, currentLocale)
-              : null
-          }
-        })
-    const totalPence = knowsCharge
-      ? status.chargedPence
-      : (submitted.charge?.totalPence ?? 0)
+    const rows = applicationRows(submitted, status, {
+      t,
+      params,
+      currentLocale
+    })
+    const totalPence =
+      status.chargedPence === undefined
+        ? (submitted.charge?.totalPence ?? 0)
+        : status.chargedPence
     const heading = t('pages.manageOverseasSites.application.heading')
     // RA-875: Cancel and Back return to the page it was opened from.
     const originUrl = applicationOriginUrl(
