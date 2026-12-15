@@ -736,14 +736,14 @@ describe('#manageChangeRequestDetailController', () => {
   })
 
   describe('tonnage layout', () => {
-    test('is headed "Tonnage band upgrade" with the caption and a Status tag', async () => {
+    test('is headed "Upgrade tonnage" with the caption and a Status tag', async () => {
       const result = await getPage(ITEM.tonnage)
 
-      expect(valueOf(result, 'page-heading')).toBe('Tonnage band upgrade')
+      expect(valueOf(result, 'page-heading')).toBe('Upgrade tonnage')
       expect(valueOf(result, 'page-caption')).toBe(
         'Acme Recycling Ltd (2027, Plastic)'
       )
-      expect(result).toMatch(/<title>\s*Tonnage band upgrade/)
+      expect(result).toMatch(/<title>\s*Upgrade tonnage/)
       expect(result).toMatch(
         /class="govuk-tag govuk-tag--blue"[^>]*data-testid="header-status"[^>]*>\s*Submitted\s*</
       )
@@ -769,7 +769,9 @@ describe('#manageChangeRequestDetailController', () => {
         [reprocessorApp]
       )
 
-      expect(valueOf(result, 'row-requested-band-label')).toBe('Tonnage band')
+      expect(valueOf(result, 'row-requested-band-label')).toBe(
+        'Requested tonnage band'
+      )
       expect(valueOf(result, 'row-requested-band-value')).toBe(label)
     })
 
@@ -798,7 +800,9 @@ describe('#manageChangeRequestDetailController', () => {
     test('labels the row "Tonnage band" for an exporter too', async () => {
       const result = await getPage(ITEM.tonnage)
 
-      expect(valueOf(result, 'row-requested-band-label')).toBe('Tonnage band')
+      expect(valueOf(result, 'row-requested-band-label')).toBe(
+        'Requested tonnage band'
+      )
     })
 
     test('shows "Not provided" for a band the page does not know', async () => {
@@ -827,7 +831,7 @@ describe('#manageChangeRequestDetailController', () => {
       expect(valueOf(result, 'request-details-heading')).toBe(
         'Application details'
       )
-      expect(valueOf(result, 'request-type')).toBe('Tonnage band upgrade')
+      expect(valueOf(result, 'request-type')).toBe('Upgrade tonnage')
       expect(valueOf(result, 'request-sent')).toBe('20 Jan 2027')
       expect(valueOf(result, 'request-submitted-by')).toBe('Sam Patel')
       expect(valueOf(result, 'request-valid-from')).toBe('Not applicable')
@@ -905,11 +909,9 @@ describe('#manageChangeRequestDetailController', () => {
       const { statusCode, result } = await get(`/cy${detailUrl(ITEM.tonnage)}`)
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(valueOf(result, 'page-heading')).toBe(
-        '[Welsh] Tonnage band upgrade'
-      )
+      expect(valueOf(result, 'page-heading')).toBe('[Welsh] Upgrade tonnage')
       expect(valueOf(result, 'row-requested-band-label')).toBe(
-        '[Welsh] Tonnage band'
+        '[Welsh] Requested tonnage band'
       )
       expect(valueOf(result, 'row-requested-band-value')).toBe(
         '[Welsh] Up to 10,000 tonnes'

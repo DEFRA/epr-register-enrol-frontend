@@ -475,12 +475,7 @@ describe('#manageChangeRequestsController', () => {
         'govuk-tag--turquoise',
         'Updated'
       ],
-      [
-        'item-tonnage',
-        'Tonnage band upgrade',
-        'govuk-tag--turquoise',
-        'Duly made'
-      ],
+      ['item-tonnage', 'Upgrade tonnage', 'govuk-tag--turquoise', 'Duly made'],
       ['item-granted', 'Update approved ORS', 'govuk-tag--green', 'Granted'],
       ['item-refused', 'Change application', 'govuk-tag--red', 'Refused'],
       [
@@ -541,7 +536,7 @@ describe('#manageChangeRequestsController', () => {
         '<span class="govuk-visually-hidden"> Update approved ORS for Bharat Recycling</span>'
       )
       expect(row(result, 'item-tonnage')).toContain(
-        '<span class="govuk-visually-hidden"> Tonnage band upgrade</span>'
+        '<span class="govuk-visually-hidden"> Upgrade tonnage</span>'
       )
     })
 
@@ -683,7 +678,7 @@ describe('#manageChangeRequestsController', () => {
       expect(action(response.result, 'item-tonnage')).toEqual({
         href: `${MANAGE_URL}/upgrade-tonnage/review`,
         text: 'Continue',
-        hiddenText: 'Tonnage band upgrade'
+        hiddenText: 'Upgrade tonnage'
       })
     })
 
@@ -715,7 +710,7 @@ describe('#manageChangeRequestsController', () => {
       expect(action(response.result, 'item-tonnage')).toEqual({
         href: applicationUrl('rt'),
         text: 'View and pay',
-        hiddenText: 'Tonnage band upgrade'
+        hiddenText: 'Upgrade tonnage'
       })
       expect(row(response.result, 'item-tonnage')).toMatch(
         /data-testid="change-request-charge-item-tonnage"[^>]*>\s*£1,738.00\s*</
@@ -1054,7 +1049,7 @@ describe('#manageChangeRequestsController', () => {
         ['update-registered-ors', 'Update registered ORS'],
         ['update-approved-ors', 'Update approved ORS'],
         ['withdraw-overseas-site', 'Withdraw approved ORS'],
-        ['upgrade-tonnage-band', 'Tonnage band upgrade']
+        ['upgrade-tonnage-band', 'Upgrade tonnage']
       ])
     })
 
@@ -1502,9 +1497,9 @@ describe('#manageChangeRequestsController', () => {
       expect(statusCode).toBe(statusCodes.ok)
       expect(statuses(result)).toEqual(['Submitted', 'Granted', 'Refused'])
       expect(cellTexts(result, 'type')).toEqual([
-        'Tonnage band upgrade',
-        'Tonnage band upgrade',
-        'Tonnage band upgrade'
+        'Upgrade tonnage',
+        'Upgrade tonnage',
+        'Upgrade tonnage'
       ])
     })
 

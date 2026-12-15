@@ -1498,7 +1498,7 @@ describe('#manageRegistrationAccreditationController', () => {
         expect(rowKeys(result)).toEqual(['draft', 'tonnage-draft'])
         const row = rowOf(result, 'tonnage-draft')
         expect(cell(row, 'application', 'tonnage-draft')).toBe('Not submitted')
-        expect(cell(row, 'type', 'tonnage-draft')).toBe('Tonnage band upgrade')
+        expect(cell(row, 'type', 'tonnage-draft')).toBe('Upgrade tonnage')
         expect(cell(row, 'charge', 'tonnage-draft')).toBe('£1,738.00')
         expect(cell(row, 'status', 'tonnage-draft')).toBe('Draft')
         expect(row).toMatch(
@@ -1601,7 +1601,7 @@ describe('#manageRegistrationAccreditationController', () => {
         )
 
         const row = rowOf(result, 'submission-r1')
-        expect(cell(row, 'type', 'submission-r1')).toBe('Tonnage band upgrade')
+        expect(cell(row, 'type', 'submission-r1')).toBe('Upgrade tonnage')
         expect(cell(row, 'charge', 'submission-r1')).toBe('£1,200.00')
       })
 
@@ -1625,7 +1625,7 @@ describe('#manageRegistrationAccreditationController', () => {
         )
 
         const row = rowOf(result, 'submission-r1')
-        expect(cell(row, 'type', 'submission-r1')).toBe('Tonnage band upgrade')
+        expect(cell(row, 'type', 'submission-r1')).toBe('Upgrade tonnage')
         expect(cell(row, 'charge', 'submission-r1')).toBe('£1,738.00')
         expect(row).toMatch(
           new RegExp(

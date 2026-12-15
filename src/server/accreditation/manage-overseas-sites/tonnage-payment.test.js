@@ -139,7 +139,7 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       expect(testIdText($, 'charge-type-tonnage-band')).toBe('Tonnage band')
       expect(testIdText($, 'charge-tonnage-band')).toBe('£1,638.00')
       expect(testIdText($, 'charge-details-tonnage-band')).toBe(
-        'Tonnage band upgrade'
+        'Upgrade tonnage'
       )
       expect(testIdText($, 'total')).toBe('£1,738.00')
       expect(testIdText($, 'admin-fee-notice')).toBe(
@@ -214,9 +214,7 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       expect(row).toHaveLength(1)
       expect(row.find('strong').first().text()).toBe('Up to 5,000 tonnes')
       expect(row.text()).toContain('Current tonnage band: Up to 500 tonnes')
-      expect(testIdText($, 'request-type-item-tonnage')).toBe(
-        'Tonnage band upgrade'
-      )
+      expect(testIdText($, 'request-type-item-tonnage')).toBe('Upgrade tonnage')
       expect(testIdText($, 'site-charge')).toBe('£1,738.00')
       expect($('[data-testid="site-view-link"]').attr('href')).toBe(
         `${MANAGE_URL}/change-requests/item-tonnage`
@@ -265,7 +263,7 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       applications: [
         {
           itemId: 'item-tonnage',
-          label: 'Tonnage band upgrade (Up to 5,000 tonnes)',
+          label: 'Upgrade tonnage (Up to 5,000 tonnes)',
           applicationReference: 'IYC-TON-2027-0001',
           chargePence: 173800
         }
@@ -294,7 +292,7 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       const rows = $('[data-testid="charge-row"]')
       expect(rows).toHaveLength(1)
       expect(rows.find('td').first().text()).toBe(
-        'Tonnage band upgrade (Up to 5,000 tonnes)'
+        'Upgrade tonnage (Up to 5,000 tonnes)'
       )
       expect(testIdText($, 'total-paid')).toBe('£1,738.00')
     })

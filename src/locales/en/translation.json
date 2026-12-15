@@ -959,7 +959,7 @@
         "notSubmitted": "Not submitted",
         "types": {
           "overseasSites": "Overseas reprocessing sites",
-          "tonnageBand": "Tonnage band upgrade"
+          "tonnageBand": "Upgrade tonnage"
         },
         "continue": "Continue",
         "viewAndPay": "View and pay"
@@ -1165,7 +1165,7 @@
       "paymentSummary": {
         "heading": "Payment summary",
         "chargesHeading": "Assessment charges included in this transaction",
-        "tonnageRow": "Tonnage band upgrade ({{band}})"
+        "tonnageRow": "Upgrade tonnage ({{band}})"
       }
     },
     "manageChangeRequests": {
@@ -1264,7 +1264,7 @@
         "newRegisteredOrs": "New registered ORS",
         "newApprovedOrs": "New approved ORS",
         "withdrawOverseasSite": "Withdraw approved ORS",
-        "upgradeTonnageBand": "Tonnage band upgrade",
+        "upgradeTonnageBand": "Upgrade tonnage",
         "other": "Change application"
       },
       "noResults": {
@@ -1304,7 +1304,7 @@
           "body": "A query has been raised on this application for change."
         },
         "tonnage": {
-          "requestedBand": "Tonnage band",
+          "requestedBand": "Requested tonnage band",
           "fromBand": "Previous tonnage band"
         }
       }
@@ -1466,7 +1466,7 @@
     },
     "upgradeTonnage": {
       "select": {
-        "title": "Upgrade tonnage band",
+        "title": "Upgrade tonnage",
         "currentBand": "Your current tonnage band is",
         "legend": "Select a new tonnage band",
         "saveAndContinue": "Save and continue",
@@ -1586,7 +1586,7 @@
       "total": "Total",
       "adminFee": "Admin fee",
       "tonnageBand": "Tonnage band",
-      "tonnageBandDetails": "Tonnage band upgrade",
+      "tonnageBandDetails": "Upgrade tonnage",
       "adminFeeNotice": "There’s a {{fee}} admin charge for tonnage band upgrades."
     }
   },

@@ -381,7 +381,7 @@ describe('changeTypeLabel', () => {
     ['add-new-overseas-site', false, 'New registered ORS'],
     ['add-new-overseas-site', true, 'New approved ORS'],
     ['withdraw-overseas-site', true, 'Withdraw approved ORS'],
-    ['upgrade-tonnage-band', false, 'Tonnage band upgrade'],
+    ['upgrade-tonnage-band', false, 'Upgrade tonnage'],
     ['remove-overseas-site', false, 'Change application'],
     [undefined, false, 'Change application']
   ])('labels %s (selected %s) as "%s"', (changeType, selected, label) => {
@@ -397,7 +397,7 @@ describe('changeKindLabel', () => {
     ['update-registered-ors', 'Update registered ORS'],
     ['update-approved-ors', 'Update approved ORS'],
     ['withdraw-overseas-site', 'Withdraw approved ORS'],
-    ['upgrade-tonnage-band', 'Tonnage band upgrade'],
+    ['upgrade-tonnage-band', 'Upgrade tonnage'],
     ['remove-overseas-site', 'Change application']
   ])('labels %s "%s"', (kind, label) => {
     expect(changeKindLabel(kind, t)).toBe(label)
@@ -636,7 +636,7 @@ describe('filterOptions', () => {
       },
       {
         value: 'upgrade-tonnage-band',
-        text: 'Tonnage band upgrade',
+        text: 'Upgrade tonnage',
         selected: false
       }
     ])

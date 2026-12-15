@@ -958,7 +958,7 @@
         "notSubmitted": "[Welsh] Not submitted",
         "types": {
           "overseasSites": "[Welsh] Overseas reprocessing sites",
-          "tonnageBand": "[Welsh] Tonnage band upgrade"
+          "tonnageBand": "[Welsh] Upgrade tonnage"
         },
         "continue": "[Welsh] Continue",
         "viewAndPay": "[Welsh] View and pay"
@@ -1164,7 +1164,7 @@
       "paymentSummary": {
         "heading": "[Welsh] Payment summary",
         "chargesHeading": "[Welsh] Assessment charges included in this transaction",
-        "tonnageRow": "[Welsh] Tonnage band upgrade ({{band}})"
+        "tonnageRow": "[Welsh] Upgrade tonnage ({{band}})"
       }
     },
     "manageChangeRequests": {
@@ -1263,7 +1263,7 @@
         "newRegisteredOrs": "[Welsh] New registered ORS",
         "newApprovedOrs": "[Welsh] New approved ORS",
         "withdrawOverseasSite": "Achrediad: tynnu safle ailbrosesu tramor yn ôl",
-        "upgradeTonnageBand": "[Welsh] Tonnage band upgrade",
+        "upgradeTonnageBand": "[Welsh] Upgrade tonnage",
         "other": "[Welsh] Change application"
       },
       "noResults": {
@@ -1303,7 +1303,7 @@
           "body": "[Welsh] A query has been raised on this application for change."
         },
         "tonnage": {
-          "requestedBand": "[Welsh] Tonnage band",
+          "requestedBand": "[Welsh] Requested tonnage band",
           "fromBand": "[Welsh] Previous tonnage band"
         }
       }
@@ -1465,7 +1465,7 @@
     },
     "upgradeTonnage": {
       "select": {
-        "title": "[Welsh] Upgrade tonnage band",
+        "title": "[Welsh] Upgrade tonnage",
         "currentBand": "[Welsh] Your current tonnage band is",
         "legend": "[Welsh] Select a new tonnage band",
         "saveAndContinue": "[Welsh] Save and continue",
@@ -1584,7 +1584,7 @@
       "total": "[Welsh] Total",
       "adminFee": "[Welsh] Admin fee",
       "tonnageBand": "[Welsh] Tonnage band",
-      "tonnageBandDetails": "[Welsh] Tonnage band upgrade",
+      "tonnageBandDetails": "[Welsh] Upgrade tonnage",
       "adminFeeNotice": "[Welsh] There’s a {{fee}} admin charge for tonnage band upgrades."
     }
   },
