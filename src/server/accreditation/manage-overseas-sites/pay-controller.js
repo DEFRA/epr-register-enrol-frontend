@@ -10,6 +10,7 @@ import { isTonnageRequest } from '../../common/constants/changeRequests.js'
 import {
   adminFeeNotice,
   formatPence,
+  formatPenceInText,
   tonnageChargeRows
 } from '../../common/helpers/inYearCharges.js'
 import { isCharged, submittedRequest } from './controller.js'
@@ -140,14 +141,6 @@ async function loadPayContext(request, keys) {
   }
 }
 
-// The card limit is a threshold, not a charge, so it drops the pence on whole
-// pounds (£5,000); charges always show them.
-const cardLimitFormat = new Intl.NumberFormat('en-GB', {
-  style: 'currency',
-  currency: 'GBP',
-  trailingZeroDisplay: 'stripIfInteger'
-})
-
 // Why card is not offered, when it isn't. RA-900: a regulator that takes no
 // card payments gets no message: the page just goes on to bank transfer.
 function cardMessageFor(t, ctx) {
@@ -155,7 +148,7 @@ function cardMessageFor(t, ctx) {
     return null
   } else if (!ctx.withinLimit) {
     return t(OVER_LIMIT, {
-      limit: cardLimitFormat.format(ctx.cardLimitPence / PENCE_PER_POUND)
+      limit: formatPenceInText(ctx.cardLimitPence)
     })
   } else {
     return null
@@ -373,7 +366,7 @@ async function startCardPayment(request, h, t, ctx, data) {
         VIEWS.pay,
         data({
           error: t(key, {
-            limit: cardLimitFormat.format(ctx.cardLimitPence / PENCE_PER_POUND)
+            limit: formatPenceInText(ctx.cardLimitPence)
           })
         })
       )

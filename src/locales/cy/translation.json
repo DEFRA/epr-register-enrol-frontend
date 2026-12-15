@@ -1089,7 +1089,7 @@
         "howToPayHint": "[Welsh] If you choose to pay by card, we accept Visa debit, Mastercard debit, Visa credit, Mastercard credit and American Express payments.",
         "payByCard": "[Welsh] Pay by card",
         "payByBankTransfer": "[Welsh] Pay by bank transfer",
-        "overLimit": "[Welsh] Your total charge amount is more than the card payment limit of {{limit}}, so you’ll need to pay by bank transfer.",
+        "overLimit": "[Welsh] Your total charge amount is more than the card payment limit of {{limit}}. You’ll need to pay by bank transfer.",
         "cardNotAvailable": "[Welsh] Card payment is not available for your regulator, so you’ll need to pay by bank transfer.",
         "continue": "[Welsh] Continue",
         "continueToPayment": "[Welsh] Continue to payment",
@@ -1140,10 +1140,10 @@
         "paymentInProgress": "[Welsh] Payment in progress",
         "paymentUnknown": "[Welsh] Payment status unknown",
         "ors": "[Welsh] ORS",
-        "tonnage": "[Welsh] Tonnage",
+        "tonnage": "[Welsh] Tonnage band",
         "currentBand": "[Welsh] Current tonnage band: {{band}}",
         "payBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
-        "alreadyPaidBody": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage.",
+        "alreadyPaidBody": "[Welsh] If you’ve already paid, then you do not need to do anything else at this stage.",
         "totalCharge": "[Welsh] Total charge",
         "payButton": "[Welsh] Pay application charge",
         "paidBody": "[Welsh] The charge for this application has been paid. Your regulator will assess your application.",
@@ -1465,7 +1465,7 @@
     },
     "upgradeTonnage": {
       "select": {
-        "title": "[Welsh] Tonnage band upgrade",
+        "title": "[Welsh] Upgrade tonnage band",
         "currentBand": "[Welsh] Your current tonnage band is",
         "legend": "[Welsh] Select a new tonnage band",
         "saveAndContinue": "[Welsh] Save and continue",
@@ -1585,7 +1585,7 @@
       "adminFee": "[Welsh] Admin fee",
       "tonnageBand": "[Welsh] Tonnage band",
       "tonnageBandDetails": "[Welsh] Tonnage band upgrade",
-      "adminFeeNotice": "[Welsh] There is a {{fee}} admin fee on tonnage band upgrade."
+      "adminFeeNotice": "[Welsh] There’s a {{fee}} admin charge for tonnage band upgrades."
     }
   },
   "languageSwitcher": {

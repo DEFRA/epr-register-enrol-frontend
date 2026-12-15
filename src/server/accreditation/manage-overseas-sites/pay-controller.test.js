@@ -287,7 +287,7 @@ describe('#pay (RA-600)', () => {
     const { result } = await server.inject(`${BASE}/pay`)
     expect(result).not.toContain('data-testid="pay-by-card"')
     expect(result).toContain(
-      'is more than the card payment limit of £5,000, so you’ll need to pay by bank transfer.'
+      'is more than the card payment limit of £5,000. You’ll need to pay by bank transfer.'
     )
     expect(
       cheerio.load(result)('[data-testid="continue-button"]').text().trim()
@@ -298,7 +298,7 @@ describe('#pay (RA-600)', () => {
     mockGet({ status: { ...OUTSTANDING, cardLimitPence: 30000 } })
     const { result } = await server.inject(`${BASE}/pay`)
     expect(result).not.toContain('data-testid="pay-by-card"')
-    expect(result).toContain('card payment limit of £300,')
+    expect(result).toContain('card payment limit of £300.')
   })
 
   test('offers no card when the backend gives no limit', async () => {

@@ -217,7 +217,7 @@ describe('#upgradeTonnage (RA-497)', () => {
       const { statusCode, result } = await get(BAND)
       expect(statusCode).toBe(statusCodes.ok)
       const $ = cheerio.load(result)
-      expect(testIdText($, 'page-heading')).toBe('Tonnage band upgrade')
+      expect(testIdText($, 'page-heading')).toBe('Upgrade tonnage band')
       expect(testIdText($, 'page-caption')).toBe(
         'Acme Recycling Ltd (2027, Plastic)'
       )
@@ -280,7 +280,7 @@ describe('#upgradeTonnage (RA-497)', () => {
         expect(testIdText($, 'field-error')).toBe(
           'Error: Select a higher tonnage band'
         )
-        expect($('title').text()).toMatch(/^\s*Error: Tonnage band upgrade/)
+        expect($('title').text()).toMatch(/^\s*Error: Upgrade tonnage band/)
         expect(save).not.toHaveBeenCalled()
       }
     )
@@ -449,6 +449,7 @@ describe('#upgradeTonnage (RA-497)', () => {
       )
       expect(testIdText($, 'charge-type-admin-fee')).toBe('Admin fee')
       expect(testIdText($, 'charge-admin-fee')).toBe('£100.00')
+      expect(testIdText($, 'charge-details-admin-fee')).toBe('Admin fee')
       expect(testIdText($, 'charge-type-tonnage-band')).toBe('Tonnage band')
       expect(testIdText($, 'charge-tonnage-band')).toBe('£1,638.00')
       expect(testIdText($, 'charge-details-tonnage-band')).toBe(
@@ -456,7 +457,7 @@ describe('#upgradeTonnage (RA-497)', () => {
       )
       expect(testIdText($, 'total')).toBe('£1,738.00')
       expect(testIdText($, 'admin-fee-notice')).toBe(
-        'There is a £100.00 admin fee on tonnage band upgrade.'
+        'There’s a £100 admin charge for tonnage band upgrades.'
       )
       expect(testIdText($, 'continue-button')).toBe('Continue')
       expect(

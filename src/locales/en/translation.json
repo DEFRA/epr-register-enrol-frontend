@@ -1090,7 +1090,7 @@
         "howToPayHint": "If you choose to pay by card, we accept Visa debit, Mastercard debit, Visa credit, Mastercard credit and American Express payments.",
         "payByCard": "Pay by card",
         "payByBankTransfer": "Pay by bank transfer",
-        "overLimit": "Your total charge amount is more than the card payment limit of {{limit}}, so you’ll need to pay by bank transfer.",
+        "overLimit": "Your total charge amount is more than the card payment limit of {{limit}}. You’ll need to pay by bank transfer.",
         "cardNotAvailable": "Card payment is not available for your regulator, so you’ll need to pay by bank transfer.",
         "continue": "Continue",
         "continueToPayment": "Continue to payment",
@@ -1141,10 +1141,10 @@
         "paymentInProgress": "Payment in progress",
         "paymentUnknown": "Payment status unknown",
         "ors": "ORS",
-        "tonnage": "Tonnage",
+        "tonnage": "Tonnage band",
         "currentBand": "Current tonnage band: {{band}}",
         "payBody": "Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
-        "alreadyPaidBody": "If you’ve already paid then you do not need to do anything else at this stage.",
+        "alreadyPaidBody": "If you’ve already paid, then you do not need to do anything else at this stage.",
         "totalCharge": "Total charge",
         "payButton": "Pay application charge",
         "paidBody": "The charge for this application has been paid. Your regulator will assess your application.",
@@ -1466,7 +1466,7 @@
     },
     "upgradeTonnage": {
       "select": {
-        "title": "Tonnage band upgrade",
+        "title": "Upgrade tonnage band",
         "currentBand": "Your current tonnage band is",
         "legend": "Select a new tonnage band",
         "saveAndContinue": "Save and continue",
@@ -1587,7 +1587,7 @@
       "adminFee": "Admin fee",
       "tonnageBand": "Tonnage band",
       "tonnageBandDetails": "Tonnage band upgrade",
-      "adminFeeNotice": "There is a {{fee}} admin fee on tonnage band upgrade."
+      "adminFeeNotice": "There’s a {{fee}} admin charge for tonnage band upgrades."
     }
   },
   "languageSwitcher": {

@@ -9,6 +9,17 @@ const TEXT = 'common.inYearCharges'
 
 export const formatPence = (pence) => formatCurrency(pence / PENCE_PER_POUND)
 
+// Thresholds and fees quoted in text, not charges: they drop the pence on
+// whole pounds (£5,000, £100) but keep them otherwise (£100.50).
+const wholePoundsFormat = new Intl.NumberFormat('en-GB', {
+  style: 'currency',
+  currency: 'GBP',
+  trailingZeroDisplay: 'stripIfInteger'
+})
+
+export const formatPenceInText = (pence) =>
+  wholePoundsFormat.format(pence / PENCE_PER_POUND)
+
 // Figma 1:7649: a tonnage band upgrade's charge in its parts, as the backend
 // worked it out.
 export function tonnageChargeRows(t, charge) {
@@ -20,7 +31,7 @@ export function tonnageChargeRows(t, charge) {
       key: 'admin-fee',
       type: t(`${TEXT}.adminFee`),
       charge: formatPence(charge.adminFeePence),
-      details: null
+      details: t(`${TEXT}.adminFee`)
     },
     {
       key: 'tonnage-band',
@@ -36,6 +47,6 @@ export function adminFeeNotice(t, changeRequest) {
     ? changeRequest.tonnageBandUpgrade.charge?.adminFeePence
     : null
   return adminFeePence
-    ? t(`${TEXT}.adminFeeNotice`, { fee: formatPence(adminFeePence) })
+    ? t(`${TEXT}.adminFeeNotice`, { fee: formatPenceInText(adminFeePence) })
     : null
 }

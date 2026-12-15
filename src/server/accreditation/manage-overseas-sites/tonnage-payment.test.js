@@ -135,7 +135,7 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       expect(testIdText($, 'reference')).toBe('SUB-2027-0001')
       expect(testIdText($, 'charge-type-admin-fee')).toBe('Admin fee')
       expect(testIdText($, 'charge-admin-fee')).toBe('£100.00')
-      expect(testIdText($, 'charge-details-admin-fee')).toBe('')
+      expect(testIdText($, 'charge-details-admin-fee')).toBe('Admin fee')
       expect(testIdText($, 'charge-type-tonnage-band')).toBe('Tonnage band')
       expect(testIdText($, 'charge-tonnage-band')).toBe('£1,638.00')
       expect(testIdText($, 'charge-details-tonnage-band')).toBe(
@@ -143,7 +143,7 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       )
       expect(testIdText($, 'total')).toBe('£1,738.00')
       expect(testIdText($, 'admin-fee-notice')).toBe(
-        'There is a £100.00 admin fee on tonnage band upgrade.'
+        'There’s a £100 admin charge for tonnage band upgrades.'
       )
       expect(result).not.toContain('overseas reprocessing site')
       expect(result).toContain('data-testid="pay-by-card"')
@@ -209,7 +209,7 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       const { statusCode, result } = await inject(BASE)
       expect(statusCode).toBe(statusCodes.ok)
       const $ = cheerio.load(result)
-      expect(testIdText($, 'application-sites-heading')).toBe('Tonnage')
+      expect(testIdText($, 'application-sites-heading')).toBe('Tonnage band')
       const row = $('[data-testid="application-site"]')
       expect(row).toHaveLength(1)
       expect(row.find('strong').first().text()).toBe('Up to 5,000 tonnes')
@@ -223,7 +223,7 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       )
       expect(testIdText($, 'outstanding-total')).toBe('£1,738.00')
       expect(testIdText($, 'admin-fee-notice')).toBe(
-        'There is a £100.00 admin fee on tonnage band upgrade.'
+        'There’s a £100 admin charge for tonnage band upgrades.'
       )
       expect($('[data-testid="pay-application-charge"]').attr('href')).toBe(
         `${BASE}/pay?resume=1`
