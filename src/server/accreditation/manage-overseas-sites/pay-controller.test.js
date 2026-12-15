@@ -580,6 +580,9 @@ describe('#pay (RA-600)', () => {
     expect($('[data-testid="detailed-summary-link"]').attr('href')).toBe(
       `${BASE}/payment-summary?from=return&token=${TOKEN}`
     )
+    // RA-497: an exporter's home is the manage page too.
+    expect($('[data-testid="return-home"]').text()).toBe('Return to home')
+    expect($('[data-testid="return-home"]').attr('href')).toBe(MANAGE_URL)
   })
 
   test.each([
@@ -1146,17 +1149,15 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain('PR/PK/EXP/50018')
     })
 
-    // RA-497: as the payment success page before it.
-    test('has Return to home, to Manage ORS for an exporter', async () => {
+    // RA-497: as every in-year change page, the payment success page too.
+    test('has Return to home, to the manage page', async () => {
       mockGet({
         status: { state: 'Paid', items: [], cardPayment: CARD_PAYMENT }
       })
       const { result } = await server.inject(`${BASE}/payment-summary`)
       const $ = cheerio.load(result)
-      expect($('[data-testid="return-home"]').text()).toBe(
-        'Return to home page'
-      )
-      expect($('[data-testid="return-home"]').attr('href')).toBe(MANAGE)
+      expect($('[data-testid="return-home"]').text()).toBe('Return to home')
+      expect($('[data-testid="return-home"]').attr('href')).toBe(MANAGE_URL)
     })
 
     test('has no application references, as in Figma', async () => {
@@ -1222,7 +1223,7 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain(
         'Email: packagingnotifications@environment-agency.gov.uk'
       )
-      expect(result).toMatch(/data-testid="return-home">Return to home page</)
+      expect(result).toMatch(/data-testid="return-home">Return to home</)
       expect(result).not.toMatch(/accreditation for Plastic/)
       expect(result).not.toContain('jane@example.com')
     })

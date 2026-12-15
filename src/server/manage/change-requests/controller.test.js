@@ -20,7 +20,6 @@ import {
   MANAGE_MATERIAL as MATERIAL,
   MANAGE_CURRENT_YEAR as CURRENT_YEAR,
   MANAGE_URL,
-  MANAGE_REEX_URL,
   apiError,
   makeManageApp,
   mockManageGets,
@@ -542,7 +541,7 @@ describe('#manageChangeRequestsController', () => {
       )
     })
 
-    test('links back to the manage page and home to the Re/Ex material page', async () => {
+    test('links back, and home, to the manage page', async () => {
       const result = await getPage()
 
       expect(result).toMatch(
@@ -550,7 +549,7 @@ describe('#manageChangeRequestsController', () => {
       )
       expect(result).toMatch(
         new RegExp(
-          `href="${MANAGE_REEX_URL}"[^>]*data-testid="return-to-home-link"[^>]*>\\s*Return to home\\s*<`
+          `href="${MANAGE_URL}"[^>]*data-testid="return-to-home-link"[^>]*>\\s*Return to home\\s*<`
         )
       )
     })

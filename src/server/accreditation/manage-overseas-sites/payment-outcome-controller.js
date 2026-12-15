@@ -14,7 +14,6 @@ import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import { changeTypeLabel } from '../../manage/change-requests/change-request-items.js'
 import { isCharged, submittedRequest } from './controller.js'
 import {
-  homeUrlFor,
   loadPaymentView,
   onSubmittedApplication,
   redirectToSites
@@ -23,6 +22,7 @@ import {
   applicationOriginUrl,
   cameFromQuery,
   changeRequestItemUrl,
+  manageUrl,
   submittedApplicationBankTransferUrl,
   submittedApplicationPaymentReturnUrl,
   submittedApplicationPaymentSummaryUrl,
@@ -119,8 +119,8 @@ export const paymentReturnController = onSubmittedApplication(
       throw err
     }
     const requestId = payment.requestId ?? keys.requestId
-    const { view, changeRequest } = await loadPaymentView(keys, requestId)
-    const homeUrl = homeUrlFor(keys, changeRequest)
+    const { view } = await loadPaymentView(keys, requestId)
+    const homeUrl = manageUrl(params, currentLocale)
     const applicationUrl = submittedApplicationUrl(
       params,
       requestId,
@@ -373,8 +373,7 @@ export const paymentSummaryGetController = onSubmittedApplication(
       paidTo: paidTo(t, payment),
       rows: chargeRows(t, view, payment.applications),
       total: payment.amountPence / PENCE_PER_POUND,
-      // RA-497: the same way home as the payment success page before it.
-      homeUrl: homeUrlFor(keys, changeRequest),
+      homeUrl: manageUrl(params, currentLocale),
       backLink: cameFrom.returnToken
         ? submittedApplicationPaymentReturnUrl(
             params,

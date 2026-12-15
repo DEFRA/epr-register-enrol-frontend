@@ -1,4 +1,3 @@
-import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { tonnageBandLabel } from '../../common/constants/tonnageBands.js'
 import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
@@ -134,11 +133,7 @@ export const manageChangeRequestsController = {
       heading,
       caption: manageCaption(context, t),
       backLink: manageUrl(params, currentLocale),
-      // RA-425: "home" is the Re/Ex material page.
-      homeUrl: reExBackLinkUrl(
-        context.reExOrganisationId,
-        context.registrationId
-      ),
+      homeUrl: manageUrl(params, currentLocale),
       listUrl,
       filterOptions: filterOptions(filters, t, kinds, references),
       rows: paged.rows.map((row) =>

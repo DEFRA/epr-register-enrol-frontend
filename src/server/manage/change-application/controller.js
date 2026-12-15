@@ -8,7 +8,6 @@ import {
   isRegisteredOrsUpdate,
   isOrsWithdrawal
 } from '../../common/constants/changeRequests.js'
-import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
@@ -42,6 +41,7 @@ import {
   changeApplicationSubmittedUrl,
   changeApplicationUrl,
   changeRequestsUrl,
+  manageUrl,
   NEW_SITE_STEPS,
   newSiteStepUrl,
   overseasSitesUrl,
@@ -514,7 +514,7 @@ export const submittedGetController = {
     if (loaded.response) {
       return loaded.response
     }
-    const { t, currentLocale, view, context } = loaded
+    const { t, currentLocale, view } = loaded
     const submitted = submittedRequest(
       view,
       request.query?.request,
@@ -529,11 +529,7 @@ export const submittedGetController = {
       reference: submitted.submissionReference ?? null,
       statusUrl: changeRequestsUrl(request.params, currentLocale),
       manageSitesUrl: sitesUrl(request, currentLocale),
-      // RA-425: "home" is the Re/Ex material page.
-      homeUrl: reExBackLinkUrl(
-        context.reExOrganisationId,
-        context.registrationId
-      )
+      homeUrl: manageUrl(request.params, currentLocale)
     })
   }
 }

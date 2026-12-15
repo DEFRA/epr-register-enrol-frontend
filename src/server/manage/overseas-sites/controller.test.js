@@ -11,7 +11,6 @@ import {
   MANAGE_MATERIAL as MATERIAL,
   MANAGE_CURRENT_YEAR as CURRENT_YEAR,
   MANAGE_URL,
-  MANAGE_REEX_URL,
   apiError,
   approvedRegistration,
   makeManageApp,
@@ -499,13 +498,13 @@ describe('#manageOverseasSitesController', () => {
       )
     })
 
-    test('links back to the manage page and home to the Re/Ex material page', () => {
+    test('links back, and home, to the manage page', () => {
       expect(result).toMatch(
         new RegExp(`href="${MANAGE_URL}"[^>]*data-testid="back-link"`)
       )
       expect(result).toMatch(
         new RegExp(
-          `href="${MANAGE_REEX_URL}"[^>]*data-testid="return-to-home-link"[^>]*>\\s*Return to home\\s*<`
+          `href="${MANAGE_URL}"[^>]*data-testid="return-to-home-link"[^>]*>\\s*Return to home\\s*<`
         )
       )
     })
@@ -594,7 +593,7 @@ describe('#manageOverseasSitesController', () => {
     )
     expect(result).toMatch(
       new RegExp(
-        `href="${MANAGE_REEX_URL}"[^>]*data-testid="return-to-home-link"`
+        `href="/cy${MANAGE_URL}"[^>]*data-testid="return-to-home-link"[^>]*>\\s*\\[Welsh\\] Return to home\\s*<`
       )
     )
   })

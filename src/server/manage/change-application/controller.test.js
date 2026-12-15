@@ -707,7 +707,7 @@ describe('#changeApplication (RA-659)', () => {
       )
       expect(result).toMatch(
         new RegExp(
-          `href="[^"]*/organisations/reex-org-123/registrations/${REGISTRATION_ID}" data-testid="return-home-link">Return to home<`
+          `href="${MANAGE_URL}" data-testid="return-home-link">Return to home<`
         )
       )
       expect(result).not.toContain('data-testid="back-link"')
