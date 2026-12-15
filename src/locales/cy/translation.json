@@ -467,8 +467,9 @@
         "registeredSitesAdded": "[Welsh] Registered sites added"
       },
       "interimSite": {
-        "removeButton": "[Welsh] Remove",
-        "addButton": "[Welsh] Add",
+        "removeButton": "[Welsh] Withdraw from application",
+        "restoreButton": "[Welsh] Add to application",
+        "withdrawnDisclosure": "[Welsh] Withdrawn interim sites",
         "disclosure": "[Welsh] Interim sites",
         "addAnother": "[Welsh] Add another interim site"
       },
@@ -1143,7 +1144,6 @@
         "paymentInProgress": "[Welsh] Payment in progress",
         "paymentUnknown": "[Welsh] Payment status unknown",
         "ors": "[Welsh] ORS",
-        "updateOrs": "[Welsh] Update approved ORS",
         "payBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
         "alreadyPaidBody": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage.",
         "totalCharge": "[Welsh] Total charge",

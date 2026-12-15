@@ -884,6 +884,7 @@ describe('#pay (RA-600)', () => {
                 itemId: 'item-update',
                 siteName: 'Updated Site',
                 changeType: 'update-overseas-site',
+                selected: true,
                 caseManagementReference: 'IYC-ORS-2026-00003'
               }
             ]
@@ -908,6 +909,58 @@ describe('#pay (RA-600)', () => {
       expect(result).toMatch(/data-testid="outstanding-total">£656.00</)
       expect(result).toContain(`${BASE}/pay?resume=1`)
       expect(result).not.toContain('data-testid="payment-summary-link"')
+    })
+
+    test('labels each item with its application type, as the change requests list does (RA-899)', async () => {
+      const item = (itemId, changeType, selected) => ({
+        itemId,
+        siteName: itemId,
+        changeType,
+        ...(selected === undefined ? {} : { selected })
+      })
+      mockGet({
+        requests: [
+          {
+            ...submittedRequest(),
+            sites: [
+              item('new-approved', 'add-new-overseas-site', true),
+              item('new-registered', 'add-new-overseas-site', false),
+              item('add-registered', 'add-overseas-site'),
+              item('approved-update', 'update-overseas-site', true),
+              item('registered-update', 'update-overseas-site', false),
+              item('older-update', 'update-overseas-site'),
+              item('withdraw', 'withdraw-overseas-site')
+            ]
+          }
+        ]
+      })
+      const { result } = await server.inject(BASE)
+      const $ = cheerio.load(result)
+      const typeOf = (itemId) =>
+        $(`[data-testid="request-type-${itemId}"]`).text().trim()
+      expect(typeOf('new-approved')).toBe('New approved ORS')
+      expect(typeOf('new-registered')).toBe('New registered ORS')
+      expect(typeOf('add-registered')).toBe(
+        'Add registered ORS to accreditation'
+      )
+      expect(typeOf('approved-update')).toBe('Update approved ORS')
+      expect(typeOf('registered-update')).toBe('Update registered ORS')
+      expect(typeOf('older-update')).toBe('Update registered ORS')
+      expect(typeOf('withdraw')).toBe('Withdraw approved ORS')
+    })
+
+    test('omits the application type testid for an item with no itemId', async () => {
+      mockGet({
+        requests: [
+          {
+            ...submittedRequest(),
+            sites: [{ siteName: 'No id', changeType: 'withdraw-overseas-site' }]
+          }
+        ]
+      })
+      const { result } = await server.inject(BASE)
+      expect(result).toContain('Withdraw approved ORS')
+      expect(result).not.toContain('data-testid="request-type-"')
     })
 
     describe('Cancel and Back return to where it was opened from (RA-875)', () => {

@@ -6,6 +6,7 @@ import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
 import { isOrsUpdate } from '../../common/constants/changeRequests.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
+import { changeTypeLabel } from '../../manage/change-requests/change-request-items.js'
 import { isCharged, loadViewFor, submittedRequest } from './controller.js'
 import { onSubmittedApplication, redirectToSites } from './payment-route.js'
 import {
@@ -225,11 +226,8 @@ export const applicationGetController = onSubmittedApplication(
       return {
         name: site.orsId ? `${site.siteName} (${site.orsId})` : site.siteName,
         address: orsAddressLine(site.effective ?? {}),
-        typeLabel: t(
-          isOrsUpdate(site)
-            ? 'pages.manageOverseasSites.application.updateOrs'
-            : 'pages.manageOverseasSites.pay.newOrs'
-        ),
+        itemId: site.itemId,
+        typeLabel: changeTypeLabel(site.changeType, t, site.selected),
         charge: pence === null ? null : pence / PENCE_PER_POUND,
         viewUrl: site.itemId
           ? changeRequestItemUrl(params, site.itemId, currentLocale)

@@ -61,8 +61,9 @@ async function runInterimSiteAction(
   return h.redirect(selectOverseasSitesUrl(applicationId))
 }
 
-// The backend decides hard or soft. A never-approved site is deleted; a
-// previously approved one gets removedAt, and restoreInterimSite ("Add") reverses it.
+// The backend keeps every removed interim site, whether it was added in this
+// application or carried over. It gets removedAt, and restoreInterimSite
+// ("Add to application") reverses it.
 export function removeInterimSite(
   ctx,
   deps,
@@ -82,7 +83,7 @@ export function removeInterimSite(
   })
 }
 
-// "Add" puts a removed previously approved interim site back. The backend clears removedAt
+// "Add to application" puts a withdrawn interim site back. The backend clears removedAt
 // and nothing else, so the site returns with the siteId, siteNumber and
 // createdAt it always had - the same record resuming, not a replacement, which
 // is the whole reason withdrawal was made soft in the first place.
