@@ -427,44 +427,60 @@ describe('#upgradeTonnage (RA-497)', () => {
     })
   })
   describe('review (AC08)', () => {
-    test('shows the current and new bands, the charge in its parts and the admin fee', async () => {
+    // Figma 1:6235: the in-year change application page, before the declaration.
+    test('shows the upgrade as the in-year change application page does, with a way to change the band', async () => {
       mockReads({ draft: draftRequest() })
       const { statusCode, result } = await get(REVIEW)
       expect(statusCode).toBe(statusCodes.ok)
       const $ = cheerio.load(result)
       expect(testIdText($, 'page-heading')).toBe('In-year change application')
+      expect($('[data-testid=page-heading]').hasClass('govuk-heading-xl')).toBe(
+        true
+      )
       expect(testIdText($, 'page-caption')).toBe(
         'Acme Recycling Ltd (2027, Plastic)'
       )
-      expect(testIdText($, 'request-status')).toBe('Draft')
-      expect(testIdText($, 'row-current-band-label')).toBe(
-        'Current tonnage band'
-      )
-      expect(testIdText($, 'row-current-band-value')).toBe('Up to 500 tonnes')
-      expect(testIdText($, 'row-new-band-label')).toBe('New tonnage band')
-      expect(testIdText($, 'row-new-band-value')).toBe('Up to 5,000 tonnes')
-      expect($('[data-testid=row-new-band-action]').attr('href')).toBe(BAND)
-      expect(testIdText($, 'row-new-band-action')).toBe(
-        'Change new tonnage band'
-      )
-      expect(testIdText($, 'charge-type-admin-fee')).toBe('Admin fee')
-      expect(testIdText($, 'charge-admin-fee')).toBe('£100.00')
-      expect(testIdText($, 'charge-details-admin-fee')).toBe('Admin fee')
-      expect(testIdText($, 'charge-type-tonnage-band')).toBe('Tonnage band')
-      expect(testIdText($, 'charge-tonnage-band')).toBe('£1,638.00')
-      expect(testIdText($, 'charge-details-tonnage-band')).toBe(
-        'Upgrade tonnage'
-      )
-      expect(testIdText($, 'total')).toBe('£1,738.00')
+      expect($('hr.govuk-section-break--visible')).toHaveLength(1)
+      const status = $('[data-testid=request-status]')
+      expect(status.text().trim()).toBe('Draft')
+      expect(status.hasClass('govuk-tag--grey')).toBe(true)
+      expect(testIdText($, 'application-sites-heading')).toBe('Tonnage band')
+      const row = $('[data-testid="application-site"]')
+      expect(row).toHaveLength(1)
+      expect(row.find('strong').first().text()).toBe('Up to 5,000 tonnes')
+      expect(row.text()).toContain('Current tonnage band: Up to 500 tonnes')
+      expect(testIdText($, 'request-type-item-tonnage')).toBe('Upgrade tonnage')
+      expect(testIdText($, 'site-charge')).toBe('£1,738.00')
+      expect($('[data-testid=site-view-link]')).toHaveLength(0)
+      expect($('[data-testid=change-band-link]').attr('href')).toBe(BAND)
+      expect(testIdText($, 'change-band-link')).toBe('Change new tonnage band')
       expect(testIdText($, 'admin-fee-notice')).toBe(
         'There’s a £100 admin charge for tonnage band upgrades.'
       )
+      expect(testIdText($, 'outstanding-total')).toBe('£1,738.00')
+      expect($('[data-testid=outstanding-charge]').text()).not.toContain(
+        'submitted'
+      )
+      expect($('[data-testid=charges]')).toHaveLength(0)
+      expect($('[data-testid=band-summary]')).toHaveLength(0)
       expect(testIdText($, 'continue-button')).toBe('Continue')
       expect(
         $('[data-testid=cancel-button]').closest('form').attr('action')
       ).toBe(CANCEL)
       expect(testIdText($, 'cancel-button')).toBe('Cancel')
       expect($('[data-testid=back-link]').attr('href')).toBe(BAND)
+    })
+
+    test('is in Welsh on the Welsh page', async () => {
+      mockReads({ draft: draftRequest() })
+      const { result } = await get(`/cy${REVIEW}`)
+      const $ = cheerio.load(result)
+      expect(testIdText($, 'application-sites-heading')).toBe(
+        '[Welsh] Tonnage band'
+      )
+      expect($('[data-testid=change-band-link]').attr('href')).toBe(
+        `/cy${BAND}`
+      )
     })
 
     test('with no draft goes back to the link', async () => {

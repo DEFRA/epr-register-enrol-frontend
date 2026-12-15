@@ -9,14 +9,12 @@ import {
   validationErrors
 } from '../../common/helpers/accreditationChangesService.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
-import {
-  adminFeeNotice,
-  tonnageChargeRows
-} from '../../common/helpers/inYearCharges.js'
+import { adminFeeNotice } from '../../common/helpers/inYearCharges.js'
 import {
   NOTHING_TO_DO,
   paymentReferenceFor
 } from '../../accreditation/manage-overseas-sites/controller.js'
+import { tonnageRow } from '../../accreditation/manage-overseas-sites/payment-outcome-controller.js'
 import {
   buildViewData as buildDeclarationViewData,
   validateDeclaration
@@ -290,25 +288,25 @@ async function requireDraft(request, h, page) {
   return { draft }
 }
 
-function reviewRows(request, page, item) {
-  const { t } = page
-  return [
-    {
-      id: 'current-band',
-      label: t(`${TEXT}.review.currentBand`),
-      value: tonnageBandLabel(t, item.fromBand)
-    },
-    {
-      id: 'new-band',
-      label: t(`${TEXT}.review.newBand`),
-      value: tonnageBandLabel(t, item.requestedBand),
-      action: {
-        href: stepUrl(request, page, UPGRADE_TONNAGE_STEPS.band),
-        text: t(`${TEXT}.review.change`),
-        hiddenText: t(`${TEXT}.review.changeHidden`)
-      }
+// Figma 1:6235: the row the submitted application shows, with Change
+// instead of View as the band can still change.
+function reviewRow(request, page, item) {
+  const { t, currentLocale } = page
+  return {
+    ...tonnageRow(item, {
+      t,
+      params: request.params,
+      currentLocale,
+      pence: item.charge?.totalPence ?? null
+    }),
+    viewUrl: null,
+    change: {
+      href: stepUrl(request, page, UPGRADE_TONNAGE_STEPS.band),
+      text: t(`${TEXT}.review.change`),
+      hiddenText: t(`${TEXT}.review.changeHidden`),
+      testId: 'change-band-link'
     }
-  ]
+  }
 }
 
 export const reviewGetController = withUpgradePage(async (request, h, page) => {
@@ -322,14 +320,14 @@ export const reviewGetController = withUpgradePage(async (request, h, page) => {
   }
   const { t } = page
   const item = draft.tonnageBandUpgrade
-  const title = t(`${TEXT}.review.title`)
+  const title = t('pages.manageOverseasSites.application.heading')
   return h.view(VIEWS.review, {
     pageTitle: title,
     heading: title,
     backLink: stepUrl(request, page, UPGRADE_TONNAGE_STEPS.band),
     currentBandAssumed: read.state.currentBandAssumed === true,
-    rows: reviewRows(request, page, item),
-    charges: tonnageChargeRows(t, item.charge),
+    firstColumn: t('pages.manageOverseasSites.application.tonnage'),
+    rows: [reviewRow(request, page, item)],
     total: (item.charge?.totalPence ?? 0) / PENCE_PER_POUND,
     adminFeeNotice: adminFeeNotice(t, draft),
     cancelUrl: stepUrl(request, page, UPGRADE_TONNAGE_STEPS.cancel)

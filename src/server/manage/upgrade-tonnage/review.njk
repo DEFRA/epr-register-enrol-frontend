@@ -1,7 +1,7 @@
 {% extends 'layouts/page.njk' %}
 {% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 
-{# RA-497 (AC08, Figma 1:6235): the tonnage band upgrade draft before the declaration, as the change application is for ORS changes. #}
+{# RA-497 (AC08, Figma 1:6235): the tonnage band upgrade draft before the declaration, laid out as the submitted in-year change application (application.njk). No application reference until it is submitted. #}
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
@@ -10,29 +10,23 @@
       {% endif %}
 
       <span class="govuk-caption-l" data-testid="page-caption">{{ applicationHeader.captionText }}</span>
-      <h1 class="govuk-heading-l" data-testid="page-heading">{{ heading }}</h1>
+      <h1 class="govuk-heading-xl" data-testid="page-heading">{{ heading }}</h1>
+    </div>
+  </div>
+  <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
 
-      <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">{{ t('pages.manageOverseasSites.application.status') }}</p>
-      <p class="govuk-body govuk-!-margin-bottom-6"><strong class="govuk-tag govuk-tag--grey" data-testid="request-status">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong></p>
+  <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">{{ t('pages.manageOverseasSites.application.status') }}</p>
+  <p class="govuk-body"><strong class="govuk-tag govuk-tag--grey" data-testid="request-status">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong></p>
 
-      <dl class="govuk-summary-list" data-testid="band-summary">
-        {% for row in rows %}
-          <div class="govuk-summary-list__row" data-testid="row-{{ row.id }}">
-            <dt class="govuk-summary-list__key" data-testid="row-{{ row.id }}-label">{{ row.label }}</dt>
-            <dd class="govuk-summary-list__value" data-testid="row-{{ row.id }}-value">{{ row.value }}</dd>
-            {% if row.action %}
-              <dd class="govuk-summary-list__actions">
-                <a class="govuk-link" href="{{ row.action.href }}" data-testid="row-{{ row.id }}-action">{{ row.action.text }}<span class="govuk-visually-hidden"> {{ row.action.hiddenText }}</span></a>
-              </dd>
-            {% else %}
-              <dd class="govuk-summary-list__actions"></dd>
-            {% endif %}
-          </div>
-        {% endfor %}
-      </dl>
+  {% include "in-year-application-table/template.njk" %}
 
-      {% include "in-year-charges-card/template.njk" %}
-
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <div class="govuk-inset-text" data-testid="outstanding-charge">
+        {% if adminFeeNotice %}<p class="govuk-body" data-testid="admin-fee-notice">{{ adminFeeNotice }}</p>{% endif %}
+        <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">{{ t('pages.manageOverseasSites.application.totalCharge') }}</p>
+        <p class="govuk-heading-m govuk-!-margin-bottom-0" data-testid="outstanding-total">{{ total | formatCurrency }}</p>
+      </div>
       <form method="post" novalidate>
         <input type="hidden" name="crumb" value="{{ crumb }}">
         <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="continue-button">{{ t('common.continue') }}</button>

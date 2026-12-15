@@ -1475,8 +1475,6 @@
         "contactRegulator": "If you think your band is wrong, contact your regulator."
       },
       "review": {
-        "title": "In-year change application",
-        "currentBand": "Current tonnage band",
         "newBand": "New tonnage band",
         "change": "Change",
         "changeHidden": "new tonnage band",

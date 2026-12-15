@@ -207,7 +207,7 @@ function unpaidPaymentView(
 
 // RA-497 (Figma 1:6235): a tonnage band upgrade's row names the band asked
 // for, with the band the accreditation is on now.
-function tonnageRow(upgrade, { t, params, currentLocale, pence }) {
+export function tonnageRow(upgrade, { t, params, currentLocale, pence }) {
   return {
     name: tonnageBandLabel(t, upgrade.requestedBand),
     address: upgrade.fromBand
