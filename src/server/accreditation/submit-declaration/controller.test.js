@@ -97,11 +97,11 @@ describe('#submitDeclarationController', () => {
       )
       expect(result).toContain('data-testid="declaration-bullets"')
       expect(result).toContain(
-        'you are an approved person for your organisation OR an approved person has confirmed by email to your regulator that they authorise this submission'
+        'you are an approved or delegated person for your organisation OR an approved person has confirmed by email to your regulator that they authorise this submission'
       )
       expect(result).toContain('the information you are submitting is accurate')
       expect(result).toContain(
-        'you understand that you may face enforcement action if you submit false or misleading information'
+        'you understand that you may face enforcement action if you submit false or misleading data'
       )
     })
 
