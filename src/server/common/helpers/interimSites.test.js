@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vitest'
 import {
   allInterimSites,
   activeInterimSites,
-  applicationInterimSites,
+  withdrawnInterimSites,
   findInterimSite
 } from './interimSites.js'
 
@@ -86,46 +86,42 @@ describe('activeInterimSites', () => {
   })
 })
 
-describe('applicationInterimSites', () => {
-  test('lists active sites and removed previously approved ones, in order, flagging the removed', () => {
+describe('withdrawnInterimSites', () => {
+  test('returns the withdrawn sites, in order, whether added in this application or carried over', () => {
     const site = {
       interimSites: [
         interim(42),
-        interim(43, { isNewSite: false, removedAt: WITHDRAWN_AT }),
-        interim(44, { isNewSite: false })
+        interim(43, { isNewSite: true, removedAt: WITHDRAWN_AT }),
+        interim(44, { isNewSite: false, removedAt: WITHDRAWN_AT })
       ]
     }
 
-    expect(
-      applicationInterimSites(site).map((i) => [i.siteId, i.removed])
-    ).toEqual([
-      [42, false],
-      [43, true],
-      [44, false]
-    ])
+    expect(withdrawnInterimSites(site).map((i) => i.siteId)).toEqual([43, 44])
   })
 
-  test('hides a soft-withdrawn site that was added in this application', () => {
-    const site = {
-      interimSites: [
-        interim(42, { isNewSite: true, removedAt: WITHDRAWN_AT }),
-        interim(43)
-      ]
-    }
-
-    expect(applicationInterimSites(site).map((i) => i.siteId)).toEqual([43])
-  })
-
-  test('hides a soft-withdrawn site with no isNewSite flag', () => {
+  test('returns a withdrawn site with no isNewSite flag', () => {
     const site = { interimSites: [interim(42, { removedAt: WITHDRAWN_AT })] }
 
-    expect(applicationInterimSites(site)).toEqual([])
+    expect(withdrawnInterimSites(site).map((i) => i.siteId)).toEqual([42])
+  })
+
+  test('does not return active sites', () => {
+    const site = { interimSites: [interim(42), interim(43)] }
+
+    expect(withdrawnInterimSites(site)).toEqual([])
+  })
+
+  test('is empty for a site with no interim sites', () => {
+    expect(withdrawnInterimSites({})).toEqual([])
+    expect(withdrawnInterimSites(null)).toEqual([])
   })
 
   test('does not mutate the site', () => {
-    const removed = interim(43, { isNewSite: false, removedAt: WITHDRAWN_AT })
-    applicationInterimSites({ interimSites: [removed] })
+    const removed = interim(43, { removedAt: WITHDRAWN_AT })
+    const site = { interimSites: [removed] }
+    withdrawnInterimSites(site)
 
+    expect(site.interimSites).toEqual([removed])
     expect(removed).not.toHaveProperty('removed')
   })
 })
