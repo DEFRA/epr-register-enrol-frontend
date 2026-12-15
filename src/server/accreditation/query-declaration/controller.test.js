@@ -487,6 +487,35 @@ describe('#queryDeclarationController', () => {
       expect(result).toContain('data-testid="declaration-form"')
     })
 
+    // RA-884: the regulator's determination closed the query while the
+    // declaration was open, so the reply is refused with the not-queried
+    // message rather than a silent bounce to the landing page.
+    test.each(['AwaitingDecision', 'Approved', 'Rejected'])(
+      'refuses the reply with the not-queried message when the query was closed (%s)',
+      async (applicationStatus) => {
+        vi.spyOn(apiClient, 'get').mockResolvedValue(
+          makeApplication({ applicationStatus })
+        )
+        const postSpy = vi.spyOn(apiClient, 'post')
+
+        const { statusCode, result } = await server.inject({
+          method: 'POST',
+          url: `/accreditation/query-declaration/${APPLICATION_ID}`,
+          payload: {
+            fullName: 'Jane Doe',
+            role: 'Manager'
+          }
+        })
+
+        expect(statusCode).toBe(statusCodes.conflict)
+        expect(result).toContain('data-testid="error-summary"')
+        expect(result).toContain(
+          'This application is no longer awaiting a response to a query.'
+        )
+        expect(postSpy).not.toHaveBeenCalled()
+      }
+    )
+
     test('redirects to landing page when applicationStatus is stale on submit', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
         makeApplication({ applicationStatus: 'Updated' })

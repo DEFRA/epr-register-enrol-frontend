@@ -68,6 +68,24 @@ function baseViewData(t, applicationId, fullName, role, organisationName = '') {
   }
 }
 
+function notQueriedResponse(
+  h,
+  t,
+  application,
+  { applicationId, fullName, role }
+) {
+  return renderPage(h, {
+    ...baseViewData(
+      t,
+      applicationId,
+      fullName,
+      role,
+      application.organisationName ?? ''
+    ),
+    error: t('pages.queryDeclaration.validation.notQueriedError')
+  }).code(409)
+}
+
 export const queryDeclarationGetController = {
   async handler(request, h) {
     const { t } = getLocaleAndTranslator(request)
@@ -142,9 +160,17 @@ export const queryDeclarationPostController = {
       return errorResponse
     }
 
-    const statusRedirect = redirectIfStatusNot(h, application, 'Queried')
-    if (statusRedirect) {
-      return statusRedirect
+    // RA-884: a determination can close the query while this page is open;
+    // only the operator's own resubmission (Updated) goes back silently.
+    if (application.applicationStatus === 'Updated') {
+      return h.redirect(landingUrl(application))
+    }
+    if (application.applicationStatus !== 'Queried') {
+      return notQueriedResponse(h, t, application, {
+        applicationId,
+        fullName,
+        role
+      })
     }
 
     const incompleteRedirect = redirectIfSitesIncomplete({
@@ -190,16 +216,11 @@ export const queryDeclarationPostController = {
         `Error resubmitting application ${applicationId}`
       )
       if (err.status === 409) {
-        return renderPage(h, {
-          ...baseViewData(
-            t,
-            applicationId,
-            fullName,
-            role,
-            application.organisationName ?? ''
-          ),
-          error: t('pages.queryDeclaration.validation.notQueriedError')
-        }).code(409)
+        return notQueriedResponse(h, t, application, {
+          applicationId,
+          fullName,
+          role
+        })
       }
       if (err.status === 502) {
         return renderPage(h, {
