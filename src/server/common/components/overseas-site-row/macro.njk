@@ -29,7 +29,9 @@
   Params:
     site           (object, required) - the view-model site. Carries
                    `interimSites` (always an array, see the controller's
-                   normaliseInterimSites), plus editUrl/promoteUrl.
+                   normaliseInterimSites), plus editUrl/promoteUrl, and
+                   `withdrawnInterimSites` (RA-897): the withdrawn ones,
+                   listed apart by withdrawnInterimSiteDisclosure.
     readOnly       (boolean) - hides every action when true, and drops the
                    action column
     crumb          (string) - CSRF token for the POST forms
