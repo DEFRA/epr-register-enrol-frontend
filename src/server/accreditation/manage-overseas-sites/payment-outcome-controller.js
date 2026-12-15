@@ -373,6 +373,8 @@ export const paymentSummaryGetController = onSubmittedApplication(
       paidTo: paidTo(t, payment),
       rows: chargeRows(t, view, payment.applications),
       total: payment.amountPence / PENCE_PER_POUND,
+      // RA-497: the same way home as the payment success page before it.
+      homeUrl: homeUrlFor(keys, changeRequest),
       backLink: cameFrom.returnToken
         ? submittedApplicationPaymentReturnUrl(
             params,

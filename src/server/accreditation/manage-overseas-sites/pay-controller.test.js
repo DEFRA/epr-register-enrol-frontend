@@ -1146,6 +1146,19 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain('PR/PK/EXP/50018')
     })
 
+    // RA-497: as the payment success page before it.
+    test('has Return to home, to Manage ORS for an exporter', async () => {
+      mockGet({
+        status: { state: 'Paid', items: [], cardPayment: CARD_PAYMENT }
+      })
+      const { result } = await server.inject(`${BASE}/payment-summary`)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="return-home"]').text()).toBe(
+        'Return to home page'
+      )
+      expect($('[data-testid="return-home"]').attr('href')).toBe(MANAGE)
+    })
+
     test('has no application references, as in Figma', async () => {
       mockGet({
         status: { state: 'Paid', items: [], cardPayment: CARD_PAYMENT }

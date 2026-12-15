@@ -296,6 +296,17 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       )
       expect(testIdText($, 'total-paid')).toBe('£1,738.00')
     })
+
+    test('the payment summary’s Return to home goes to the manage page, as the success page’s', async () => {
+      mockGet({
+        payment: PAYMENT,
+        status: { ...OUTSTANDING, state: 'Paid', cardPayment: PAYMENT }
+      })
+      const { result } = await inject(`${BASE}/payment-summary`)
+      const $ = cheerio.load(result)
+      expect(testIdText($, 'return-home')).toBe('Return to home page')
+      expect($('[data-testid="return-home"]').attr('href')).toBe(MANAGE_URL)
+    })
   })
 
   describe('a reprocessor', () => {
