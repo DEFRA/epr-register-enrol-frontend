@@ -561,20 +561,17 @@ export const selectOverseasSitesPostController = {
       ).code(400)
     }
 
-    const incompleteResponse = renderIfIncomplete({
-      request,
-      h,
-      t,
-      organisationId,
-      applicationId,
-      sections,
-      materialType: application.materialType,
-      accreditedYear: accreditedYearFor(application)
-    })
-    if (incompleteResponse) {
-      return incompleteResponse
-    }
-
-    return h.redirect(confirmOverseasSitesUrl(applicationId))
+    return (
+      renderIfIncomplete({
+        request,
+        h,
+        t,
+        organisationId,
+        applicationId,
+        sections,
+        materialType: application.materialType,
+        accreditedYear: accreditedYearFor(application)
+      }) ?? h.redirect(confirmOverseasSitesUrl(applicationId))
+    )
   }
 }
