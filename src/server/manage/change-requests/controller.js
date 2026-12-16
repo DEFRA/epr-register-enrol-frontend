@@ -1,5 +1,5 @@
-import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
+import { tonnageBandLabel } from '../../common/constants/tonnageBands.js'
 import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
 import {
   buildPagination,
@@ -17,9 +17,9 @@ import {
 } from '../helpers/manage-page.js'
 import {
   APPLICATION_ORIGINS,
-  changeApplicationUrl,
   changeRequestItemUrl,
   changeRequestsUrl,
+  draftResumeUrl,
   manageUrl,
   submittedApplicationUrlFrom
 } from '../helpers/manage-urls.js'
@@ -44,7 +44,7 @@ function rowAction(row, state, { t, params, currentLocale }) {
   if (state === SUBMISSION_STATES.draft) {
     return {
       text: t('pages.manageChangeRequests.continue'),
-      href: changeApplicationUrl(params, currentLocale)
+      href: draftResumeUrl(params, row, currentLocale)
     }
   }
   if (state === SUBMISSION_STATES.submittedUnpaid) {
@@ -71,6 +71,10 @@ function toRowView(row, state, rowContext) {
     itemId: row.itemId,
     isTonnage: row.isTonnage,
     siteName: row.siteName,
+    // RA-497: the Requested change column shows a tonnage band upgrade's band.
+    requestedBand: row.isTonnage
+      ? tonnageBandLabel(t, row.requestedBand)
+      : null,
     // RA-659: the ORS ID in its own column, as on the manage ORS list (Figma
     // 800:37654 has "Name (007)"; design to be told). A new ORS has none until
     // submitted, nor does an older registered ORS: the column is then left empty.
@@ -129,11 +133,7 @@ export const manageChangeRequestsController = {
       heading,
       caption: manageCaption(context, t),
       backLink: manageUrl(params, currentLocale),
-      // RA-425: "home" is the Re/Ex material page.
-      homeUrl: reExBackLinkUrl(
-        context.reExOrganisationId,
-        context.registrationId
-      ),
+      homeUrl: manageUrl(params, currentLocale),
       listUrl,
       filterOptions: filterOptions(filters, t, kinds, references),
       rows: paged.rows.map((row) =>

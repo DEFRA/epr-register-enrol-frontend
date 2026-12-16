@@ -1,0 +1,40 @@
+{% extends 'layouts/page.njk' %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+
+{# RA-497 (AC08, Figma 1:6235): the tonnage band upgrade draft before the declaration, laid out as the submitted in-year change application (application.njk). No application reference until it is submitted. #}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if currentBandAssumed %}
+        {{ govukNotificationBanner({ text: t('pages.upgradeTonnage.assumedBand'), attributes: { 'data-testid': 'assumed-band-banner' } }) }}
+      {% endif %}
+
+      <span class="govuk-caption-l" data-testid="page-caption">{{ applicationHeader.captionText }}</span>
+      <h1 class="govuk-heading-xl" data-testid="page-heading">{{ heading }}</h1>
+    </div>
+  </div>
+  <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
+
+  <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">{{ t('pages.manageOverseasSites.application.status') }}</p>
+  <p class="govuk-body"><strong class="govuk-tag govuk-tag--grey" data-testid="request-status">{{ t('pages.manageOverseasSites.status.inProgress') }}</strong></p>
+
+  {% include "in-year-application-table/template.njk" %}
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <div class="govuk-inset-text" data-testid="outstanding-charge">
+        {% if adminFeeNotice %}<p class="govuk-body" data-testid="admin-fee-notice">{{ adminFeeNotice }}</p>{% endif %}
+        <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-0">{{ t('pages.manageOverseasSites.application.totalCharge') }}</p>
+        <p class="govuk-heading-m govuk-!-margin-bottom-0" data-testid="outstanding-total">{{ total | formatCurrency }}</p>
+      </div>
+      <form method="post" novalidate>
+        <input type="hidden" name="crumb" value="{{ crumb }}">
+        <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="continue-button">{{ t('common.continue') }}</button>
+      </form>
+      <form method="post" action="{{ cancelUrl }}" novalidate>
+        <input type="hidden" name="crumb" value="{{ crumb }}">
+        <button type="submit" class="select-overseas-sites-link-button select-overseas-sites-link-button--blue govuk-body" data-testid="cancel-button">{{ t('pages.upgradeTonnage.review.cancel') }}</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

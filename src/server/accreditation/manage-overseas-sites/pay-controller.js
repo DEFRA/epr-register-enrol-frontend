@@ -6,11 +6,17 @@ import { logStructuredError } from '../../common/helpers/logging/log-structured-
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
-import { isCharged, loadViewFor, submittedRequest } from './controller.js'
-import { onSubmittedApplication, redirectToSites } from './payment-route.js'
+import { isTonnageRequest } from '../../common/constants/changeRequests.js'
+import {
+  adminFeeNotice,
+  formatPence,
+  formatPenceInText,
+  tonnageChargeRows
+} from '../../common/helpers/inYearCharges.js'
+import { isCharged, submittedRequest } from './controller.js'
+import { loadPaymentView, onSubmittedApplication } from './payment-route.js'
 import {
   manageUrl,
-  overseasSitesUrl,
   submittedApplicationBankTransferUrl,
   submittedApplicationUrl
 } from '../../manage/helpers/manage-urls.js'
@@ -97,7 +103,7 @@ export async function paymentStatus(request, keys, requestId, verify) {
 }
 
 async function loadPayContext(request, keys) {
-  const view = await loadViewFor(keys.organisationId, keys.applicationId)
+  const { view } = await loadPaymentView(keys)
   const submitted = submittedRequest(view, keys.requestId, isCharged)
   if (!submitted) {
     return { view, submitted: null }
@@ -130,14 +136,6 @@ async function loadPayContext(request, keys) {
   }
 }
 
-// The card limit is a threshold, not a charge, so it drops the pence on whole
-// pounds (£5,000); charges always show them.
-const cardLimitFormat = new Intl.NumberFormat('en-GB', {
-  style: 'currency',
-  currency: 'GBP',
-  trailingZeroDisplay: 'stripIfInteger'
-})
-
 // Why card is not offered, when it isn't. RA-900: a regulator that takes no
 // card payments gets no message: the page just goes on to bank transfer.
 function cardMessageFor(t, ctx) {
@@ -145,7 +143,7 @@ function cardMessageFor(t, ctx) {
     return null
   } else if (!ctx.withinLimit) {
     return t(OVER_LIMIT, {
-      limit: cardLimitFormat.format(ctx.cardLimitPence / PENCE_PER_POUND)
+      limit: formatPenceInText(ctx.cardLimitPence)
     })
   } else {
     return null
@@ -157,9 +155,34 @@ function submittedReferences(submitted) {
   if (submitted.submissionReference) {
     return [submitted.submissionReference]
   }
-  return (submitted.sites ?? [])
-    .map((site) => site.caseManagementReference)
+  return [...(submitted.sites ?? []), submitted.tonnageBandUpgrade]
+    .map((item) => item?.caseManagementReference)
     .filter(Boolean)
+}
+
+const PAY_TEXT = 'pages.manageOverseasSites.pay'
+function orsChargeRows(t, ctx) {
+  const { submitted, view } = ctx
+  return [
+    {
+      key: null,
+      type: t(`${PAY_TEXT}.newOrs`),
+      charge: formatPence(ctx.totalPence),
+      details: t(`${PAY_TEXT}.chargeDetails`, {
+        count: ctx.chargeableSites,
+        perSite: formatPence(submitted.charge.chargePerSitePence),
+        year: view.year,
+        material: materialDisplayName(view, t).toLowerCase(),
+        accreditationNumber: view.accreditationReference
+      })
+    }
+  ]
+}
+
+function chargeRowsFor(t, ctx) {
+  return isTonnageRequest(ctx.submitted)
+    ? tonnageChargeRows(t, ctx.submitted.tonnageBandUpgrade.charge)
+    : orsChargeRows(t, ctx)
 }
 
 function payViewData(t, ctx, extra = {}) {
@@ -178,17 +201,12 @@ function payViewData(t, ctx, extra = {}) {
     resume: ctx.resume,
     caption: manageCaption(ctx.view, t),
     references,
-    chargeableSites: ctx.chargeableSites,
-    perSite: submitted.charge.chargePerSitePence / PENCE_PER_POUND,
+    charges: chargeRowsFor(t, ctx),
+    adminFeeNotice: adminFeeNotice(t, submitted),
     total: ctx.totalPence / PENCE_PER_POUND,
     cardAllowed: ctx.cardAllowed,
     cardMessage,
     requestId: submitted.requestId,
-    accreditation: {
-      year: ctx.view.year,
-      material: materialDisplayName(ctx.view, t).toLowerCase(),
-      number: ctx.view.accreditationReference
-    },
     // The first visit is straight after submitting, so there is no going
     // back to the declaration: Back goes to the dashboard (agreed 2 Dec 2026).
     backLink: ctx.resume
@@ -246,7 +264,7 @@ export const payGetController = onSubmittedApplication(
     const { t } = getLocaleAndTranslator(request)
     const ctx = await loadPayContext(request, keys)
     if (!ctx.submitted) {
-      return redirectToSites(h, keys)
+      return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
     const stopped = statusResponse(h, t, ctx)
     if (stopped) {
@@ -265,10 +283,10 @@ export const payPostController = onSubmittedApplication(
     const payload = request.payload ?? {}
     const ctx = await loadPayContext(request, keys)
     if (!ctx.submitted) {
-      return redirectToSites(h, keys)
+      return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
     if (payload.submitAction === 'payLater') {
-      return h.redirect(overseasSitesUrl(keys.params, keys.currentLocale))
+      return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
     const stopped = statusResponse(h, t, ctx)
     if (stopped) {
@@ -343,7 +361,7 @@ async function startCardPayment(request, h, t, ctx, data) {
         VIEWS.pay,
         data({
           error: t(key, {
-            limit: cardLimitFormat.format(ctx.cardLimitPence / PENCE_PER_POUND)
+            limit: formatPenceInText(ctx.cardLimitPence)
           })
         })
       )

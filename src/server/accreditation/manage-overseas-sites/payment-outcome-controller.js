@@ -4,16 +4,21 @@ import { statusCodes } from '../../common/constants/status-codes.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
-import { isOrsUpdate } from '../../common/constants/changeRequests.js'
+import {
+  isOrsUpdate,
+  isTonnageRequest
+} from '../../common/constants/changeRequests.js'
+import { tonnageBandLabel } from '../../common/constants/tonnageBands.js'
+import { adminFeeNotice } from '../../common/helpers/inYearCharges.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 import { changeTypeLabel } from '../../manage/change-requests/change-request-items.js'
-import { isCharged, loadViewFor, submittedRequest } from './controller.js'
-import { onSubmittedApplication, redirectToSites } from './payment-route.js'
+import { isCharged, submittedRequest } from './controller.js'
+import { loadPaymentView, onSubmittedApplication } from './payment-route.js'
 import {
   applicationOriginUrl,
   cameFromQuery,
   changeRequestItemUrl,
-  overseasSitesUrl,
+  manageUrl,
   submittedApplicationBankTransferUrl,
   submittedApplicationPaymentReturnUrl,
   submittedApplicationPaymentSummaryUrl,
@@ -30,24 +35,41 @@ import { STATUS_UNKNOWN, VIEWS, paymentStatus } from './pay-controller.js'
  * line 1 and country from the change view, falling back to the payment's own
  * label.
  */
-function chargeRows(view, applications) {
+function chargeRows(t, view, applications) {
+  const requests = view.requests ?? []
   const sites = new Map(
-    (view.requests ?? [])
+    requests
       .flatMap((changeRequest) => changeRequest.sites ?? [])
       .map((site) => [site.itemId, site])
   )
-  return applications.map((application) => {
+  const upgrades = new Map(
+    requests
+      .filter(isTonnageRequest)
+      .map((changeRequest) => changeRequest.tonnageBandUpgrade)
+      .map((upgrade) => [upgrade.itemId, upgrade])
+  )
+  const describe = (application) => {
     const site = sites.get(application.itemId)
-    const effective = site?.effective ?? {}
-    const description = site
-      ? [
-          effective.siteName ?? site.siteName,
-          effective.addressLine1,
-          effective.country
-        ]
-          .filter(Boolean)
-          .join(', ')
-      : application.label
+    const upgrade = upgrades.get(application.itemId)
+    if (site) {
+      const effective = site.effective ?? {}
+      return [
+        effective.siteName ?? site.siteName,
+        effective.addressLine1,
+        effective.country
+      ]
+        .filter(Boolean)
+        .join(', ')
+    }
+    if (upgrade) {
+      return t('pages.manageOverseasSites.paymentSummary.tonnageRow', {
+        band: tonnageBandLabel(t, upgrade.requestedBand)
+      })
+    }
+    return application.label
+  }
+  return applications.map((application) => {
+    const description = describe(application)
     return {
       description,
       charge: application.chargePence / PENCE_PER_POUND
@@ -88,13 +110,13 @@ export const paymentReturnController = onSubmittedApplication(
       )
     } catch (err) {
       if (err.status === statusCodes.notFound) {
-        return redirectToSites(h, keys)
+        return h.redirect(manageUrl(keys.params, keys.currentLocale))
       }
       throw err
     }
-    const view = await loadViewFor(keys.organisationId, keys.applicationId)
-    const homeUrl = overseasSitesUrl(params, currentLocale)
     const requestId = payment.requestId ?? keys.requestId
+    const { view } = await loadPaymentView(keys, requestId)
+    const homeUrl = manageUrl(params, currentLocale)
     const applicationUrl = submittedApplicationUrl(
       params,
       requestId,
@@ -183,8 +205,68 @@ function unpaidPaymentView(
   })
 }
 
+// RA-497 (Figma 1:6235): a tonnage band upgrade's row names the band asked
+// for, with the band the accreditation is on now.
+export function tonnageRow(upgrade, { t, params, currentLocale, pence }) {
+  return {
+    name: tonnageBandLabel(t, upgrade.requestedBand),
+    address: upgrade.fromBand
+      ? t('pages.manageOverseasSites.application.currentBand', {
+          band: tonnageBandLabel(t, upgrade.fromBand)
+        })
+      : null,
+    itemId: upgrade.itemId,
+    typeLabel: changeTypeLabel(upgrade.changeType, t),
+    charge: pence === null ? null : pence / PENCE_PER_POUND,
+    viewUrl: upgrade.itemId
+      ? changeRequestItemUrl(params, upgrade.itemId, currentLocale)
+      : null
+  }
+}
+
+function siteRow(site, { t, params, currentLocale, pence }) {
+  return {
+    name: site.orsId ? `${site.siteName} (${site.orsId})` : site.siteName,
+    address: orsAddressLine(site.effective ?? {}),
+    itemId: site.itemId,
+    typeLabel: changeTypeLabel(site.changeType, t, site.selected),
+    charge: pence === null ? null : pence / PENCE_PER_POUND,
+    viewUrl: site.itemId
+      ? changeRequestItemUrl(params, site.itemId, currentLocale)
+      : null
+  }
+}
+
+/**
+ * The submitted application's rows: its tonnage band upgrade, or each of its
+ * sites. As the pay page: the backend's charge, which leaves out refused or
+ * withdrawn sites, and the submitted charge only when the status couldn't be
+ * read. An ORS update has no charge.
+ */
+function applicationRows(submitted, status, { t, params, currentLocale }) {
+  const knowsCharge = status.chargedPence !== undefined
+  const chargedItems = new Map(
+    (status.items ?? []).map((item) => [item.itemId, item])
+  )
+  const chargePence = (itemId, submittedPence) =>
+    knowsCharge
+      ? (chargedItems.get(itemId)?.chargePence ?? null)
+      : (submittedPence ?? null)
+  if (isTonnageRequest(submitted)) {
+    const upgrade = submitted.tonnageBandUpgrade
+    const pence = chargePence(upgrade.itemId, submitted.charge?.totalPence)
+    return [tonnageRow(upgrade, { t, params, currentLocale, pence })]
+  }
+  return (submitted.sites ?? []).map((site) => {
+    const pence = isOrsUpdate(site)
+      ? null
+      : chargePence(site.itemId, submitted.charge?.chargePerSitePence)
+    return siteRow(site, { t, params, currentLocale, pence })
+  })
+}
+
 async function loadSubmitted(keys) {
-  const view = await loadViewFor(keys.organisationId, keys.applicationId)
+  const { view } = await loadPaymentView(keys)
   const submitted = submittedRequest(view, keys.requestId, isCharged)
   return { view, submitted }
 }
@@ -201,42 +283,21 @@ export const applicationGetController = onSubmittedApplication(
     const { params, currentLocale } = keys
     const { view, submitted } = await loadSubmitted(keys)
     if (!submitted) {
-      return redirectToSites(h, keys)
+      return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
     // Verified, so an attempt the operator abandoned shows as outstanding
     // again once GOV.UK Pay has expired it.
     const status = await paymentStatus(request, keys, submitted.requestId, true)
-    const chargedItems = new Map(
-      (status.items ?? []).map((item) => [item.itemId, item])
-    )
-    // As the pay page: the backend's charge, which leaves out refused or
-    // withdrawn sites, and the submitted charge only when the status
-    // couldn't be read.
-    const knowsCharge = status.chargedPence !== undefined
-    const siteChargePence = (site) => {
-      if (isOrsUpdate(site)) {
-        return null
-      }
-      return knowsCharge
-        ? (chargedItems.get(site.itemId)?.chargePence ?? null)
-        : (submitted.charge?.chargePerSitePence ?? null)
-    }
-    const rows = (submitted.sites ?? []).map((site) => {
-      const pence = siteChargePence(site)
-      return {
-        name: site.orsId ? `${site.siteName} (${site.orsId})` : site.siteName,
-        address: orsAddressLine(site.effective ?? {}),
-        itemId: site.itemId,
-        typeLabel: changeTypeLabel(site.changeType, t, site.selected),
-        charge: pence === null ? null : pence / PENCE_PER_POUND,
-        viewUrl: site.itemId
-          ? changeRequestItemUrl(params, site.itemId, currentLocale)
-          : null
-      }
+    const isTonnage = isTonnageRequest(submitted)
+    const rows = applicationRows(submitted, status, {
+      t,
+      params,
+      currentLocale
     })
-    const totalPence = knowsCharge
-      ? status.chargedPence
-      : (submitted.charge?.totalPence ?? 0)
+    const totalPence =
+      status.chargedPence === undefined
+        ? (submitted.charge?.totalPence ?? 0)
+        : status.chargedPence
     const heading = t('pages.manageOverseasSites.application.heading')
     // RA-875: Cancel and Back return to the page it was opened from.
     const originUrl = applicationOriginUrl(
@@ -251,7 +312,13 @@ export const applicationGetController = onSubmittedApplication(
       caption: manageCaption(view, t),
       state: status.state,
       states: PAYMENT_STATES,
+      firstColumn: t(
+        isTonnage
+          ? 'pages.manageOverseasSites.application.tonnage'
+          : 'pages.manageOverseasSites.application.ors'
+      ),
       rows,
+      adminFeeNotice: adminFeeNotice(t, submitted),
       total: totalPence / PENCE_PER_POUND,
       payUrl: submittedApplicationResumePayUrl(
         params,
@@ -280,7 +347,7 @@ export const paymentSummaryGetController = onSubmittedApplication(
     const { params, currentLocale } = keys
     const { view, submitted } = await loadSubmitted(keys)
     if (!submitted) {
-      return redirectToSites(h, keys)
+      return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
     const status = await paymentStatus(
       request,
@@ -305,8 +372,9 @@ export const paymentSummaryGetController = onSubmittedApplication(
       caption: manageCaption(view, t),
       payment,
       paidTo: paidTo(t, payment),
-      rows: chargeRows(view, payment.applications),
+      rows: chargeRows(t, view, payment.applications),
       total: payment.amountPence / PENCE_PER_POUND,
+      homeUrl: manageUrl(params, currentLocale),
       backLink: cameFrom.returnToken
         ? submittedApplicationPaymentReturnUrl(
             params,

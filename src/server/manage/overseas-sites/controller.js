@@ -1,5 +1,4 @@
 import { activeInterimSites } from '../../common/helpers/interimSites.js'
-import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { enterAccreditationSession } from '../../common/helpers/accreditationSession.js'
 import {
   approvedSiteActions,
@@ -366,11 +365,7 @@ export const manageOverseasSitesController = {
       year: context.year,
       backLink: manageUrl(request.params, currentLocale),
       problem: request.yar.flash(FLASH_ORS_PROBLEM)[0] ?? null,
-      // RA-425: "home" is the Re/Ex material page.
-      homeUrl: reExBackLinkUrl(
-        context.reExOrganisationId,
-        context.registrationId
-      ),
+      homeUrl: manageUrl(request.params, currentLocale),
       sites: paged.rows,
       countText: countText(paged, t),
       pagination: buildPagination({

@@ -8,7 +8,6 @@ import {
   isRegisteredOrsUpdate,
   isOrsWithdrawal
 } from '../../common/constants/changeRequests.js'
-import { reExBackLinkUrl } from '../../common/helpers/accreditationUrls.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { orsAddressLine } from '../../common/helpers/orsAddress.js'
@@ -42,6 +41,7 @@ import {
   changeApplicationSubmittedUrl,
   changeApplicationUrl,
   changeRequestsUrl,
+  manageUrl,
   NEW_SITE_STEPS,
   newSiteStepUrl,
   overseasSitesUrl,
@@ -482,7 +482,8 @@ function paymentPageFor(request, context, requestId, currentLocale) {
 }
 
 // RA-600: this old manage path address goes to Pay by bank transfer, under
-// the request named, otherwise the newest charged one (RA-659).
+// the request named, otherwise the newest charged one (RA-659). Nothing charged:
+// the manage page (RA-497).
 export const paymentGetController = {
   async handler(request, h) {
     const loaded = await loadChangeApplication(request, h)
@@ -492,7 +493,7 @@ export const paymentGetController = {
     const { currentLocale, context, view } = loaded
     const submitted = submittedRequest(view, request.query?.request, isCharged)
     if (!context.application?.applicationId || !submitted) {
-      return h.redirect(sitesUrl(request, currentLocale))
+      return h.redirect(manageUrl(request.params, currentLocale))
     }
     return h.redirect(
       submittedApplicationBankTransferUrl(
@@ -514,7 +515,7 @@ export const submittedGetController = {
     if (loaded.response) {
       return loaded.response
     }
-    const { t, currentLocale, view, context } = loaded
+    const { t, currentLocale, view } = loaded
     const submitted = submittedRequest(
       view,
       request.query?.request,
@@ -529,11 +530,7 @@ export const submittedGetController = {
       reference: submitted.submissionReference ?? null,
       statusUrl: changeRequestsUrl(request.params, currentLocale),
       manageSitesUrl: sitesUrl(request, currentLocale),
-      // RA-425: "home" is the Re/Ex material page.
-      homeUrl: reExBackLinkUrl(
-        context.reExOrganisationId,
-        context.registrationId
-      )
+      homeUrl: manageUrl(request.params, currentLocale)
     })
   }
 }

@@ -55,7 +55,7 @@
     <table class="govuk-table" data-testid="change-requests-table">
       <thead class="govuk-table__head">
         <tr class="govuk-table__row">
-          <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.siteName') }}</th>
+          <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.requestedChange') }}</th>
           <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.type') }}</th>
           <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.charge') }}</th>
           <th scope="col" class="govuk-table__header">{{ t('pages.manageChangeRequests.table.status') }}</th>
@@ -68,7 +68,7 @@
           <tr class="govuk-table__row" data-testid="change-request-row-{{ row.itemId }}">
             <td class="govuk-table__cell">
               {% if row.isTonnage %}
-                <span data-testid="change-request-site-name-{{ row.itemId }}">{{ t('pages.manageChangeRequests.notApplicable') }}</span>
+                <span data-testid="change-request-requested-band-{{ row.itemId }}">{{ row.requestedBand }}</span>
               {% else %}
                 {{ orsSiteCell({
                   orsId: row.orsId,
@@ -110,6 +110,6 @@
   {% endif %}
 
   <p class="govuk-body">
-    <a href="{{ homeUrl }}" class="govuk-link" data-testid="return-to-home-link">{{ t('pages.manageChangeRequests.returnToHome') }}</a>
+    <a href="{{ homeUrl }}" class="govuk-link" data-testid="return-to-home-link">{{ t('common.returnToHome') }}</a>
   </p>
 {% endblock %}
