@@ -1690,6 +1690,86 @@ describe('#manageChangeRequestDetailController', () => {
       )
     })
 
+    describe('regulator’s query note (RA-904)', () => {
+      const NOTE = 'INTERNAL-NOTE-SHOULD-NOT-APPEAR'
+      const expectNoteHidden = (result) => {
+        expect(result).toContain('data-testid="query-raised-banner"')
+        expect(result).toContain(
+          'A query has been raised on this application for change.'
+        )
+        expect(result).not.toContain(NOTE)
+        expect(result).not.toContain('data-testid="query-note"')
+        expect(result).not.toContain('The regulator’s query')
+      }
+
+      test('is not shown to an operator with an accreditation', async () => {
+        const view = {
+          ...CURRENT_VIEW,
+          requests: [
+            submittedRequest('R009', '2027-04-01T09:00:00Z', {
+              sites: [
+                orsItem(ITEM.queried, 'Queried', {
+                  ...ADD_REGISTERED,
+                  query: { queryNote: NOTE, editableFields: ['siteName'] }
+                })
+              ]
+            })
+          ]
+        }
+
+        expectNoteHidden(await getPage(ITEM.queried, view))
+      })
+
+      test('is not shown when the query leaves no field open', async () => {
+        const view = {
+          ...CURRENT_VIEW,
+          requests: [
+            submittedRequest('R009', '2027-04-01T09:00:00Z', {
+              sites: [
+                orsItem(ITEM.queried, 'Queried', {
+                  ...ADD_REGISTERED,
+                  query: { queryNote: NOTE }
+                })
+              ]
+            })
+          ]
+        }
+
+        expectNoteHidden(await getPage(ITEM.queried, view))
+      })
+
+      test('is not shown to a registration-only operator for a new ORS', async () => {
+        const view = {
+          ...noChangeRequests,
+          applicationId: null,
+          accreditationReference: null,
+          sites: [
+            {
+              ...accreditationSite(ROTTERDAM),
+              accreditationStatus: 'Registered'
+            }
+          ],
+          requests: [
+            submittedRequest('R010', '2027-04-01T09:00:00Z', {
+              sites: [
+                orsItem(ITEM.queried, 'Queried', {
+                  changeType: 'add-new-overseas-site',
+                  selected: false,
+                  query: { queryNote: NOTE, editableFields: ['siteName'] }
+                })
+              ]
+            })
+          ]
+        }
+        mockManageGets([], registrationOnlyExporter, view)
+
+        const response = await get(detailUrl(ITEM.queried))
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expectNoteHidden(response.result)
+      })
+    })
+
     test.each([ITEM.inProgress, ITEM.submitted, ITEM.granted])(
       'is not shown on a non-Queried item (%s)',
       async (itemId) => {

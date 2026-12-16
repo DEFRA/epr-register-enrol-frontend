@@ -1296,7 +1296,6 @@
           "reference": "[Welsh] Reference"
         },
         "queried": {
-          "noteHeading": "[Welsh] The regulator’s query",
           "title": "[Welsh] Important",
           "body": "[Welsh] A query has been raised on this application for change."
         },
@@ -1509,7 +1508,6 @@
     "error": "Gwall",
     "warning": "Rhybudd",
     "opensInNewTab": "[Welsh] (opens in new tab)",
-    "queryNoteLabel": "[Welsh] Query from the regulator",
     "declarationWarningText": "[Welsh] Your organisation may face enforcement action if the data is inaccurate.",
     "applicationHeader": {
       "materialLabel": "[Welsh] Material:",
