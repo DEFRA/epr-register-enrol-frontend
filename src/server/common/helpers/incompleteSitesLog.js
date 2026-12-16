@@ -15,13 +15,11 @@ function describe(siteId, issues) {
 }
 
 // Site ids, field names and rule names only, so the log can show why an
-// operator is stuck without holding personal data. The details are in the
-// message as well as the fields, so they can still be searched if the log
-// platform does not index a custom field.
+// operator is stuck without holding personal data.
 function write({ request, check, organisationId, applicationId, sites }) {
   request.logger.info(
     { check, organisationId, applicationId, sites },
-    `Incomplete overseas sites: operator stopped. check=${check} organisationId=${organisationId} applicationId=${applicationId} sites=${sites}`
+    'Incomplete overseas sites: operator stopped'
   )
 }
 

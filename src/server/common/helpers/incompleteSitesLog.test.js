@@ -21,8 +21,8 @@ describe('#logUnsavedSite', () => {
 
     expect(fields.check).toBe('site-save')
     expect(fields.sites).toMatch(/^900001:[a-z-]+:\w+(,[a-z-]+:\w+)*$/)
-    expect(message).toContain(`sites=${fields.sites}`)
-    expect(message).not.toContain('Secret Name Ltd')
+    expect(message).toBe('Incomplete overseas sites: operator stopped')
+    expect(fields.sites).not.toContain('Secret Name Ltd')
   })
 
   test('calls a site that has not been saved yet new', () => {

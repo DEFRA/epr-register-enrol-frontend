@@ -175,13 +175,11 @@ describe('#redirectIfSitesIncomplete', () => {
           check,
           organisationId: 'org-50006',
           applicationId: APPLICATION_ID,
-          sites: message.split(' sites=')[1]
-        })
-        expect(message).toMatch(
-          new RegExp(
-            `^Incomplete overseas sites: operator stopped\\. check=${check} organisationId=org-50006 applicationId=${APPLICATION_ID} sites=2:[a-z-]+:\\w+(,[a-z-]+:\\w+)*;3:[a-z-]+:\\w+(,[a-z-]+:\\w+)*$`
+          sites: expect.stringMatching(
+            /^2:[a-z-]+:\w+(,[a-z-]+:\w+)*;3:[a-z-]+:\w+(,[a-z-]+:\w+)*$/
           )
-        )
+        })
+        expect(message).toBe('Incomplete overseas sites: operator stopped')
       }
     )
 
