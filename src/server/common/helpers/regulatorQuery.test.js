@@ -3,7 +3,7 @@ import { config } from '../../../config/config.js'
 import {
   REGULATOR_QUERY_SECTION_LABEL_KEYS,
   buildRegulatorQuerySummary,
-  isCombinedOrsBesQuery,
+  isOrsBesQueried,
   isRegulatorQueryBannerVisible
 } from './regulatorQuery.js'
 
@@ -42,7 +42,6 @@ describe('buildRegulatorQuerySummary', () => {
         'besEvidence',
         'businessPlan',
         'overseasSites',
-        'overseasSitesAndBesEvidence',
         'perns',
         'prns',
         'samplingPlan'
@@ -136,7 +135,7 @@ describe('isRegulatorQueryBannerVisible', () => {
   })
 })
 
-describe('isCombinedOrsBesQuery', () => {
+describe('isOrsBesQueried', () => {
   test.each([
     ['overseas sites only', 'Queried', 'Completed', true],
     ['BES evidence only', 'Completed', 'Queried', true],
@@ -144,7 +143,7 @@ describe('isCombinedOrsBesQuery', () => {
     ['neither', 'Completed', 'InProgress', false]
   ])('%s', (_name, overseasSites, besEvidence, expected) => {
     expect(
-      isCombinedOrsBesQuery({
+      isOrsBesQueried({
         overseasSites: { sectionStatus: overseasSites },
         besEvidence: { sectionStatus: besEvidence }
       })
@@ -153,11 +152,11 @@ describe('isCombinedOrsBesQuery', () => {
 
   test('is true for queried sites with no BES evidence section yet', () => {
     expect(
-      isCombinedOrsBesQuery({ overseasSites: { sectionStatus: 'Queried' } })
+      isOrsBesQueried({ overseasSites: { sectionStatus: 'Queried' } })
     ).toBe(true)
   })
 
   test('is false with no application', () => {
-    expect(isCombinedOrsBesQuery(undefined)).toBe(false)
+    expect(isOrsBesQueried(undefined)).toBe(false)
   })
 })

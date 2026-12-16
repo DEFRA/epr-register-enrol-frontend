@@ -384,7 +384,6 @@
       "viewPaymentDetailsLink": "View payment details",
       "loadError": "Sorry, we were unable to load your accreditation task list. Please try again.",
       "tasks": {
-        "overseasSitesAndBesEvidence": "Overseas reprocessing sites and BES evidence",
         "prns": "PRN tonnage and authority to issue",
         "perns": "PERN tonnage and authority to issue",
         "businessPlan": "Business plan",
@@ -1544,7 +1543,6 @@
       "updateHeading": "Update the application",
       "changeLink": "Change",
       "sectionLabels": {
-        "overseasSitesAndBesEvidence": "overseas reprocessing sites and BES evidence",
         "prns": "tonnage and authority to issue PRNs",
         "perns": "tonnage and authority to issue PERNs",
         "businessPlan": "business plan",

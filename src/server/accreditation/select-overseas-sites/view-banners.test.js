@@ -16,17 +16,6 @@ describe('queriedBannerData (RA-698)', () => {
     )
   })
 
-  test('names the sites and BES evidence together when both are queried', () => {
-    const data = queriedBannerData(t, true, true)
-
-    expect(data.querySummary).toContain(
-      'sectionLabels.overseasSitesAndBesEvidence'
-    )
-    expect(data.regulatorQueryFields[0].label).toBe(
-      'pages.taskList.tasks.overseasSitesAndBesEvidence'
-    )
-  })
-
   test('has nothing when not queried', () => {
     expect(queriedBannerData(t, false, true)).toEqual({
       querySummary: null,

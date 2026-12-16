@@ -127,8 +127,8 @@ describe('#buildQueryTaskListViewModel', () => {
     )
   })
 
-  // RA-903: queries raised before RA-698 set only one of the pair to Queried.
-  // The operator still answers the two together, as one task.
+  // RA-903: the sites and BES evidence are separate tasks, and a query on
+  // either one marks both as Queried, including queries that set only one.
   test.each([
     [
       'overseas sites',
@@ -141,21 +141,22 @@ describe('#buildQueryTaskListViewModel', () => {
       { sectionStatus: 'Queried' }
     ]
   ])(
-    'exporter journey shows one combined task when only the %s is Queried',
+    'exporter journey shows the sites and BES evidence as separate Queried tasks when only the %s is Queried',
     (_name, overseasSites, besEvidence) => {
       const vm = buildQueryTaskListViewModel(
         makeApplication({ isExporter: true, overseasSites, besEvidence }),
         t
       )
       const testIds = vm.tasks.map((task) => task.testId)
-      expect(testIds).toContain('task-overseas-sites-bes-evidence')
-      expect(testIds).not.toContain('task-overseas-sites')
-      expect(testIds).not.toContain('task-bes-evidence')
-      const combined = vm.tasks.find(
-        (task) => task.testId === 'task-overseas-sites-bes-evidence'
-      )
-      expect(combined.locked).toBe(false)
-      expect(combined.statusTagText).toBe('Queried')
+      expect(testIds).toContain('task-overseas-sites')
+      expect(testIds).toContain('task-bes-evidence')
+      expect(testIds).not.toContain('task-overseas-sites-bes-evidence')
+      for (const id of ['task-overseas-sites', 'task-bes-evidence']) {
+        const task = vm.tasks.find((t) => t.testId === id)
+        expect(task.locked).toBe(false)
+        expect(task.readOnly).toBe(false)
+        expect(task.statusTagText).toBe('Queried')
+      }
     }
   )
 
@@ -178,7 +179,7 @@ describe('#buildQueryTaskListViewModel', () => {
     ).toBe(true)
   })
 
-  test('RA-698: overseas sites and BES evidence queried together are one task opening the sites section', () => {
+  test('RA-903: overseas sites and BES evidence queried together are two separate tasks with their own links', () => {
     const vm = buildQueryTaskListViewModel(
       makeApplication({
         isExporter: true,
@@ -188,16 +189,17 @@ describe('#buildQueryTaskListViewModel', () => {
       t
     )
     const testIds = vm.tasks.map((task) => task.testId)
-    expect(testIds).not.toContain('task-overseas-sites')
-    expect(testIds).not.toContain('task-bes-evidence')
-    const combined = vm.tasks.find(
-      (task) => task.testId === 'task-overseas-sites-bes-evidence'
-    )
-    expect(combined.url).toBe(
+    expect(testIds).not.toContain('task-overseas-sites-bes-evidence')
+    const sites = vm.tasks.find((task) => task.testId === 'task-overseas-sites')
+    const bes = vm.tasks.find((task) => task.testId === 'task-bes-evidence')
+    expect(sites.url).toBe(
       `/accreditation/select-overseas-sites/${APPLICATION_ID}`
     )
-    expect(combined.statusTagText).toBe('Queried')
-    expect(combined.locked).toBe(false)
+    expect(bes.url).toBe(
+      `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
+    )
+    expect(sites.statusTagText).toBe('Queried')
+    expect(bes.statusTagText).toBe('Queried')
   })
 
   // Material is no longer duplicated on this page's own heading — it's
@@ -367,7 +369,7 @@ describe('#queryTaskListGetController', () => {
     expect(result).not.toContain(`/accreditation/tonnage/${APPLICATION_ID}`)
   })
 
-  test('renders 4 task items (the sites and BES evidence as one) for a Queried exporter application with every section queried', async () => {
+  test('renders the sites and BES evidence as separate tasks for a Queried exporter application with every section queried', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue(
       makeApplication({
         isExporter: true,
@@ -387,8 +389,11 @@ describe('#queryTaskListGetController', () => {
     expect(result).toContain('data-testid="task-prns"')
     expect(result).toContain('data-testid="task-business-plan"')
     expect(result).toContain('data-testid="task-sampling-plan"')
-    expect(result).toContain('data-testid="task-overseas-sites-bes-evidence"')
-    expect(result).not.toContain('data-testid="task-bes-evidence"')
+    expect(result).toContain('data-testid="task-overseas-sites"')
+    expect(result).toContain('data-testid="task-bes-evidence"')
+    expect(result).not.toContain(
+      'data-testid="task-overseas-sites-bes-evidence"'
+    )
   })
 
   test('returns 500 with error summary when API fetch fails', async () => {

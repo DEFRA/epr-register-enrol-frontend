@@ -13,21 +13,17 @@ export const REGULATOR_QUERY_SECTION_LABEL_KEYS = {
   businessPlan: 'common.regulatorQuery.sectionLabels.businessPlan',
   samplingPlan: 'common.regulatorQuery.sectionLabels.samplingPlan',
   overseasSites: 'common.regulatorQuery.sectionLabels.overseasSites',
-  besEvidence: 'common.regulatorQuery.sectionLabels.besEvidence',
-  // RA-698: the single label for an ORS and BES evidence query raised together.
-  overseasSitesAndBesEvidence:
-    'common.regulatorQuery.sectionLabels.overseasSitesAndBesEvidence'
+  besEvidence: 'common.regulatorQuery.sectionLabels.besEvidence'
 }
 
 /**
- * RA-698: the regulator queries the overseas reprocessing sites and the BES
- * evidence together, so the operator answers them as one task.
- * RA-903: queries raised before then set only one of the two to Queried, so
- * either one being Queried is enough.
+ * RA-903: the regulator queries the overseas reprocessing sites and the BES
+ * evidence together, but older queries set only one to Queried, so either one
+ * being Queried makes both editable and Queried.
  * @param {object} application - the fetched application record
  * @returns {boolean} true when either of the pair is Queried
  */
-export function isCombinedOrsBesQuery(application) {
+export function isOrsBesQueried(application) {
   return (
     application?.overseasSites?.sectionStatus === 'Queried' ||
     application?.besEvidence?.sectionStatus === 'Queried'

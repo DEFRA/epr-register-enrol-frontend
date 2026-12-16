@@ -1,6 +1,6 @@
 import { LOCKED_STATUSES } from './accreditationSelection.js'
 import { queryTaskListUrl } from './accreditationUrls.js'
-import { isCombinedOrsBesQuery } from './regulatorQuery.js'
+import { isOrsBesQueried } from './regulatorQuery.js'
 
 // Section statuses that are safe to open read-only when the application is
 // Queried but this particular section is not the one the regulator queried.
@@ -18,7 +18,7 @@ const ORS_BES_FIELDS = new Set(['overseasSites', 'besEvidence'])
  * @returns {string|undefined}
  */
 export function accessSectionStatus(application, sectionField) {
-  if (ORS_BES_FIELDS.has(sectionField) && isCombinedOrsBesQuery(application)) {
+  if (ORS_BES_FIELDS.has(sectionField) && isOrsBesQueried(application)) {
     return 'Queried'
   }
   return application?.[sectionField]?.sectionStatus

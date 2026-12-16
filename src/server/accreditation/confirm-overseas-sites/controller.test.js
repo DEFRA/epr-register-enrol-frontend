@@ -452,7 +452,7 @@ describe('#confirmOverseasSitesController', () => {
       )
     })
 
-    test('goes on to the BES upload when only the sites were queried, because the pair is answered together', async () => {
+    test('returns to the task list when only the sites were queried', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
         makeApplication({
           applicationStatus: 'Queried',
@@ -470,11 +470,11 @@ describe('#confirmOverseasSitesController', () => {
 
       expect(statusCode).toBe(statusCodes.redirect)
       expect(headers.location).toBe(
-        `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
+        `/accreditation/task-list/${APPLICATION_ID}`
       )
     })
 
-    test('goes on to the BES upload when the sites were queried together with it', async () => {
+    test('returns to the task list when the sites were queried together with the BES evidence', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
         makeApplication({
           applicationStatus: 'Queried',
@@ -492,7 +492,7 @@ describe('#confirmOverseasSitesController', () => {
 
       expect(statusCode).toBe(statusCodes.redirect)
       expect(headers.location).toBe(
-        `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
+        `/accreditation/task-list/${APPLICATION_ID}`
       )
     })
   })

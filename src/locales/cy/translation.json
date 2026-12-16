@@ -383,7 +383,6 @@
       "viewPaymentDetailsLink": "[Welsh] View payment details",
       "loadError": "[Welsh] Sorry, we were unable to load your accreditation task list. Please try again.",
       "tasks": {
-        "overseasSitesAndBesEvidence": "[Welsh] Overseas reprocessing sites and BES evidence",
         "prns": "[Welsh] PRN tonnage and authority to issue",
         "perns": "[Welsh] PERN tonnage and authority to issue",
         "businessPlan": "[Welsh] Business plan",
@@ -1533,7 +1532,6 @@
       "updateHeading": "[Welsh] Update the application",
       "changeLink": "[Welsh] Change",
       "sectionLabels": {
-        "overseasSitesAndBesEvidence": "[Welsh] overseas reprocessing sites and BES evidence",
         "prns": "[Welsh] tonnage and authority to issue PRNs",
         "perns": "[Welsh] tonnage and authority to issue PERNs",
         "businessPlan": "[Welsh] business plan",
