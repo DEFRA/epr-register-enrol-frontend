@@ -1,3 +1,4 @@
+import { ITEM_STATUSES } from '../../common/constants/changeRequests.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
 import { tonnageBandLabel } from '../../common/constants/tonnageBands.js'
 import { formatCurrency } from '../../../config/nunjucks/filters/format-currency.js'
@@ -34,20 +35,30 @@ import {
   sortItems,
   submissionReferences
 } from './change-request-items.js'
+import { isAnswerableHere } from './respond/load.js'
 
-// RA-875: a draft's rows go back to the draft submission page, and every row
-// of a submission still to pay for to its in-year change application page
-// (for the whole submission, back to this list), in place of View, queried
-// rows too. Otherwise, and when the payment statuses can't be read, View opens
+// RA-875: a draft's rows go back to the draft submission page, and the rows of
+// a submission still to pay for to its in-year change application page (for
+// the whole submission, back to this list), in place of View. RA-884: but a
+// Queried row the operator answers on its item page is View, unpaid or not, as
+// the query can be answered before payment (the manage page still offers View
+// and pay). Otherwise, and when the payment statuses can't be read, View opens
 // the item's details, which show its query when it's queried.
-function rowAction(row, state, { t, params, currentLocale }) {
+const isAnsweredOnItemPage = (row, context) =>
+  row.status === ITEM_STATUSES.queried &&
+  isAnswerableHere({ item: row, isTonnage: row.isTonnage }, context)
+
+function rowAction(row, state, { t, params, currentLocale, context }) {
   if (state === SUBMISSION_STATES.draft) {
     return {
       text: t('pages.manageChangeRequests.continue'),
       href: draftResumeUrl(params, row, currentLocale)
     }
   }
-  if (state === SUBMISSION_STATES.submittedUnpaid) {
+  if (
+    state === SUBMISSION_STATES.submittedUnpaid &&
+    !isAnsweredOnItemPage(row, context)
+  ) {
     return {
       text: t('pages.manageChangeRequests.viewAndPay'),
       href: submittedApplicationUrlFrom(
@@ -140,7 +151,8 @@ export const manageChangeRequestsController = {
         toRowView(row, submissions.get(row.requestId)?.state, {
           t,
           params,
-          currentLocale
+          currentLocale,
+          context
         })
       ),
       countText: countText(paged, t),
