@@ -1,7 +1,8 @@
 import Boom from '@hapi/boom'
 
 import { loadManagePage } from '../../manage/helpers/manage-page.js'
-import { overseasSitesUrl } from '../../manage/helpers/manage-urls.js'
+import { isTonnageRequest } from '../../common/constants/changeRequests.js'
+import { fetchViewFor } from './controller.js'
 
 /**
  * RA-659: RA-600's payment pages live on the manage path, under the
@@ -11,15 +12,18 @@ import { overseasSitesUrl } from '../../manage/helpers/manage-urls.js'
  * against. A registration-only operator has nothing to pay, so a 404, as the
  * old accreditation-keyed pages were for an accreditation that wasn't granted.
  *
+ * RA-497: a tonnage band upgrade is either operator's, so whether the page is
+ * a reprocessor's 404 waits for the change request (loadPaymentView).
+ *
  * The controller is called with the keys every payment page reads: ReEx's
  * organisation id and the accreditation for the backend, the change request,
- * and the manage URL params and locale for links.
+ * whether the operator is an exporter, and the manage URL params and locale
+ * for links.
  */
 export function onSubmittedApplication(controller) {
   return {
     async handler(request, h) {
       const page = await loadManagePage(request, h, {
-        exportersOnly: true,
         allowRegistrationOnly: true
       })
       if (page.response) {
@@ -35,6 +39,7 @@ export function onSubmittedApplication(controller) {
         organisationId: page.context.reExOrganisationId,
         applicationId,
         requestId,
+        isExporter: page.context.isExporter === true,
         params: { organisationId, registrationNumber, materialType },
         currentLocale: page.currentLocale
       })
@@ -42,7 +47,22 @@ export function onSubmittedApplication(controller) {
   }
 }
 
-/** Back to RA-425's Manage overseas reprocessing sites page. */
-export function redirectToSites(h, keys) {
-  return h.redirect(overseasSitesUrl(keys.params, keys.currentLocale))
+/**
+ * The accreditation's change view for a payment page about `requestId`. ORS
+ * changes are an exporter's alone, on an accreditation with overseas sites,
+ * so anything but a tonnage band upgrade is otherwise a 404, as before RA-497.
+ * Nothing to pay sends every operator back to Manage your registration and
+ * accreditation (manageUrl), ORS exporters included.
+ */
+export async function loadPaymentView(keys, requestId = keys.requestId) {
+  const view = await fetchViewFor(keys.organisationId, keys.applicationId)
+  const changeRequest =
+    view.requests?.find((entry) => entry.requestId === requestId) ?? null
+  if (
+    !isTonnageRequest(changeRequest) &&
+    (!keys.isExporter || !view.sites?.length)
+  ) {
+    throw Boom.notFound()
+  }
+  return { view }
 }

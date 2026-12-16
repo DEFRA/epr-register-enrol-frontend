@@ -92,7 +92,8 @@ export const submitDeclarationGetController = {
       h,
       t,
       application,
-      applicationId
+      applicationId,
+      check: 'submit'
     })
     if (incompleteRedirect) {
       return incompleteRedirect
@@ -183,7 +184,8 @@ export const submitDeclarationPostController = {
       h,
       t,
       application,
-      applicationId
+      applicationId,
+      check: 'submit'
     })
     if (incompleteRedirect) {
       return incompleteRedirect

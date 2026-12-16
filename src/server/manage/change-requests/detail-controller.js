@@ -7,7 +7,10 @@ import {
   isOrsUpdate,
   isRegistrationScopedOrs
 } from '../../common/constants/changeRequests.js'
-import { TONNAGE_OPTIONS } from '../../common/constants/tonnageBands.js'
+import {
+  TONNAGE_OPTIONS,
+  tonnageBandLabel
+} from '../../common/constants/tonnageBands.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
 import { activeInterimSites } from '../../common/helpers/interimSites.js'
@@ -255,6 +258,8 @@ function findItemSite(view, item) {
 // RA-698: the operator may answer an accredited operator's own Queried item.
 // And a registration-only operator a new ORS or (RA-856) an update of a
 // registered ORS, each answered on the registration's routes.
+// RA-904: the regulator's query note is internal, so it is never passed to the
+// view (as for accreditation queries, RA-590).
 function respondDetails({ found, context, params, currentLocale }) {
   const { item } = found
   if (
@@ -268,8 +273,7 @@ function respondDetails({ found, context, params, currentLocale }) {
     params,
     itemId: item.itemId,
     locale: currentLocale,
-    editableFields: item.query.editableFields ?? [],
-    note: item.query.queryNote
+    editableFields: item.query.editableFields ?? []
   }
 }
 
@@ -356,15 +360,30 @@ function orsDetail({
 }
 
 // RA-697: the bands and their labels are the accreditation journey's.
+// Its label is the upgrade review page's, "New tonnage band".
 function requestedBandRow(item, t) {
   const band = item.requestedBand
   return {
     id: 'requested-band',
-    label: text(t, 'tonnage.requestedBand'),
+    label: t('pages.upgradeTonnage.review.newBand'),
     value: TONNAGE_OPTIONS.includes(band)
       ? t(`pages.tonnage.options.${band}`)
       : text(t, 'notProvided')
   }
+}
+
+// RA-497: the band the upgrade is from; an item stored before it was kept
+// has none.
+function fromBandRows(item, t) {
+  return TONNAGE_OPTIONS.includes(item.fromBand)
+    ? [
+        {
+          id: 'from-band',
+          label: text(t, 'tonnage.fromBand'),
+          value: tonnageBandLabel(t, item.fromBand)
+        }
+      ]
+    : []
 }
 
 function tonnageDetail({ found, year, t, currentLocale }) {
@@ -373,7 +392,7 @@ function tonnageDetail({ found, year, t, currentLocale }) {
     isTonnage: true,
     heading: changeTypeLabel(item.changeType, t, item.selected),
     header: { statusTag: itemStatusTag(item.status, t) },
-    rows: [requestedBandRow(item, t)],
+    rows: [...fromBandRows(item, t), requestedBandRow(item, t)],
     ...itemDetail({ found, year, t, currentLocale })
   }
 }
@@ -457,7 +476,6 @@ export const manageChangeRequestDetailController = {
       caption: manageCaption(context, t),
       backLink: changeRequestsUrl(request.params, currentLocale),
       ...detail,
-      queryNote: respond?.note ?? null,
       respond: respondView({
         respond,
         found,

@@ -6,7 +6,11 @@ import {
 import { currentYear, endOfYear } from '../../common/helpers/currentYear.js'
 import { loadSubmissionStates } from '../helpers/submission-states.js'
 import { loadManagePage, manageCaption } from '../helpers/manage-page.js'
-import { changeRequestsUrl, overseasSitesUrl } from '../helpers/manage-urls.js'
+import {
+  changeRequestsUrl,
+  overseasSitesUrl,
+  upgradeTonnageUrl
+} from '../helpers/manage-urls.js'
 import {
   applicationDeadlineYear,
   applicationOffer
@@ -106,7 +110,8 @@ export const manageRegistrationAccreditationController = {
       ),
       changeRequests,
       notification: request.yar.flash('notification')[0] ?? null,
-      overseasSitesUrl: overseasSitesUrl(request.params, currentLocale)
+      overseasSitesUrl: overseasSitesUrl(request.params, currentLocale),
+      upgradeTonnageUrl: upgradeTonnageUrl(request.params, currentLocale)
     })
   }
 }

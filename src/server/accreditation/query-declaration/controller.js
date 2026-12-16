@@ -127,7 +127,8 @@ export const queryDeclarationGetController = {
       h,
       t,
       application,
-      applicationId
+      applicationId,
+      check: 'query-response'
     })
     if (incompleteRedirect) {
       return incompleteRedirect
@@ -187,7 +188,8 @@ export const queryDeclarationPostController = {
       h,
       t,
       application,
-      applicationId
+      applicationId,
+      check: 'query-response'
     })
     if (incompleteRedirect) {
       return incompleteRedirect

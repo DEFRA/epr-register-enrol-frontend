@@ -11,10 +11,22 @@ import { createServer } from '../../../server.js'
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import { accreditationApiService } from '../../../common/helpers/accreditationApiService.js'
 import { ACCREDITATION_SESSION_KEYS } from '../../../common/constants/accreditationSessionKeys.js'
+import { logUnsavedSite } from '../../../common/helpers/incompleteSitesLog.js'
 import {
   addOrsCyaGetController,
   addOrsCyaPostController
 } from './controller.js'
+
+vi.mock(
+  '../../../common/helpers/incompleteSitesLog.js',
+  async (importOriginal) => {
+    const actual = await importOriginal()
+    return {
+      ...actual,
+      logUnsavedSite: vi.fn(actual.logUnsavedSite)
+    }
+  }
+)
 
 const APPLICATION_ID = 'app-cya-001'
 const BASE_URL = `/accreditation/add-overseas-site/${APPLICATION_ID}/check-your-answers`
@@ -1486,6 +1498,9 @@ describe('#addOrsCyaController — completeness gate', () => {
       expect(summaryLinks(result).map(({ message }) => message)).toEqual(
         EVERYTHING_MISSING
       )
+      expect(logUnsavedSite).toHaveBeenLastCalledWith(
+        expect.objectContaining({ applicationId: APPLICATION_ID })
+      )
     })
 
     test('each summary entry links to the step that fixes it, and Back from there returns here', async () => {
@@ -1848,6 +1863,7 @@ describe('#addOrsCyaController — completeness gate', () => {
         params: { applicationId: APPLICATION_ID },
         payload: {},
         server: { logger: { warn: vi.fn(), error: vi.fn() } },
+        logger: { info: vi.fn() },
         yar: {
           get: vi.fn((key) => {
             if (key === ACCREDITATION_SESSION_KEYS.materialType) {

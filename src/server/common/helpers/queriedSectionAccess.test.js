@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from 'vitest'
 import {
-  resolveQueriedSectionAccess,
-  guardSectionWrite
+  accessSectionStatus,
+  guardSectionWrite,
+  resolveQueriedSectionAccess
 } from './queriedSectionAccess.js'
 
 describe('resolveQueriedSectionAccess', () => {
@@ -168,5 +169,66 @@ describe('guardSectionWrite', () => {
     })
     expect(h.redirect).not.toHaveBeenCalled()
     expect(result).toBeNull()
+  })
+})
+
+describe('accessSectionStatus', () => {
+  const orsOnly = {
+    overseasSites: { sectionStatus: 'Queried' },
+    besEvidence: { sectionStatus: 'Completed' },
+    prns: { sectionStatus: 'Completed' }
+  }
+
+  test('treats BES evidence as Queried when only the overseas sites are queried', () => {
+    expect(accessSectionStatus(orsOnly, 'besEvidence')).toBe('Queried')
+  })
+
+  test('treats the overseas sites as Queried when only the BES evidence is queried', () => {
+    expect(
+      accessSectionStatus(
+        {
+          overseasSites: { sectionStatus: 'Completed' },
+          besEvidence: { sectionStatus: 'Queried' }
+        },
+        'overseasSites'
+      )
+    ).toBe('Queried')
+  })
+
+  test('treats a BES section that does not exist yet as Queried when the overseas sites are', () => {
+    expect(
+      accessSectionStatus(
+        { overseasSites: { sectionStatus: 'Queried' } },
+        'besEvidence'
+      )
+    ).toBe('Queried')
+  })
+
+  test("returns the section's own status when neither is queried", () => {
+    expect(
+      accessSectionStatus(
+        {
+          overseasSites: { sectionStatus: 'Completed' },
+          besEvidence: { sectionStatus: 'InProgress' }
+        },
+        'besEvidence'
+      )
+    ).toBe('InProgress')
+  })
+
+  test('leaves other sections alone even when the pair is queried', () => {
+    expect(accessSectionStatus(orsOnly, 'prns')).toBe('Completed')
+    expect(accessSectionStatus(orsOnly, 'samplingPlan')).toBeUndefined()
+  })
+
+  test('makes a BES write on a locked application editable when only the sites were queried', () => {
+    const application = { applicationStatus: 'Updated', ...orsOnly }
+
+    expect(
+      resolveQueriedSectionAccess(
+        application,
+        accessSectionStatus(application, 'besEvidence')
+      )
+    ).toEqual({ blocked: false, readOnly: false })
   })
 })

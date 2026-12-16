@@ -125,6 +125,51 @@ describe('select-overseas-sites wizard entry points', () => {
     })
   })
 
+  // RA-903: a query raised before RA-698 may have queried only the BES evidence.
+  // The sites are answered with it, so the wizard still opens.
+  test('redirects into the wizard when only the BES evidence is Queried', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue(
+      makeApplication({
+        applicationStatus: 'Queried',
+        overseasSites: {
+          ...makeApplication().overseasSites,
+          sectionStatus: 'Completed'
+        },
+        besEvidence: { sectionStatus: 'Queried' }
+      })
+    )
+
+    const { statusCode, headers } = await server.inject({
+      method: 'GET',
+      url: `/accreditation/select-overseas-sites/${APPLICATION_ID}/interim-site/add/${ORS_SITE_ID}`
+    })
+
+    expect(statusCode).toBe(statusCodes.redirect)
+    expect(headers.location).toContain('/add-interim-site')
+  })
+
+  test('still redirects to the task list when only another section is Queried', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue(
+      makeApplication({
+        applicationStatus: 'Queried',
+        prns: { sectionStatus: 'Queried' },
+        overseasSites: {
+          ...makeApplication().overseasSites,
+          sectionStatus: 'Completed'
+        },
+        besEvidence: { sectionStatus: 'Completed' }
+      })
+    )
+
+    const { statusCode, headers } = await server.inject({
+      method: 'GET',
+      url: `/accreditation/select-overseas-sites/${APPLICATION_ID}/interim-site/add/${ORS_SITE_ID}`
+    })
+
+    expect(statusCode).toBe(statusCodes.redirect)
+    expect(headers.location).toContain('/accreditation/query-task-list/')
+  })
+
   describe('GET .../interim-site/edit/{interimSiteId}', () => {
     // Keyed on the interim site's own id, which is what lets an ORS hold several
     // and still have each one editable on its own.

@@ -1,4 +1,5 @@
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
+import { logIncompleteSites } from '../../common/helpers/incompleteSitesLog.js'
 import { accreditationApiService } from '../../common/helpers/accreditationApiService.js'
 import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
@@ -14,7 +15,8 @@ import {
 } from './view-banners.js'
 import {
   resolveQueriedSectionAccess,
-  guardSectionWrite
+  guardSectionWrite,
+  accessSectionStatus
 } from '../../common/helpers/queriedSectionAccess.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
@@ -359,7 +361,7 @@ export const selectOverseasSitesGetController = {
 
     const { blocked, readOnly } = resolveQueriedSectionAccess(
       application,
-      application.overseasSites?.sectionStatus
+      accessSectionStatus(application, 'overseasSites')
     )
     if (blocked) {
       return h.redirect(queryTaskListUrl(applicationId))
@@ -455,8 +457,10 @@ const OVERSEAS_SITES_ACTION_HANDLERS = {
 }
 
 function renderIfIncomplete({
+  request,
   h,
   t,
+  organisationId,
   applicationId,
   sections,
   materialType,
@@ -467,6 +471,18 @@ function renderIfIncomplete({
   if (errors.length === 0) {
     return null
   }
+  logIncompleteSites({
+    request,
+    check: 'site-list',
+    organisationId,
+    applicationId,
+    sites: [
+      ...sections.accredited,
+      ...sections.newSites,
+      ...sections.registeredSitesAdded
+    ],
+    materialType
+  })
   return renderPage(
     h,
     buildViewData(t, applicationId, flagged, null, {
@@ -507,7 +523,7 @@ export const selectOverseasSitesPostController = {
     const guardRedirect = guardSectionWrite({
       h,
       application,
-      sectionStatus: application.overseasSites?.sectionStatus,
+      sectionStatus: accessSectionStatus(application, 'overseasSites'),
       applicationId,
       ownPageUrl: request.path
     })
@@ -545,18 +561,17 @@ export const selectOverseasSitesPostController = {
       ).code(400)
     }
 
-    const incompleteResponse = renderIfIncomplete({
-      h,
-      t,
-      applicationId,
-      sections,
-      materialType: application.materialType,
-      accreditedYear: accreditedYearFor(application)
-    })
-    if (incompleteResponse) {
-      return incompleteResponse
-    }
-
-    return h.redirect(confirmOverseasSitesUrl(applicationId))
+    return (
+      renderIfIncomplete({
+        request,
+        h,
+        t,
+        organisationId,
+        applicationId,
+        sections,
+        materialType: application.materialType,
+        accreditedYear: accreditedYearFor(application)
+      }) ?? h.redirect(confirmOverseasSitesUrl(applicationId))
+    )
   }
 }

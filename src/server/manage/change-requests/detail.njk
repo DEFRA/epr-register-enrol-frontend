@@ -51,10 +51,6 @@
       </div>
       <div class="govuk-notification-banner__content">
         <p class="govuk-notification-banner__heading">{{ t('pages.manageChangeRequests.detail.queried.body') }}</p>
-        {% if queryNote %}
-          <h3 class="govuk-heading-s govuk-!-margin-bottom-1">{{ t('pages.manageChangeRequests.detail.queried.noteHeading') }}</h3>
-          <p class="govuk-body" data-testid="query-note">{{ queryNote }}</p>
-        {% endif %}
         {% if respond %}<p class="govuk-body">{{ respond.labels.instruction }}</p>{% endif %}
       </div>
     </div>

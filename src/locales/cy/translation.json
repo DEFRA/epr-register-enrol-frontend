@@ -959,7 +959,7 @@
         "notSubmitted": "[Welsh] Not submitted",
         "types": {
           "overseasSites": "[Welsh] Overseas reprocessing sites",
-          "tonnageBand": "[Welsh] Tonnage band upgrade"
+          "tonnageBand": "[Welsh] Upgrade tonnage"
         },
         "continue": "[Welsh] Continue",
         "viewAndPay": "[Welsh] View and pay"
@@ -984,7 +984,6 @@
         "actions": "[Welsh] Actions"
       },
       "interimDisclosure": "[Welsh] Interim sites",
-      "returnToHome": "[Welsh] Return to home",
       "requestsBanner": {
         "title": "[Welsh] In-year change application",
         "body": "[Welsh] There’s currently a change application ready to submit.",
@@ -1080,21 +1079,18 @@
         "panelReference": "[Welsh] Your reference number:",
         "furtherActionHeading": "[Welsh] Further action needed",
         "furtherActionBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
-        "chargesHeading": "[Welsh] Charges",
         "applicationType": "[Welsh] Application type",
         "charge": "[Welsh] Charge",
-        "details": "[Welsh] Details",
         "newOrs": "[Welsh] Add registered ORS to accreditation",
         "chargeDetails": {
           "one": "[Welsh] Add 1 new overseas reprocessing site to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}}.",
           "other": "[Welsh] Add {{count}} new overseas reprocessing sites to your {{year}} accreditation for {{material}} ({{accreditationNumber}}), charged at {{perSite}} each."
         },
-        "total": "[Welsh] Total",
         "howToPay": "[Welsh] How would you like to pay?",
         "howToPayHint": "[Welsh] If you choose to pay by card, we accept Visa debit, Mastercard debit, Visa credit, Mastercard credit and American Express payments.",
         "payByCard": "[Welsh] Pay by card",
         "payByBankTransfer": "[Welsh] Pay by bank transfer",
-        "overLimit": "[Welsh] Your total charge amount is more than the card payment limit of {{limit}}, so you’ll need to pay by bank transfer.",
+        "overLimit": "[Welsh] Your total charge amount is more than the card payment limit of {{limit}}. You’ll need to pay by bank transfer.",
         "cardNotAvailable": "[Welsh] Card payment is not available for your regulator, so you’ll need to pay by bank transfer.",
         "continue": "[Welsh] Continue",
         "continueToPayment": "[Welsh] Continue to payment",
@@ -1119,8 +1115,7 @@
         "dateAndTime": "[Welsh] Date and time",
         "totalPayment": "[Welsh] Total payment",
         "whatNextHeading": "[Welsh] What happens next?",
-        "whatNextBody": "[Welsh] Your in year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
-        "returnToHome": "[Welsh] Return to home page",
+        "whatNextBody": "[Welsh] Your in-year change application will be assessed by your regulator. Your regulator will contact you to confirm their determination or to ask for more information.",
         "tryAgain": "[Welsh] Try the payment again",
         "regulators": {
           "EA": "[Welsh] Environment Agency",
@@ -1145,8 +1140,10 @@
         "paymentInProgress": "[Welsh] Payment in progress",
         "paymentUnknown": "[Welsh] Payment status unknown",
         "ors": "[Welsh] ORS",
+        "tonnage": "[Welsh] Tonnage band",
+        "currentBand": "[Welsh] Current tonnage: {{band}}",
         "payBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
-        "alreadyPaidBody": "[Welsh] If you’ve already paid then you do not need to do anything else at this stage.",
+        "alreadyPaidBody": "[Welsh] If you’ve already paid, then you do not need to do anything else at this stage.",
         "totalCharge": "[Welsh] Total charge",
         "payButton": "[Welsh] Pay application charge",
         "paidBody": "[Welsh] The charge for this application has been paid. Your regulator will assess your application.",
@@ -1161,12 +1158,12 @@
         "howLong": "[Welsh] Bank transfers can take 3 to 5 working days.",
         "bankDetailsHeading": "[Welsh] Regulator’s bank details",
         "contactRegulator": "[Welsh] Contact your regulator",
-        "email": "[Welsh] Email: {{email}}",
-        "returnToHome": "[Welsh] Return to home page"
+        "email": "[Welsh] Email: {{email}}"
       },
       "paymentSummary": {
         "heading": "[Welsh] Payment summary",
-        "chargesHeading": "[Welsh] Assessment charges included in this transaction"
+        "chargesHeading": "[Welsh] Assessment charges included in this transaction",
+        "tonnageRow": "[Welsh] Upgrade tonnage ({{band}})"
       }
     },
     "manageChangeRequests": {
@@ -1246,7 +1243,7 @@
         }
       },
       "table": {
-        "siteName": "[Welsh] ORS",
+        "requestedChange": "[Welsh] Requested change",
         "charge": "[Welsh] Charge",
         "type": "[Welsh] Type",
         "status": "[Welsh] Status",
@@ -1265,14 +1262,13 @@
         "newRegisteredOrs": "[Welsh] New registered ORS",
         "newApprovedOrs": "[Welsh] New approved ORS",
         "withdrawOverseasSite": "Achrediad: tynnu safle ailbrosesu tramor yn ôl",
-        "upgradeTonnageBand": "[Welsh] Tonnage band upgrade",
+        "upgradeTonnageBand": "[Welsh] Upgrade tonnage",
         "other": "[Welsh] Change application"
       },
       "noResults": {
         "title": "[Welsh] There are no matching results",
         "body": "[Welsh] Improve your search results by removing one or more of your selected filters."
       },
-      "returnToHome": "[Welsh] Return to home",
       "detail": {
         "header": {
           "location": "[Welsh] Location:",
@@ -1300,12 +1296,11 @@
           "reference": "[Welsh] Reference"
         },
         "queried": {
-          "noteHeading": "[Welsh] The regulator’s query",
           "title": "[Welsh] Important",
           "body": "[Welsh] A query has been raised on this application for change."
         },
         "tonnage": {
-          "requestedBand": "[Welsh] Tonnage band"
+          "fromBand": "[Welsh] Previous tonnage band"
         }
       }
     },
@@ -1446,8 +1441,7 @@
         "whatHappensNextBody": "[Welsh] A regulator will assess your application and email you when they’ve made their determination.",
         "whatYouCanDoNowHeading": "[Welsh] What you can do now",
         "checkStatus": "[Welsh] Check the status of your change application",
-        "makeAnotherChange": "[Welsh] Make another change",
-        "returnToHome": "[Welsh] Return to home"
+        "makeAnotherChange": "[Welsh] Make another change"
       }
     },
     "updateRegisteredOrs": {
@@ -1463,6 +1457,34 @@
       "problem": {
         "save": "[Welsh] Your change could not be saved. Another change may already hold this overseas site, or the application may already have been sent. Check the site’s status below.",
         "remove": "[Welsh] Your change could not be removed. It may already have been removed or sent. Check the site’s status below."
+      }
+    },
+    "upgradeTonnage": {
+      "select": {
+        "title": "[Welsh] Upgrade tonnage",
+        "currentBand": "[Welsh] Your current tonnage is",
+        "legend": "[Welsh] Select a new tonnage band",
+        "saveAndContinue": "[Welsh] Save and continue",
+        "validation": {
+          "requestedBand": "[Welsh] Select a higher tonnage band"
+        }
+      },
+      "topBand": {
+        "title": "[Welsh] You're already on the highest tonnage band",
+        "yourBand": "[Welsh] Your tonnage band",
+        "noHigherBand": "[Welsh] You cannot upgrade your tonnage band because there's no higher band for this accreditation.",
+        "contactRegulator": "[Welsh] If you think your band is wrong, contact your regulator."
+      },
+      "review": {
+        "newBand": "[Welsh] New tonnage band",
+        "change": "[Welsh] View",
+        "changeHidden": "[Welsh] new tonnage band",
+        "cancel": "[Welsh] Cancel"
+      },
+      "assumedBand": "[Welsh] We do not have a tonnage band recorded for this accreditation, so we have shown it as Up to 500 tonnes. If this is wrong, contact your regulator before you continue.",
+      "cannotUpgrade": {
+        "title": "[Welsh] You cannot upgrade your tonnage band",
+        "contactRegulator": "[Welsh] Contact your regulator if you think you should be able to."
       }
     }
   },
@@ -1486,7 +1508,6 @@
     "error": "Gwall",
     "warning": "Rhybudd",
     "opensInNewTab": "[Welsh] (opens in new tab)",
-    "queryNoteLabel": "[Welsh] Query from the regulator",
     "declarationWarningText": "[Welsh] Your organisation may face enforcement action if the data is inaccurate.",
     "applicationHeader": {
       "materialLabel": "[Welsh] Material:",
@@ -1546,7 +1567,19 @@
       "visuallyHiddenPage": "[Welsh] page",
       "page": "[Welsh] Page {{number}}",
       "showing": "[Welsh] Showing {{start}}-{{end}} of {{total}}"
-    }
+    },
+    "inYearCharges": {
+      "heading": "[Welsh] Charges",
+      "applicationType": "[Welsh] Application type",
+      "charge": "[Welsh] Charge",
+      "details": "[Welsh] Details",
+      "total": "[Welsh] Total",
+      "adminFee": "[Welsh] Admin fee",
+      "tonnageBand": "[Welsh] Tonnage band",
+      "tonnageBandDetails": "[Welsh] Upgrade tonnage",
+      "adminFeeNotice": "[Welsh] There’s a {{fee}} admin charge for tonnage band upgrades."
+    },
+    "returnToHome": "[Welsh] Return to home"
   },
   "languageSwitcher": {
     "english": "English",

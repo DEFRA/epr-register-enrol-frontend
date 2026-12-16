@@ -622,16 +622,16 @@ describe('#changeApplication (RA-659)', () => {
       )
     })
 
-    test('with no charged request goes back to Manage ORS', async () => {
+    test('with no charged request goes back to the manage page', async () => {
       mockReads()
       const { headers } = await get(PAYMENT)
-      expect(headers.location).toBe(MANAGE_SITES)
+      expect(headers.location).toBe(MANAGE_URL)
     })
 
     test('a registration-only operator has nothing to pay', async () => {
       registrationOnly()
       const { headers } = await get(PAYMENT)
-      expect(headers.location).toBe(MANAGE_SITES)
+      expect(headers.location).toBe(MANAGE_URL)
     })
 
     test('refuses a request that is not an id', async () => {
@@ -711,7 +711,7 @@ describe('#changeApplication (RA-659)', () => {
       )
       expect(result).toMatch(
         new RegExp(
-          `href="[^"]*/organisations/reex-org-123/registrations/${REGISTRATION_ID}" data-testid="return-home-link">Return to home<`
+          `href="${MANAGE_URL}" data-testid="return-home-link">Return to home<`
         )
       )
       expect(result).not.toContain('data-testid="back-link"')

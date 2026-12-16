@@ -1,15 +1,33 @@
 import { LOCKED_STATUSES } from './accreditationSelection.js'
 import { queryTaskListUrl } from './accreditationUrls.js'
+import { isCombinedOrsBesQuery } from './regulatorQuery.js'
 
 // Section statuses that are safe to open read-only when the application is
 // Queried but this particular section is not the one the regulator queried.
 // NotStarted/InProgress sections have nothing to show and stay blocked.
 const VIEWABLE_WHEN_NOT_QUERIED = new Set(['Completed', 'Submitted'])
 
+const ORS_BES_FIELDS = new Set(['overseasSites', 'besEvidence'])
+
+/**
+ * The sectionStatus to use when deciding whether a section can be edited:
+ * 'Queried' for either of the overseas sites / BES evidence pair when either is
+ * Queried, otherwise the section's own status.
+ * @param {object} application - application record from accreditationApiService
+ * @param {string} sectionField - the application field holding the section
+ * @returns {string|undefined}
+ */
+export function accessSectionStatus(application, sectionField) {
+  if (ORS_BES_FIELDS.has(sectionField) && isCombinedOrsBesQuery(application)) {
+    return 'Queried'
+  }
+  return application?.[sectionField]?.sectionStatus
+}
+
 /**
  * Access decision for a section's GET page, covering both the regulator-query
  * flow and RA-481's locked-status rule. A section stays fully editable
- * whenever its own sectionStatus is 'Queried' — that's true regardless of
+ * whenever the sectionStatus passed in is 'Queried' — that's true regardless of
  * whether the application itself is 'Queried' (mid-query) or has since moved
  * on to a locked status (e.g. 'Updated') with this one section still
  * outstanding. Otherwise:
@@ -24,7 +42,9 @@ const VIEWABLE_WHEN_NOT_QUERIED = new Set(['Completed', 'Submitted'])
  *    guard plugin and each section's POST handler).
  *  - otherwise: normal, fully editable.
  * @param {object} application - application record from accreditationApiService
- * @param {string} [sectionStatus] - this section's own sectionStatus field
+ * @param {string} [sectionStatus] - from accessSectionStatus for the overseas
+ *   sites and BES evidence, which are answered as a pair (RA-903); otherwise
+ *   this section's own sectionStatus field
  * @returns {{ blocked: boolean, readOnly: boolean }}
  */
 export function resolveQueriedSectionAccess(application, sectionStatus) {
@@ -66,7 +86,8 @@ export function resolveQueriedSectionAccess(application, sectionStatus) {
  * @param {object} params
  * @param {import('@hapi/hapi').ResponseToolkit} params.h
  * @param {object} params.application - application record from accreditationApiService
- * @param {string} [params.sectionStatus] - this section's own sectionStatus field
+ * @param {string} [params.sectionStatus] - as for resolveQueriedSectionAccess:
+ *   use accessSectionStatus for the overseas sites and BES evidence
  * @param {string} params.applicationId
  * @param {string} params.ownPageUrl - redirect target when locked but not
  *   mid-query (typically request.path, so the page re-fetches read-only)

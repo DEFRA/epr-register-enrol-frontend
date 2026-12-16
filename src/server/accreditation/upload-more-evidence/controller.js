@@ -8,7 +8,8 @@ import {
 } from '../../common/helpers/accreditationUrls.js'
 import {
   resolveQueriedSectionAccess,
-  guardSectionWrite
+  guardSectionWrite,
+  accessSectionStatus
 } from '../../common/helpers/queriedSectionAccess.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
@@ -74,7 +75,7 @@ export const uploadMoreEvidenceGetController = {
 
     const { blocked, readOnly } = resolveQueriedSectionAccess(
       application,
-      application.besEvidence?.sectionStatus
+      accessSectionStatus(application, 'besEvidence')
     )
     if (blocked) {
       return h.redirect(queryTaskListUrl(applicationId))
@@ -173,7 +174,7 @@ export const uploadMoreEvidencePostController = {
     const guardRedirect = guardSectionWrite({
       h,
       application,
-      sectionStatus: application.besEvidence?.sectionStatus,
+      sectionStatus: accessSectionStatus(application, 'besEvidence'),
       applicationId,
       ownPageUrl: request.path
     })

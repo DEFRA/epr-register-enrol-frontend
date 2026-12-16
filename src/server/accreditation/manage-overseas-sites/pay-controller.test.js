@@ -20,7 +20,6 @@ vi.mock('../../common/helpers/reex-organisation-service.js', () => ({
 const APP = 'app-current'
 const REQ = '7a1c2d0e-0000-4000-8000-000000000001'
 const BASE = `${MANAGE_URL}/change-applications/${REQ}`
-const MANAGE = `${MANAGE_URL}/overseas-sites`
 const TOKEN = 'test-return-token-0000000000000000000000'
 const RETURN = `${BASE}/payment/return/${TOKEN}`
 const backLink = (html) =>
@@ -303,7 +302,7 @@ describe('#pay (RA-600)', () => {
     const { result } = await server.inject(`${BASE}/pay`)
     expect(result).not.toContain('data-testid="pay-by-card"')
     expect(result).toContain(
-      'is more than the card payment limit of £5,000, so you’ll need to pay by bank transfer.'
+      'is more than the card payment limit of £5,000. You’ll need to pay by bank transfer.'
     )
     expect(
       cheerio.load(result)('[data-testid="continue-button"]').text().trim()
@@ -314,7 +313,7 @@ describe('#pay (RA-600)', () => {
     mockGet({ status: { ...OUTSTANDING, cardLimitPence: 30000 } })
     const { result } = await server.inject(`${BASE}/pay`)
     expect(result).not.toContain('data-testid="pay-by-card"')
-    expect(result).toContain('card payment limit of £300,')
+    expect(result).toContain('card payment limit of £300.')
   })
 
   test('offers no card when the backend gives no limit', async () => {
@@ -323,10 +322,10 @@ describe('#pay (RA-600)', () => {
     expect(result).not.toContain('data-testid="pay-by-card"')
   })
 
-  test('goes back to Manage ORS when nothing charged has been submitted', async () => {
+  test('goes back to the manage page when nothing charged has been submitted', async () => {
     mockGet({ requests: [] })
     const { headers } = await server.inject(`${BASE}/pay`)
-    expect(headers.location).toBe(MANAGE)
+    expect(headers.location).toBe(MANAGE_URL)
   })
 
   test('card: creates the payment and sends the operator to GOV.UK Pay', async () => {
@@ -418,14 +417,14 @@ describe('#pay (RA-600)', () => {
     expect(headers.location).toBe(`${BASE}/bank-transfer`)
   })
 
-  test('pay later: goes back to Manage ORS', async () => {
+  test('pay later: goes back to the manage page', async () => {
     mockGet()
     const { headers } = await server.inject({
       method: 'POST',
       url: `${BASE}/pay`,
       payload: { submitAction: 'payLater' }
     })
-    expect(headers.location).toBe(MANAGE)
+    expect(headers.location).toBe(MANAGE_URL)
   })
 
   test('no choice made: asks how to pay', async () => {
@@ -514,7 +513,7 @@ describe('#pay (RA-600)', () => {
     mockGet({ requests: [newOrsRequest()], payment: CARD_PAYMENT })
     const { result } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
     expect(result).not.toContain('cannot issue PERNs')
-    expect(result).toContain('Your in year change application will be assessed')
+    expect(result).toContain('Your in-year change application will be assessed')
   })
 
   test('return: the success page has the Figma summary rows, without the application references (2 Dec 2026 review)', async () => {
@@ -601,6 +600,9 @@ describe('#pay (RA-600)', () => {
     expect($('[data-testid="detailed-summary-link"]').attr('href')).toBe(
       `${BASE}/payment-summary?from=return&token=${TOKEN}`
     )
+    // RA-497: an exporter's home is the manage page too.
+    expect($('[data-testid="return-home"]').text()).toBe('Return to home')
+    expect($('[data-testid="return-home"]').attr('href')).toBe(MANAGE_URL)
   })
 
   test.each([
@@ -663,20 +665,20 @@ describe('#pay (RA-600)', () => {
     expect(statusCode).toBe(statusCodes.ok)
   })
 
-  test('return: an unknown token goes back to Manage ORS', async () => {
+  test('return: an unknown token goes back to the manage page', async () => {
     mockGet({ payment: apiError(404) })
     const { headers } = await server.inject(`${BASE}/payment/return/${TOKEN}`)
-    expect(headers.location).toBe(MANAGE)
+    expect(headers.location).toBe(MANAGE_URL)
   })
 
-  test('posting when nothing charged has been submitted goes back to Manage ORS', async () => {
+  test('posting when nothing charged has been submitted goes back to the manage page', async () => {
     mockGet({ requests: [] })
     const { headers } = await server.inject({
       method: 'POST',
       url: `${BASE}/pay`,
       payload: { payMethod: 'card', submitAction: 'continue' }
     })
-    expect(headers.location).toBe(MANAGE)
+    expect(headers.location).toBe(MANAGE_URL)
   })
 
   test('return: a backend failure is not hidden', async () => {
@@ -1116,10 +1118,10 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain(`${BASE}/payment-summary`)
     })
 
-    test('goes back to Manage ORS when nothing charged has been submitted', async () => {
+    test('goes back to the manage page when nothing charged has been submitted', async () => {
       mockGet({ requests: [] })
       const { headers } = await server.inject(BASE)
-      expect(headers.location).toBe(MANAGE)
+      expect(headers.location).toBe(MANAGE_URL)
     })
   })
 
@@ -1167,6 +1169,17 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain('PR/PK/EXP/50018')
     })
 
+    // RA-497: as every in-year change page, the payment success page too.
+    test('has Return to home, to the manage page', async () => {
+      mockGet({
+        status: { state: 'Paid', items: [], cardPayment: CARD_PAYMENT }
+      })
+      const { result } = await server.inject(`${BASE}/payment-summary`)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="return-home"]').text()).toBe('Return to home')
+      expect($('[data-testid="return-home"]').attr('href')).toBe(MANAGE_URL)
+    })
+
     test('has no application references, as in Figma', async () => {
       mockGet({
         status: { state: 'Paid', items: [], cardPayment: CARD_PAYMENT }
@@ -1202,10 +1215,10 @@ describe('#pay (RA-600)', () => {
       expect(headers.location).toBe(BASE)
     })
 
-    test('goes back to Manage ORS when nothing charged has been submitted', async () => {
+    test('goes back to the manage page when nothing charged has been submitted', async () => {
       mockGet({ requests: [] })
       const { headers } = await server.inject(`${BASE}/payment-summary`)
-      expect(headers.location).toBe(MANAGE)
+      expect(headers.location).toBe(MANAGE_URL)
     })
   })
 
@@ -1230,7 +1243,7 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain(
         'Email: packagingnotifications@environment-agency.gov.uk'
       )
-      expect(result).toMatch(/data-testid="return-home">Return to home page</)
+      expect(result).toMatch(/data-testid="return-home">Return to home</)
       expect(result).not.toMatch(/accreditation for Plastic/)
       expect(result).not.toContain('jane@example.com')
     })
@@ -1276,10 +1289,10 @@ describe('#pay (RA-600)', () => {
       expect(result).toMatch(/data-testid="bank-amount">£328.00</)
     })
 
-    test('goes back to Manage ORS when nothing charged has been submitted', async () => {
+    test('goes back to the manage page when nothing charged has been submitted', async () => {
       mockGet({ requests: [] })
       const { headers } = await server.inject(BANK_TRANSFER)
-      expect(headers.location).toBe(MANAGE)
+      expect(headers.location).toBe(MANAGE_URL)
     })
   })
 
@@ -1309,12 +1322,12 @@ describe('#pay (RA-600)', () => {
       expect(statusCode).toBe(statusCodes.notFound)
     })
 
-    test('a request that is not the operator’s charged submission goes back to Manage ORS', async () => {
+    test('a request that is not the operator’s charged submission goes back to the manage page', async () => {
       mockGet()
       const { headers } = await server.inject(
         `${MANAGE_URL}/change-applications/7a1c2d0e-0000-4000-8000-0000000000ff/pay`
       )
-      expect(headers.location).toBe(MANAGE)
+      expect(headers.location).toBe(MANAGE_URL)
     })
 
     test('links in Welsh stay in Welsh', async () => {
@@ -1329,7 +1342,7 @@ describe('#pay (RA-600)', () => {
   describe('the old accreditation-path URLs redirect (RA-659)', () => {
     const OLD = '/accreditation/manage-overseas-sites/a26000000000000000050018'
     const NEW = `/manage/50018/R26EX0500180001PL/Plastic/change-applications/${REQ}`
-    const OLD_MANAGE = '/manage/50018/R26EX0500180001PL/Plastic/overseas-sites'
+    const OLD_MANAGE = '/manage/50018/R26EX0500180001PL/Plastic'
 
     test.each([
       [`${OLD}/pay?request=${REQ}`, `${NEW}/pay`],
@@ -1378,7 +1391,7 @@ describe('#pay (RA-600)', () => {
       expect(post).not.toHaveBeenCalled()
     })
 
-    test('with nothing charged submitted goes back to Manage ORS', async () => {
+    test('with nothing charged submitted goes back to the manage page', async () => {
       mockGet({ requests: [] })
       const { headers } = await server.inject(`${OLD}/pay`)
       expect(headers.location).toBe(OLD_MANAGE)
@@ -1401,7 +1414,7 @@ describe('#pay (RA-600)', () => {
       }
     )
 
-    test('GOV.UK Pay returning with an unknown token to the old URL goes back to Manage ORS', async () => {
+    test('GOV.UK Pay returning with an unknown token to the old URL goes back to the manage page', async () => {
       mockGet({ payment: apiError(404) })
       const { headers } = await server.inject(`${OLD}/payment/return/${TOKEN}`)
       expect(headers.location).toBe(OLD_MANAGE)
