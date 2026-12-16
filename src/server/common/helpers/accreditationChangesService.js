@@ -38,7 +38,64 @@ const item = (organisationId, scope, itemId) =>
  * @property {string|null} withdrawnAt
  */
 
+const tonnageUpgrade = (organisationId, applicationId) =>
+  `${base(organisationId, applicationId)}/tonnage-band-upgrade`
+
+const tonnageDraft = (organisationId, applicationId) =>
+  `${tonnageUpgrade(organisationId, applicationId)}/requests/current`
+
 export const accreditationChangesService = {
+  /**
+   * RA-497: where the accreditation's tonnage band upgrade stands, for the
+   * Upgrade tonnage link: `{ state, requestId, currentBand, higherBands }`
+   * with state None, Draft, Unpaid, Pending or TopBand. 409 when the
+   * accreditation can't be upgraded (not current-year, or no band).
+   */
+  getTonnageUpgradeState(organisationId, applicationId) {
+    return apiClient.get(tonnageUpgrade(organisationId, applicationId))
+  },
+
+  /** RA-497: the tonnage band upgrade draft; 404 when there is none. */
+  getTonnageUpgradeDraft(organisationId, applicationId) {
+    return apiClient.get(tonnageDraft(organisationId, applicationId))
+  },
+
+  /**
+   * RA-497: starts the draft with `{ requestedBand }`. 400
+   * (`errors.requestedBand`) for a band that isn't higher, 409 when no
+   * upgrade can start.
+   */
+  startTonnageUpgrade(organisationId, applicationId, requestedBand) {
+    return apiClient.post(tonnageDraft(organisationId, applicationId), {
+      requestedBand
+    })
+  },
+
+  /** RA-497: changes the draft's band; fails as startTonnageUpgrade does. */
+  changeTonnageUpgradeBand(organisationId, applicationId, requestedBand) {
+    return apiClient.patch(tonnageDraft(organisationId, applicationId), {
+      requestedBand
+    })
+  },
+
+  /** RA-497: cancels the draft. 404 without one, 409 once CM may hold it. */
+  cancelTonnageUpgrade(organisationId, applicationId) {
+    return apiClient.delete(tonnageDraft(organisationId, applicationId))
+  },
+
+  /**
+   * RA-497: submits the draft with the declaration and payment reference.
+   * 404 without a draft, 409 when it can no longer go, 422 for a request
+   * holding sites, 503 when Case Management fails (the draft is kept).
+   */
+  submitTonnageUpgrade(organisationId, applicationId, body) {
+    return apiClient.post(
+      `${tonnageDraft(organisationId, applicationId)}/submit`,
+      body,
+      { timeout: 20000 }
+    )
+  },
+
   /**
    * The accreditation's sites (none for a reprocessor), its draft
    * (`activeRequest`), every request newest first (`requests`, each with

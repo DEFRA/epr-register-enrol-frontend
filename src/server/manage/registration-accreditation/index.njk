@@ -1,6 +1,6 @@
 {% extends 'layouts/page.njk' %}
 
-{% from "task-card/macro.njk" import appTaskCard, appInactiveLink %}
+{% from "task-card/macro.njk" import appTaskCard %}
 {% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 
 {% macro summaryItem(label, testId) %}
@@ -136,7 +136,10 @@
         description: t('pages.manageRegistrationAccreditation.manageAccreditation.description'),
         columnClass: 'govuk-grid-column-one-half' if isExporter else 'govuk-grid-column-full'
       }) %}
-        {{ appInactiveLink('upgrade-tonnage-link', t('pages.manageRegistrationAccreditation.manageAccreditation.upgradeTonnageLink')) }}
+        {# RA-497: the link goes on to the page for where the upgrade stands. #}
+        <p class="govuk-body">
+          <a class="govuk-link" href="{{ upgradeTonnageUrl }}" data-testid="upgrade-tonnage-link">{{ t('pages.manageRegistrationAccreditation.manageAccreditation.upgradeTonnageLink') }}</a>
+        </p>
       {% endcall %}
     {% endif %}
     {% if isExporter %}

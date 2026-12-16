@@ -15,8 +15,12 @@ import { orsAddressLine } from '../../common/helpers/orsAddress.js'
 // because one request's ORS items are decided separately.
 
 // RA-875: the item's own charge, as the backend works it out, so its pricing
-// rules live there alone. A free item's is 0, and a tonnage item has none.
-const chargeOf = (item) => (item.chargePence > 0 ? item.chargePence : null)
+// rules live there alone. A free item's is 0. RA-497: a tonnage band
+// upgrade's is its charge's total.
+const chargeOf = (item) => {
+  const pence = item.chargePence ?? item.charge?.totalPence
+  return pence > 0 ? pence : null
+}
 
 function rowFor(request, item, site) {
   return {
@@ -77,8 +81,14 @@ export function flattenItems(requests, accreditationSites = []) {
     ...(request.sites ?? []).map((item) =>
       rowFor(request, item, orsRowSite(item))
     ),
+    // RA-497: a tonnage band upgrade’s row names the band it asks for.
     ...(request.tonnageBandUpgrade
-      ? [rowFor(request, request.tonnageBandUpgrade, TONNAGE_ROW_SITE)]
+      ? [
+          rowFor(request, request.tonnageBandUpgrade, {
+            ...TONNAGE_ROW_SITE,
+            requestedBand: request.tonnageBandUpgrade.requestedBand ?? null
+          })
+        ]
       : [])
   ])
 }
