@@ -1,0 +1,22 @@
+{% extends 'layouts/page.njk' %}
+
+{# RA-497 (Figma 1:6563): the Upgrade tonnage link on the highest band. #}
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <span class="govuk-caption-l" data-testid="page-caption">{{ applicationHeader.captionText }}</span>
+      <h1 class="govuk-heading-l" data-testid="page-heading">{{ heading }}</h1>
+
+      <dl class="govuk-summary-list" data-testid="band-summary">
+        <div class="govuk-summary-list__row" data-testid="row-band">
+          <dt class="govuk-summary-list__key" data-testid="row-band-label">{{ t('pages.upgradeTonnage.topBand.yourBand') }}</dt>
+          <dd class="govuk-summary-list__value" data-testid="row-band-value">{{ currentBand }}</dd>
+        </div>
+      </dl>
+
+      <p class="govuk-body" data-testid="no-higher-band">{{ t('pages.upgradeTonnage.topBand.noHigherBand') }}</p>
+      <p class="govuk-body" data-testid="contact-regulator">{{ t('pages.upgradeTonnage.topBand.contactRegulator') }}</p>
+      <p class="govuk-body"><a class="govuk-link" href="{{ homeUrl }}" data-testid="return-home">{{ t('common.returnToHome') }}</a></p>
+    </div>
+  </div>
+{% endblock %}

@@ -92,6 +92,10 @@ export function isNewOrs(item) {
   return item?.changeType === CHANGE_TYPES.addNewOverseasSite
 }
 
+export function isTonnageRequest(changeRequest) {
+  return Boolean(changeRequest?.tonnageBandUpgrade)
+}
+
 // RA-856: an item on the registration's draft rather than an accreditation's:
 // a new ORS (approved or registered) and an update of a registered ORS. Its
 // query is answered on the registration's item routes, which a

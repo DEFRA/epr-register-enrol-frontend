@@ -8,11 +8,10 @@ import {
 } from '../../common/helpers/paymentDetails.js'
 import {
   isCharged,
-  loadViewFor,
   paymentReferenceFor,
   submittedRequest
 } from './controller.js'
-import { onSubmittedApplication, redirectToSites } from './payment-route.js'
+import { loadPaymentView, onSubmittedApplication } from './payment-route.js'
 import {
   cameFromQuery,
   manageUrl,
@@ -44,10 +43,10 @@ function bankTransferBackLink(keys, requestId, cameFrom) {
 export const bankTransferGetController = onSubmittedApplication(
   async (request, h, keys) => {
     const { t } = getLocaleAndTranslator(request)
-    const view = await loadViewFor(keys.organisationId, keys.applicationId)
+    const { view } = await loadPaymentView(keys)
     const submitted = submittedRequest(view, keys.requestId, isCharged)
     if (!submitted) {
-      return redirectToSites(h, keys)
+      return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
     const application = await accreditationApiService.getApplication(
       keys.organisationId,

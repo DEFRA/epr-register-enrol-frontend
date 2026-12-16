@@ -7,7 +7,10 @@ import {
   isOrsUpdate,
   isRegistrationScopedOrs
 } from '../../common/constants/changeRequests.js'
-import { TONNAGE_OPTIONS } from '../../common/constants/tonnageBands.js'
+import {
+  TONNAGE_OPTIONS,
+  tonnageBandLabel
+} from '../../common/constants/tonnageBands.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
 import { activeInterimSites } from '../../common/helpers/interimSites.js'
@@ -356,15 +359,30 @@ function orsDetail({
 }
 
 // RA-697: the bands and their labels are the accreditation journey's.
+// Its label is the upgrade review page's, "New tonnage band".
 function requestedBandRow(item, t) {
   const band = item.requestedBand
   return {
     id: 'requested-band',
-    label: text(t, 'tonnage.requestedBand'),
+    label: t('pages.upgradeTonnage.review.newBand'),
     value: TONNAGE_OPTIONS.includes(band)
       ? t(`pages.tonnage.options.${band}`)
       : text(t, 'notProvided')
   }
+}
+
+// RA-497: the band the upgrade is from; an item stored before it was kept
+// has none.
+function fromBandRows(item, t) {
+  return TONNAGE_OPTIONS.includes(item.fromBand)
+    ? [
+        {
+          id: 'from-band',
+          label: text(t, 'tonnage.fromBand'),
+          value: tonnageBandLabel(t, item.fromBand)
+        }
+      ]
+    : []
 }
 
 function tonnageDetail({ found, year, t, currentLocale }) {
@@ -373,7 +391,7 @@ function tonnageDetail({ found, year, t, currentLocale }) {
     isTonnage: true,
     heading: changeTypeLabel(item.changeType, t, item.selected),
     header: { statusTag: itemStatusTag(item.status, t) },
-    rows: [requestedBandRow(item, t)],
+    rows: [...fromBandRows(item, t), requestedBandRow(item, t)],
     ...itemDetail({ found, year, t, currentLocale })
   }
 }
