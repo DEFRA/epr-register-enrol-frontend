@@ -215,7 +215,7 @@ describe('responding to a queried item (RA-698)', () => {
       }
     )
 
-    test('shows the query note and Change links only for editable fields', async () => {
+    test('hides the regulator’s query note and shows Change links only for editable fields', async () => {
       load(
         queriedItem(
           {},
@@ -225,7 +225,9 @@ describe('responding to a queried item (RA-698)', () => {
 
       const { result } = await page.get(ITEM_URL)
 
-      expect(result).toContain('Please confirm the contact details.')
+      expect(result).not.toContain('Please confirm the contact details.')
+      expect(result).not.toContain('data-testid="query-note"')
+      expect(result).not.toContain('The regulator’s query')
       expect(result).toContain('data-testid="row-site-name-action"')
       expect(result).toContain('data-testid="row-contact-name-action"')
       expect(result).toContain('data-testid="row-bes-evidence-action"')

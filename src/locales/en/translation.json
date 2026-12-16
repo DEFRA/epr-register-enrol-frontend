@@ -1297,7 +1297,6 @@
           "reference": "Reference"
         },
         "queried": {
-          "noteHeading": "The regulator’s query",
           "title": "Important",
           "body": "A query has been raised on this application for change."
         },
@@ -1510,7 +1509,6 @@
     "error": "Error",
     "warning": "Warning",
     "opensInNewTab": "(opens in new tab)",
-    "queryNoteLabel": "Query from the regulator",
     "declarationWarningText": "Your organisation may face enforcement action if the data is inaccurate.",
     "applicationHeader": {
       "materialLabel": "Material:",
