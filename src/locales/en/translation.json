@@ -727,7 +727,8 @@
         },
         "validation": {
           "required": "Select at least one recycling operation",
-          "coreCodeRequired": "Select R3, R4 or R5"
+          "coreCodeRequired": "Select {{codes}}",
+          "or": "or"
         },
         "continueButton": "Continue",
         "cancelLink": "Cancel"

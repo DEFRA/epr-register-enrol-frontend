@@ -726,7 +726,8 @@
         },
         "validation": {
           "required": "[Welsh] Select at least one recycling operation",
-          "coreCodeRequired": "Dewiswch R3, R4 neu R5"
+          "coreCodeRequired": "Dewiswch {{codes}}",
+          "or": "neu"
         },
         "continueButton": "Parhau",
         "cancelLink": "[Welsh] Cancel"

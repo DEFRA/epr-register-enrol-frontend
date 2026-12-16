@@ -265,7 +265,7 @@ describe('#addOrsRecyclingOperationController', () => {
 
     describe('RA-486 — R3/R4/R5 is mandatory, R12/R13 is optional', () => {
       test.each([['R12'], ['R13'], ['R12,R13']])(
-        'returns 400 when only %s is selected (no R3/R4/R5 present)',
+        'returns 400 when only %s is selected (no R3/R4/R5 present), naming all three with no material',
         async (codesCsv) => {
           const payload = codesCsv
             .split(',')
@@ -388,6 +388,54 @@ describe('#addOrsRecyclingOperationController', () => {
       expect(mockH.redirect).not.toHaveBeenCalled()
       expect(data.error).toBeTruthy()
     })
+
+    // RA-884: the message names only the material's own R3/R4/R5 codes.
+    test.each([
+      ['Plastic', 'Select R3'],
+      ['Paper', 'Select R3'],
+      ['Wood', 'Select R3'],
+      ['Aluminium', 'Select R4'],
+      ['Steel', 'Select R4'],
+      ['Glass', 'Select R5'],
+      ['Fibre', 'Select R3 or R5'],
+      [null, 'Select R3, R4 or R5']
+    ])(
+      'POST with only R12 for materialType %s asks to "%s"',
+      async (materialType, message) => {
+        const mockH = makeMockH()
+        const data = await addOrsRecyclingOperationPostController.handler(
+          makeMockRequest(materialType, {}, { recyclingOperationCodes: 'R12' }),
+          mockH
+        )
+
+        expect(mockH.redirect).not.toHaveBeenCalled()
+        expect(data.error).toBe(message)
+      }
+    )
+
+    test.each([
+      ['Glass', 'Dewiswch R5'],
+      ['Fibre', 'Dewiswch R3 neu R5'],
+      [null, 'Dewiswch R3, R4 neu R5']
+    ])(
+      'POST in Welsh with only R13 for materialType %s asks to "%s"',
+      async (materialType, message) => {
+        const mockH = makeMockH()
+        const data = await addOrsRecyclingOperationPostController.handler(
+          {
+            ...makeMockRequest(
+              materialType,
+              {},
+              { recyclingOperationCodes: 'R13' }
+            ),
+            path: `/cy${BASE_URL}`
+          },
+          mockH
+        )
+
+        expect(data.error).toBe(message)
+      }
+    )
 
     test('POST accepts a code that is applicable to the current materialType', async () => {
       const mockH = makeMockH()

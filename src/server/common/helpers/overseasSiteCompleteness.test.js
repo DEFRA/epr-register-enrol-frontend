@@ -1,4 +1,5 @@
 import { describe, test, expect } from 'vitest'
+import { getTranslator } from '../../../config/nunjucks/helpers/get-translation.js'
 import {
   answersFromSite,
   findIncompleteAnswers,
@@ -219,6 +220,37 @@ describe('#findIncompleteAnswers', () => {
           message: `${SITE}.recyclingOperationDetails.validation.coreCodeRequired`
         }
       ])
+    })
+
+    // RA-884: the message names only the R3/R4/R5 codes the material offers.
+    test.each([
+      ['Plastic', 'Select R3'],
+      ['Steel', 'Select R4'],
+      ['Glass', 'Select R5'],
+      ['Fibre', 'Select R3 or R5'],
+      [undefined, 'Select R3, R4 or R5']
+    ])('with only R12 for %s, it asks for %s', (materialType, message) => {
+      expect(
+        findIncompleteAnswers(
+          getTranslator('en'),
+          answersFromSite({
+            ...COMPLETE_SITE,
+            operationCodes: ['R12'],
+            conditionsOfExport: true
+          }),
+          materialType
+        )
+      ).toEqual([{ row: 'recycling-operation', message }])
+    })
+
+    test('names the material’s codes in Welsh', () => {
+      expect(
+        findIncompleteAnswers(
+          getTranslator('cy'),
+          answersFromSite({ ...COMPLETE_SITE, operationCodes: ['R13'] }),
+          'Fibre'
+        )
+      ).toEqual([{ row: 'recycling-operation', message: 'Dewiswch R3 neu R5' }])
     })
 
     test('R12 alongside the material code is fine', () => {
