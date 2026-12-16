@@ -75,6 +75,56 @@
         {% endfor %}
       </dl>
 
+      {% if besEvidence %}
+        <div data-testid="bes-section">
+          <h2 class="govuk-heading-m">{{ besEvidence.heading }}</h2>
+          <p class="govuk-body">
+            <strong class="govuk-tag {{ besEvidence.status.tagClass }}" data-testid="bes-status">{{ besEvidence.status.text }}</strong>
+          </p>
+
+          {% if besEvidence.notice %}
+            <div class="govuk-inset-text" data-testid="bes-notice">{{ besEvidence.notice }}</div>
+          {% endif %}
+
+          {% if besEvidence.files.length %}
+            <dl class="govuk-summary-list">
+              {% for file in besEvidence.files %}
+                <div class="govuk-summary-list__row" data-testid="bes-file-{{ file.fileId }}">
+                  <dt class="govuk-summary-list__key">{{ file.filename }}</dt>
+                  <dd class="govuk-summary-list__value">
+                    {{ besEvidence.labels.startDate }}: {{ file.startDate }}<br>
+                    {{ besEvidence.labels.endDate }}: {{ file.endDate }}
+                  </dd>
+                  {% if besEvidence.canChange %}
+                    <dd class="govuk-summary-list__actions">
+                      <a class="govuk-link" href="{{ file.amendUrl }}" data-testid="bes-amend-{{ file.fileId }}">
+                        {{ besEvidence.labels.amend }}<span class="govuk-visually-hidden"> {{ file.filename }}</span>
+                      </a>
+                      <form method="post" novalidate>
+                        <input type="hidden" name="crumb" value="{{ crumb }}">
+                        <button type="submit" name="action" value="deleteBesFile-{{ file.fileId }}"
+                                class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0"
+                                data-testid="bes-remove-{{ file.fileId }}">
+                          {{ besEvidence.labels.remove }}<span class="govuk-visually-hidden"> {{ file.filename }}</span>
+                        </button>
+                      </form>
+                    </dd>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </dl>
+          {% else %}
+            <p class="govuk-body">{{ besEvidence.labels.noFiles }}</p>
+          {% endif %}
+
+          {% if besEvidence.canChange %}
+            <p class="govuk-body">
+              <a class="govuk-link" href="{{ besEvidence.uploadUrl }}" data-testid="bes-upload-link">{{ besEvidence.labels.upload }}</a>
+            </p>
+          {% endif %}
+        </div>
+      {% endif %}
+
       {% if interimSites.length %}
         <h2 class="govuk-heading-m" data-testid="interim-sites-heading">{{ interimSitesHeading }}</h2>
         {% for interimSite in interimSites %}

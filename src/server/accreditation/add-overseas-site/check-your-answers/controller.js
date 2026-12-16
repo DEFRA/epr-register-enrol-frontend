@@ -13,6 +13,12 @@ import {
   setAddInterimSiteSession
 } from '../../../common/helpers/addInterimSiteSession.js'
 import { formatSiteAddress } from '../../../common/helpers/formatSiteAddress.js'
+import { clearReturnToSiteCya } from '../../../common/helpers/besReturnToSiteCya.js'
+import {
+  accessSectionStatus,
+  guardSectionWrite
+} from '../../../common/helpers/queriedSectionAccess.js'
+import { buildSiteBesEvidence, hasPendingSiteChange } from './bes-evidence.js'
 import { annotateRows, buildRows } from './rows.js'
 import { logStructuredError } from '../../../common/helpers/logging/log-structured-error.js'
 import { describeSiteSaveValidationError } from '../../../common/helpers/logging/describe-site-save-validation-error.js'
@@ -26,6 +32,7 @@ const ORS_EDIT_SUCCESS_FLASH = 'orsEditSuccess'
 
 const ADD_INTERIM_SITE_ACTION = 'addInterimSite'
 const DELETE_BASEL_CODE_ACTION_PREFIX = 'deleteBaselCode-'
+const DELETE_BES_FILE_ACTION_PREFIX = 'deleteBesFile-'
 
 function selectOrsUrl(applicationId) {
   return `/accreditation/select-overseas-sites/${applicationId}`
@@ -65,18 +72,14 @@ function summariseInterimSite(site) {
   }
 }
 
-// Read-only: the interim sites already on the site being included or changed.
-// They are changed from the site list, not here. A failure to load them must
-// not stop the operator reviewing and saving the site itself.
-async function loadInterimSites(
-  request,
-  organisationId,
-  applicationId,
-  session
-) {
+// The saved record behind the site being included or changed: its interim sites
+// (read-only here; they are changed from the site list) and BES evidence come
+// from it. A failure to load it must not stop the operator reviewing and saving
+// the site itself.
+async function loadSavedSite(request, organisationId, applicationId, session) {
   const siteId = session.editingSiteId ?? session.promotingSiteId
   if (siteId == null) {
-    return []
+    return {}
   }
   try {
     const application = await accreditationApiService.getApplication(
@@ -86,13 +89,38 @@ async function loadInterimSites(
     const site = application?.overseasSites?.sites?.find(
       (candidate) => candidate.siteId === siteId
     )
-    return activeInterimSites(site).map(summariseInterimSite)
+    return { application, site }
   } catch (err) {
     request.server.logger.warn(
       { err },
-      `Could not load interim sites for the check-your-answers summary, application ${applicationId}`
+      `Could not load the saved site for the check-your-answers summary, application ${applicationId}`
     )
-    return []
+    return {}
+  }
+}
+
+async function loadSavedSiteViewData(
+  request,
+  t,
+  organisationId,
+  applicationId,
+  session
+) {
+  const { application, site } = await loadSavedSite(
+    request,
+    organisationId,
+    applicationId,
+    session
+  )
+  return {
+    interimSites: activeInterimSites(site).map(summariseInterimSite),
+    besEvidence: buildSiteBesEvidence(
+      t,
+      application,
+      site,
+      applicationId,
+      session
+    )
   }
 }
 
@@ -117,7 +145,7 @@ function buildViewData(
   applicationId,
   session,
   error,
-  { materialType, issues = [], interimSites = [] } = {}
+  { materialType, issues = [], interimSites = [], besEvidence = null } = {}
 ) {
   const { rows, errorSummary } = annotateRows(
     buildRows(t, applicationId, session, materialType),
@@ -134,6 +162,7 @@ function buildViewData(
     rows,
     errorSummary,
     interimSites,
+    besEvidence,
     interimSitesHeading: t('pages.addOverseasSite.cya.interimSitesHeading'),
     interimSiteLabels: {
       location: t('pages.addInterimSite.cya.rows.location'),
@@ -192,6 +221,95 @@ function handleDeleteBaselCode(request, h, session, action, applicationId) {
   return h.redirect(cyaUrl(applicationId))
 }
 
+// Removes one of the saved site's BES files while answering a query. The
+// wizard answers stay in the session, neither saved nor cleared.
+async function handleDeleteBesFile({
+  request,
+  h,
+  organisationId,
+  applicationId,
+  session,
+  action
+}) {
+  const { t } = getLocaleAndTranslator(request)
+  const materialType = request.yar.get(ACCREDITATION_SESSION_KEYS.materialType)
+  const fileId = action.slice(DELETE_BES_FILE_ACTION_PREFIX.length)
+  const { application, site } = await loadSavedSite(
+    request,
+    organisationId,
+    applicationId,
+    session
+  )
+
+  const renderError = async (errorKey, statusCode) =>
+    renderPage(
+      h,
+      buildViewData(t, applicationId, session, t(errorKey), {
+        materialType,
+        ...(await loadSavedSiteViewData(
+          request,
+          t,
+          organisationId,
+          applicationId,
+          session
+        ))
+      })
+    ).code(statusCode)
+
+  const deleteErrorKey = 'pages.cyaEvidenceForSite.validation.deleteError'
+  if (!application) {
+    return renderError(deleteErrorKey, statusCodes.internalServerError)
+  }
+  if (
+    application.applicationStatus !== 'Queried' ||
+    !site ||
+    hasPendingSiteChange(site, session)
+  ) {
+    return h.redirect(cyaUrl(applicationId))
+  }
+
+  const guardRedirect = guardSectionWrite({
+    h,
+    application,
+    sectionStatus: accessSectionStatus(application, 'besEvidence'),
+    applicationId,
+    ownPageUrl: cyaUrl(applicationId)
+  })
+  if (guardRedirect) {
+    return guardRedirect
+  }
+
+  const uploads = site.besEvidence?.besEvidenceUploads ?? []
+  if (!uploads.some((u) => u.fileId === fileId) || uploads.length <= 1) {
+    return renderError(
+      'pages.cyaEvidenceForSite.validation.cannotDeleteLastFile',
+      statusCodes.badRequest
+    )
+  }
+
+  try {
+    await accreditationApiService.deleteBesEvidenceFile(
+      organisationId,
+      applicationId,
+      site.siteId,
+      fileId
+    )
+  } catch (err) {
+    logStructuredError(
+      request.server.logger,
+      err,
+      { fileId, applicationId },
+      `Error deleting BES evidence file ${fileId} for application ${applicationId}`
+    )
+    if (err.status === statusCodes.conflict) {
+      return h.redirect(selectOrsUrl(applicationId))
+    }
+    return renderError(deleteErrorKey, statusCodes.internalServerError)
+  }
+
+  return h.redirect(cyaUrl(applicationId))
+}
+
 export const addOrsCyaGetController = {
   async handler(request, h) {
     const { t } = getLocaleAndTranslator(request)
@@ -210,17 +328,21 @@ export const addOrsCyaGetController = {
       return guardRedirect
     }
 
+    // Back on this page, so the evidence pages no longer need to return here.
+    clearReturnToSiteCya(request)
+
     const session = getAddOrsSession(request)
     return renderPage(
       h,
       buildViewData(t, applicationId, session, null, {
         materialType: request.yar.get(ACCREDITATION_SESSION_KEYS.materialType),
-        interimSites: await loadInterimSites(
+        ...(await loadSavedSiteViewData(
           request,
+          t,
           organisationId,
           applicationId,
           session
-        )
+        ))
       })
     )
   }
@@ -298,12 +420,13 @@ async function renderIncompleteSite({
     buildViewData(t, applicationId, session, null, {
       materialType,
       issues,
-      interimSites: await loadInterimSites(
+      ...(await loadSavedSiteViewData(
         request,
+        t,
         organisationId,
         applicationId,
         session
-      )
+      ))
     })
   ).code(statusCodes.badRequest)
 }
@@ -330,6 +453,17 @@ export const addOrsCyaPostController = {
 
     if (action.startsWith(DELETE_BASEL_CODE_ACTION_PREFIX)) {
       return handleDeleteBaselCode(request, h, session, action, applicationId)
+    }
+
+    if (action.startsWith(DELETE_BES_FILE_ACTION_PREFIX)) {
+      return handleDeleteBesFile({
+        request,
+        h,
+        organisationId,
+        applicationId,
+        session,
+        action
+      })
     }
 
     const { t } = getLocaleAndTranslator(request)

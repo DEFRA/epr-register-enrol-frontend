@@ -2,6 +2,7 @@ import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translat
 import { accreditationApiService } from '../../common/helpers/accreditationApiService.js'
 import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
+import { setReturnToSiteCya } from '../../common/helpers/besReturnToSiteCya.js'
 import { queryTaskListUrl } from '../../common/helpers/accreditationUrls.js'
 import {
   resolveQueriedSectionAccess,
@@ -161,6 +162,7 @@ export const besEvidenceAmendGetController = {
     )
     const { applicationId, siteId, fileId } = request.params
     const siteIdInt = Number.parseInt(siteId, 10)
+    setReturnToSiteCya(request, applicationId, siteId)
 
     const { application, errorResponse } = await fetchApplicationOrRenderError({
       request,

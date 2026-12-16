@@ -3,6 +3,11 @@ import { accreditationApiService } from '../../common/helpers/accreditationApiSe
 import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
+  besEvidenceRequired,
+  evidenceStatus
+} from '../../common/helpers/besEvidence.js'
+import { clearReturnToSiteCya } from '../../common/helpers/besReturnToSiteCya.js'
+import {
   queryTaskListUrl,
   uploadBesEvidenceUrl
 } from '../../common/helpers/accreditationUrls.js'
@@ -35,35 +40,6 @@ function renderPage(h, viewData) {
     'accreditation/upload-evidence-for-overseas-site/index',
     viewData
   )
-}
-
-export function besEvidenceRequired(site) {
-  return !site.isEu && !site.isOecd && !site.conditionsOfExport
-}
-
-export function evidenceStatus(site, t) {
-  if (site.isEu) {
-    return {
-      text: t('pages.uploadEvidenceList.notRequiredEu'),
-      tagClass: 'govuk-tag--blue'
-    }
-  }
-  if (site.isOecd) {
-    return {
-      text: t('pages.uploadEvidenceList.notRequiredOecd'),
-      tagClass: 'govuk-tag--blue'
-    }
-  }
-  if ((site.besEvidence?.besEvidenceUploads?.length ?? 0) > 0) {
-    return {
-      text: t('pages.uploadEvidenceList.evidenceUploaded'),
-      tagClass: 'govuk-tag--green'
-    }
-  }
-  return {
-    text: t('pages.uploadEvidenceList.evidenceNotUploaded'),
-    tagClass: 'govuk-tag--grey'
-  }
 }
 
 function mapSites(t, applicationId, rawSites) {
@@ -145,6 +121,8 @@ export const uploadEvidenceListGetController = {
     if (errorResponse) {
       return errorResponse
     }
+
+    clearReturnToSiteCya(request)
 
     const { blocked, readOnly } = resolveQueriedSectionAccess(
       application,

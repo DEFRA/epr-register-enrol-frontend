@@ -7,7 +7,7 @@ import {
 } from '../../../common/constants/changeRequests.js'
 import { formatSiteAddress } from '../../../common/helpers/formatSiteAddress.js'
 import { activeInterimSites } from '../../../common/helpers/interimSites.js'
-import { besEvidenceRequired } from '../../upload-evidence-for-overseas-site/controller.js'
+import { besEvidenceRequired } from '../../../common/helpers/besEvidence.js'
 import {
   findRequestSite,
   findSite,

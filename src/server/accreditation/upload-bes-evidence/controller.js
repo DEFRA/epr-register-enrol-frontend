@@ -5,6 +5,7 @@ import { initUpload } from '../../common/helpers/upload/init-upload.js'
 import { proxyUploadToCdp } from '../../common/helpers/upload/proxy-upload-to-cdp.js'
 import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
+import { setReturnToSiteCya } from '../../common/helpers/besReturnToSiteCya.js'
 import {
   queryTaskListUrl,
   uploadBesEvidenceUrl
@@ -226,6 +227,7 @@ export const uploadBesEvidenceGetController = {
     )
     const { applicationId, siteId } = request.params
     const siteIdInt = Number.parseInt(siteId, 10)
+    setReturnToSiteCya(request, applicationId, siteId)
 
     const { application, errorResponse } = await fetchApplicationOrRenderError({
       request,

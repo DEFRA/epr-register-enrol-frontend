@@ -2,6 +2,11 @@ import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translat
 import { accreditationApiService } from '../../common/helpers/accreditationApiService.js'
 import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
+import { formatDate } from '../../common/helpers/besEvidence.js'
+import {
+  returnsToSiteCya,
+  siteCyaUrl
+} from '../../common/helpers/besReturnToSiteCya.js'
 import {
   queryTaskListUrl,
   uploadBesEvidenceUrl
@@ -20,13 +25,6 @@ function evidenceListUrl(applicationId) {
 
 function renderPage(h, viewData) {
   return h.view('accreditation/cya-evidence-for-overseas-site/index', viewData)
-}
-
-function formatDate(isoString) {
-  if (!isoString) {
-    return ''
-  }
-  return new Date(isoString).toLocaleDateString('en-GB')
 }
 
 // RA-570: amendLink points at upload-bes-evidence's amend route, which
@@ -262,6 +260,10 @@ export const cyaEvidenceForSitePostController = {
       })
     }
 
-    return h.redirect(evidenceListUrl(applicationId))
+    return h.redirect(
+      returnsToSiteCya(request, applicationId, siteId)
+        ? siteCyaUrl(applicationId)
+        : evidenceListUrl(applicationId)
+    )
   }
 }
