@@ -1,4 +1,5 @@
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
+import { logIncompleteSites } from '../../common/helpers/incompleteSitesLog.js'
 import { accreditationApiService } from '../../common/helpers/accreditationApiService.js'
 import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
@@ -456,8 +457,10 @@ const OVERSEAS_SITES_ACTION_HANDLERS = {
 }
 
 function renderIfIncomplete({
+  request,
   h,
   t,
+  organisationId,
   applicationId,
   sections,
   materialType,
@@ -468,6 +471,18 @@ function renderIfIncomplete({
   if (errors.length === 0) {
     return null
   }
+  logIncompleteSites({
+    request,
+    check: 'site-list',
+    organisationId,
+    applicationId,
+    sites: [
+      ...sections.accredited,
+      ...sections.newSites,
+      ...sections.registeredSitesAdded
+    ],
+    materialType
+  })
   return renderPage(
     h,
     buildViewData(t, applicationId, flagged, null, {
@@ -547,8 +562,10 @@ export const selectOverseasSitesPostController = {
     }
 
     const incompleteResponse = renderIfIncomplete({
+      request,
       h,
       t,
+      organisationId,
       applicationId,
       sections,
       materialType: application.materialType,

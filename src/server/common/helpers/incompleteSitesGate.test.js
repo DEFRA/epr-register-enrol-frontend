@@ -179,7 +179,7 @@ describe('#redirectIfSitesIncomplete', () => {
         })
         expect(message).toMatch(
           new RegExp(
-            `^Incomplete overseas sites: operator sent back to site list\\. check=${check} organisationId=org-50006 applicationId=${APPLICATION_ID} sites=2:[a-z-]+(,[a-z-]+)*;3:[a-z-]+(,[a-z-]+)*$`
+            `^Incomplete overseas sites: operator stopped\\. check=${check} organisationId=org-50006 applicationId=${APPLICATION_ID} sites=2:[a-z-]+:\\w+(,[a-z-]+:\\w+)*;3:[a-z-]+:\\w+(,[a-z-]+:\\w+)*$`
           )
         )
       }
@@ -194,14 +194,33 @@ describe('#redirectIfSitesIncomplete', () => {
       expect(logged).not.toContain('Hafenstrasse')
     })
 
-    test('names each missing field once per site, even when it fails more than one rule', () => {
+    test('lists each field and rule once per site', () => {
       const { request } = run(withBareSites)
 
       const [{ sites }] = request.logger.info.mock.calls[0]
       for (const site of sites.split(';')) {
-        const rows = site.split(':')[1].split(',')
+        const rows = site.slice(site.indexOf(':') + 1).split(',')
         expect(rows).toEqual([...new Set(rows)])
       }
+    })
+
+    test('says whether a value is missing or merely invalid', () => {
+      const sitesFor = (coordinates) =>
+        run(
+          application({
+            overseasSites: {
+              sectionStatus: 'Completed',
+              sites: [{ ...COMPLETE_SITE, coordinates }]
+            }
+          })
+        ).request.logger.info.mock.calls[0][0].sites
+
+      const missing = sitesFor('')
+      const invalid = sitesFor('53.55112345678901, 9.99371234567890')
+      expect(missing).toMatch(/^1:coordinates:\w+$/)
+      expect(invalid).toMatch(/^1:coordinates:\w+$/)
+      expect(invalid).not.toBe(missing)
+      expect(invalid).not.toContain('53.55')
     })
 
     test('does not log when every site is complete', () => {

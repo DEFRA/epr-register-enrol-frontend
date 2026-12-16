@@ -6,6 +6,7 @@ import {
   INCOMPLETE_SITES_FLASH,
   findIncompleteSites
 } from './overseasSiteCompleteness.js'
+import { logIncompleteSites } from './incompleteSitesLog.js'
 
 // Every point that moves the application on past the overseas sites section -
 // confirming the section, submitting the application, resubmitting it after a
@@ -54,21 +55,14 @@ export function redirectIfSitesIncomplete({
     return null
   }
 
-  // Site ids and field names only - nothing the operator typed - so the log can
-  // show why a site was sent back without holding personal data. The details
-  // are in the message as well as the fields, so they can still be searched if
-  // the log platform does not index a custom field.
-  const sites = incomplete
-    .map(({ site, issues }) => {
-      const rows = new Set(issues.map(({ row }) => row))
-      return `${site.siteId}:${[...rows].join(',')}`
-    })
-    .join(';')
-  const { organisationId } = application
-  request.logger.info(
-    { check, organisationId, applicationId, sites },
-    `Incomplete overseas sites: operator sent back to site list. check=${check} organisationId=${organisationId} applicationId=${applicationId} sites=${sites}`
-  )
+  logIncompleteSites({
+    request,
+    check,
+    organisationId: application.organisationId,
+    applicationId,
+    sites: application.overseasSites?.sites,
+    materialType: application.materialType
+  })
 
   request.yar.flash(INCOMPLETE_SITES_FLASH, true)
   return h.redirect(`/accreditation/select-overseas-sites/${applicationId}`)
