@@ -72,7 +72,8 @@ function joinWithOr(t, items) {
   if (items.length < 2) {
     return last
   }
-  return `${items.slice(0, -1).join(', ')} ${t(`${RECYCLING_KEYS}.or`)} ${last}`
+  const or = t(`${RECYCLING_KEYS}.or`)
+  return `${items.slice(0, -1).join(', ')} ${or} ${last}`
 }
 
 export function validateRecyclingOperationCodes(t, codes, materialType) {
