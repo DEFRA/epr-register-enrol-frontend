@@ -1,7 +1,10 @@
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
 import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { queryTaskListUrl } from '../../common/helpers/accreditationUrls.js'
-import { resolveQueriedSectionAccess } from '../../common/helpers/queriedSectionAccess.js'
+import {
+  resolveQueriedSectionAccess,
+  accessSectionStatus
+} from '../../common/helpers/queriedSectionAccess.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
 
 function taskListUrl(applicationId) {
@@ -63,7 +66,7 @@ export const checkSiteConditionsGetController = {
 
     const { blocked, readOnly } = resolveQueriedSectionAccess(
       application,
-      application.besEvidence?.sectionStatus
+      accessSectionStatus(application, 'besEvidence')
     )
     if (blocked) {
       return h.redirect(queryTaskListUrl(applicationId))

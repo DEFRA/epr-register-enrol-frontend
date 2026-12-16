@@ -13,7 +13,8 @@ import {
 } from '../../common/helpers/regulatorQuery.js'
 import {
   resolveQueriedSectionAccess,
-  guardSectionWrite
+  guardSectionWrite,
+  accessSectionStatus
 } from '../../common/helpers/queriedSectionAccess.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
@@ -147,7 +148,7 @@ export const uploadEvidenceListGetController = {
 
     const { blocked, readOnly } = resolveQueriedSectionAccess(
       application,
-      application.besEvidence?.sectionStatus
+      accessSectionStatus(application, 'besEvidence')
     )
     if (blocked) {
       return h.redirect(queryTaskListUrl(applicationId))
@@ -242,7 +243,7 @@ export const uploadEvidenceListPostController = {
     const guardRedirect = guardSectionWrite({
       h,
       application,
-      sectionStatus: application.besEvidence?.sectionStatus,
+      sectionStatus: accessSectionStatus(application, 'besEvidence'),
       applicationId,
       ownPageUrl: request.path
     })

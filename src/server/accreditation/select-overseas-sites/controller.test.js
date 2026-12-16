@@ -11,7 +11,19 @@ import { createServer } from '../../server.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/api-client.js'
 import { config } from '../../../config/config.js'
+import { logIncompleteSites } from '../../common/helpers/incompleteSitesLog.js'
 import { accreditationApiService } from '../../common/helpers/accreditationApiService.js'
+
+vi.mock(
+  '../../common/helpers/incompleteSitesLog.js',
+  async (importOriginal) => {
+    const actual = await importOriginal()
+    return {
+      ...actual,
+      logIncompleteSites: vi.fn(actual.logIncompleteSites)
+    }
+  }
+)
 
 const APPLICATION_ID = 'app-sos-001'
 
@@ -2187,6 +2199,12 @@ describe('#selectOverseasSitesController — incomplete sites', () => {
       expect(result).toContain('data-testid="error-summary"')
       expect(result).toContain(
         `<a href="${LIST_URL}/edit/900001" data-testid="incomplete-site-error-0">Complete the missing details for Site Alpha</a>`
+      )
+      expect(logIncompleteSites).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          check: 'site-list',
+          applicationId: APPLICATION_ID
+        })
       )
     })
 

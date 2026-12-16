@@ -18,6 +18,7 @@ import { logStructuredError } from '../../../common/helpers/logging/log-structur
 import { describeSiteSaveValidationError } from '../../../common/helpers/logging/describe-site-save-validation-error.js'
 import { activeInterimSites } from '../../../common/helpers/interimSites.js'
 import { findIncompleteAnswers } from '../../../common/helpers/overseasSiteCompleteness.js'
+import { logUnsavedSite } from '../../../common/helpers/incompleteSitesLog.js'
 
 const ORS_SUCCESS_FLASH = 'orsSuccess'
 const ORS_PROMOTE_SUCCESS_FLASH = 'orsPromoteSuccess'
@@ -341,6 +342,14 @@ export const addOrsCyaPostController = {
     // came from (the operator, or Re/Ex via the site list).
     const issues = findIncompleteAnswers(t, session, materialType)
     if (issues.length > 0) {
+      logUnsavedSite({
+        request,
+        organisationId,
+        applicationId,
+        siteId: session.editingSiteId ?? session.promotingSiteId,
+        answers: session,
+        materialType
+      })
       return renderIncompleteSite({
         request,
         h,

@@ -12,6 +12,7 @@ import {
   LOCKED_STATUSES
 } from '../helpers/accreditationSelection.js'
 import { operatorHomeUrl } from '../helpers/test-pages-access.js'
+import { accessSectionStatus } from '../helpers/queriedSectionAccess.js'
 
 const ACCREDITATION_ROUTE_PREFIX = '/accreditation/'
 
@@ -124,7 +125,7 @@ export function isLockedSectionWrite(request, application) {
   if (!sectionField) {
     return false
   }
-  return application[sectionField]?.sectionStatus !== 'Queried'
+  return accessSectionStatus(application, sectionField) !== 'Queried'
 }
 
 export function hasValidSession(yar) {

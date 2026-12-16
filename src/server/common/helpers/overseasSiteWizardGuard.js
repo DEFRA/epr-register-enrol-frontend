@@ -1,5 +1,8 @@
 import { accreditationApiService } from './accreditationApiService.js'
-import { resolveQueriedSectionAccess } from './queriedSectionAccess.js'
+import {
+  resolveQueriedSectionAccess,
+  accessSectionStatus
+} from './queriedSectionAccess.js'
 import { queryTaskListUrl } from './accreditationUrls.js'
 
 // RA-481: entry guard shared by every step of the add-overseas-site and
@@ -44,7 +47,7 @@ export async function guardOverseasSiteWizardEntry({
 
   const { blocked, readOnly } = resolveQueriedSectionAccess(
     application,
-    application.overseasSites?.sectionStatus
+    accessSectionStatus(application, 'overseasSites')
   )
   if (blocked) {
     return h.redirect(queryTaskListUrl(applicationId))

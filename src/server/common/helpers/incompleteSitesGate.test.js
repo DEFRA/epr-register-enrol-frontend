@@ -27,15 +27,16 @@ const BARE_SITE = {
   selected: true
 }
 
-function run(application) {
-  const request = { yar: { flash: vi.fn() } }
+function run(application, check = 'submit') {
+  const request = { yar: { flash: vi.fn() }, logger: { info: vi.fn() } }
   const h = { redirect: vi.fn((url) => ({ redirectedTo: url })) }
   const result = redirectIfSitesIncomplete({
     request,
     h,
     t,
     application,
-    applicationId: APPLICATION_ID
+    applicationId: APPLICATION_ID,
+    check
   })
   return { result, request, h }
 }
@@ -144,5 +145,109 @@ describe('#redirectIfSitesIncomplete', () => {
         ).result
       ).toEqual({ redirectedTo: LIST_URL })
     })
+  })
+
+  describe('the log line for a site list the operator was sent back to', () => {
+    const withBareSites = application({
+      organisationId: 'org-50006',
+      overseasSites: {
+        sectionStatus: 'Completed',
+        sites: [
+          COMPLETE_SITE,
+          {
+            ...BARE_SITE,
+            siteName: 'Secret Name Ltd',
+            contactEmail: 'x@secret.example'
+          },
+          { ...BARE_SITE, siteId: 3 }
+        ]
+      }
+    })
+
+    test.each(['confirm-sites', 'query-response', 'submit'])(
+      'logs once at info with check=%s, the organisation, the application and each site with the fields it is missing',
+      (check) => {
+        const { request } = run(withBareSites, check)
+
+        expect(request.logger.info).toHaveBeenCalledTimes(1)
+        const [fields, message] = request.logger.info.mock.calls[0]
+        expect(fields).toEqual({
+          check,
+          organisationId: 'org-50006',
+          applicationId: APPLICATION_ID,
+          sites: expect.stringMatching(
+            /^2:[a-z-]+:\w+(,[a-z-]+:\w+)*;3:[a-z-]+:\w+(,[a-z-]+:\w+)*$/
+          )
+        })
+        expect(message).toBe('Incomplete overseas sites: operator stopped')
+      }
+    )
+
+    test('names no site, address or contact value', () => {
+      const { request } = run(withBareSites)
+
+      const logged = JSON.stringify(request.logger.info.mock.calls[0])
+      expect(logged).not.toContain('Secret Name Ltd')
+      expect(logged).not.toContain('secret.example')
+      expect(logged).not.toContain('Hafenstrasse')
+    })
+
+    test('lists each field and rule once per site', () => {
+      const { request } = run(withBareSites)
+
+      const [{ sites }] = request.logger.info.mock.calls[0]
+      for (const site of sites.split(';')) {
+        const rows = site.slice(site.indexOf(':') + 1).split(',')
+        expect(rows).toEqual([...new Set(rows)])
+      }
+    })
+
+    test('says whether a value is missing or merely invalid', () => {
+      const sitesFor = (coordinates) =>
+        run(
+          application({
+            overseasSites: {
+              sectionStatus: 'Completed',
+              sites: [{ ...COMPLETE_SITE, coordinates }]
+            }
+          })
+        ).request.logger.info.mock.calls[0][0].sites
+
+      const missing = sitesFor('')
+      const invalid = sitesFor('53.55112345678901, 9.99371234567890')
+      expect(missing).toMatch(/^1:coordinates:\w+$/)
+      expect(invalid).toMatch(/^1:coordinates:\w+$/)
+      expect(invalid).not.toBe(missing)
+      expect(invalid).not.toContain('53.55')
+    })
+
+    test('does not log when every site is complete', () => {
+      const { request } = run(application())
+
+      expect(request.logger.info).not.toHaveBeenCalled()
+    })
+
+    test('does not log when the sites are read-only', () => {
+      const { request } = run(
+        application({
+          applicationStatus: 'Submitted',
+          overseasSites: { sectionStatus: 'Completed', sites: [BARE_SITE] }
+        })
+      )
+
+      expect(request.logger.info).not.toHaveBeenCalled()
+    })
+  })
+
+  test('a query about the BES evidence alone also lets the sites be checked, because the pair is answered together', () => {
+    expect(
+      run(
+        application({
+          applicationStatus: 'Queried',
+          overseasSites: { sectionStatus: 'Completed', sites: [BARE_SITE] },
+          besEvidence: { sectionStatus: 'Queried' }
+        })
+      ).result
+    ).toEqual({ redirectedTo: LIST_URL })
   })
 })

@@ -11,6 +11,7 @@ import {
   setAddInterimSiteSession
 } from '../../common/helpers/addInterimSiteSession.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
+import { accessSectionStatus } from '../../common/helpers/queriedSectionAccess.js'
 
 // Split out of controller.js (RA-486 self-review, SonarCloud S104: that file
 // had grown past the 500-line limit) — these three "Change"/"Add To
@@ -45,7 +46,7 @@ function interimSiteCheckYourAnswersUrl(applicationId) {
 function isOverseasSitesSectionWriteBlocked(application) {
   return (
     application.applicationStatus === 'Queried' &&
-    application.overseasSites?.sectionStatus !== 'Queried'
+    accessSectionStatus(application, 'overseasSites') !== 'Queried'
   )
 }
 

@@ -1,8 +1,12 @@
-import { resolveQueriedSectionAccess } from './queriedSectionAccess.js'
+import {
+  accessSectionStatus,
+  resolveQueriedSectionAccess
+} from './queriedSectionAccess.js'
 import {
   INCOMPLETE_SITES_FLASH,
   findIncompleteSites
 } from './overseasSiteCompleteness.js'
+import { logIncompleteSites } from './incompleteSitesLog.js'
 
 // Every point that moves the application on past the overseas sites section -
 // confirming the section, submitting the application, resubmitting it after a
@@ -22,6 +26,8 @@ import {
  * @param {(key: string) => string} params.t
  * @param {object} params.application - application record
  * @param {string} params.applicationId
+ * @param {'confirm-sites'|'query-response'|'submit'} params.check - which
+ *   gate sent the operator back, for the log
  * @returns {object|null} a redirect to return immediately, or null to proceed
  */
 export function redirectIfSitesIncomplete({
@@ -29,11 +35,12 @@ export function redirectIfSitesIncomplete({
   h,
   t,
   application,
-  applicationId
+  applicationId,
+  check
 }) {
   const { blocked, readOnly } = resolveQueriedSectionAccess(
     application,
-    application.overseasSites?.sectionStatus
+    accessSectionStatus(application, 'overseasSites')
   )
   if (blocked || readOnly) {
     return null
@@ -47,6 +54,15 @@ export function redirectIfSitesIncomplete({
   if (incomplete.length === 0) {
     return null
   }
+
+  logIncompleteSites({
+    request,
+    check,
+    organisationId: application.organisationId,
+    applicationId,
+    sites: application.overseasSites?.sites,
+    materialType: application.materialType
+  })
 
   request.yar.flash(INCOMPLETE_SITES_FLASH, true)
   return h.redirect(`/accreditation/select-overseas-sites/${applicationId}`)
