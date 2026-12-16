@@ -221,6 +221,40 @@ function handleDeleteBaselCode(request, h, session, action, applicationId) {
   return h.redirect(cyaUrl(applicationId))
 }
 
+async function deleteSiteBesFile({
+  request,
+  h,
+  organisationId,
+  applicationId,
+  siteId,
+  fileId,
+  renderError
+}) {
+  try {
+    await accreditationApiService.deleteBesEvidenceFile(
+      organisationId,
+      applicationId,
+      siteId,
+      fileId
+    )
+  } catch (err) {
+    logStructuredError(
+      request.server.logger,
+      err,
+      { fileId, applicationId },
+      `Error deleting BES evidence file ${fileId} for application ${applicationId}`
+    )
+    if (err.status === statusCodes.conflict) {
+      return h.redirect(selectOrsUrl(applicationId))
+    }
+    return renderError(
+      'pages.cyaEvidenceForSite.validation.deleteError',
+      statusCodes.internalServerError
+    )
+  }
+  return h.redirect(cyaUrl(applicationId))
+}
+
 // Removes one of the saved site's BES files while answering a query. The
 // wizard answers stay in the session, neither saved nor cleared.
 async function handleDeleteBesFile({
@@ -256,9 +290,11 @@ async function handleDeleteBesFile({
       })
     ).code(statusCode)
 
-  const deleteErrorKey = 'pages.cyaEvidenceForSite.validation.deleteError'
   if (!application) {
-    return renderError(deleteErrorKey, statusCodes.internalServerError)
+    return renderError(
+      'pages.cyaEvidenceForSite.validation.deleteError',
+      statusCodes.internalServerError
+    )
   }
   if (
     application.applicationStatus !== 'Queried' ||
@@ -287,27 +323,27 @@ async function handleDeleteBesFile({
     )
   }
 
-  try {
-    await accreditationApiService.deleteBesEvidenceFile(
-      organisationId,
-      applicationId,
-      site.siteId,
-      fileId
-    )
-  } catch (err) {
-    logStructuredError(
-      request.server.logger,
-      err,
-      { fileId, applicationId },
-      `Error deleting BES evidence file ${fileId} for application ${applicationId}`
-    )
-    if (err.status === statusCodes.conflict) {
-      return h.redirect(selectOrsUrl(applicationId))
-    }
-    return renderError(deleteErrorKey, statusCodes.internalServerError)
-  }
+  return deleteSiteBesFile({
+    request,
+    h,
+    organisationId,
+    applicationId,
+    siteId: site.siteId,
+    fileId,
+    renderError
+  })
+}
 
-  return h.redirect(cyaUrl(applicationId))
+// The page each "remove" button leads to, or null for any other action.
+function handleRemoveAction(args) {
+  const { request, h, session, action, applicationId } = args
+  if (action.startsWith(DELETE_BASEL_CODE_ACTION_PREFIX)) {
+    return handleDeleteBaselCode(request, h, session, action, applicationId)
+  }
+  if (action.startsWith(DELETE_BES_FILE_ACTION_PREFIX)) {
+    return handleDeleteBesFile(args)
+  }
+  return null
 }
 
 export const addOrsCyaGetController = {
@@ -415,6 +451,14 @@ async function renderIncompleteSite({
   materialType,
   issues
 }) {
+  logUnsavedSite({
+    request,
+    organisationId,
+    applicationId,
+    siteId: session.editingSiteId ?? session.promotingSiteId,
+    answers: session,
+    materialType
+  })
   return renderPage(
     h,
     buildViewData(t, applicationId, session, null, {
@@ -429,6 +473,33 @@ async function renderIncompleteSite({
       ))
     })
   ).code(statusCodes.badRequest)
+}
+
+function handleSiteSaveError({
+  request,
+  h,
+  t,
+  err,
+  mode,
+  session,
+  applicationId
+}) {
+  logStructuredError(
+    request.server.logger,
+    err,
+    { apiMethod: SITE_SAVE_MODES[mode].apiMethod },
+    `CYA site save error (${SITE_SAVE_MODES[mode].apiMethod}) for application ${applicationId}${describeSiteSaveValidationError(err, buildSitePayload(session))}`
+  )
+  // RA-481: a 409 means the application locked between the guard check
+  // above and this write landing — send the operator back to the
+  // section's own (now read-only) list page rather than a raw error.
+  if (err.status === statusCodes.conflict) {
+    return h.redirect(selectOrsUrl(applicationId))
+  }
+  return renderPage(
+    h,
+    buildViewData(t, applicationId, session, t('common.errorSummaryTitle'))
+  ).code(500)
 }
 
 export const addOrsCyaPostController = {
@@ -451,19 +522,16 @@ export const addOrsCyaPostController = {
     const session = getAddOrsSession(request)
     const action = request.payload?.action ?? ''
 
-    if (action.startsWith(DELETE_BASEL_CODE_ACTION_PREFIX)) {
-      return handleDeleteBaselCode(request, h, session, action, applicationId)
-    }
-
-    if (action.startsWith(DELETE_BES_FILE_ACTION_PREFIX)) {
-      return handleDeleteBesFile({
-        request,
-        h,
-        organisationId,
-        applicationId,
-        session,
-        action
-      })
+    const removal = handleRemoveAction({
+      request,
+      h,
+      organisationId,
+      applicationId,
+      session,
+      action
+    })
+    if (removal) {
+      return removal
     }
 
     const { t } = getLocaleAndTranslator(request)
@@ -476,14 +544,6 @@ export const addOrsCyaPostController = {
     // came from (the operator, or Re/Ex via the site list).
     const issues = findIncompleteAnswers(t, session, materialType)
     if (issues.length > 0) {
-      logUnsavedSite({
-        request,
-        organisationId,
-        applicationId,
-        siteId: session.editingSiteId ?? session.promotingSiteId,
-        answers: session,
-        materialType
-      })
       return renderIncompleteSite({
         request,
         h,
@@ -502,22 +562,15 @@ export const addOrsCyaPostController = {
     try {
       savedSite = await saveSite(mode, session, organisationId, applicationId)
     } catch (err) {
-      logStructuredError(
-        request.server.logger,
-        err,
-        { apiMethod: SITE_SAVE_MODES[mode].apiMethod },
-        `CYA site save error (${SITE_SAVE_MODES[mode].apiMethod}) for application ${applicationId}${describeSiteSaveValidationError(err, buildSitePayload(session))}`
-      )
-      // RA-481: a 409 means the application locked between the guard check
-      // above and this write landing — send the operator back to the
-      // section's own (now read-only) list page rather than a raw error.
-      if (err.status === statusCodes.conflict) {
-        return h.redirect(selectOrsUrl(applicationId))
-      }
-      return renderPage(
+      return handleSiteSaveError({
+        request,
         h,
-        buildViewData(t, applicationId, session, t('common.errorSummaryTitle'))
-      ).code(500)
+        t,
+        err,
+        mode,
+        session,
+        applicationId
+      })
     }
 
     clearAddOrsSession(request)
