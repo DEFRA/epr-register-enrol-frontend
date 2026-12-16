@@ -952,7 +952,7 @@
       },
       "changeRequests": {
         "title": "[Welsh] In-year change applications",
-        "noActive": "[Welsh] You currently have no active change applications.",
+        "noActive": "[Welsh] You currently have no applications that are ready to submit and none that have been queried.",
         "viewAll": "[Welsh] View all in-year change applications",
         "table": {
           "application": "[Welsh] Application"
