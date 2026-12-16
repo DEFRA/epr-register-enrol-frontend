@@ -55,15 +55,19 @@ export function redirectIfSitesIncomplete({
   }
 
   // Site ids and field names only - nothing the operator typed - so the log can
-  // show why a site was sent back without holding personal data.
+  // show why a site was sent back without holding personal data. The details
+  // are in the message as well as the fields, so they can still be searched if
+  // the log platform does not index a custom field.
   const sites = incomplete
-    .map(
-      ({ site, issues }) =>
-        `${site.siteId}:${issues.map(({ row }) => row).join(',')}`
-    )
+    .map(({ site, issues }) => {
+      const rows = new Set(issues.map(({ row }) => row))
+      return `${site.siteId}:${[...rows].join(',')}`
+    })
     .join(';')
+  const { organisationId } = application
   request.logger.info(
-    `Incomplete overseas sites: operator sent back to site list. check=${check} organisationId=${application.organisationId} applicationId=${applicationId} sites=${sites}`
+    { check, organisationId, applicationId, sites },
+    `Incomplete overseas sites: operator sent back to site list. check=${check} organisationId=${organisationId} applicationId=${applicationId} sites=${sites}`
   )
 
   request.yar.flash(INCOMPLETE_SITES_FLASH, true)

@@ -150,4 +150,14 @@ describe('isCombinedOrsBesQuery', () => {
       })
     ).toBe(expected)
   })
+
+  test('is true for queried sites with no BES evidence section yet', () => {
+    expect(
+      isCombinedOrsBesQuery({ overseasSites: { sectionStatus: 'Queried' } })
+    ).toBe(true)
+  })
+
+  test('is false with no application', () => {
+    expect(isCombinedOrsBesQuery(undefined)).toBe(false)
+  })
 })

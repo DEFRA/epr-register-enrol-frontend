@@ -170,7 +170,13 @@ describe('#redirectIfSitesIncomplete', () => {
         const { request } = run(withBareSites, check)
 
         expect(request.logger.info).toHaveBeenCalledTimes(1)
-        const message = request.logger.info.mock.calls[0][0]
+        const [fields, message] = request.logger.info.mock.calls[0]
+        expect(fields).toEqual({
+          check,
+          organisationId: 'org-50006',
+          applicationId: APPLICATION_ID,
+          sites: message.split(' sites=')[1]
+        })
         expect(message).toMatch(
           new RegExp(
             `^Incomplete overseas sites: operator sent back to site list\\. check=${check} organisationId=org-50006 applicationId=${APPLICATION_ID} sites=2:[a-z-]+(,[a-z-]+)*;3:[a-z-]+(,[a-z-]+)*$`
@@ -182,10 +188,20 @@ describe('#redirectIfSitesIncomplete', () => {
     test('names no site, address or contact value', () => {
       const { request } = run(withBareSites)
 
-      const message = request.logger.info.mock.calls[0][0]
-      expect(message).not.toContain('Secret Name Ltd')
-      expect(message).not.toContain('secret.example')
-      expect(message).not.toContain('Hafenstrasse')
+      const logged = JSON.stringify(request.logger.info.mock.calls[0])
+      expect(logged).not.toContain('Secret Name Ltd')
+      expect(logged).not.toContain('secret.example')
+      expect(logged).not.toContain('Hafenstrasse')
+    })
+
+    test('names each missing field once per site, even when it fails more than one rule', () => {
+      const { request } = run(withBareSites)
+
+      const [{ sites }] = request.logger.info.mock.calls[0]
+      for (const site of sites.split(';')) {
+        const rows = site.split(':')[1].split(',')
+        expect(rows).toEqual([...new Set(rows)])
+      }
     })
 
     test('does not log when every site is complete', () => {

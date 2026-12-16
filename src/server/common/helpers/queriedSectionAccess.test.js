@@ -2,7 +2,6 @@ import { describe, expect, test, vi } from 'vitest'
 import {
   accessSectionStatus,
   guardSectionWrite,
-  isOrsBesQueried,
   resolveQueriedSectionAccess
 } from './queriedSectionAccess.js'
 
@@ -170,51 +169,6 @@ describe('guardSectionWrite', () => {
     })
     expect(h.redirect).not.toHaveBeenCalled()
     expect(result).toBeNull()
-  })
-})
-
-describe('isOrsBesQueried', () => {
-  test.each([
-    [
-      'ORS only',
-      {
-        overseasSites: { sectionStatus: 'Queried' },
-        besEvidence: { sectionStatus: 'Completed' }
-      },
-      true
-    ],
-    [
-      'BES only',
-      {
-        overseasSites: { sectionStatus: 'Completed' },
-        besEvidence: { sectionStatus: 'Queried' }
-      },
-      true
-    ],
-    [
-      'both',
-      {
-        overseasSites: { sectionStatus: 'Queried' },
-        besEvidence: { sectionStatus: 'Queried' }
-      },
-      true
-    ],
-    [
-      'neither',
-      {
-        overseasSites: { sectionStatus: 'Completed' },
-        besEvidence: { sectionStatus: 'InProgress' }
-      },
-      false
-    ],
-    [
-      'ORS only with no BES section yet',
-      { overseasSites: { sectionStatus: 'Queried' } },
-      true
-    ],
-    ['no application', undefined, false]
-  ])('%s', (_name, application, expected) => {
-    expect(isOrsBesQueried(application)).toBe(expected)
   })
 })
 
