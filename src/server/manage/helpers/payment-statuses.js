@@ -4,11 +4,12 @@ import { logStructuredError } from '../../common/helpers/logging/log-structured-
 /**
  * RA-600 / RA-875: the payment status of each of the accreditation's in-year
  * change applications, or null, having logged why, when they can't be read,
- * so a page can tell an outage from nothing charged. Only an accredited
- * exporter's applications are ever charged.
+ * so a page can tell an outage from nothing charged. Only an accreditation's
+ * applications are ever charged: RA-497, a reprocessor's tonnage band upgrade
+ * as well as an exporter's.
  */
 export async function fetchPaymentStatuses(request, context) {
-  if (!context.isExporter || context.isRegistrationOnly) {
+  if (context.isRegistrationOnly) {
     return []
   }
   const { applicationId } = context.application

@@ -20,7 +20,6 @@ import {
   MANAGE_MATERIAL as MATERIAL,
   MANAGE_CURRENT_YEAR as CURRENT_YEAR,
   MANAGE_URL,
-  MANAGE_REEX_URL,
   apiError,
   makeManageApp,
   mockManageGets,
@@ -280,7 +279,7 @@ describe('#manageChangeRequestsController', () => {
       expect(result).toMatch(/<title>\s*In-year change applications/)
     })
 
-    test('has ORS, Type, Charge, Status and Action columns', async () => {
+    test('has Requested change, Type, Charge, Status and Action columns', async () => {
       const result = await getPage()
 
       const head = result.slice(
@@ -291,7 +290,7 @@ describe('#manageChangeRequestsController', () => {
         [
           ...head.matchAll(/class="govuk-table__header"[^>]*>\s*([^<]+?)\s*</g)
         ].map((m) => m[1])
-      ).toEqual(['ORS', 'Type', 'Charge', 'Status', 'Action'])
+      ).toEqual(['Requested change', 'Type', 'Charge', 'Status', 'Action'])
     })
 
     test('lists every item, final ones included, most urgent status first', async () => {
@@ -475,12 +474,7 @@ describe('#manageChangeRequestsController', () => {
         'govuk-tag--turquoise',
         'Updated'
       ],
-      [
-        'item-tonnage',
-        'Tonnage band upgrade',
-        'govuk-tag--turquoise',
-        'Duly made'
-      ],
+      ['item-tonnage', 'Upgrade tonnage', 'govuk-tag--turquoise', 'Duly made'],
       ['item-granted', 'Update approved ORS', 'govuk-tag--green', 'Granted'],
       ['item-refused', 'Change application', 'govuk-tag--red', 'Refused'],
       [
@@ -508,13 +502,15 @@ describe('#manageChangeRequestsController', () => {
       }
     )
 
-    test('shows "Not applicable" for a tonnage band upgrade’s site', async () => {
+    // RA-497: a tonnage band upgrade has no site, so shows its requested band.
+    test('shows a tonnage band upgrade’s requested band in place of a site', async () => {
       const result = await getPage()
 
       const tonnage = row(result, 'item-tonnage')
       expect(tonnage).toMatch(
-        /data-testid="change-request-site-name-item-tonnage"[^>]*>\s*Not applicable\s*</
+        /data-testid="change-request-requested-band-item-tonnage"[^>]*>\s*Up to 10,000 tonnes\s*</
       )
+      expect(tonnage).not.toContain('change-request-site-name-item-tonnage')
       expect(tonnage).not.toContain('change-request-site-address-item-tonnage')
       expect(tonnage).not.toContain('change-request-orsid-item-tonnage')
     })
@@ -541,11 +537,11 @@ describe('#manageChangeRequestsController', () => {
         '<span class="govuk-visually-hidden"> Update approved ORS for Bharat Recycling</span>'
       )
       expect(row(result, 'item-tonnage')).toContain(
-        '<span class="govuk-visually-hidden"> Tonnage band upgrade</span>'
+        '<span class="govuk-visually-hidden"> Upgrade tonnage</span>'
       )
     })
 
-    test('links back to the manage page and home to the Re/Ex material page', async () => {
+    test('links back, and home, to the manage page', async () => {
       const result = await getPage()
 
       expect(result).toMatch(
@@ -553,7 +549,7 @@ describe('#manageChangeRequestsController', () => {
       )
       expect(result).toMatch(
         new RegExp(
-          `href="${MANAGE_REEX_URL}"[^>]*data-testid="return-to-home-link"[^>]*>\\s*Return to home\\s*<`
+          `href="${MANAGE_URL}"[^>]*data-testid="return-to-home-link"[^>]*>\\s*Return to home\\s*<`
         )
       )
     })
@@ -656,6 +652,70 @@ describe('#manageChangeRequestsController', () => {
         text: 'View'
       })
       expect(action(result, 'item-in-progress').text).toBe('Continue')
+    })
+
+    // RA-497: a tonnage band upgrade draft resumes on its own review page.
+    test('shows Continue to the tonnage band upgrade review on its draft row', async () => {
+      mockManageGets(
+        [makeManageApp({ wasteProcessingType: 'reprocessor' })],
+        undefined,
+        {
+          ...noChangeRequests,
+          requests: [
+            {
+              ...submittedRequest('rt', null, {
+                tonnage: tonnageItem('item-tonnage', 'InProgress')
+              }),
+              status: 'InProgress',
+              updatedAt: '2027-05-01T09:00:00Z'
+            }
+          ]
+        },
+        []
+      )
+      const response = await get(PAGE_URL)
+      expect(response.statusCode).toBe(statusCodes.ok)
+
+      expect(action(response.result, 'item-tonnage')).toEqual({
+        href: `${MANAGE_URL}/upgrade-tonnage/review`,
+        text: 'Continue',
+        hiddenText: 'Upgrade tonnage'
+      })
+    })
+
+    // RA-497: a reprocessor pays for a tonnage band upgrade too.
+    test('shows a reprocessor View and pay, and the charge, on an unpaid tonnage band upgrade', async () => {
+      mockManageGets(
+        [makeManageApp({ wasteProcessingType: 'reprocessor' })],
+        undefined,
+        {
+          ...noChangeRequests,
+          requests: [
+            submittedRequest('rt', '2027-05-01T09:00:00Z', {
+              tonnage: {
+                ...tonnageItem('item-tonnage', 'Submitted'),
+                charge: {
+                  bandDifferencePence: 163800,
+                  adminFeePence: 10000,
+                  totalPence: 173800
+                }
+              }
+            })
+          ]
+        },
+        [{ requestId: 'rt', state: 'Outstanding' }]
+      )
+      const response = await get(PAGE_URL)
+      expect(response.statusCode).toBe(statusCodes.ok)
+
+      expect(action(response.result, 'item-tonnage')).toEqual({
+        href: applicationUrl('rt'),
+        text: 'View and pay',
+        hiddenText: 'Upgrade tonnage'
+      })
+      expect(row(response.result, 'item-tonnage')).toMatch(
+        /data-testid="change-request-charge-item-tonnage"[^>]*>\s*£1,738.00\s*</
+      )
     })
 
     test('keeps the Welsh prefix and labels on Continue and View and pay', async () => {
@@ -990,7 +1050,7 @@ describe('#manageChangeRequestsController', () => {
         ['update-registered-ors', 'Update registered ORS'],
         ['update-approved-ors', 'Update approved ORS'],
         ['withdraw-overseas-site', 'Withdraw approved ORS'],
-        ['upgrade-tonnage-band', 'Tonnage band upgrade']
+        ['upgrade-tonnage-band', 'Upgrade tonnage']
       ])
     })
 
@@ -1438,9 +1498,9 @@ describe('#manageChangeRequestsController', () => {
       expect(statusCode).toBe(statusCodes.ok)
       expect(statuses(result)).toEqual(['Submitted', 'Granted', 'Refused'])
       expect(cellTexts(result, 'type')).toEqual([
-        'Tonnage band upgrade',
-        'Tonnage band upgrade',
-        'Tonnage band upgrade'
+        'Upgrade tonnage',
+        'Upgrade tonnage',
+        'Upgrade tonnage'
       ])
     })
 

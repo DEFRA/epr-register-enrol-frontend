@@ -17,9 +17,9 @@ export function dateOr(value, fallback, currentLocale) {
  * not in effect, whatever dates it carries.
  */
 export function validity(item, year, notApplicable, currentLocale) {
-  // RA-676 AC03: a granted withdrawal starts nothing; the ORS is accredited until
-  // the date the caseworker entered. RA-812: the backend keeps it as the item's
-  // validTo; an item granted before that holds it as its validFrom.
+  // RA-676 AC03: a granted withdrawal starts nothing; the ORS is accredited up
+  // to and including the date the caseworker entered. RA-812: the backend keeps
+  // it as the item's validTo; an item granted before that holds it as its validFrom.
   if (isOrsWithdrawal(item)) {
     return {
       validFrom: notApplicable,

@@ -1,0 +1,35 @@
+{# RA-497: the charges summary card (Figma 1:7649), shared by the pay page and the tonnage band upgrade review: `charges` rows, `total` in pounds and an optional `adminFeeNotice`. #}
+<div class="govuk-summary-card" data-testid="charges">
+  <div class="govuk-summary-card__title-wrapper">
+    <h2 class="govuk-summary-card__title">{{ t('common.inYearCharges.heading') }}</h2>
+  </div>
+  <div class="govuk-summary-card__content">
+    <table class="govuk-table app-card-table govuk-!-margin-bottom-0">
+      <thead class="govuk-table__head">
+        <tr class="govuk-table__row">
+          <th scope="col" class="govuk-table__header">{{ t('common.inYearCharges.applicationType') }}</th>
+          <th scope="col" class="govuk-table__header">{{ t('common.inYearCharges.charge') }}</th>
+          <th scope="col" class="govuk-table__header">{{ t('common.inYearCharges.details') }}</th>
+        </tr>
+      </thead>
+      <tbody class="govuk-table__body">
+        {% for row in charges %}
+        {% set suffix = '-' + row.key if row.key else '' %}
+        <tr class="govuk-table__row">
+          <td class="govuk-table__cell" data-testid="charge-type{{ suffix }}">{{ row.type }}</td>
+          <td class="govuk-table__cell" data-testid="charge{{ suffix }}">{{ row.charge }}</td>
+          <td class="govuk-table__cell" data-testid="charge-details{{ suffix }}">{{ row.details }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="govuk-table__row">
+          <th scope="row" class="govuk-table__header govuk-!-font-size-24">{{ t('common.inYearCharges.total') }}</th>
+          <td class="govuk-table__cell govuk-!-font-size-24 govuk-!-font-weight-bold" data-testid="total">{{ total | formatCurrency }}</td>
+          <td class="govuk-table__cell"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if adminFeeNotice %}
+  <p class="govuk-body" data-testid="admin-fee-notice">{{ adminFeeNotice }}</p>
+{% endif %}
