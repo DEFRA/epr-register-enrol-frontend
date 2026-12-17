@@ -21,10 +21,19 @@ export function setReturnToSiteCya(request, applicationId, siteId) {
   }
 }
 
+// The marker only counts while the add-site wizard is still changing that
+// site, so one left behind by an abandoned visit can't send the operator to a
+// check-your-answers page for something else.
 export function returnsToSiteCya(request, applicationId, siteId) {
   const value = request.yar.get(ACCREDITATION_SESSION_KEYS.besReturnToSiteCya)
+  const editingSiteId = request.yar.get(
+    ACCREDITATION_SESSION_KEYS.addOverseasSite
+  )?.editingSiteId
   return (
-    value?.applicationId === applicationId && value?.siteId === String(siteId)
+    value?.applicationId === applicationId &&
+    value?.siteId === String(siteId) &&
+    editingSiteId != null &&
+    String(editingSiteId) === String(siteId)
   )
 }
 

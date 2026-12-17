@@ -17,6 +17,7 @@ import {
   accessSectionStatus,
   guardSectionWrite
 } from '../../../common/helpers/queriedSectionAccess.js'
+import { removeBesEvidenceFile } from '../../../common/helpers/besEvidence.js'
 import { hasPendingSiteChange } from './bes-evidence.js'
 import { loadSavedSite, loadSavedSiteViewData } from './saved-site.js'
 import { annotateRows, buildRows } from './rows.js'
@@ -157,40 +158,6 @@ function handleDeleteBaselCode(request, h, session, action, applicationId) {
   return h.redirect(cyaUrl(applicationId))
 }
 
-async function deleteSiteBesFile({
-  request,
-  h,
-  organisationId,
-  applicationId,
-  siteId,
-  fileId,
-  renderError
-}) {
-  try {
-    await accreditationApiService.deleteBesEvidenceFile(
-      organisationId,
-      applicationId,
-      siteId,
-      fileId
-    )
-  } catch (err) {
-    logStructuredError(
-      request.server.logger,
-      err,
-      { fileId, applicationId },
-      `Error deleting BES evidence file ${fileId} for application ${applicationId}`
-    )
-    if (err.status === statusCodes.conflict) {
-      return h.redirect(selectOrsUrl(applicationId))
-    }
-    return renderError(
-      'pages.cyaEvidenceForSite.validation.deleteError',
-      statusCodes.internalServerError
-    )
-  }
-  return h.redirect(cyaUrl(applicationId))
-}
-
 // Removes one of the saved site's BES files while answering a query. The
 // wizard answers stay in the session, neither saved nor cleared.
 async function handleDeleteBesFile({
@@ -234,6 +201,7 @@ async function handleDeleteBesFile({
   }
   if (
     application.applicationStatus !== 'Queried' ||
+    session.editingSiteId == null ||
     !site ||
     hasPendingSiteChange(site, session)
   ) {
@@ -251,23 +219,29 @@ async function handleDeleteBesFile({
     return guardRedirect
   }
 
-  const uploads = site.besEvidence?.besEvidenceUploads ?? []
-  if (!uploads.some((u) => u.fileId === fileId) || uploads.length <= 1) {
-    return renderError(
-      'pages.cyaEvidenceForSite.validation.cannotDeleteLastFile',
-      statusCodes.badRequest
-    )
-  }
-
-  return deleteSiteBesFile({
-    request,
-    h,
+  const outcome = await removeBesEvidenceFile({
+    logger: request.server.logger,
     organisationId,
     applicationId,
     siteId: site.siteId,
-    fileId,
-    renderError
+    uploads: site.besEvidence?.besEvidenceUploads ?? [],
+    fileId
   })
+  if (outcome === 'deleted') {
+    return h.redirect(cyaUrl(applicationId))
+  }
+  if (outcome === 'conflict') {
+    return h.redirect(selectOrsUrl(applicationId))
+  }
+  return outcome === 'refused'
+    ? renderError(
+        'pages.cyaEvidenceForSite.validation.cannotDeleteLastFile',
+        statusCodes.badRequest
+      )
+    : renderError(
+        'pages.cyaEvidenceForSite.validation.deleteError',
+        statusCodes.internalServerError
+      )
 }
 
 // The page each "remove" button leads to, or null for any other action.

@@ -1,3 +1,7 @@
+import { accreditationApiService } from './accreditationApiService.js'
+import { logStructuredError } from './logging/log-structured-error.js'
+import { statusCodes } from '../constants/status-codes.js'
+
 export function besEvidenceRequired(site) {
   return !site.isEu && !site.isOecd && !site.conditionsOfExport
 }
@@ -32,4 +36,40 @@ export function formatDate(isoString) {
     return ''
   }
   return new Date(isoString).toLocaleDateString('en-GB')
+}
+
+/**
+ * Removes one BES evidence file from a site. A site is never left without a
+ * file (RA-570), so the only file, or one that isn't on the site, is refused.
+ * @returns {Promise<'deleted'|'refused'|'conflict'|'failed'>} conflict means the
+ *   application locked between loading it and this write
+ */
+export async function removeBesEvidenceFile({
+  logger,
+  organisationId,
+  applicationId,
+  siteId,
+  uploads,
+  fileId
+}) {
+  if (!uploads.some((u) => u.fileId === fileId) || uploads.length <= 1) {
+    return 'refused'
+  }
+  try {
+    await accreditationApiService.deleteBesEvidenceFile(
+      organisationId,
+      applicationId,
+      siteId,
+      fileId
+    )
+  } catch (err) {
+    logStructuredError(
+      logger,
+      err,
+      { fileId, applicationId },
+      `Error deleting BES evidence file ${fileId} for application ${applicationId}`
+    )
+    return err.status === statusCodes.conflict ? 'conflict' : 'failed'
+  }
+  return 'deleted'
 }

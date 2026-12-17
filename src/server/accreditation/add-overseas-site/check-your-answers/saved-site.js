@@ -61,12 +61,12 @@ export async function loadSavedSiteViewData(
   )
   return {
     interimSites: activeInterimSites(site).map(summariseInterimSite),
-    besEvidence: buildSiteBesEvidence(
-      t,
-      application,
-      site,
-      applicationId,
-      session
-    )
+    // Only when changing a site already in the application: evidence uploaded
+    // for a registered site that is only being added would stay on it if the
+    // operator cancelled.
+    besEvidence:
+      session.editingSiteId == null
+        ? null
+        : buildSiteBesEvidence(t, application, site, applicationId, session)
   }
 }

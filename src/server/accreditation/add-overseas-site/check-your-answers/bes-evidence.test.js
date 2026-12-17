@@ -112,6 +112,13 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
     return visit
   }
 
+  // "Add to application" on a registered site that isn't in the application.
+  async function addingRegisteredSite() {
+    const visit = browser()
+    await visit(`${SELECT_URL}/promote/900001`)
+    return visit
+  }
+
   const changeCountry = (visit) =>
     visit(
       `/accreditation/add-overseas-site/${APP}/site-location`,
@@ -135,6 +142,16 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
     test('has no section for a site being created', async () => {
       const { result } = await browser()(CYA_URL)
 
+      expect(result).not.toContain('data-testid="bes-section"')
+    })
+
+    test('has no section when adding a registered site to the application', async () => {
+      const visit = await addingRegisteredSite()
+
+      const { statusCode, result } = await visit(CYA_URL)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('data-testid="summary-list"')
       expect(result).not.toContain('data-testid="bes-section"')
     })
 
@@ -258,6 +275,15 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
       expect(deleteFile).not.toHaveBeenCalled()
     })
 
+    test('makes no call when adding a registered site to the application', async () => {
+      const visit = await addingRegisteredSite()
+
+      const response = await remove(visit)
+
+      expect(response.headers.location).toBe(CYA_URL)
+      expect(deleteFile).not.toHaveBeenCalled()
+    })
+
     test('makes no call when neither overseas sites nor BES is queried', async () => {
       const visit = await changingSite()
       getApplication.mockResolvedValue(
@@ -286,6 +312,16 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
       const { result } = await visit(page)
 
       expect(result).toMatch(backTo(CYA_URL))
+    })
+
+    test('confirming goes to the evidence list after "Save and come back later"', async () => {
+      const visit = await changingSite()
+      await visit(`${UPLOAD_URL}?from=site-cya`)
+
+      await visit(UPLOAD_URL, 'action=saveAndComeLater')
+      const response = await visit(EVIDENCE_CYA_URL, 'action=confirm')
+
+      expect(response.headers.location).toBe(EVIDENCE_LIST_URL)
     })
 
     test('confirming the evidence returns to the site', async () => {

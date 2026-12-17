@@ -1,5 +1,10 @@
-import { describe, test, expect } from 'vitest'
-import { besEvidenceRequired, evidenceStatus } from './besEvidence.js'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
+import {
+  besEvidenceRequired,
+  evidenceStatus,
+  removeBesEvidenceFile
+} from './besEvidence.js'
+import { accreditationApiService } from './accreditationApiService.js'
 
 const t = (key) => key.split('.').pop()
 
@@ -108,5 +113,61 @@ describe('#evidenceStatus', () => {
     )
     expect(result.text).toBe('evidenceNotUploaded')
     expect(result.tagClass).toBe('govuk-tag--grey')
+  })
+})
+
+describe('#removeBesEvidenceFile', () => {
+  const uploads = [{ fileId: 'a' }, { fileId: 'b' }]
+  const args = (overrides = {}) => ({
+    logger: { error: vi.fn() },
+    organisationId: 'org-1',
+    applicationId: 'app-1',
+    siteId: 900001,
+    uploads,
+    fileId: 'a',
+    ...overrides
+  })
+  let deleteFile
+
+  beforeEach(() => {
+    deleteFile = vi
+      .spyOn(accreditationApiService, 'deleteBesEvidenceFile')
+      .mockResolvedValue({})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  test('deletes a file when the site has another', async () => {
+    expect(await removeBesEvidenceFile(args())).toBe('deleted')
+    expect(deleteFile).toHaveBeenCalledWith('org-1', 'app-1', 900001, 'a')
+  })
+
+  test.each([
+    ['the only file', [{ fileId: 'a' }], 'a'],
+    ['a file that is not on the site', uploads, 'nope'],
+    ['any file of a site with none', [], 'a']
+  ])('refuses %s without calling the API', async (_, list, fileId) => {
+    expect(await removeBesEvidenceFile(args({ uploads: list, fileId }))).toBe(
+      'refused'
+    )
+    expect(deleteFile).not.toHaveBeenCalled()
+  })
+
+  test('reports a locked application as a conflict', async () => {
+    deleteFile.mockRejectedValue(
+      Object.assign(new Error('locked'), { status: 409 })
+    )
+
+    expect(await removeBesEvidenceFile(args())).toBe('conflict')
+  })
+
+  test('reports any other failure and logs it', async () => {
+    deleteFile.mockRejectedValue(new Error('boom'))
+    const input = args()
+
+    expect(await removeBesEvidenceFile(input)).toBe('failed')
+    expect(input.logger.error).toHaveBeenCalled()
   })
 })
