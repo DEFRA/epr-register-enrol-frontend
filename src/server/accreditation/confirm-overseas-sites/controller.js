@@ -116,6 +116,23 @@ export const confirmOverseasSitesGetController = {
   }
 }
 
+// The sites section is always completed; the BES evidence section only when
+// it is part of the same task (outside a query).
+async function completeSections(organisationId, applicationId, completesBes) {
+  await accreditationApiService.patchOverseasSites(
+    organisationId,
+    applicationId,
+    { sectionStatus: 'Completed' }
+  )
+  if (completesBes) {
+    await accreditationApiService.patchBesEvidenceSection(
+      organisationId,
+      applicationId,
+      { sectionStatus: 'Completed' }
+    )
+  }
+}
+
 export const confirmOverseasSitesPostController = {
   async handler(request, h) {
     const { t } = getLocaleAndTranslator(request)
@@ -176,18 +193,7 @@ export const confirmOverseasSitesPostController = {
     }
 
     try {
-      await accreditationApiService.patchOverseasSites(
-        organisationId,
-        applicationId,
-        { sectionStatus: 'Completed' }
-      )
-      if (completesBes) {
-        await accreditationApiService.patchBesEvidenceSection(
-          organisationId,
-          applicationId,
-          { sectionStatus: 'Completed' }
-        )
-      }
+      await completeSections(organisationId, applicationId, completesBes)
     } catch (err) {
       logStructuredError(
         request.server.logger,
