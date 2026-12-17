@@ -4,9 +4,14 @@ import {
 } from './queriedSectionAccess.js'
 import {
   INCOMPLETE_SITES_FLASH,
+  MISSING_BES_FLASH,
   findIncompleteSites
 } from './overseasSiteCompleteness.js'
-import { logIncompleteSites } from './incompleteSitesLog.js'
+import {
+  logIncompleteSites,
+  logMissingBesEvidence
+} from './incompleteSitesLog.js'
+import { besEvidenceComplete } from './besEvidence.js'
 
 // Every point that moves the application on past the overseas sites section -
 // confirming the section, submitting the application, resubmitting it after a
@@ -65,5 +70,40 @@ export function redirectIfSitesIncomplete({
   })
 
   request.yar.flash(INCOMPLETE_SITES_FLASH, true)
+  return h.redirect(`/accreditation/select-overseas-sites/${applicationId}`)
+}
+
+/**
+ * Outside a query the BES evidence is part of the sites task, so confirming the
+ * sites also needs every site that requires evidence to have clean files. Turns
+ * the operator back to the site list, which names each site missing it.
+ * @param {object} params
+ * @param {import('@hapi/hapi').Request} params.request
+ * @param {import('@hapi/hapi').ResponseToolkit} params.h
+ * @param {object} params.application - application record
+ * @param {string} params.applicationId
+ * @param {object[]} params.sites - the selected sites
+ * @returns {object|null} a redirect to return immediately, or null to proceed
+ */
+export function redirectIfBesEvidenceMissing({
+  request,
+  h,
+  application,
+  applicationId,
+  sites
+}) {
+  const missing = sites.filter((site) => !besEvidenceComplete(site))
+  if (missing.length === 0) {
+    return null
+  }
+
+  logMissingBesEvidence({
+    request,
+    organisationId: application.organisationId,
+    applicationId,
+    sites: missing
+  })
+
+  request.yar.flash(MISSING_BES_FLASH, true)
   return h.redirect(`/accreditation/select-overseas-sites/${applicationId}`)
 }

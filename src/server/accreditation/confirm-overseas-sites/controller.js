@@ -12,7 +12,10 @@ import {
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
 import { activeInterimSites } from '../../common/helpers/interimSites.js'
-import { redirectIfSitesIncomplete } from '../../common/helpers/incompleteSitesGate.js'
+import {
+  redirectIfBesEvidenceMissing,
+  redirectIfSitesIncomplete
+} from '../../common/helpers/incompleteSitesGate.js'
 
 function taskListUrl(applicationId) {
   return `/accreditation/task-list/${applicationId}`
@@ -156,12 +159,35 @@ export const confirmOverseasSitesPostController = {
 
     const sites = selectedSites(application)
 
+    // Outside a query the BES evidence is part of this task and is completed
+    // with it; in a query it has its own step afterwards.
+    const completesBes = application.applicationStatus !== 'Queried'
+    if (completesBes) {
+      const missingRedirect = redirectIfBesEvidenceMissing({
+        request,
+        h,
+        application,
+        applicationId,
+        sites
+      })
+      if (missingRedirect) {
+        return missingRedirect
+      }
+    }
+
     try {
       await accreditationApiService.patchOverseasSites(
         organisationId,
         applicationId,
         { sectionStatus: 'Completed' }
       )
+      if (completesBes) {
+        await accreditationApiService.patchBesEvidenceSection(
+          organisationId,
+          applicationId,
+          { sectionStatus: 'Completed' }
+        )
+      }
     } catch (err) {
       logStructuredError(
         request.server.logger,

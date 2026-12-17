@@ -56,6 +56,22 @@ function applyLockedRendering(task) {
   }
 }
 
+// One task for the sites and their BES evidence: queried if either part is,
+// completed only when both are, not started only when neither has begun.
+function combinedOrsBesStatus(overseasStatus, besStatus) {
+  const parts = [overseasStatus ?? 'NotStarted', besStatus ?? 'NotStarted']
+  if (parts.includes('Queried')) {
+    return 'Queried'
+  }
+  if (parts.every((p) => p === 'Completed')) {
+    return 'Completed'
+  }
+  if (parts.every((p) => p === 'NotStarted')) {
+    return 'NotStarted'
+  }
+  return 'InProgress'
+}
+
 export function buildTaskListViewModel(application, t) {
   const {
     applicationId,
@@ -130,37 +146,24 @@ export function buildTaskListViewModel(application, t) {
     const besComplete =
       (besEvidence?.sectionStatus ?? 'NotStarted') === 'Completed'
     const osLocked = !spComplete
-    const besLocked = !osComplete
-
-    const osSt = sectionStatus(overseasSites?.sectionStatus)
-    const besSt = sectionStatus(besEvidence?.sectionStatus)
-
-    tasks.push(
-      {
-        label: t('pages.taskList.tasks.overseasSites'),
-        canonicalUrl: `/accreditation/select-overseas-sites/${applicationId}`,
-        url: osLocked
-          ? null
-          : `/accreditation/select-overseas-sites/${applicationId}`,
-        locked: osLocked,
-        status: overseasSites?.sectionStatus,
-        statusTagText: osSt.tagText,
-        statusTagClass: osSt.tagClass,
-        testId: 'task-overseas-sites'
-      },
-      {
-        label: t('pages.taskList.tasks.besEvidence'),
-        canonicalUrl: `/accreditation/upload-evidence-for-overseas-site/${applicationId}`,
-        url: besLocked
-          ? null
-          : `/accreditation/upload-evidence-for-overseas-site/${applicationId}`,
-        locked: besLocked,
-        status: besEvidence?.sectionStatus,
-        statusTagText: besSt.tagText,
-        statusTagClass: besSt.tagClass,
-        testId: 'task-bes-evidence'
-      }
+    const combinedStatus = combinedOrsBesStatus(
+      overseasSites?.sectionStatus,
+      besEvidence?.sectionStatus
     )
+    const combinedSt = sectionStatus(combinedStatus)
+
+    tasks.push({
+      label: t('pages.taskList.tasks.overseasSitesAndBesEvidence'),
+      canonicalUrl: `/accreditation/select-overseas-sites/${applicationId}`,
+      url: osLocked
+        ? null
+        : `/accreditation/select-overseas-sites/${applicationId}`,
+      locked: osLocked,
+      status: combinedStatus,
+      statusTagText: combinedSt.tagText,
+      statusTagClass: combinedSt.tagClass,
+      testId: 'task-overseas-sites-bes-evidence'
+    })
 
     allComplete = allComplete && osComplete && besComplete
   }
