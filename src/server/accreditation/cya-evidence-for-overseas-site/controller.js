@@ -1,7 +1,14 @@
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
-import { accreditationApiService } from '../../common/helpers/accreditationApiService.js'
 import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
+import {
+  formatDate,
+  removeBesEvidenceFile
+} from '../../common/helpers/besEvidence.js'
+import {
+  returnsToSiteCya,
+  siteCyaUrl
+} from '../../common/helpers/besReturnToSiteCya.js'
 import {
   queryTaskListUrl,
   uploadBesEvidenceUrl
@@ -11,7 +18,6 @@ import {
   guardSectionWrite,
   accessSectionStatus
 } from '../../common/helpers/queriedSectionAccess.js'
-import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
 
 function evidenceListUrl(applicationId) {
@@ -20,13 +26,6 @@ function evidenceListUrl(applicationId) {
 
 function renderPage(h, viewData) {
   return h.view('accreditation/cya-evidence-for-overseas-site/index', viewData)
-}
-
-function formatDate(isoString) {
-  if (!isoString) {
-    return ''
-  }
-  return new Date(isoString).toLocaleDateString('en-GB')
 }
 
 // RA-570: amendLink points at upload-bes-evidence's amend route, which
@@ -151,8 +150,16 @@ async function deleteEvidenceFile({
   uploads,
   fileId
 }) {
-  const fileExists = uploads.some((u) => u.fileId === fileId)
-  if (!fileExists || uploads.length <= 1) {
+  const outcome = await removeBesEvidenceFile({
+    logger: request.server.logger,
+    organisationId,
+    applicationId,
+    siteId,
+    uploads,
+    fileId
+  })
+  if (outcome !== 'deleted') {
+    const refused = outcome === 'refused'
     return renderPage(
       h,
       buildViewData(
@@ -161,36 +168,13 @@ async function deleteEvidenceFile({
         siteId,
         siteName,
         uploads,
-        t('pages.cyaEvidenceForSite.validation.cannotDeleteLastFile')
+        t(
+          refused
+            ? 'pages.cyaEvidenceForSite.validation.cannotDeleteLastFile'
+            : 'pages.cyaEvidenceForSite.validation.deleteError'
+        )
       )
-    ).code(statusCodes.badRequest)
-  }
-
-  try {
-    await accreditationApiService.deleteBesEvidenceFile(
-      organisationId,
-      applicationId,
-      siteId,
-      fileId
-    )
-  } catch (err) {
-    logStructuredError(
-      request.server.logger,
-      err,
-      { fileId, applicationId },
-      `Error deleting BES evidence file ${fileId} for application ${applicationId}`
-    )
-    return renderPage(
-      h,
-      buildViewData(
-        t,
-        applicationId,
-        siteId,
-        siteName,
-        uploads,
-        t('pages.cyaEvidenceForSite.validation.deleteError')
-      )
-    ).code(statusCodes.internalServerError)
+    ).code(refused ? statusCodes.badRequest : statusCodes.internalServerError)
   }
 
   return h.redirect(request.path)
@@ -262,6 +246,10 @@ export const cyaEvidenceForSitePostController = {
       })
     }
 
-    return h.redirect(evidenceListUrl(applicationId))
+    return h.redirect(
+      returnsToSiteCya(request, applicationId, siteId)
+        ? siteCyaUrl(applicationId)
+        : evidenceListUrl(applicationId)
+    )
   }
 }

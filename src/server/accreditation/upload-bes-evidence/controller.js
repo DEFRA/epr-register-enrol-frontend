@@ -6,6 +6,10 @@ import { proxyUploadToCdp } from '../../common/helpers/upload/proxy-upload-to-cd
 import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
+  clearReturnToSiteCya,
+  setReturnToSiteCya
+} from '../../common/helpers/besReturnToSiteCya.js'
+import {
   queryTaskListUrl,
   uploadBesEvidenceUrl
 } from '../../common/helpers/accreditationUrls.js'
@@ -226,6 +230,7 @@ export const uploadBesEvidenceGetController = {
     )
     const { applicationId, siteId } = request.params
     const siteIdInt = Number.parseInt(siteId, 10)
+    setReturnToSiteCya(request, applicationId, siteId)
 
     const { application, errorResponse } = await fetchApplicationOrRenderError({
       request,
@@ -323,6 +328,7 @@ export const uploadBesEvidencePostController = {
     const siteName = site?.siteName ?? ''
 
     if (payload.action === 'saveAndComeLater') {
+      clearReturnToSiteCya(request)
       return h.redirect(taskListUrl(applicationId))
     }
 

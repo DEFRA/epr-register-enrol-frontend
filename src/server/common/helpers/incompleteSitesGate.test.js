@@ -172,14 +172,20 @@ describe('#redirectIfSitesIncomplete', () => {
         expect(request.logger.info).toHaveBeenCalledTimes(1)
         const [fields, message] = request.logger.info.mock.calls[0]
         expect(fields).toEqual({
-          check,
-          organisationId: 'org-50006',
-          applicationId: APPLICATION_ID,
-          sites: expect.stringMatching(
-            /^2:[a-z-]+:\w+(,[a-z-]+:\w+)*;3:[a-z-]+:\w+(,[a-z-]+:\w+)*$/
-          )
+          event: {
+            category: 'incomplete-overseas-sites',
+            action: check,
+            outcome: 'blocked',
+            reason: expect.stringMatching(
+              /^2:[a-z-]+:\w+(,[a-z-]+:\w+)*;3:[a-z-]+:\w+(,[a-z-]+:\w+)*$/
+            ),
+            reference: APPLICATION_ID
+          }
         })
-        expect(message).toBe('Incomplete overseas sites: operator stopped')
+        expect(message).toContain('Incomplete overseas sites: operator stopped')
+        expect(message).toContain(`check=${check}`)
+        expect(message).toContain('organisationId=org-50006')
+        expect(message).toContain(`applicationId=${APPLICATION_ID}`)
       }
     )
 
@@ -195,8 +201,8 @@ describe('#redirectIfSitesIncomplete', () => {
     test('lists each field and rule once per site', () => {
       const { request } = run(withBareSites)
 
-      const [{ sites }] = request.logger.info.mock.calls[0]
-      for (const site of sites.split(';')) {
+      const [{ event }] = request.logger.info.mock.calls[0]
+      for (const site of event.reason.split(';')) {
         const rows = site.slice(site.indexOf(':') + 1).split(',')
         expect(rows).toEqual([...new Set(rows)])
       }
@@ -211,7 +217,7 @@ describe('#redirectIfSitesIncomplete', () => {
               sites: [{ ...COMPLETE_SITE, coordinates }]
             }
           })
-        ).request.logger.info.mock.calls[0][0].sites
+        ).request.logger.info.mock.calls[0][0].event.reason
 
       const missing = sitesFor('')
       const invalid = sitesFor('53.55112345678901, 9.99371234567890')

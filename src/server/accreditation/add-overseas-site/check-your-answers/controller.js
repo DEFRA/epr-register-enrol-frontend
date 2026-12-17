@@ -12,11 +12,17 @@ import {
   resetAddInterimSiteSession,
   setAddInterimSiteSession
 } from '../../../common/helpers/addInterimSiteSession.js'
-import { formatSiteAddress } from '../../../common/helpers/formatSiteAddress.js'
+import { clearReturnToSiteCya } from '../../../common/helpers/besReturnToSiteCya.js'
+import {
+  accessSectionStatus,
+  guardSectionWrite
+} from '../../../common/helpers/queriedSectionAccess.js'
+import { removeBesEvidenceFile } from '../../../common/helpers/besEvidence.js'
+import { hasPendingSiteChange } from './bes-evidence.js'
+import { loadSavedSite, loadSavedSiteViewData } from './saved-site.js'
 import { annotateRows, buildRows } from './rows.js'
 import { logStructuredError } from '../../../common/helpers/logging/log-structured-error.js'
 import { describeSiteSaveValidationError } from '../../../common/helpers/logging/describe-site-save-validation-error.js'
-import { activeInterimSites } from '../../../common/helpers/interimSites.js'
 import { findIncompleteAnswers } from '../../../common/helpers/overseasSiteCompleteness.js'
 import { logUnsavedSite } from '../../../common/helpers/incompleteSitesLog.js'
 
@@ -26,6 +32,7 @@ const ORS_EDIT_SUCCESS_FLASH = 'orsEditSuccess'
 
 const ADD_INTERIM_SITE_ACTION = 'addInterimSite'
 const DELETE_BASEL_CODE_ACTION_PREFIX = 'deleteBaselCode-'
+const DELETE_BES_FILE_ACTION_PREFIX = 'deleteBesFile-'
 
 function selectOrsUrl(applicationId) {
   return `/accreditation/select-overseas-sites/${applicationId}`
@@ -54,48 +61,6 @@ function renderPage(h, viewData) {
   )
 }
 
-function summariseInterimSite(site) {
-  return {
-    siteName: site.siteName,
-    location: formatSiteAddress(site),
-    contactName: site.contactName,
-    contactEmail: site.contactEmail,
-    contactPhone: site.contactPhone,
-    recyclingOperation: (site.operationCodes ?? []).join(', ')
-  }
-}
-
-// Read-only: the interim sites already on the site being included or changed.
-// They are changed from the site list, not here. A failure to load them must
-// not stop the operator reviewing and saving the site itself.
-async function loadInterimSites(
-  request,
-  organisationId,
-  applicationId,
-  session
-) {
-  const siteId = session.editingSiteId ?? session.promotingSiteId
-  if (siteId == null) {
-    return []
-  }
-  try {
-    const application = await accreditationApiService.getApplication(
-      organisationId,
-      applicationId
-    )
-    const site = application?.overseasSites?.sites?.find(
-      (candidate) => candidate.siteId === siteId
-    )
-    return activeInterimSites(site).map(summariseInterimSite)
-  } catch (err) {
-    request.server.logger.warn(
-      { err },
-      `Could not load interim sites for the check-your-answers summary, application ${applicationId}`
-    )
-    return []
-  }
-}
-
 // RA-486: the last wizard step before this page depends on materialType —
 // Steel/Aluminium sites also visit conditions-of-export, everyone else goes
 // straight from repatriated-loads to here. Mirrors the same conditional
@@ -117,7 +82,7 @@ function buildViewData(
   applicationId,
   session,
   error,
-  { materialType, issues = [], interimSites = [] } = {}
+  { materialType, issues = [], interimSites = [], besEvidence = null } = {}
 ) {
   const { rows, errorSummary } = annotateRows(
     buildRows(t, applicationId, session, materialType),
@@ -134,6 +99,7 @@ function buildViewData(
     rows,
     errorSummary,
     interimSites,
+    besEvidence,
     interimSitesHeading: t('pages.addOverseasSite.cya.interimSitesHeading'),
     interimSiteLabels: {
       location: t('pages.addInterimSite.cya.rows.location'),
@@ -192,6 +158,111 @@ function handleDeleteBaselCode(request, h, session, action, applicationId) {
   return h.redirect(cyaUrl(applicationId))
 }
 
+// Only a Queried application, with an existing site being changed and no
+// unsaved country or conditions change, may have a BES file removed here.
+function canDeleteBesFile(application, site, session) {
+  return (
+    application.applicationStatus === 'Queried' &&
+    session.editingSiteId != null &&
+    Boolean(site) &&
+    !hasPendingSiteChange(site, session)
+  )
+}
+
+// Removes one of the saved site's BES files while answering a query. The
+// wizard answers stay in the session, neither saved nor cleared.
+async function handleDeleteBesFile({
+  request,
+  h,
+  organisationId,
+  applicationId,
+  session,
+  action
+}) {
+  const { t } = getLocaleAndTranslator(request)
+  const materialType = request.yar.get(ACCREDITATION_SESSION_KEYS.materialType)
+  const fileId = action.slice(DELETE_BES_FILE_ACTION_PREFIX.length)
+  const { application, site } = await loadSavedSite(
+    request,
+    organisationId,
+    applicationId,
+    session
+  )
+
+  const renderError = async (errorKey, statusCode) =>
+    renderPage(
+      h,
+      buildViewData(t, applicationId, session, t(errorKey), {
+        materialType,
+        ...(await loadSavedSiteViewData(
+          request,
+          t,
+          organisationId,
+          applicationId,
+          session
+        ))
+      })
+    ).code(statusCode)
+
+  if (!application) {
+    return renderError(
+      'pages.cyaEvidenceForSite.validation.deleteError',
+      statusCodes.internalServerError
+    )
+  }
+  if (!canDeleteBesFile(application, site, session)) {
+    return h.redirect(cyaUrl(applicationId))
+  }
+
+  const guardRedirect = guardSectionWrite({
+    h,
+    application,
+    sectionStatus: accessSectionStatus(application, 'besEvidence'),
+    applicationId,
+    ownPageUrl: cyaUrl(applicationId)
+  })
+  if (guardRedirect) {
+    return guardRedirect
+  }
+
+  const outcome = await removeBesEvidenceFile({
+    logger: request.server.logger,
+    organisationId,
+    applicationId,
+    siteId: site.siteId,
+    uploads: site.besEvidence?.besEvidenceUploads ?? [],
+    fileId
+  })
+  if (outcome === 'deleted' || outcome === 'conflict') {
+    return h.redirect(
+      outcome === 'deleted'
+        ? cyaUrl(applicationId)
+        : selectOrsUrl(applicationId)
+    )
+  }
+  return outcome === 'refused'
+    ? renderError(
+        'pages.cyaEvidenceForSite.validation.cannotDeleteLastFile',
+        statusCodes.badRequest
+      )
+    : renderError(
+        'pages.cyaEvidenceForSite.validation.deleteError',
+        statusCodes.internalServerError
+      )
+}
+
+// The page each "remove" button leads to, or null for any other action.
+function handleRemoveAction(args) {
+  const { request, h, session, action, applicationId } = args
+  if (action.startsWith(DELETE_BASEL_CODE_ACTION_PREFIX)) {
+    return handleDeleteBaselCode(request, h, session, action, applicationId)
+  }
+  if (action.startsWith(DELETE_BES_FILE_ACTION_PREFIX)) {
+    return handleDeleteBesFile(args)
+  }
+  return null
+}
+
 export const addOrsCyaGetController = {
   async handler(request, h) {
     const { t } = getLocaleAndTranslator(request)
@@ -210,17 +281,21 @@ export const addOrsCyaGetController = {
       return guardRedirect
     }
 
+    // Back on this page, so the evidence pages no longer need to return here.
+    clearReturnToSiteCya(request)
+
     const session = getAddOrsSession(request)
     return renderPage(
       h,
       buildViewData(t, applicationId, session, null, {
         materialType: request.yar.get(ACCREDITATION_SESSION_KEYS.materialType),
-        interimSites: await loadInterimSites(
+        ...(await loadSavedSiteViewData(
           request,
+          t,
           organisationId,
           applicationId,
           session
-        )
+        ))
       })
     )
   }
@@ -293,19 +368,55 @@ async function renderIncompleteSite({
   materialType,
   issues
 }) {
+  logUnsavedSite({
+    request,
+    organisationId,
+    applicationId,
+    siteId: session.editingSiteId ?? session.promotingSiteId,
+    answers: session,
+    materialType
+  })
   return renderPage(
     h,
     buildViewData(t, applicationId, session, null, {
       materialType,
       issues,
-      interimSites: await loadInterimSites(
+      ...(await loadSavedSiteViewData(
         request,
+        t,
         organisationId,
         applicationId,
         session
-      )
+      ))
     })
   ).code(statusCodes.badRequest)
+}
+
+function handleSiteSaveError({
+  request,
+  h,
+  t,
+  err,
+  mode,
+  session,
+  applicationId
+}) {
+  logStructuredError(
+    request.server.logger,
+    err,
+    { apiMethod: SITE_SAVE_MODES[mode].apiMethod },
+    `CYA site save error (${SITE_SAVE_MODES[mode].apiMethod}) for application ${applicationId}${describeSiteSaveValidationError(err, buildSitePayload(session))}`
+  )
+  // RA-481: a 409 means the application locked between the guard check
+  // above and this write landing — send the operator back to the
+  // section's own (now read-only) list page rather than a raw error.
+  if (err.status === statusCodes.conflict) {
+    return h.redirect(selectOrsUrl(applicationId))
+  }
+  return renderPage(
+    h,
+    buildViewData(t, applicationId, session, t('common.errorSummaryTitle'))
+  ).code(500)
 }
 
 export const addOrsCyaPostController = {
@@ -328,8 +439,16 @@ export const addOrsCyaPostController = {
     const session = getAddOrsSession(request)
     const action = request.payload?.action ?? ''
 
-    if (action.startsWith(DELETE_BASEL_CODE_ACTION_PREFIX)) {
-      return handleDeleteBaselCode(request, h, session, action, applicationId)
+    const removal = handleRemoveAction({
+      request,
+      h,
+      organisationId,
+      applicationId,
+      session,
+      action
+    })
+    if (removal) {
+      return removal
     }
 
     const { t } = getLocaleAndTranslator(request)
@@ -342,14 +461,6 @@ export const addOrsCyaPostController = {
     // came from (the operator, or Re/Ex via the site list).
     const issues = findIncompleteAnswers(t, session, materialType)
     if (issues.length > 0) {
-      logUnsavedSite({
-        request,
-        organisationId,
-        applicationId,
-        siteId: session.editingSiteId ?? session.promotingSiteId,
-        answers: session,
-        materialType
-      })
       return renderIncompleteSite({
         request,
         h,
@@ -368,22 +479,15 @@ export const addOrsCyaPostController = {
     try {
       savedSite = await saveSite(mode, session, organisationId, applicationId)
     } catch (err) {
-      logStructuredError(
-        request.server.logger,
-        err,
-        { apiMethod: SITE_SAVE_MODES[mode].apiMethod },
-        `CYA site save error (${SITE_SAVE_MODES[mode].apiMethod}) for application ${applicationId}${describeSiteSaveValidationError(err, buildSitePayload(session))}`
-      )
-      // RA-481: a 409 means the application locked between the guard check
-      // above and this write landing — send the operator back to the
-      // section's own (now read-only) list page rather than a raw error.
-      if (err.status === statusCodes.conflict) {
-        return h.redirect(selectOrsUrl(applicationId))
-      }
-      return renderPage(
+      return handleSiteSaveError({
+        request,
         h,
-        buildViewData(t, applicationId, session, t('common.errorSummaryTitle'))
-      ).code(500)
+        t,
+        err,
+        mode,
+        session,
+        applicationId
+      })
     }
 
     clearAddOrsSession(request)

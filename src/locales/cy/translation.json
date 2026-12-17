@@ -799,6 +799,12 @@
           "besEvidence": "[Welsh] Evidence of broadly equivalent standards"
         },
         "notProvided": "[Welsh] Not provided",
+        "bes": {
+          "heading": "[Welsh] Evidence of broadly equivalent standards (BES)",
+          "uploadLink": "[Welsh] Upload evidence",
+          "removeButton": "[Welsh] Remove",
+          "saveSiteFirst": "[Welsh] Save this site first. You'll upload its evidence after confirming your sites."
+        },
         "interimSitesHeading": "[Welsh] Interim sites",
         "noCodesEntered": "[Welsh] None entered",
         "removeCode": "[Welsh] Remove",

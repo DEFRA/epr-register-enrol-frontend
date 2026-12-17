@@ -15,11 +15,21 @@ function describe(siteId, issues) {
 }
 
 // Site ids, field names and rule names only, so the log can show why an
-// operator is stuck without holding personal data.
+// operator is stuck without holding personal data. CDP's OpenSearch pipeline
+// keeps only the ECS fields it allows and drops any other key, so the check,
+// the failing fields and the application go in event.* and the message.
 function write({ request, check, organisationId, applicationId, sites }) {
   request.logger.info(
-    { check, organisationId, applicationId, sites },
-    'Incomplete overseas sites: operator stopped'
+    {
+      event: {
+        category: 'incomplete-overseas-sites',
+        action: check,
+        outcome: 'blocked',
+        reason: sites,
+        reference: applicationId
+      }
+    },
+    `Incomplete overseas sites: operator stopped. check=${check} organisationId=${organisationId} applicationId=${applicationId} sites=${sites}`
   )
 }
 

@@ -8,7 +8,7 @@ import {
   buildViewData as buildBesViewData,
   uploadRejectionErrorFromQuery
 } from '../../upload-bes-evidence/controller.js'
-import { besEvidenceRequired } from '../../upload-evidence-for-overseas-site/controller.js'
+import { besEvidenceRequired } from '../../../common/helpers/besEvidence.js'
 import {
   besFileContext,
   besUploadStatusPre,
