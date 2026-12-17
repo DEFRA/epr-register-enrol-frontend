@@ -475,10 +475,13 @@
         "addAnother": "Add another interim site"
       },
       "incompleteTag": "Incomplete",
+      "besNeededTag": "Evidence needed",
+      "besDisclosure": "Evidence of broadly equivalent standards",
       "validation": {
         "noSitesAccredited": "Add at least one overseas reprocessing site to accreditation",
         "saveError": "Sorry, we were unable to save your site selection. Please try again.",
-        "incompleteSite": "Complete the missing details for {siteName}"
+        "incompleteSite": "Complete the missing details for {siteName}",
+        "missingEvidence": "Upload evidence of broadly equivalent standards for {siteName}"
       }
     },
     "confirmOverseasSites": {
@@ -804,7 +807,9 @@
           "heading": "Evidence of broadly equivalent standards (BES)",
           "uploadLink": "Upload evidence",
           "removeButton": "Remove",
-          "saveSiteFirst": "Save this site first. You'll upload its evidence after confirming your sites."
+          "rejectedTag": "Rejected",
+          "replaceFirstHint": "To replace the only file, upload a new one first, then remove this one.",
+          "saveSiteFirst": "Add this site first. You can then upload its evidence by choosing Change on the site list."
         },
         "interimSitesHeading": "Interim sites",
         "noCodesEntered": "None entered",
