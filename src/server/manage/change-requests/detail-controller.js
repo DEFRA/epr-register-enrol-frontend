@@ -42,8 +42,8 @@ import {
 } from './detail-interim-sites.js'
 import { dateOr, validity } from './detail-validity.js'
 import { proposedOf, withProposed } from './proposed-details.js'
-import { findQueriedInterimSite } from './respond/load.js'
-import { FLASH_PROBLEM, FLASH_UPDATED } from './respond/steps.js'
+import { FLASH_PROBLEM, findQueriedInterimSite } from './respond/load.js'
+import { FLASH_UPDATED } from './respond/steps.js'
 import { interimSiteUrl, respondUrl } from './respond/urls.js'
 
 // Rows not shown on Figma 604:137479's site details.
