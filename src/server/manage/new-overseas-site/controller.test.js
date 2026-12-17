@@ -821,9 +821,13 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
         'contact-phone',
         'recycling-operations'
       ])
-      expect(result).not.toContain(
-        'Do you also want to add it to your accreditation'
-      )
+      for (const text of [
+        'Do you also want to add it to your accreditation',
+        'Yes, add it to our accreditation',
+        'No, only add to our registration'
+      ]) {
+        expect(result).not.toContain(text)
+      }
       expect(result).toMatch(
         new RegExp(
           `href="${ITEM}/add-to-accreditation"[^>]*data-testid="back-link"`
@@ -860,9 +864,13 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
           `href="${ITEM}/${step}${FROM_CYA}" data-testid="change-${id}"`
         )
       }
-      expect(result).not.toContain(
-        'Do you also want to add it to your accreditation'
-      )
+      for (const text of [
+        'Do you also want to add it to your accreditation',
+        'Yes, add it to our accreditation',
+        'No, only add to our registration'
+      ]) {
+        expect(result).not.toContain(text)
+      }
       expect(result).toMatch(
         new RegExp(`href="${ITEM}/bes-evidence"[^>]*data-testid="back-link"`)
       )
