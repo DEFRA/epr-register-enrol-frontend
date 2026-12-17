@@ -90,7 +90,7 @@
             <dl class="govuk-summary-list">
               {% for file in besEvidence.files %}
                 <div class="govuk-summary-list__row" data-testid="bes-file-{{ file.fileId }}">
-                  <dt class="govuk-summary-list__key">{{ file.filename }}</dt>
+                  <dt class="govuk-summary-list__key">{{ file.filename }}{% if file.rejected %} <strong class="govuk-tag govuk-tag--red" data-testid="bes-rejected-{{ file.fileId }}">{{ besEvidence.labels.rejected }}</strong>{% endif %}</dt>
                   <dd class="govuk-summary-list__value">
                     {{ besEvidence.labels.startDate }}: {{ file.startDate }}<br>
                     {{ besEvidence.labels.endDate }}: {{ file.endDate }}
@@ -115,6 +115,10 @@
             </dl>
           {% else %}
             <p class="govuk-body">{{ besEvidence.labels.noFiles }}</p>
+          {% endif %}
+
+          {% if besEvidence.replaceFirstHint and besEvidence.canChange %}
+            <p class="govuk-hint" data-testid="bes-replace-first-hint">{{ besEvidence.replaceFirstHint }}</p>
           {% endif %}
 
           {% if besEvidence.canChange %}
