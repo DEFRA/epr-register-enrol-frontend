@@ -158,6 +158,17 @@ function handleDeleteBaselCode(request, h, session, action, applicationId) {
   return h.redirect(cyaUrl(applicationId))
 }
 
+// Only a Queried application, with an existing site being changed and no
+// unsaved country or conditions change, may have a BES file removed here.
+function canDeleteBesFile(application, site, session) {
+  return (
+    application.applicationStatus === 'Queried' &&
+    session.editingSiteId != null &&
+    Boolean(site) &&
+    !hasPendingSiteChange(site, session)
+  )
+}
+
 // Removes one of the saved site's BES files while answering a query. The
 // wizard answers stay in the session, neither saved nor cleared.
 async function handleDeleteBesFile({
@@ -199,12 +210,7 @@ async function handleDeleteBesFile({
       statusCodes.internalServerError
     )
   }
-  if (
-    application.applicationStatus !== 'Queried' ||
-    session.editingSiteId == null ||
-    !site ||
-    hasPendingSiteChange(site, session)
-  ) {
+  if (!canDeleteBesFile(application, site, session)) {
     return h.redirect(cyaUrl(applicationId))
   }
 
@@ -227,11 +233,12 @@ async function handleDeleteBesFile({
     uploads: site.besEvidence?.besEvidenceUploads ?? [],
     fileId
   })
-  if (outcome === 'deleted') {
-    return h.redirect(cyaUrl(applicationId))
-  }
-  if (outcome === 'conflict') {
-    return h.redirect(selectOrsUrl(applicationId))
+  if (outcome === 'deleted' || outcome === 'conflict') {
+    return h.redirect(
+      outcome === 'deleted'
+        ? cyaUrl(applicationId)
+        : selectOrsUrl(applicationId)
+    )
   }
   return outcome === 'refused'
     ? renderError(
