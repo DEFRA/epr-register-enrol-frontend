@@ -1,5 +1,5 @@
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
-import { countrySelect } from '../../common/data/countries.js'
+import { countrySelectOptions } from '../../common/data/countries.js'
 import {
   trimCoordinates,
   validateSiteLocationFields
@@ -154,7 +154,7 @@ async function patchSite(request, body) {
 // --- Location: country and coordinates -------------------------------------
 
 function locationView(h, t, request, draft, fields, errors) {
-  const { countries, selected } = countrySelect(fields.country)
+  const { countries, selected } = countrySelectOptions(fields.country)
   return h.view(VIEWS.location, {
     pageTitle: t('pages.addOverseasSite.siteLocation.title'),
     heading: t('pages.addOverseasSite.siteLocation.heading'),

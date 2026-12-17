@@ -82,10 +82,6 @@
             <strong class="govuk-tag {{ besEvidence.status.tagClass }}" data-testid="bes-status">{{ besEvidence.status.text }}</strong>
           </p>
 
-          {% if besEvidence.notice %}
-            <div class="govuk-inset-text" data-testid="bes-notice">{{ besEvidence.notice }}</div>
-          {% endif %}
-
           {% if besEvidence.files.length %}
             <dl class="govuk-summary-list">
               {% for file in besEvidence.files %}

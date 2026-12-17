@@ -803,8 +803,7 @@
         "bes": {
           "heading": "Evidence of broadly equivalent standards (BES)",
           "uploadLink": "Upload evidence",
-          "removeButton": "Remove",
-          "saveSiteFirst": "Save this site first. You'll upload its evidence after confirming your sites."
+          "removeButton": "Remove"
         },
         "interimSitesHeading": "Interim sites",
         "noCodesEntered": "None entered",

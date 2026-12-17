@@ -1,4 +1,4 @@
-import { countrySelect } from '../../common/data/countries.js'
+import { countrySelectOptions } from '../../common/data/countries.js'
 import { validationErrors } from '../../common/helpers/accreditationChangesService.js'
 import {
   trimCoordinates,
@@ -103,7 +103,7 @@ export const STEPS = {
     },
     validate: (ctx, values) => validateSiteLocationFields(ctx.t, values),
     render: (h, ctx, fields, errors) => {
-      const { countries, selected } = countrySelect(fields.country)
+      const { countries, selected } = countrySelectOptions(fields.country)
       return h.view(VIEWS.location, {
         pageTitle: text(ctx, 'siteLocation.title'),
         heading: text(ctx, 'siteLocation.heading'),

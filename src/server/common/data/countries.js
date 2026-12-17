@@ -220,7 +220,7 @@ const COUNTRIES_BY_NORMALISED_NAME = new Map(
  * @param {string | null | undefined} value
  * @returns {{countries: string[], selected: string}}
  */
-export function countrySelect(value) {
+export function countrySelectOptions(value) {
   const name = (value ?? '').trim()
   if (!name) {
     return { countries: COUNTRIES, selected: '' }

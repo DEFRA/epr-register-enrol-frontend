@@ -67,6 +67,19 @@ describe('#answersFromSite', () => {
     ).toBe('51.1234567890, -0.9876543210')
   })
 
+  // RA-916: so check your answers shows, and saving sends, the list name even
+  // when the operator never opens the location page.
+  test.each([
+    ['Türkiye', 'Turkey'],
+    ['Czechia', 'Czech Republic'],
+    ['germany', 'Germany'],
+    ['Hong Kong', 'Hong Kong']
+  ])('seeds the saved country %s as %s', (country, expected) => {
+    expect(answersFromSite({ ...COMPLETE_SITE, country }).country).toBe(
+      expected
+    )
+  })
+
   test('falls back to empty answers for a site with nothing filled in', () => {
     expect(answersFromSite({ siteId: 1 })).toEqual({
       siteName: '',

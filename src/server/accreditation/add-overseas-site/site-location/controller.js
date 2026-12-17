@@ -5,7 +5,7 @@ import {
   getAddOrsSession,
   setAddOrsSession
 } from '../../../common/helpers/addOverseasSiteSession.js'
-import { countrySelect } from '../../../common/data/countries.js'
+import { countrySelectOptions } from '../../../common/data/countries.js'
 import {
   trimCoordinates,
   validateSiteLocationFields
@@ -28,7 +28,7 @@ function renderPage(h, viewData) {
 }
 
 function buildViewData(t, applicationId, fields, errors) {
-  const { countries, selected } = countrySelect(fields.country)
+  const { countries, selected } = countrySelectOptions(fields.country)
   return {
     pageTitle: t('pages.addOverseasSite.siteLocation.title'),
     heading: t('pages.addOverseasSite.siteLocation.heading'),

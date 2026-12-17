@@ -172,17 +172,18 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
       expect(result).not.toContain('data-testid="bes-section"')
     })
 
-    test('offers no actions while a country change is unsaved', async () => {
+    // RA-915: saving a site no longer clears its BES uploads, so an unsaved
+    // country change doesn't hold back the evidence.
+    test('keeps every action while a country change is unsaved', async () => {
       const visit = await changingSite()
       await changeCountry(visit)
 
       const { result } = await visit(CYA_URL)
 
-      expect(result).toContain('data-testid="bes-file-file-a"')
-      expect(result).toContain('Save this site first')
-      expect(result).not.toContain('data-testid="bes-upload-link"')
-      expect(result).not.toContain('data-testid="bes-remove-file-a"')
-      expect(result).not.toContain('data-testid="bes-amend-file-a"')
+      expect(result).not.toContain('data-testid="bes-notice"')
+      expect(result).toContain('data-testid="bes-remove-file-a"')
+      expect(result).toContain(`${UPLOAD_URL}/amend/file-a?from=site-cya`)
+      expect(result).toContain(`href="${UPLOAD_URL}?from=site-cya"`)
     })
 
     test('still renders the site when the saved record cannot be loaded', async () => {
@@ -265,14 +266,14 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
       expect(deleteFile).not.toHaveBeenCalled()
     })
 
-    test('makes no call while a country change is unsaved', async () => {
+    test('removes the file while a country change is unsaved', async () => {
       const visit = await changingSite()
       await changeCountry(visit)
 
       const response = await remove(visit)
 
+      expect(deleteFile).toHaveBeenCalledWith(null, APP, 900001, 'file-a')
       expect(response.headers.location).toBe(CYA_URL)
-      expect(deleteFile).not.toHaveBeenCalled()
     })
 
     test('makes no call when adding a registered site to the application', async () => {

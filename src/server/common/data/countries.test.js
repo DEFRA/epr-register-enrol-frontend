@@ -1,11 +1,11 @@
 import { describe, test, expect } from 'vitest'
-import { COUNTRIES, countrySelect } from './countries.js'
+import { COUNTRIES, countrySelectOptions } from './countries.js'
 
 // RA-916: a carried-over site's country shows selected even when it isn't
 // spelled the way our list spells it.
-describe('#countrySelect', () => {
+describe('#countrySelectOptions', () => {
   test('selects a listed country as it is', () => {
-    expect(countrySelect('Germany')).toEqual({
+    expect(countrySelectOptions('Germany')).toEqual({
       countries: COUNTRIES,
       selected: 'Germany'
     })
@@ -18,7 +18,7 @@ describe('#countrySelect', () => {
   ])(
     'matches %s to the listed %s, ignoring case and accents',
     (value, name) => {
-      expect(countrySelect(value)).toEqual({
+      expect(countrySelectOptions(value)).toEqual({
         countries: COUNTRIES,
         selected: name
       })
@@ -30,14 +30,14 @@ describe('#countrySelect', () => {
     ['TURKIYE', 'Turkey'],
     ['Czechia', 'Czech Republic']
   ])('maps the alternative name %s to the listed %s', (value, name) => {
-    expect(countrySelect(value)).toEqual({
+    expect(countrySelectOptions(value)).toEqual({
       countries: COUNTRIES,
       selected: name
     })
   })
 
   test('adds a country that is not on the list as an extra option, selected', () => {
-    expect(countrySelect('Hong Kong')).toEqual({
+    expect(countrySelectOptions('Hong Kong')).toEqual({
       countries: [...COUNTRIES, 'Hong Kong'],
       selected: 'Hong Kong'
     })
@@ -46,7 +46,7 @@ describe('#countrySelect', () => {
   test.each([[''], ['   '], [null], [undefined]])(
     'selects nothing for %j',
     (value) => {
-      expect(countrySelect(value)).toEqual({
+      expect(countrySelectOptions(value)).toEqual({
         countries: COUNTRIES,
         selected: ''
       })

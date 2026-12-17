@@ -4,32 +4,16 @@ import {
 } from '../../../common/helpers/besEvidence.js'
 import { FROM_SITE_CYA } from '../../../common/helpers/besReturnToSiteCya.js'
 import { uploadBesEvidenceUrl } from '../../../common/helpers/accreditationUrls.js'
-import { answersFromSite } from '../../../common/helpers/overseasSiteCompleteness.js'
 import {
   accessSectionStatus,
   resolveQueriedSectionAccess
 } from '../../../common/helpers/queriedSectionAccess.js'
 
-// Saving a site with a new country or conditions of export makes the backend
-// clear its BES uploads, so evidence can't be changed until the site is saved.
-export function hasPendingSiteChange(site, session) {
-  const saved = answersFromSite(site)
-  return ['country', 'conditionsOfExport'].some(
-    (answer) => (session[answer] ?? null) !== (saved[answer] ?? null)
-  )
-}
-
 /**
  * The BES evidence shown on a saved site's check-your-answers page, only while
  * the application is queried. Null when the section isn't shown.
  */
-export function buildSiteBesEvidence(
-  t,
-  application,
-  site,
-  applicationId,
-  session
-) {
+export function buildSiteBesEvidence(t, application, site, applicationId) {
   if (application?.applicationStatus !== 'Queried' || !site) {
     return null
   }
@@ -40,7 +24,6 @@ export function buildSiteBesEvidence(
   if (blocked) {
     return null
   }
-  const pendingSiteChange = hasPendingSiteChange(site, session)
   const uploadUrl = uploadBesEvidenceUrl(applicationId, site.siteId)
   const from = `?from=${FROM_SITE_CYA}`
   return {
@@ -54,10 +37,7 @@ export function buildSiteBesEvidence(
       amendUrl: `${uploadUrl}/amend/${u.fileId}${from}`
     })),
     uploadUrl: `${uploadUrl}${from}`,
-    canChange: !readOnly && !pendingSiteChange,
-    notice: pendingSiteChange
-      ? t('pages.addOverseasSite.cya.bes.saveSiteFirst')
-      : null,
+    canChange: !readOnly,
     labels: {
       startDate: t('pages.cyaEvidenceForSite.startDate'),
       endDate: t('pages.cyaEvidenceForSite.endDate'),
