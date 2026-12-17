@@ -28,23 +28,10 @@ import {
 } from '../../common/test-helpers/manage-api.js'
 import { setupManagePageServer } from '../../common/test-helpers/manage-page.js'
 import { currentYear } from '../../common/helpers/currentYear.js'
-import { fetchPaymentStatuses } from '../helpers/payment-statuses.js'
 
 vi.mock('../../common/helpers/reex-organisation-service.js', () => ({
   operatorCanAccessOrganisation: vi.fn()
 }))
-
-// The real payment statuses, which a test can replace once: a
-// registration-only operator's are never read.
-vi.mock('../helpers/payment-statuses.js', async (importOriginal) => {
-  const actual = await importOriginal()
-  return {
-    ...actual,
-    fetchPaymentStatuses: vi.fn((...args) =>
-      actual.fetchPaymentStatuses(...args)
-    )
-  }
-})
 
 const PAGE_URL = `${MANAGE_URL}/change-requests`
 // Read before any test spies on apiClient, which in tests is this same client.
@@ -586,9 +573,8 @@ describe('#manageChangeRequestsController', () => {
   })
 
   // RA-875: each row's action follows its submission's state: Continue on a
-  // draft, View and pay on the rows of a submission still to pay for, and View
-  // otherwise. RA-884: a queried row the operator can answer here is View to
-  // its item, unpaid or not.
+  // draft, View and pay on every row of a submission still to pay for (in
+  // place of View, queried rows too), and View otherwise.
   describe('row actions', () => {
     const DRAFT_URL = `${MANAGE_URL}/change-application`
     const applicationUrl = (requestId) =>
@@ -622,19 +608,19 @@ describe('#manageChangeRequestsController', () => {
     })
 
     test.each(['Outstanding', 'InProgress', 'Unknown'])(
-      'shows View and pay on the unqueried rows of a %s submission, to its application page from this list, and View to the item on its queried row',
+      'shows View and pay on every row of a %s submission, queried ones too, to its application page from this list',
       async (state) => {
         const result = await getPageWithPayments([{ requestId: 'r2', state }])
 
-        expect(action(result, 'item-submitted')).toMatchObject({
-          href: applicationUrl('r2'),
-          text: 'View and pay'
-        })
-        expect(action(result, 'item-queried')).toEqual({
-          href: `${PAGE_URL}/item-queried`,
-          text: 'View',
-          hiddenText: 'Update approved ORS for Bharat Recycling'
-        })
+        for (const itemId of ['item-queried', 'item-submitted']) {
+          expect(action(result, itemId)).toMatchObject({
+            href: applicationUrl('r2'),
+            text: 'View and pay'
+          })
+        }
+        expect(action(result, 'item-queried').hiddenText).toBe(
+          'Update approved ORS for Bharat Recycling'
+        )
         expect(action(result, 'item-updated')).toMatchObject({
           href: `${PAGE_URL}/item-updated`,
           text: 'View'
@@ -742,89 +728,11 @@ describe('#manageChangeRequestsController', () => {
         href: `/cy${DRAFT_URL}`,
         text: '[Welsh] Continue'
       })
-      expect(action(result, 'item-submitted')).toMatchObject({
+      expect(action(result, 'item-queried')).toMatchObject({
         href: `/cy${applicationUrl('r2')}`,
         text: '[Welsh] View and pay'
       })
-      expect(action(result, 'item-queried')).toMatchObject({
-        href: `/cy${PAGE_URL}/item-queried`,
-        text: '[Welsh] View'
-      })
     })
-
-    // RA-884: a queried tonnage band upgrade is not answered on its item page.
-    test('shows View and pay on a queried tonnage band upgrade still to pay for', async () => {
-      mockManageGets(
-        [makeManageApp({ wasteProcessingType: 'reprocessor' })],
-        undefined,
-        {
-          ...noChangeRequests,
-          requests: [
-            submittedRequest('rt', '2027-05-01T09:00:00Z', {
-              tonnage: tonnageItem('item-tonnage', 'Queried')
-            })
-          ]
-        },
-        [{ requestId: 'rt', state: 'Outstanding' }]
-      )
-      const response = await get(PAGE_URL)
-      expect(response.statusCode).toBe(statusCodes.ok)
-
-      expect(action(response.result, 'item-tonnage')).toMatchObject({
-        href: applicationUrl('rt'),
-        text: 'View and pay'
-      })
-    })
-
-    // RA-884: a registration-only operator answers a new or registered ORS's
-    // query only, not an accreditation's item.
-    test.each([
-      {
-        type: 'an approved ORS update',
-        selected: true,
-        text: 'View and pay',
-        href: applicationUrl('r2')
-      },
-      {
-        type: 'a registered ORS update',
-        selected: false,
-        text: 'View',
-        href: `${PAGE_URL}/item-queried`
-      }
-    ])(
-      'shows a registration-only operator $text on a queried $type still to pay for',
-      async ({ selected, text, href }) => {
-        mockManageGets([], registrationOnlyExporter, {
-          ...noChangeRequests,
-          requests: [
-            submittedRequest('r2', '2027-03-01T09:00:00Z', {
-              sites: [
-                {
-                  ...orsItem(
-                    'item-queried',
-                    1,
-                    'Bharat Recycling',
-                    'update-overseas-site',
-                    'Queried'
-                  ),
-                  selected
-                }
-              ]
-            })
-          ]
-        })
-        fetchPaymentStatuses.mockResolvedValueOnce([
-          { requestId: 'r2', state: 'Outstanding' }
-        ])
-        const response = await get(PAGE_URL)
-        expect(response.statusCode).toBe(statusCodes.ok)
-
-        expect(action(response.result, 'item-queried')).toMatchObject({
-          href,
-          text
-        })
-      }
-    )
   })
 
   describe('with no change requests', () => {

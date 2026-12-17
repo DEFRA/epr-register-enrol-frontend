@@ -68,13 +68,7 @@ export function findQueriedInterimSite(item, interimSiteId) {
   )
 }
 
-/**
- * Whether the operator answers the found item's query on the item routes: not
- * a tonnage band upgrade's, and a registration-only operator only a new or
- * registered ORS's (RA-856). Also the in-year change applications list's, for
- * its Queried rows' View (RA-884).
- */
-export function isAnswerableHere(found, context) {
+function isAnswerableHere(found, context) {
   if (!found || found.isTonnage) {
     return false
   }
