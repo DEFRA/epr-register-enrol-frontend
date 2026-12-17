@@ -10,6 +10,15 @@ import { logStructuredError } from '../../common/helpers/logging/log-structured-
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
 import { redirectIfSitesIncomplete } from '../../common/helpers/incompleteSitesGate.js'
 
+// Statuses an application can move to when the query is closed under the
+// operator (a determination, or a withdrawal).
+const QUERY_CLOSED_STATUSES = new Set([
+  'AwaitingDecision',
+  'Approved',
+  'Rejected',
+  'Withdrawn'
+])
+
 function renderPage(h, viewData) {
   return h.view('accreditation/query-declaration/index', viewData)
 }
@@ -66,6 +75,24 @@ function baseViewData(t, applicationId, fullName, role, organisationName = '') {
     fullName: fullName ?? '',
     role: role ?? ''
   }
+}
+
+function notQueriedResponse(
+  h,
+  t,
+  application,
+  { applicationId, fullName, role }
+) {
+  return renderPage(h, {
+    ...baseViewData(
+      t,
+      applicationId,
+      fullName,
+      role,
+      application.organisationName ?? ''
+    ),
+    error: t('pages.queryDeclaration.validation.notQueriedError')
+  }).code(409)
 }
 
 export const queryDeclarationGetController = {
@@ -143,9 +170,17 @@ export const queryDeclarationPostController = {
       return errorResponse
     }
 
-    const statusRedirect = redirectIfStatusNot(h, application, 'Queried')
-    if (statusRedirect) {
-      return statusRedirect
+    // RA-884: a determination can close the query while this page is open;
+    // those statuses get the not-queried message, any other goes back silently.
+    if (QUERY_CLOSED_STATUSES.has(application.applicationStatus)) {
+      return notQueriedResponse(h, t, application, {
+        applicationId,
+        fullName,
+        role
+      })
+    }
+    if (application.applicationStatus !== 'Queried') {
+      return h.redirect(landingUrl(application))
     }
 
     const incompleteRedirect = redirectIfSitesIncomplete({
@@ -192,16 +227,11 @@ export const queryDeclarationPostController = {
         `Error resubmitting application ${applicationId}`
       )
       if (err.status === 409) {
-        return renderPage(h, {
-          ...baseViewData(
-            t,
-            applicationId,
-            fullName,
-            role,
-            application.organisationName ?? ''
-          ),
-          error: t('pages.queryDeclaration.validation.notQueriedError')
-        }).code(409)
+        return notQueriedResponse(h, t, application, {
+          applicationId,
+          fullName,
+          role
+        })
       }
       if (err.status === 502) {
         return renderPage(h, {

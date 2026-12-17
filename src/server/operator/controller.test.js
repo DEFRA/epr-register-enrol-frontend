@@ -262,6 +262,18 @@ describe('#operatorController', () => {
       }
     )
 
+    test('lists the in-year change org first and the reprocessor last', async () => {
+      setConfig({ inYearChangesEnabled: true, stubEnabled: true })
+
+      const result = await getOperatorPage()
+      const manageTestIds = [
+        ...result.matchAll(/data-testid="(manage-[a-z-]+-link)"/g)
+      ].map(([, testId]) => testId)
+
+      expect(manageTestIds[0]).toBe('manage-in-year-change-link')
+      expect(manageTestIds.at(-1)).toBe('manage-reprocessor-link')
+    })
+
     test('does not list any manage page when the flag is off', async () => {
       setConfig({ inYearChangesEnabled: false, stubEnabled: true })
 

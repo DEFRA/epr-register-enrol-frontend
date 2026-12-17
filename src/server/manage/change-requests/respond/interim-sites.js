@@ -6,9 +6,8 @@ import {
 } from '../../../accreditation/manage-overseas-sites/interim-site-page.js'
 import { savedOrRefused } from '../../../accreditation/manage-overseas-sites/update/shared.js'
 import { canChangeInterimSites } from '../../../common/constants/changeRequests.js'
-import { loadQueriedItem } from './load.js'
+import { FLASH_PROBLEM, loadQueriedItem } from './load.js'
 import { respondUrl } from './urls.js'
-import { FLASH_PROBLEM } from './steps.js'
 
 // AC02B (RA-856): in the response to a query the operator can add, change and
 // remove interim sites, for the types that have them (a new approved ORS, a

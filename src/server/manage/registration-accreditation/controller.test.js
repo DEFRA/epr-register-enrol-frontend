@@ -1770,7 +1770,7 @@ describe('#manageRegistrationAccreditationController', () => {
       function expectEmptyState(result, listUrl = LIST_PAGE_URL) {
         expect(result).not.toContain('data-testid="change-requests-table"')
         expect(result).toMatch(
-          /data-testid="no-active-change-requests"[^>]*>\s*You currently have no active change applications\.\s*</
+          /data-testid="no-active-change-requests"[^>]*>\s*You currently have no applications that are ready to submit and none that have been queried\.\s*</
         )
         expect(result).toContain(
           `<a href="${listUrl}" class="govuk-link" data-testid="view-change-requests-link">View all in-year change applications</a>`
@@ -1779,6 +1779,16 @@ describe('#manageRegistrationAccreditationController', () => {
 
       test('with no change requests', async () => {
         expectEmptyState(await getSection(noChangeRequests))
+      })
+
+      test('in Welsh', async () => {
+        const result = await getSection(noChangeRequests, {
+          url: WELSH_PAGE_URL
+        })
+
+        expect(result).toMatch(
+          /data-testid="no-active-change-requests"[^>]*>\s*\[Welsh\] You currently have no applications that are ready to submit and none that have been queried\.\s*</
+        )
       })
 
       test('with only paid submissions and no queries', async () => {

@@ -66,13 +66,27 @@ export function hasCoreCode(codes) {
 const RECYCLING_KEYS =
   'pages.addOverseasSite.recyclingOperationDetails.validation'
 
+// GOV.UK style: "R3", "R3 or R5", "R3, R4 or R5".
+function joinWithOr(t, items) {
+  const last = items.at(-1)
+  if (items.length < 2) {
+    return last
+  }
+  const or = t(`${RECYCLING_KEYS}.or`)
+  return `${items.slice(0, -1).join(', ')} ${or} ${last}`
+}
+
 export function validateRecyclingOperationCodes(t, codes, materialType) {
   const applicable = applicableCodesForMaterialType(materialType)
   if (codes.length === 0 || !codes.every((code) => applicable.includes(code))) {
     return t(`${RECYCLING_KEYS}.required`)
   }
   if (!hasCoreCode(codes)) {
-    return t(`${RECYCLING_KEYS}.coreCodeRequired`)
+    // RA-884: names only the core codes offered for the material.
+    const coreCodes = applicable.filter((code) => CORE_CODES.has(code))
+    return t(`${RECYCLING_KEYS}.coreCodeRequired`, {
+      codes: joinWithOr(t, coreCodes)
+    })
   }
   return null
 }

@@ -14,6 +14,31 @@ import {
 import { findItem } from '../change-request-items.js'
 import { respondUrl } from './urls.js'
 
+// A problem shown on the item's page after a respond page sends the operator
+// back to it.
+export const FLASH_PROBLEM = 'changeRequestProblem'
+
+// RA-884: statuses an item can move to once its query is closed under the
+// operator (a determination, or a withdrawal).
+const QUERY_CLOSED_STATUSES = new Set([
+  ITEM_STATUSES.dulyMade,
+  ITEM_STATUSES.approved,
+  ITEM_STATUSES.rejected,
+  ITEM_STATUSES.withdrawn
+])
+
+/**
+ * RA-884: back to the item's page with the not-queried message, for a reply
+ * to a query that is no longer open.
+ */
+export function notQueriedResponse(ctx, h) {
+  ctx.request.yar.flash(
+    FLASH_PROBLEM,
+    ctx.t('pages.queryDeclaration.validation.notQueriedError')
+  )
+  return h.redirect(ctx.itemUrl)
+}
+
 // The backend's names for an ORS's fields, where the site record's differ.
 const SITE_FIELD = { rejectedLoadsArrangements: 'repatriatedLoads' }
 
@@ -73,7 +98,8 @@ function scopesOf(item, context) {
  * RA-698: what every queried-item page needs, or `{ response }` when the page
  * must not render. A page is for the operator's own Queried ORS item only:
  * anything else (a tonnage item, an unknown item) is a 404, and an item that
- * is no longer Queried goes back to its own page, which is read only.
+ * is no longer Queried goes back to its own page, which is read only: with
+ * the not-queried message when its query has been closed (RA-884).
  *
  * A new ORS isn't on an accreditation until it is granted, and an update of a
  * registered ORS (RA-856) is on none, so each is answered on the registration's
@@ -101,6 +127,9 @@ export async function loadQueriedItem(request, h) {
   const { item } = found
   const { itemScope, uploadScopeId } = scopesOf(item, context)
   const itemUrl = respondUrl(request.params, item.itemId, currentLocale)
+  if (QUERY_CLOSED_STATUSES.has(item.status)) {
+    return { response: notQueriedResponse({ request, t, itemUrl }, h) }
+  }
   if (item.status !== ITEM_STATUSES.queried || !item.query) {
     return { response: h.redirect(itemUrl) }
   }

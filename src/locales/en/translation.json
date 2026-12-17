@@ -727,7 +727,8 @@
         },
         "validation": {
           "required": "Select at least one recycling operation",
-          "coreCodeRequired": "Select R3, R4 or R5"
+          "coreCodeRequired": "Select {{codes}}",
+          "or": "or"
         },
         "continueButton": "Continue",
         "cancelLink": "Cancel"
@@ -952,7 +953,7 @@
       },
       "changeRequests": {
         "title": "In-year change applications",
-        "noActive": "You currently have no active change applications.",
+        "noActive": "You currently have no applications that are ready to submit and none that have been queried.",
         "viewAll": "View all in-year change applications",
         "table": {
           "application": "Application"
