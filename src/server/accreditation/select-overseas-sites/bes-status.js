@@ -16,17 +16,16 @@ function besFiles(site) {
   }))
 }
 
-// Outside a query each site shows whether its evidence is still needed, and,
-// once the application is locked and no site can be changed, the evidence
-// itself. While queried the evidence is handled on its own list.
+// Each site lists its evidence, which the page shows read-only wherever the
+// sites can't be changed (locked, or another section queried). Outside a query
+// it also shows whether evidence is still needed; while queried that is
+// handled on the evidence list.
 export function flagBesEvidence(sections, application) {
-  if (application?.applicationStatus === 'Queried') {
-    return sections
-  }
+  const queried = application?.applicationStatus === 'Queried'
   const flag = (sites) =>
     sites.map((site) => ({
       ...site,
-      besNeeded: !besEvidenceComplete(site),
+      besNeeded: !queried && !besEvidenceComplete(site),
       besRequired: besEvidenceRequired(site),
       besFiles: besFiles(site)
     }))

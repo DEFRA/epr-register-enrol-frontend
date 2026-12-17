@@ -64,9 +64,12 @@ describe('#flagBesEvidence', () => {
     expect(flagged.accredited[1].besNeeded).toBe(true)
   })
 
-  test('leaves the sites alone while the application is queried', () => {
-    const input = sections()
-    expect(flagBesEvidence(input, { applicationStatus: 'Queried' })).toBe(input)
+  test('lists the files but never asks for evidence while the application is queried', () => {
+    const flagged = flagBesEvidence(sections(), {
+      applicationStatus: 'Queried'
+    })
+    expect(flagged.accredited.map((s) => s.besNeeded)).toEqual([false, false])
+    expect(flagged.accredited[1].besFiles).toHaveLength(1)
   })
 })
 
