@@ -5,8 +5,11 @@ import {
   getAddOrsSession,
   setAddOrsSession
 } from '../../../common/helpers/addOverseasSiteSession.js'
-import { COUNTRIES } from '../../../common/data/countries.js'
-import { validateSiteLocationFields } from '../../../common/helpers/overseasSiteLocationValidation.js'
+import { countrySelect } from '../../../common/data/countries.js'
+import {
+  trimCoordinates,
+  validateSiteLocationFields
+} from '../../../common/helpers/overseasSiteLocationValidation.js'
 
 function selectOrsUrl(applicationId) {
   return `/accreditation/select-overseas-sites/${applicationId}`
@@ -25,6 +28,7 @@ function renderPage(h, viewData) {
 }
 
 function buildViewData(t, applicationId, fields, errors) {
+  const { countries, selected } = countrySelect(fields.country)
   return {
     pageTitle: t('pages.addOverseasSite.siteLocation.title'),
     heading: t('pages.addOverseasSite.siteLocation.heading'),
@@ -32,8 +36,8 @@ function buildViewData(t, applicationId, fields, errors) {
     cancelLink: t('pages.addOverseasSite.siteName.cancelLink'),
     backLink: siteNameUrl(applicationId),
     cancelUrl: selectOrsUrl(applicationId),
-    countries: COUNTRIES,
-    fields,
+    countries,
+    fields: { ...fields, country: selected },
     errors
   }
 }
@@ -46,7 +50,7 @@ function extractFields(payload) {
     stateOrRegion: (payload?.stateOrRegion ?? '').trim(),
     postcode: (payload?.postcode ?? '').trim(),
     country: (payload?.country ?? '').trim(),
-    coordinates: (payload?.coordinates ?? '').trim()
+    coordinates: trimCoordinates((payload?.coordinates ?? '').trim())
   }
 }
 

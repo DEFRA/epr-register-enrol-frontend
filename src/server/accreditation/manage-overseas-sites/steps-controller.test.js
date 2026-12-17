@@ -619,6 +619,41 @@ describe('#manageOverseasSites BES evidence (RA-492)', () => {
     expect(result).toContain('Coordinates are locked')
   })
 
+  // RA-916
+  test('location: an unlisted country on the site shows selected', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      ...view,
+      sites: [{ ...view.sites[0], lockedFields: [] }],
+      activeRequest: {
+        sites: [
+          {
+            ...view.activeRequest.sites[0],
+            effective: { country: 'Hong Kong' }
+          }
+        ]
+      }
+    })
+    const { result } = await server.inject(`${SITE}/location`)
+    expect(result).toMatch(
+      /<option value="Hong Kong" selected>Hong Kong<\/option>/
+    )
+  })
+
+  // RA-914
+  test('location: coordinates with more than 10 decimal places are saved trimmed', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue(view)
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+    const { headers } = await server.inject({
+      method: 'POST',
+      url: `${SITE}/location`,
+      payload: { coordinates: '19.07600000000001,72.87770000000009' }
+    })
+    expect(patch).toHaveBeenCalledWith(expect.any(String), {
+      coordinates: '19.0760000000, 72.8777000000'
+    })
+    expect(headers.location).toBe(SITE)
+  })
+
   test('recycling operation: renders the add-overseas-site page for an unlocked site', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue(view)
     const { statusCode, result } = await server.inject(

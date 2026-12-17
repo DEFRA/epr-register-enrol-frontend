@@ -12,16 +12,15 @@ const MAX_LATITUDE = 90
 const MIN_LONGITUDE = -180
 const MAX_LONGITUDE = 180
 const MIN_COORDINATE_DECIMAL_PLACES = 4
-// RA-580-2: new ceiling — 4 dp remains the required minimum accuracy, 10 dp is the max.
+// RA-580-2: 4 dp is the required minimum accuracy. RA-914: anything past
+// 10 dp (old saved data, values pasted from maps) is cut off, never refused.
 const MAX_COORDINATE_DECIMAL_PLACES = 10
 const COORDINATE_NUMBER_PATTERN = /^-?\d+(\.\d+)?$/
-// RA-468: a place name, not a free-text address line — letters plus the
-// punctuation real town/city names use (spaces, hyphens, apostrophes), e.g.
-// "Stratford-upon-Avon", "King's Lynn". No digits or other symbols. The
-// lookahead requires at least one letter, so a value made up of only
-// punctuation (e.g. "-'-") isn't waved through as a "valid" town/city
-// (review: masante).
-const TOWN_OR_CITY_REGEX = /^(?=.*\p{L})[\p{L}\s'-]+$/u
+// RA-917: a place name needs at least one letter; anything else real town
+// names carry (digits, full stops, brackets, curly apostrophes, e.g.
+// "Cergy Cedex 2", "St. Gallen", "Frankfurt (Oder)", "’s-Hertogenbosch") is
+// allowed. The 100-character maximum is the length rule below.
+const TOWN_OR_CITY_LETTER = /\p{L}/u
 
 function decimalPlaces(value) {
   const pointIndex = value.indexOf('.')
@@ -46,34 +45,54 @@ function coordinateRangeError(lat, lng) {
   return null
 }
 
-function isWithinAllowedPrecision(value) {
-  const places = decimalPlaces(value)
-  return (
-    places >= MIN_COORDINATE_DECIMAL_PLACES &&
-    places <= MAX_COORDINATE_DECIMAL_PLACES
-  )
-}
-
 function coordinatePrecisionError(latRaw, lngRaw) {
   const hasAllowedPrecision =
-    isWithinAllowedPrecision(latRaw) && isWithinAllowedPrecision(lngRaw)
+    decimalPlaces(latRaw) >= MIN_COORDINATE_DECIMAL_PLACES &&
+    decimalPlaces(lngRaw) >= MIN_COORDINATE_DECIMAL_PLACES
   return hasAllowedPrecision ? null : 'precision'
 }
 
+function numericCoordinateParts(raw) {
+  const parts = splitCoordinateParts((raw ?? '').trim())
+  if (!parts?.every((part) => COORDINATE_NUMBER_PATTERN.test(part))) {
+    return null
+  }
+  return parts
+}
+
+function truncateDecimalPlaces(value) {
+  const pointIndex = value.indexOf('.')
+  return pointIndex === -1
+    ? value
+    : value.slice(0, pointIndex + 1 + MAX_COORDINATE_DECIMAL_PLACES)
+}
+
+/**
+ * RA-914: coordinates with more than 10 decimal places, cut (not rounded) to
+ * 10 and rebuilt as "lat, lng", e.g. "51.12345678901234,-0.1" becomes
+ * "51.1234567890, -0.1". Anything else, including text that isn't a pair of
+ * numbers, comes back unchanged for the validation to judge.
+ *
+ * @param {string} raw
+ * @returns {string}
+ */
+export function trimCoordinates(raw) {
+  const parts = numericCoordinateParts(raw)
+  if (
+    !parts?.some((part) => decimalPlaces(part) > MAX_COORDINATE_DECIMAL_PLACES)
+  ) {
+    return raw
+  }
+  return parts.map(truncateDecimalPlaces).join(', ')
+}
+
 function parseCoordinates(raw) {
-  const trimmed = (raw ?? '').trim()
-  const parts = splitCoordinateParts(trimmed)
+  const parts = numericCoordinateParts(raw)
   if (!parts) {
     return { valid: false, error: 'invalid' }
   }
 
   const [latRaw, lngRaw] = parts
-  if (
-    !COORDINATE_NUMBER_PATTERN.test(latRaw) ||
-    !COORDINATE_NUMBER_PATTERN.test(lngRaw)
-  ) {
-    return { valid: false, error: 'invalid' }
-  }
 
   const rangeError = coordinateRangeError(
     Number.parseFloat(latRaw),
@@ -88,7 +107,7 @@ function parseCoordinates(raw) {
     return { valid: false, error: precisionError }
   }
 
-  return { valid: true, value: trimmed }
+  return { valid: true }
 }
 
 const COORDINATES_ERROR_KEYS = {
@@ -105,7 +124,7 @@ function validateTownOrCity(t, townOrCity) {
   if (!townOrCity) {
     return t('pages.addOverseasSite.siteLocation.validation.townOrCityRequired')
   }
-  if (!TOWN_OR_CITY_REGEX.test(townOrCity)) {
+  if (!TOWN_OR_CITY_LETTER.test(townOrCity)) {
     return t('pages.addOverseasSite.siteLocation.validation.townOrCityInvalid')
   }
   return null

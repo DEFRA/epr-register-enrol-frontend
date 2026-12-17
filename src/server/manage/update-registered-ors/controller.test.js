@@ -1,4 +1,5 @@
 import { describe, test, expect, vi } from 'vitest'
+import { load } from 'cheerio'
 
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/api-client.js'
@@ -232,6 +233,28 @@ describe('#updateRegisteredOrs (RA-683)', () => {
       expect.objectContaining({ country: 'Spain', townOrCity: 'Madrid' })
     )
   })
+
+  // RA-916: a registered site's country shows selected however it is spelled.
+  test.each([
+    ['T\u00fcrkiye', 'Turkey'],
+    ['Hong Kong', 'Hong Kong']
+  ])(
+    'the location shows the saved country %s as %s selected',
+    async (saved, shown) => {
+      mockReads({
+        entry: {
+          siteId: 4,
+          site: { ...registeredSite, country: saved },
+          pendingRequestStatus: null
+        }
+      })
+      const { result } = await get(`${ORS}/location`)
+      const selected = load(result)('#country option[selected]')
+        .map((_, option) => load(option).text())
+        .get()
+      expect(selected).toEqual([shown])
+    }
+  )
 
   test('a missing name is refused without saving', async () => {
     mockReads()

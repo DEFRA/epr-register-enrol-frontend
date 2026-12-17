@@ -481,12 +481,12 @@ describe('#updateOverseasSite (RA-682)', () => {
       ],
       [
         'location',
-        { addressLine1: '1 Road', townOrCity: 'Port 9' },
+        { addressLine1: '1 Road', townOrCity: '99' },
         'data-testid="townOrCity-error"'
       ],
       [
         'location',
-        { addressLine1: '1 Road', townOrCity: 'Port 9' },
+        { addressLine1: '1 Road', townOrCity: '99' },
         'aria-describedby="townOrCity-error"'
       ]
     ])(
