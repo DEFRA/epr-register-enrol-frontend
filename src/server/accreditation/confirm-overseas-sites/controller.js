@@ -133,6 +133,30 @@ async function completeSections(organisationId, applicationId, completesBes) {
   }
 }
 
+function saveFailedResponse({ request, h, t, err, applicationId, sites }) {
+  logStructuredError(
+    request.server.logger,
+    err,
+    { applicationId },
+    `Error confirming overseas sites ${applicationId}`
+  )
+  // RA-481: a 409 means the application locked between the guard check
+  // and this write landing — send the operator back to this page so it
+  // re-fetches and renders read-only.
+  if (err.status === statusCodes.conflict) {
+    return h.redirect(request.path)
+  }
+  return renderPage(
+    h,
+    buildViewData(
+      t,
+      applicationId,
+      sites,
+      t('pages.confirmOverseasSites.saveError')
+    )
+  ).code(500)
+}
+
 export const confirmOverseasSitesPostController = {
   async handler(request, h) {
     const { t } = getLocaleAndTranslator(request)
@@ -195,27 +219,7 @@ export const confirmOverseasSitesPostController = {
     try {
       await completeSections(organisationId, applicationId, completesBes)
     } catch (err) {
-      logStructuredError(
-        request.server.logger,
-        err,
-        { applicationId },
-        `Error confirming overseas sites ${applicationId}`
-      )
-      // RA-481: a 409 means the application locked between the guard check
-      // above and this write landing — send the operator back to this page
-      // so it re-fetches and renders read-only.
-      if (err.status === statusCodes.conflict) {
-        return h.redirect(request.path)
-      }
-      return renderPage(
-        h,
-        buildViewData(
-          t,
-          applicationId,
-          sites,
-          t('pages.confirmOverseasSites.saveError')
-        )
-      ).code(500)
+      return saveFailedResponse({ request, h, t, err, applicationId, sites })
     }
 
     // RA-698: queried with the BES evidence, the sites are one task with it,
