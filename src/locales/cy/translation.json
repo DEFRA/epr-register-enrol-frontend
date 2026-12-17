@@ -726,7 +726,8 @@
         },
         "validation": {
           "required": "[Welsh] Select at least one recycling operation",
-          "coreCodeRequired": "Dewiswch R3, R4 neu R5"
+          "coreCodeRequired": "Dewiswch {{codes}}",
+          "or": "neu"
         },
         "continueButton": "Parhau",
         "cancelLink": "[Welsh] Cancel"
@@ -957,7 +958,7 @@
       },
       "changeRequests": {
         "title": "[Welsh] In-year change applications",
-        "noActive": "[Welsh] You currently have no active change applications.",
+        "noActive": "[Welsh] You currently have no applications that are ready to submit and none that have been queried.",
         "viewAll": "[Welsh] View all in-year change applications",
         "table": {
           "application": "[Welsh] Application"

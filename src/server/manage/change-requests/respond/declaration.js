@@ -8,8 +8,7 @@ import {
 } from '../../../accreditation/submit-declaration/controller.js'
 import { canChangeInterimSites } from '../../../common/constants/changeRequests.js'
 import { manageUrl } from '../../helpers/manage-urls.js'
-import { loadQueriedItem } from './load.js'
-import { FLASH_PROBLEM } from './steps.js'
+import { FLASH_PROBLEM, loadQueriedItem, notQueriedResponse } from './load.js'
 
 // RA-698: the declaration that answers the query. No fee is due, so a
 // successful resubmit goes straight back to the manage page.
@@ -50,9 +49,10 @@ async function resubmit(request, h, ctx, { fullName, jobTitle }) {
     )
     return null
   } catch (err) {
-    // 409: no longer Queried (another tab answered it).
+    // 409: no longer Queried (another tab answered it, or RA-884 a
+    // determination closed the query).
     if (err.status === statusCodes.conflict) {
-      return h.redirect(ctx.itemUrl)
+      return notQueriedResponse(ctx, h)
     }
     // 422: nothing has changed since the query.
     if (err.status === statusCodes.unprocessableEntity) {
