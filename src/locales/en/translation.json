@@ -829,11 +829,11 @@
         "body": "You can continue to add more sites or proceed with your application."
       },
       "addToAccreditation": {
-        "title": "Add to an existing accreditation",
-        "heading": "Do you want to add this overseas reprocessing site to an existing accreditation?",
-        "yes": "Yes, add it to an existing accreditation",
-        "no": "No, only add it as registered",
-        "required": "Select whether to add this overseas reprocessing site to an existing accreditation"
+        "title": "Add to your accreditation",
+        "heading": "This site will be added to your registration. Do you also want to add it to your accreditation?",
+        "yes": "Yes, add it to our accreditation",
+        "no": "No, only add to our registration",
+        "required": "Select whether to also add this overseas reprocessing site to your accreditation"
       }
     },
     "addInterimSite": {

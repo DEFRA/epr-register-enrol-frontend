@@ -828,11 +828,11 @@
         "body": "[Welsh] You can continue to add more sites or proceed with your application."
       },
       "addToAccreditation": {
-        "title": "[Welsh] Add to an existing accreditation",
-        "heading": "[Welsh] Do you want to add this overseas reprocessing site to an existing accreditation?",
-        "yes": "[Welsh] Yes, add it to an existing accreditation",
-        "no": "[Welsh] No, only add it as registered",
-        "required": "[Welsh] Select whether to add this overseas reprocessing site to an existing accreditation"
+        "title": "[Welsh] Add to your accreditation",
+        "heading": "[Welsh] This site will be added to your registration. Do you also want to add it to your accreditation?",
+        "yes": "[Welsh] Yes, add it to our accreditation",
+        "no": "[Welsh] No, only add to our registration",
+        "required": "[Welsh] Select whether to also add this overseas reprocessing site to your accreditation"
       }
     },
     "addInterimSite": {
