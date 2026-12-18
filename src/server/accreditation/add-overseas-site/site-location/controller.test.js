@@ -430,6 +430,41 @@ describe('#addOverseasSiteSiteLocationController', () => {
       expect(result).toContain('value="52.1234567890, 13.9876543210"')
     })
 
+    // RA-914: trimming keeps the range and 4 decimal place minimum checks.
+    test('refuses trimmed coordinates whose latitude is out of range', async () => {
+      const { statusCode, result } = await server.inject({
+        method: 'POST',
+        url: BASE_URL,
+        headers: postHeaders,
+        payload:
+          'addressLine1=123+Main+St&addressLine2=&townOrCity=Berlin&stateOrRegion=&postcode=&country=Germany&coordinates=95.12345678901234%2C13.98765432109876'
+      })
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expectFieldError(
+        result,
+        'coordinates',
+        'Latitude must be between -90 and 90'
+      )
+    })
+
+    test('refuses trimmed coordinates whose other value has fewer than 4 decimal places', async () => {
+      const { statusCode, result } = await server.inject({
+        method: 'POST',
+        url: BASE_URL,
+        headers: postHeaders,
+        payload:
+          'addressLine1=123+Main+St&addressLine2=&townOrCity=Berlin&stateOrRegion=&postcode=&country=Germany&coordinates=52.12345678901234%2C13.98'
+      })
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expectFieldError(
+        result,
+        'coordinates',
+        'Enter the latitude and longitude to between 4 and 10 decimal places, for example 51.5034, -0.1275'
+      )
+    })
+
     test('accepts coordinates with exactly 10 decimal places and redirects', async () => {
       const { statusCode, headers } = await server.inject({
         method: 'POST',
