@@ -56,15 +56,23 @@ function applyLockedRendering(task) {
   }
 }
 
+const ANSWERED_STATUSES = ['Completed', 'Submitted']
+
 // One task for the sites and their BES evidence: queried if either part is,
-// completed only when both are, not started only when neither has begun.
+// answered (the furthest status of the two) only when both are, not started
+// only when neither has begun.
 function combinedOrsBesStatus(overseasStatus, besStatus) {
   const parts = [overseasStatus ?? 'NotStarted', besStatus ?? 'NotStarted']
   if (parts.includes('Queried')) {
     return 'Queried'
   }
-  if (parts.every((p) => p === 'Completed')) {
-    return 'Completed'
+  // Both parts answered: the furthest status wins, so a locked application
+  // whose sections are Submitted keeps its task viewable (AC6) rather than
+  // falling through to InProgress, which applyLockedRendering locks.
+  if (parts.every((p) => ANSWERED_STATUSES.includes(p))) {
+    return ANSWERED_STATUSES[
+      Math.max(...parts.map((p) => ANSWERED_STATUSES.indexOf(p)))
+    ]
   }
   if (parts.every((p) => p === 'NotStarted')) {
     return 'NotStarted'

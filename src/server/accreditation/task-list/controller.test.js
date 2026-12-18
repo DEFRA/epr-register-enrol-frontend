@@ -407,7 +407,11 @@ describe('#buildTaskListViewModel', () => {
       ['InProgress', 'NotStarted', 'In progress'],
       ['NotStarted', 'Completed', 'In progress'],
       ['Queried', 'Completed', 'Queried'],
-      ['Completed', 'Queried', 'Queried']
+      ['Completed', 'Queried', 'Queried'],
+      ['Submitted', 'Submitted', 'Submitted'],
+      ['Completed', 'Submitted', 'Submitted'],
+      ['Submitted', 'Completed', 'Submitted'],
+      ['Submitted', 'NotStarted', 'In progress']
     ])(
       'combined status for sites %s and BES %s is %s',
       (overseas, bes, expected) => {
@@ -419,6 +423,27 @@ describe('#buildTaskListViewModel', () => {
           t
         )
         expect(vm.tasks[3].statusTagText).toBe(expected)
+      }
+    )
+
+    test.each(['Completed', 'Submitted'])(
+      'keeps the combined task linked and read-only once locked with its sections %s',
+      (sectionStatus) => {
+        const vm = buildTaskListViewModel(
+          makeExporterApp({
+            applicationStatus: 'Submitted',
+            prns: { sectionStatus: 'Completed' },
+            businessPlan: { sectionStatus: 'Completed' },
+            samplingPlan: { sectionStatus: 'Completed' },
+            overseasSites: { sectionStatus },
+            besEvidence: { sectionStatus }
+          }),
+          t
+        )
+        const task = vm.tasks[3]
+        expect(task.locked).toBe(false)
+        expect(task.url).toContain('/select-overseas-sites/')
+        expect(task.readOnly).toBe(true)
       }
     )
 

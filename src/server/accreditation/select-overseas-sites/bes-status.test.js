@@ -89,4 +89,25 @@ describe('#besEvidenceErrors', () => {
       }
     ])
   })
+
+  test('gives one entry per site missing evidence, each naming its own site', () => {
+    const second = { siteId: 4, siteName: 'Site D', isEu: false, isOecd: false }
+    const flagged = flagBesEvidence(sections({ newSites: [eu, second] }), {
+      applicationStatus: 'Draft'
+    })
+    const errors = besEvidenceErrors(
+      t,
+      'app-1',
+      flagged,
+      (appId, siteId) => `/edit/${appId}/${siteId}`
+    )
+    expect(errors.map((e) => e.message)).toEqual([
+      'pages.selectOverseasSites.validation.missingEvidence Site A',
+      'pages.selectOverseasSites.validation.missingEvidence Site D'
+    ])
+    expect(errors.map((e) => e.href)).toEqual([
+      '/edit/app-1/1',
+      '/edit/app-1/4'
+    ])
+  })
 })
