@@ -5,36 +5,24 @@ import { APPROVED_STATUS } from '../../common/constants/applicationStatuses.js'
 import { currentYear } from '../../common/helpers/currentYear.js'
 import { matchesUrlMaterial } from './url-material.js'
 
-const hasAccreditationNumber = (application) =>
-  Boolean(application.accreditationNumber?.trim())
+const hasAccreditationNumber = ({ accreditationNumber }) =>
+  typeof accreditationNumber === 'string' && accreditationNumber.trim() !== ''
 
 // RA-927: an Approved application without an accreditation number is bad
 // data (case management always issues the number first), so it is never the
 // current accreditation; the page falls back to the registration instead.
-function selectCurrentAccreditation(
-  registrationApplications,
-  year,
-  { logger, organisationId, registrationNumber }
-) {
+function selectCurrentAccreditation(registrationApplications, year) {
   const approved = registrationApplications.filter(
     (application) =>
       application.year === year &&
       application.applicationStatus === APPROVED_STATUS
   )
-  const numberless = approved.filter(
-    (application) => !hasAccreditationNumber(application)
-  )
-  if (numberless.length > 0) {
-    logger.warn(
-      {
-        organisationId,
-        registrationNumber,
-        applicationIds: numberless.map(({ applicationId }) => applicationId)
-      },
-      'Approved current-year accreditation application has no accreditation number'
+  return {
+    chosen: latestByCreatedAt(approved.filter(hasAccreditationNumber)),
+    numberless: approved.filter(
+      (application) => !hasAccreditationNumber(application)
     )
   }
-  return latestByCreatedAt(approved.filter(hasAccreditationNumber))
 }
 
 /**
@@ -73,11 +61,22 @@ export async function fetchCurrentAccreditation({
     )
     // RA-425: the compliance period is always the current calendar year,
     // never a URL parameter.
-    const chosen = selectCurrentAccreditation(
+    const { chosen, numberless } = selectCurrentAccreditation(
       registrationApplications,
-      currentYear(),
-      { logger, organisationId, registrationNumber }
+      currentYear()
     )
+    if (numberless.length > 0) {
+      logger.warn(
+        {
+          organisationId,
+          registrationId,
+          registrationNumber,
+          ...urlMaterial,
+          applicationIds: numberless.map(({ applicationId }) => applicationId)
+        },
+        'Approved current-year accreditation application has no accreditation number'
+      )
+    }
     if (!chosen) {
       logger.info(
         { organisationId, registrationId, ...urlMaterial },
