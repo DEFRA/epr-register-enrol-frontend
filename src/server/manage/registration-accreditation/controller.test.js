@@ -60,6 +60,23 @@ const stubExporterUrl = (year = currentYear()) =>
 
 const reprocessorApp = () => makeApp({ wasteProcessingType: 'reprocessor' })
 
+function expectRegistrationOnlyRows(result) {
+  expect(result).toMatch(
+    /<p[^>]*>\s*Registration status:\s*<\/p>\s*<div class="govuk-body" data-testid="registration-status">/
+  )
+  expect(result).toMatch(
+    /data-testid="registration-status-tag"[^>]*>\s*Granted\s*</
+  )
+  expect(result).toMatch(
+    new RegExp(
+      `data-testid="registration-number"[^>]*>\\s*${REGISTRATION_NUMBER}\\s*<`
+    )
+  )
+  expect(result).not.toContain('data-testid="application-status"')
+  expect(result).not.toContain('data-testid="accreditation-number"')
+  expect(result).not.toContain('data-testid="expiry-date"')
+}
+
 function fetchedApplicationIds(getSpy) {
   return getSpy.mock.calls
     .map(([url]) => url)
@@ -173,6 +190,71 @@ describe('#manageRegistrationAccreditationController', () => {
       await get(PAGE_URL)
 
       expect(fetchedApplicationIds(getSpy)).toEqual(['app-next-year'])
+    })
+  })
+
+  // RA-927: case management always issues the number before approving, so a
+  // numberless Approved application is bad data.
+  describe('an Approved current-year application with no accreditation number', () => {
+    const numberless = (overrides = {}) =>
+      makeApp({
+        id: 'app-numberless',
+        accreditationReference: null,
+        createdAt: '2026-11-01T00:00:00Z',
+        ...overrides
+      })
+
+    test('shows the registration-only rows and still offers next year', async () => {
+      const getSpy = mockManageGets(
+        [
+          makeApp({ id: 'app-last-year', year: CURRENT_YEAR - 1 }),
+          numberless()
+        ],
+        registrationOnlyExporter
+      )
+
+      const { statusCode, result } = await get(PAGE_URL)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(fetchedApplicationIds(getSpy)).toEqual([])
+      expectRegistrationOnlyRows(result)
+      expect(result).toMatch(
+        new RegExp(
+          `data-testid="apply-banner-link"[^>]*>\\s*Start your ${CURRENT_YEAR + 1} application\\s*<`
+        )
+      )
+    })
+
+    test.each([
+      ['missing', undefined],
+      ['blank', '  ']
+    ])(
+      'is skipped when the number is %s',
+      async (_label, accreditationReference) => {
+        const getSpy = mockManageGets(
+          [numberless({ accreditationReference })],
+          registrationOnlyExporter
+        )
+
+        const { result } = await get(PAGE_URL)
+
+        expect(fetchedApplicationIds(getSpy)).toEqual([])
+        expectRegistrationOnlyRows(result)
+      }
+    )
+
+    test('chooses an older Approved current-year application that has a number', async () => {
+      const getSpy = mockManageGets([
+        makeApp({ id: 'app-older', createdAt: '2026-09-01T00:00:00Z' }),
+        numberless()
+      ])
+
+      const { result } = await get(PAGE_URL)
+
+      expect(fetchedApplicationIds(getSpy)).toEqual(['app-older'])
+      expect(result).toMatch(
+        /data-testid="accreditation-number"[^>]*>\s*A27EX0500180001PL\s*</
+      )
     })
   })
 
@@ -332,6 +414,19 @@ describe('#manageRegistrationAccreditationController', () => {
       )
     })
 
+    test('shows the registration rows when Approved only last year', async () => {
+      const getSpy = mockManageGets(
+        [makeApp({ id: 'app-last-year', year: CURRENT_YEAR - 1 })],
+        registrationOnlyExporter
+      )
+
+      const { result } = await get(PAGE_URL)
+
+      expect(fetchedApplicationIds(getSpy)).toEqual([])
+      expectRegistrationOnlyRows(result)
+      expect(result).toContain('data-testid="apply-banner-link"')
+    })
+
     describe('for an exporter', () => {
       let result
       let getSpy
@@ -361,7 +456,9 @@ describe('#manageRegistrationAccreditationController', () => {
 
       test('shows the registration number', () => {
         expect(result).toMatch(
-          /data-testid="registration-number"[^>]*>\s*R27EX0500180001PL\s*</
+          new RegExp(
+            `data-testid="registration-number"[^>]*>\\s*${REGISTRATION_NUMBER}\\s*<`
+          )
         )
       })
 
@@ -669,7 +766,9 @@ describe('#manageRegistrationAccreditationController', () => {
         /data-testid="accreditation-number"[^>]*>\s*A27EX0500180001PL\s*</
       )
       expect(result).toMatch(
-        /data-testid="registration-number"[^>]*>\s*R27EX0500180001PL\s*</
+        new RegExp(
+          `data-testid="registration-number"[^>]*>\\s*${REGISTRATION_NUMBER}\\s*<`
+        )
       )
     })
 

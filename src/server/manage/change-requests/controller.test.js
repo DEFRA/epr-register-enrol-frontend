@@ -1303,6 +1303,30 @@ describe('#manageChangeRequestsController', () => {
         expect(countLine(result)).toBe('Showing 1-2 of 2')
       })
 
+      // RA-927: an Approved current-year application with no accreditation
+      // number is bad data, so the page treats the operator as registration
+      // only.
+      test('lists the registration’s items when the Approved current-year application has no accreditation number', async () => {
+        const getSpy = mockManageGets(
+          [
+            makeManageApp({
+              id: 'app-numberless',
+              accreditationReference: null
+            })
+          ],
+          registrationOnlyExporter,
+          REGISTRATION_VIEW
+        )
+
+        const { statusCode, result } = await get(PAGE_URL)
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(rowIds(result)).toEqual(['item-queried', 'item-granted'])
+        expect(getSpy).toHaveBeenCalledWith(
+          `/api/v1/accreditation-changes/${REEX_ORG_ID}/registrations/${REGISTRATION_ID}/${MATERIAL}`
+        )
+      })
+
       test('offers a placeholder and only the new and updated registered ORS types', async () => {
         const { result } = await getRegistrationOnly()
 

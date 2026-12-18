@@ -162,6 +162,7 @@ export async function loadManagePage(
   const accreditation = await fetchCurrentAccreditation({
     organisationId: registration.reExOrganisationId,
     registrationId: registration.registrationId,
+    registrationNumber: registration.registrationNumber,
     urlMaterial,
     logger: request.logger
   })
