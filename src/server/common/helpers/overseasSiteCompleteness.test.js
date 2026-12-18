@@ -57,6 +57,29 @@ describe('#answersFromSite', () => {
     })
   })
 
+  // RA-914: so check your answers shows, and saving sends, the trimmed value.
+  test('trims saved coordinates to 10 decimal places without rounding', () => {
+    expect(
+      answersFromSite({
+        ...COMPLETE_SITE,
+        coordinates: '51.12345678901234,-0.98765432109876'
+      }).coordinates
+    ).toBe('51.1234567890, -0.9876543210')
+  })
+
+  // RA-916: so check your answers shows, and saving sends, the list name even
+  // when the operator never opens the location page.
+  test.each([
+    ['Türkiye', 'Turkey'],
+    ['Czechia', 'Czech Republic'],
+    ['germany', 'Germany'],
+    ['Hong Kong', 'Hong Kong']
+  ])('seeds the saved country %s as %s', (country, expected) => {
+    expect(answersFromSite({ ...COMPLETE_SITE, country }).country).toBe(
+      expected
+    )
+  })
+
   test('falls back to empty answers for a site with nothing filled in', () => {
     expect(answersFromSite({ siteId: 1 })).toEqual({
       siteName: '',
@@ -146,13 +169,30 @@ describe('#findIncompleteAnswers', () => {
   )
 
   describe('values that are present but wrong are reported like the wizard would', () => {
-    test('a town or city with digits', () => {
-      expect(issuesFor({ townOrCity: 'Hamburg 2' })).toEqual([
+    test('a town or city with no letter', () => {
+      expect(issuesFor({ townOrCity: '123' })).toEqual([
         {
           row: 'location',
           message: `${SITE}.siteLocation.validation.townOrCityInvalid`
         }
       ])
+    })
+
+    // RA-917
+    test.each([
+      'St. Gallen',
+      'Cergy Cedex 2',
+      'Frankfurt (Oder)',
+      '\u2019s-Hertogenbosch'
+    ])('but not a real town or city such as %s', (townOrCity) => {
+      expect(issuesFor({ townOrCity })).toEqual([])
+    })
+
+    // RA-914: saved over-long coordinates are trimmed, not refused.
+    test('but not coordinates with more than 10 decimal places', () => {
+      expect(
+        issuesFor({ coordinates: '51.12345678901234, -0.123456789012345' })
+      ).toEqual([])
     })
 
     test('coordinates with too few decimal places', () => {

@@ -682,7 +682,7 @@
         "validation": {
           "addressLine1Required": "[Welsh] Enter address line 1",
           "townOrCityRequired": "[Welsh] Enter the town or city",
-          "townOrCityInvalid": "[Welsh] Town or city must only contain letters",
+          "townOrCityInvalid": "[Welsh] Town or city must include at least one letter",
           "countryRequired": "[Welsh] Select a country",
           "coordinatesRequired": "[Welsh] Enter the coordinates",
           "coordinatesInvalid": "[Welsh] Enter coordinates in the correct format, for example 51.5034, -0.1275",
@@ -807,8 +807,7 @@
           "uploadLink": "[Welsh] Upload evidence",
           "removeButton": "[Welsh] Remove",
           "rejectedTag": "[Welsh] Rejected",
-          "replaceFirstHint": "[Welsh] To replace the only file, upload a new one first, then remove this one.",
-          "saveSiteFirst": "[Welsh] Add this site first. You can then upload its evidence by choosing Change on the site list."
+          "replaceFirstHint": "[Welsh] To replace the only file, upload a new one first, then remove this one."
         },
         "interimSitesHeading": "[Welsh] Interim sites",
         "noCodesEntered": "[Welsh] None entered",

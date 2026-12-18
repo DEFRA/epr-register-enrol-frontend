@@ -67,6 +67,6 @@ export async function loadSavedSiteViewData(
     besEvidence:
       session.editingSiteId == null
         ? null
-        : buildSiteBesEvidence(t, application, site, applicationId, session)
+        : buildSiteBesEvidence(t, application, site, applicationId)
   }
 }

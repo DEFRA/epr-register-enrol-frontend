@@ -11,6 +11,7 @@ import { createServer } from '../../../server.js'
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import { accreditationApiService } from '../../../common/helpers/accreditationApiService.js'
 import { expectFieldError } from '../../../common/test-helpers/field-error.js'
+import { load } from 'cheerio'
 
 const APPLICATION_ID = 'app-sl-001'
 const BASE_URL = `/accreditation/add-overseas-site/${APPLICATION_ID}/site-location`
@@ -232,18 +233,46 @@ describe('#addOverseasSiteSiteLocationController', () => {
       expect(result).toContain('Enter the town or city')
     })
 
-    // RA-468
-    test('returns 400 when townOrCity contains a number', async () => {
+    // RA-917: a town or city needs a letter, not only letters.
+    test('returns 400 when townOrCity has no letter', async () => {
       const { statusCode, result } = await server.inject({
         method: 'POST',
         url: BASE_URL,
         headers: postHeaders,
         payload:
-          'addressLine1=123+Main+St&addressLine2=&townOrCity=Berlin2&stateOrRegion=&postcode=&country=Germany&coordinates='
+          'addressLine1=123+Main+St&addressLine2=&townOrCity=123&stateOrRegion=&postcode=&country=Germany&coordinates='
       })
 
       expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('Town or city must only contain letters')
+      expect(result).toContain('Town or city must include at least one letter')
+      expectFieldError(
+        result,
+        'town-or-city',
+        'Town or city must include at least one letter'
+      )
+    })
+
+    // RA-917: real town names carry digits, full stops, brackets and
+    // curly apostrophes.
+    test.each([
+      'St. Gallen',
+      'Cergy Cedex 2',
+      'Frankfurt (Oder)',
+      '\u2019s-Hertogenbosch',
+      'Berlin2'
+    ])('accepts the town or city %s', async (townOrCity) => {
+      const { statusCode, headers } = await server.inject({
+        method: 'POST',
+        url: BASE_URL,
+        headers: postHeaders,
+        payload: new URLSearchParams({
+          ...Object.fromEntries(new URLSearchParams(VALID_PAYLOAD)),
+          townOrCity
+        }).toString()
+      })
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(NEXT_URL)
     })
 
     // RA-468: real town/city names use spaces and hyphens — "should only
@@ -272,7 +301,7 @@ describe('#addOverseasSiteSiteLocationController', () => {
       })
 
       expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('Town or city must only contain letters')
+      expect(result).toContain('Town or city must include at least one letter')
     })
 
     test('returns 400 with error when country is empty', async () => {
@@ -380,18 +409,59 @@ describe('#addOverseasSiteSiteLocationController', () => {
       )
     })
 
-    test('returns 400 when coordinates have more than 10 decimal places', async () => {
+    // RA-914: trimmed to 10 decimal places without rounding, not refused.
+    test('trims coordinates with more than 10 decimal places and saves the trimmed value', async () => {
+      const postResponse = await server.inject({
+        method: 'POST',
+        url: BASE_URL,
+        headers: postHeaders,
+        payload:
+          'addressLine1=123+Main+St&addressLine2=&townOrCity=Berlin&stateOrRegion=&postcode=&country=Germany&coordinates=52.12345678901234%2C13.98765432109876'
+      })
+
+      expect(postResponse.statusCode).toBe(statusCodes.redirect)
+      expect(postResponse.headers.location).toBe(NEXT_URL)
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: BASE_URL,
+        headers: { cookie: cookiesFrom(postResponse) }
+      })
+      expect(result).toContain('value="52.1234567890, 13.9876543210"')
+    })
+
+    // RA-914: trimming keeps the range and 4 decimal place minimum checks.
+    test('refuses trimmed coordinates whose latitude is out of range', async () => {
       const { statusCode, result } = await server.inject({
         method: 'POST',
         url: BASE_URL,
         headers: postHeaders,
         payload:
-          'addressLine1=123+Main+St&addressLine2=&townOrCity=Berlin&stateOrRegion=&postcode=&country=Germany&coordinates=52.50339999999%2C+13.40339999999'
+          'addressLine1=123+Main+St&addressLine2=&townOrCity=Berlin&stateOrRegion=&postcode=&country=Germany&coordinates=95.12345678901234%2C13.98765432109876'
       })
 
       expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain(
-        'Enter the latitude and longitude to between 4 and 10 decimal places'
+      expectFieldError(
+        result,
+        'coordinates',
+        'Latitude must be between -90 and 90'
+      )
+    })
+
+    test('refuses trimmed coordinates whose other value has fewer than 4 decimal places', async () => {
+      const { statusCode, result } = await server.inject({
+        method: 'POST',
+        url: BASE_URL,
+        headers: postHeaders,
+        payload:
+          'addressLine1=123+Main+St&addressLine2=&townOrCity=Berlin&stateOrRegion=&postcode=&country=Germany&coordinates=52.12345678901234%2C13.98'
+      })
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expectFieldError(
+        result,
+        'coordinates',
+        'Enter the latitude and longitude to between 4 and 10 decimal places, for example 51.5034, -0.1275'
       )
     })
 
@@ -406,6 +476,79 @@ describe('#addOverseasSiteSiteLocationController', () => {
 
       expect(statusCode).toBe(statusCodes.redirect)
       expect(headers.location).toBe(NEXT_URL)
+    })
+  })
+
+  // RA-916: a carried-over country shows selected however it is spelled.
+  describe('country select', () => {
+    const selectedCountries = (html) =>
+      load(html)('#country option[selected]')
+        .map((_, option) => load(option).text())
+        .get()
+    const countryOptions = (html) =>
+      load(html)('#country option')
+        .map((_, option) => load(option).text())
+        .get()
+
+    async function pageForSavedCountry(country) {
+      const postResponse = await server.inject({
+        method: 'POST',
+        url: BASE_URL,
+        headers: postHeaders,
+        payload: new URLSearchParams({
+          ...Object.fromEntries(new URLSearchParams(VALID_PAYLOAD)),
+          country
+        }).toString()
+      })
+      expect(postResponse.statusCode).toBe(statusCodes.redirect)
+      const { result } = await server.inject({
+        method: 'GET',
+        url: BASE_URL,
+        headers: { cookie: cookiesFrom(postResponse) }
+      })
+      return result
+    }
+
+    test.each([
+      ['T\u00fcrkiye', 'Turkey'],
+      ['Czechia', 'Czech Republic'],
+      ['germany', 'Germany']
+    ])('selects %s as the listed %s', async (saved, listed) => {
+      const result = await pageForSavedCountry(saved)
+
+      expect(selectedCountries(result)).toEqual([listed])
+      expect(countryOptions(result)).not.toContain(saved)
+    })
+
+    test('adds a country that is not on the list as an option and selects it', async () => {
+      const result = await pageForSavedCountry('Hong Kong')
+
+      expect(selectedCountries(result)).toEqual(['Hong Kong'])
+      expect(
+        countryOptions(result).filter((c) => c === 'Hong Kong')
+      ).toHaveLength(1)
+    })
+
+    test('keeps an unlisted country selected when the page is shown with errors', async () => {
+      const { statusCode, result } = await server.inject({
+        method: 'POST',
+        url: BASE_URL,
+        headers: postHeaders,
+        payload: new URLSearchParams({
+          ...Object.fromEntries(new URLSearchParams(VALID_PAYLOAD)),
+          addressLine1: '',
+          country: 'Hong Kong'
+        }).toString()
+      })
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(selectedCountries(result)).toEqual(['Hong Kong'])
+    })
+
+    test('selects nothing for a new site', async () => {
+      const { result } = await server.inject({ method: 'GET', url: BASE_URL })
+
+      expect(selectedCountries(result)).toEqual([])
     })
   })
 

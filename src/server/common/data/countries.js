@@ -196,3 +196,39 @@ export const COUNTRIES = [
   'Zambia',
   'Zimbabwe'
 ]
+
+// RA-916: names carried-over sites use for a country our list spells
+// differently, keyed by their normalised form.
+const COUNTRY_ALIASES = Object.freeze({
+  turkiye: 'Turkey',
+  czechia: 'Czech Republic'
+})
+
+const normaliseCountry = (name) =>
+  name.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
+
+const COUNTRIES_BY_NORMALISED_NAME = new Map(
+  COUNTRIES.map((country) => [normaliseCountry(country), country])
+)
+
+/**
+ * RA-916: the country select's options and the one to select for a saved
+ * country, matched to the list ignoring case and accents, or through a known
+ * alternative name. A carried-over country the list doesn't have is added as
+ * an extra option, so the site can still be saved as it is.
+ *
+ * @param {string | null | undefined} value
+ * @returns {{countries: string[], selected: string}}
+ */
+export function countrySelectOptions(value) {
+  const name = (value ?? '').trim()
+  if (!name) {
+    return { countries: COUNTRIES, selected: '' }
+  }
+  const key = normaliseCountry(name)
+  const listed =
+    COUNTRIES_BY_NORMALISED_NAME.get(key) ?? COUNTRY_ALIASES[key] ?? null
+  return listed
+    ? { countries: COUNTRIES, selected: listed }
+    : { countries: [...COUNTRIES, name], selected: name }
+}

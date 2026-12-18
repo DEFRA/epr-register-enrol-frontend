@@ -1,6 +1,9 @@
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
-import { COUNTRIES } from '../../common/data/countries.js'
-import { validateSiteLocationFields } from '../../common/helpers/overseasSiteLocationValidation.js'
+import { countrySelectOptions } from '../../common/data/countries.js'
+import {
+  trimCoordinates,
+  validateSiteLocationFields
+} from '../../common/helpers/overseasSiteLocationValidation.js'
 import {
   applicableCodesForMaterialType,
   validateBaselCodes,
@@ -151,12 +154,13 @@ async function patchSite(request, body) {
 // --- Location: country and coordinates -------------------------------------
 
 function locationView(h, t, request, draft, fields, errors) {
+  const { countries, selected } = countrySelectOptions(fields.country)
   return h.view(VIEWS.location, {
     pageTitle: t('pages.addOverseasSite.siteLocation.title'),
     heading: t('pages.addOverseasSite.siteLocation.heading'),
     continueButton: t('pages.addOverseasSite.siteName.continueButton'),
     cancelLink: t('pages.addOverseasSite.siteName.cancelLink'),
-    countries: COUNTRIES,
+    countries,
     ...stepUrls(request),
     locked: {
       country: draft.locked.has('country')
@@ -166,7 +170,7 @@ function locationView(h, t, request, draft, fields, errors) {
         ? effectiveValue(draft, 'coordinates')
         : null
     },
-    fields,
+    fields: { ...fields, country: selected },
     errors
   })
 }
@@ -187,7 +191,7 @@ export const locationPostController = stepHandler(
   async (request, h, t, draft) => {
     const fields = {
       country: (request.payload?.country ?? '').trim(),
-      coordinates: (request.payload?.coordinates ?? '').trim()
+      coordinates: trimCoordinates((request.payload?.coordinates ?? '').trim())
     }
     // Same rules as the add-overseas-site location page, for the fields
     // this page edits (the address is not part of an in-year request).

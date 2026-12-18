@@ -683,7 +683,7 @@
         "validation": {
           "addressLine1Required": "Enter address line 1",
           "townOrCityRequired": "Enter the town or city",
-          "townOrCityInvalid": "Town or city must only contain letters",
+          "townOrCityInvalid": "Town or city must include at least one letter",
           "countryRequired": "Select a country",
           "coordinatesRequired": "Enter the coordinates",
           "coordinatesInvalid": "Enter coordinates in the correct format, for example 51.5034, -0.1275",
@@ -808,8 +808,7 @@
           "uploadLink": "Upload evidence",
           "removeButton": "Remove",
           "rejectedTag": "Rejected",
-          "replaceFirstHint": "To replace the only file, upload a new one first, then remove this one.",
-          "saveSiteFirst": "Add this site first. You can then upload its evidence by choosing Change on the site list."
+          "replaceFirstHint": "To replace the only file, upload a new one first, then remove this one."
         },
         "interimSitesHeading": "Interim sites",
         "noCodesEntered": "None entered",

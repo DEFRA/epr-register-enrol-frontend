@@ -386,10 +386,10 @@ describe('#selectOverseasSitesController', () => {
       })
 
       expect(result).toMatch(
-        /data-testid="approved-heading">\s*Approved\(\d+\)\s*</
+        /data-testid="approved-heading">\s*Approved \(\d+\)\s*</
       )
       expect(result).toMatch(
-        /data-testid="registered-heading">\s*Registered\(\d+\)\s*</
+        /data-testid="registered-heading">\s*Registered \(\d+\)\s*</
       )
     })
 
@@ -942,6 +942,40 @@ describe('#selectOverseasSitesController', () => {
       })
 
       expect(result).toContain('Site Alpha')
+    })
+
+    // RA-914: so saving sends the trimmed value too.
+    test('seeds coordinates saved with more than 10 decimal places trimmed, so check-your-answers shows them trimmed', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        makeApplication({
+          overseasSites: {
+            sectionStatus: 'NotStarted',
+            sites: [
+              {
+                ...ACCREDITED_SITE,
+                coordinates: '52.52000000000001, 13.40500000000009'
+              }
+            ]
+          }
+        })
+      )
+
+      const editResponse = await server.inject({
+        method: 'GET',
+        url: `/accreditation/select-overseas-sites/${APPLICATION_ID}/edit/900001`
+      })
+      const cookie = [editResponse.headers['set-cookie']]
+        .flat()[0]
+        .split(';')[0]
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/accreditation/add-overseas-site/${APPLICATION_ID}/check-your-answers`,
+        headers: { cookie }
+      })
+
+      expect(result).toContain('52.5200000000, 13.4050000000')
+      expect(result).not.toContain('52.52000000000001')
     })
 
     test('redirects to query-task-list, without seeding the session, when application is Queried and overseas sites section is not', async () => {

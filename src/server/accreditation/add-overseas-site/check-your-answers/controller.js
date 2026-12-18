@@ -18,7 +18,6 @@ import {
   guardSectionWrite
 } from '../../../common/helpers/queriedSectionAccess.js'
 import { removeBesEvidenceFile } from '../../../common/helpers/besEvidence.js'
-import { hasPendingSiteChange } from './bes-evidence.js'
 import { loadSavedSite, loadSavedSiteViewData } from './saved-site.js'
 import { annotateRows, buildRows } from './rows.js'
 import { logStructuredError } from '../../../common/helpers/logging/log-structured-error.js'
@@ -158,14 +157,9 @@ function handleDeleteBaselCode(request, h, session, action, applicationId) {
   return h.redirect(cyaUrl(applicationId))
 }
 
-// Only an existing site being changed, with no unsaved country or conditions
-// change, may have a BES file removed here.
+// Only an existing site being changed may have a BES file removed here.
 function canDeleteBesFile(site, session) {
-  return (
-    session.editingSiteId != null &&
-    Boolean(site) &&
-    !hasPendingSiteChange(site, session)
-  )
+  return session.editingSiteId != null && Boolean(site)
 }
 
 // Removes one of the saved site's BES files. The

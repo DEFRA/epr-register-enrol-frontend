@@ -1,6 +1,9 @@
-import { COUNTRIES } from '../../common/data/countries.js'
+import { countrySelectOptions } from '../../common/data/countries.js'
 import { validationErrors } from '../../common/helpers/accreditationChangesService.js'
-import { validateSiteLocationFields } from '../../common/helpers/overseasSiteLocationValidation.js'
+import {
+  trimCoordinates,
+  validateSiteLocationFields
+} from '../../common/helpers/overseasSiteLocationValidation.js'
 import {
   applicableCodesForMaterialType,
   validateBaselCodes,
@@ -92,20 +95,24 @@ export const STEPS = {
       Object.fromEntries(
         LOCATION_FIELDS.map((field) => [field, item.answers?.[field] ?? ''])
       ),
-    parse: (payload) =>
-      Object.fromEntries(
+    parse: (payload) => {
+      const values = Object.fromEntries(
         LOCATION_FIELDS.map((field) => [field, trimmed(payload, field)])
-      ),
+      )
+      return { ...values, coordinates: trimCoordinates(values.coordinates) }
+    },
     validate: (ctx, values) => validateSiteLocationFields(ctx.t, values),
-    render: (h, ctx, fields, errors) =>
-      h.view(VIEWS.location, {
+    render: (h, ctx, fields, errors) => {
+      const { countries, selected } = countrySelectOptions(fields.country)
+      return h.view(VIEWS.location, {
         pageTitle: text(ctx, 'siteLocation.title'),
         heading: text(ctx, 'siteLocation.heading'),
         ...ctx.links,
-        countries: COUNTRIES,
-        fields,
+        countries,
+        fields: { ...fields, country: selected },
         errors
       })
+    }
   },
 
   [NEW_SITE_STEPS.contactDetails]: {

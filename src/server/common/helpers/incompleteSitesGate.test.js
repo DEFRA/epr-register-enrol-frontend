@@ -62,6 +62,26 @@ describe('#redirectIfSitesIncomplete', () => {
     expect(request.yar.flash).not.toHaveBeenCalled()
   })
 
+  // RA-914/RA-917: saved values that used to be refused.
+  test('lets through a site with over-long coordinates and a punctuated town', () => {
+    const { result } = run(
+      application({
+        overseasSites: {
+          sectionStatus: 'Completed',
+          sites: [
+            {
+              ...COMPLETE_SITE,
+              townOrCity: 'Frankfurt (Oder)',
+              coordinates: '52.34229999999999, 14.55059999999999'
+            }
+          ]
+        }
+      })
+    )
+
+    expect(result).toBeNull()
+  })
+
   test('turns the operator back to the site list when one is not, and leaves a note for the list', () => {
     const { result, request } = run(
       application({
@@ -226,7 +246,7 @@ describe('#redirectIfSitesIncomplete', () => {
         ).request.logger.info.mock.calls[0][0].event.reason
 
       const missing = sitesFor('')
-      const invalid = sitesFor('53.55112345678901, 9.99371234567890')
+      const invalid = sitesFor('53.55, 9.99')
       expect(missing).toMatch(/^1:coordinates:\w+$/)
       expect(invalid).toMatch(/^1:coordinates:\w+$/)
       expect(invalid).not.toBe(missing)

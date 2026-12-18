@@ -1,4 +1,8 @@
-import { validateSiteLocationFields } from './overseasSiteLocationValidation.js'
+import { countrySelectOptions } from '../data/countries.js'
+import {
+  trimCoordinates,
+  validateSiteLocationFields
+} from './overseasSiteLocationValidation.js'
 import {
   validateBaselCodes,
   validateConditionsOfExport,
@@ -41,12 +45,18 @@ const ANSWER_FIELDS = [
 
 /**
  * A persisted site as the wizard's answers (what the wizard session holds).
+ * RA-914: coordinates saved with more than 10 decimal places come back
+ * trimmed, so check your answers shows, and saving sends, the trimmed value.
+ * RA-916: a saved country the list spells differently (Türkiye, Czechia) comes
+ * back as the list's name; one the list doesn't have comes back unchanged.
  */
 export function answersFromSite(site) {
   const answers = ANSWER_FIELDS.reduce((acc, [answer, field, fallback]) => {
     acc[answer] = site[field] ?? fallback
     return acc
   }, {})
+  answers.coordinates = trimCoordinates(answers.coordinates)
+  answers.country = countrySelectOptions(answers.country).selected
   answers.baselAndOecdCodes = [site.code1, site.code2, site.code3].filter(
     Boolean
   )

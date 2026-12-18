@@ -305,6 +305,23 @@ describe('#newOverseasSite (RA-659)', () => {
       })
       expect(headers.location).toBe(`${ITEM}/contact-details`)
     })
+
+    // RA-914
+    test('saves coordinates with more than 10 decimal places trimmed', async () => {
+      registrationOnly()
+      const spy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+      await post(`${ITEM}/location`, {
+        addressLine1: '1 Rua Nova',
+        townOrCity: 'Lisbon',
+        country: 'Portugal',
+        coordinates: '38.72230000000009,-9.13930000000009'
+      })
+
+      expect(spy).toHaveBeenCalledWith(
+        `${NEW_SITES_API}/${ITEM_ID}`,
+        expect.objectContaining({ coordinates: '38.7223000000, -9.1393000000' })
+      )
+    })
   })
 
   describe('contact', () => {
