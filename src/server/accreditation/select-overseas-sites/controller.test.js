@@ -386,10 +386,10 @@ describe('#selectOverseasSitesController', () => {
       })
 
       expect(result).toMatch(
-        /data-testid="approved-heading">\s*Approved\(\d+\)\s*</
+        /data-testid="approved-heading">\s*Approved \(\d+\)\s*</
       )
       expect(result).toMatch(
-        /data-testid="registered-heading">\s*Registered\(\d+\)\s*</
+        /data-testid="registered-heading">\s*Registered \(\d+\)\s*</
       )
     })
 
