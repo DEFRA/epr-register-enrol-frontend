@@ -24,6 +24,10 @@ import {
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
 
+function selectOverseasSitesUrl(applicationId) {
+  return `/accreditation/select-overseas-sites/${applicationId}`
+}
+
 function taskListUrl(applicationId) {
   return `/accreditation/task-list/${applicationId}`
 }
@@ -123,6 +127,12 @@ export const uploadEvidenceListGetController = {
     }
 
     clearReturnToSiteCya(request)
+
+    // Outside a query the evidence is managed from each site's
+    // check-your-answers, so there is no separate evidence list.
+    if (application.applicationStatus !== 'Queried') {
+      return h.redirect(selectOverseasSitesUrl(applicationId))
+    }
 
     const { blocked, readOnly } = resolveQueriedSectionAccess(
       application,

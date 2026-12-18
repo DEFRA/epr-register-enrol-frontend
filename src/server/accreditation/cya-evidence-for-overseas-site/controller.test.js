@@ -334,13 +334,14 @@ describe('#cyaEvidenceForSiteController', () => {
     // own back link then dropped them on the raw upload-file form.
     describe('back link (RA-588)', () => {
       const EVIDENCE_LIST_URL = `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
+      const SITE_LIST_URL = `/accreditation/select-overseas-sites/${APPLICATION_ID}`
 
       function backLinkHref(html) {
         const match = /<a href="([^"]*)" class="govuk-back-link"/.exec(html)
         return match?.[1] ?? null
       }
 
-      test('points at the overseas-site evidence list', async () => {
+      test('points at the site list outside a query', async () => {
         vi.spyOn(apiClient, 'get').mockResolvedValue(makeApplication())
 
         const { result } = await server.inject({
@@ -349,7 +350,7 @@ describe('#cyaEvidenceForSiteController', () => {
         })
 
         expect(result).toContain('data-testid="back-link"')
-        expect(backLinkHref(result)).toBe(EVIDENCE_LIST_URL)
+        expect(backLinkHref(result)).toBe(SITE_LIST_URL)
       })
 
       test('never points at upload-more-evidence or the raw upload form', async () => {
@@ -384,7 +385,7 @@ describe('#cyaEvidenceForSiteController', () => {
       })
 
       test.each(['Submitted', 'DulyMade', 'Updated', 'AwaitingDecision'])(
-        'points at the evidence list on the read-only view (%s)',
+        'points at the site list on the read-only view (%s)',
         async (applicationStatus) => {
           vi.spyOn(apiClient, 'get').mockResolvedValue(
             makeApplication({
@@ -400,11 +401,11 @@ describe('#cyaEvidenceForSiteController', () => {
 
           expect(statusCode).toBe(statusCodes.ok)
           expect(result).toContain('data-testid="read-only-notice"')
-          expect(backLinkHref(result)).toBe(EVIDENCE_LIST_URL)
+          expect(backLinkHref(result)).toBe(SITE_LIST_URL)
         }
       )
 
-      test('points at the evidence list on the Welsh route', async () => {
+      test('points at the site list on the Welsh route', async () => {
         vi.spyOn(apiClient, 'get').mockResolvedValue(makeApplication())
 
         const { result } = await server.inject({
@@ -412,10 +413,10 @@ describe('#cyaEvidenceForSiteController', () => {
           url: `/cy/accreditation/cya-evidence-for-overseas-site/${APPLICATION_ID}/${SITE_ID}`
         })
 
-        expect(backLinkHref(result)).toBe(EVIDENCE_LIST_URL)
+        expect(backLinkHref(result)).toBe(SITE_LIST_URL)
       })
 
-      test('points at the evidence list on the fetch-error page', async () => {
+      test('points at the site list on the fetch-error page', async () => {
         vi.spyOn(apiClient, 'get').mockRejectedValue(new Error('API down'))
 
         const { statusCode, result } = await server.inject({
@@ -424,13 +425,13 @@ describe('#cyaEvidenceForSiteController', () => {
         })
 
         expect(statusCode).toBe(statusCodes.internalServerError)
-        expect(backLinkHref(result)).toBe(EVIDENCE_LIST_URL)
+        expect(backLinkHref(result)).toBe(SITE_LIST_URL)
       })
     })
   })
 
   describe('POST /accreditation/cya-evidence-for-overseas-site/{applicationId}/{siteId}', () => {
-    test('confirm redirects to upload-evidence-for-overseas-site list', async () => {
+    test('confirm redirects to the site list outside a query', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(makeApplication())
 
       const { statusCode, headers } = await server.inject({
@@ -440,7 +441,27 @@ describe('#cyaEvidenceForSiteController', () => {
       })
 
       expect(statusCode).toBe(statusCodes.redirect)
-      expect(headers.location).toContain(
+      expect(headers.location).toBe(
+        `/accreditation/select-overseas-sites/${APPLICATION_ID}`
+      )
+    })
+
+    test('confirm redirects to the evidence list while queried', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        makeApplication({
+          applicationStatus: 'Queried',
+          besEvidence: { sectionStatus: 'Queried' }
+        })
+      )
+
+      const { statusCode, headers } = await server.inject({
+        method: 'POST',
+        url: `/accreditation/cya-evidence-for-overseas-site/${APPLICATION_ID}/${SITE_ID}`,
+        payload: {}
+      })
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(
         `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
       )
     })

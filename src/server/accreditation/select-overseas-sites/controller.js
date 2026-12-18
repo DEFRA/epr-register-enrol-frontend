@@ -28,7 +28,11 @@ import {
   removeInterimSite,
   restoreInterimSite
 } from './interim-site-actions.js'
-import { INCOMPLETE_SITES_FLASH } from '../../common/helpers/overseasSiteCompleteness.js'
+import {
+  INCOMPLETE_SITES_FLASH,
+  MISSING_BES_FLASH
+} from '../../common/helpers/overseasSiteCompleteness.js'
+import { besEvidenceErrors, flagBesEvidence } from './bes-status.js'
 import {
   flagIncompleteSites,
   incompleteSiteErrors
@@ -369,21 +373,31 @@ export const selectOverseasSitesGetController = {
 
     const queried = isRegulatorQueryBannerVisible(application, { readOnly })
 
-    const sections = flagIncompleteSites(
-      partitionSites(application.overseasSites?.sites),
-      t,
-      application.materialType
+    const sections = flagBesEvidence(
+      flagIncompleteSites(
+        partitionSites(application.overseasSites?.sites),
+        t,
+        application.materialType
+      ),
+      application
     )
     const turnedBackFromSubmit = !!(
       request.yar.flash(INCOMPLETE_SITES_FLASH) ?? []
     ).length
+    const turnedBackForEvidence = !!(request.yar.flash(MISSING_BES_FLASH) ?? [])
+      .length
 
     return renderPage(
       h,
       buildViewData(t, applicationId, sections, null, {
-        incompleteSiteErrors: turnedBackFromSubmit
-          ? incompleteSiteErrors(t, applicationId, sections, editUrl)
-          : [],
+        incompleteSiteErrors: [
+          ...(turnedBackFromSubmit
+            ? incompleteSiteErrors(t, applicationId, sections, editUrl)
+            : []),
+          ...(turnedBackForEvidence
+            ? besEvidenceErrors(t, applicationId, sections, editUrl)
+            : [])
+        ],
         successBanner,
         queried,
         interimSiteSuccessBanner,

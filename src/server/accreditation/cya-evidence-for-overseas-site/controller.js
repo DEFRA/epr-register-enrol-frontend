@@ -2,6 +2,7 @@ import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translat
 import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
+  evidenceListUrl,
   formatDate,
   removeBesEvidenceFile
 } from '../../common/helpers/besEvidence.js'
@@ -19,10 +20,6 @@ import {
   accessSectionStatus
 } from '../../common/helpers/queriedSectionAccess.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
-
-function evidenceListUrl(applicationId) {
-  return `/accreditation/upload-evidence-for-overseas-site/${applicationId}`
-}
 
 function renderPage(h, viewData) {
   return h.view('accreditation/cya-evidence-for-overseas-site/index', viewData)
@@ -59,10 +56,11 @@ function buildViewData(
     heading: `${t('pages.cyaEvidenceForSite.heading')} ${siteName}`,
     // RA-588: this screen is reached by "Amend evidence" from the evidence
     // list (and from upload-more-evidence answering "no"), so back belongs
-    // on that list - the same page the POST below redirects to. It used to
+    // on that list - the same page the POST below redirects to. In a query
+    // that is the evidence list; otherwise it is the site list. It used to
     // point at upload-more-evidence, a screen an amending operator never
     // saw, whose own back link then dropped them on the raw upload form.
-    backLink: evidenceListUrl(applicationId),
+    backLink: evidenceListUrl(applicationId, isQueriedApplication),
     uploads,
     siteName,
     error,
@@ -249,7 +247,10 @@ export const cyaEvidenceForSitePostController = {
     return h.redirect(
       returnsToSiteCya(request, applicationId, siteId)
         ? siteCyaUrl(applicationId)
-        : evidenceListUrl(applicationId)
+        : evidenceListUrl(
+            applicationId,
+            application.applicationStatus === 'Queried'
+          )
     )
   }
 }

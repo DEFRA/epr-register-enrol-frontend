@@ -47,7 +47,7 @@
     labels         (object) - pre-translated strings, matching how every other
                    component here takes copy. Keys: change, withdraw, add,
                    incomplete, interimRemove, interimDisclosure, withdrawnDisclosure,
-                   restore
+                   restore, besNeeded, besDisclosure, besStartDate, besEndDate, besRejected
     site.incomplete (boolean) - the site is in the application but missing
                    required details; shows the "Incomplete" tag by its name
 #}
@@ -208,6 +208,9 @@
             {{ params.labels.add }}
           </a>
         {% else %}
+          {% if site.besRequired and site.besNeeded %}
+            <strong class="govuk-tag govuk-tag--grey govuk-!-margin-right-2" data-testid="{{ params.testIdPrefix }}-bes-needed-{{ site.siteId }}">{{ params.labels.besNeeded }}</strong>
+          {% endif %}
           <a href="{{ site.editUrl }}" class="govuk-link"
              data-testid="{{ params.editTestId }}-{{ site.siteId }}">
             {{ params.labels.change }}
@@ -225,6 +228,28 @@
       </td>
     {% endif %}
   </tr>
+  {% if params.readOnly and site.besFiles.length %}
+    <tr class="govuk-table__row select-overseas-sites-interim-tr">
+      <td class="govuk-table__cell select-overseas-sites-interim-cell" colspan="3">
+        <details class="govuk-details select-overseas-sites-interim-disclosure"
+                 data-testid="{{ params.testIdPrefix }}-bes-disclosure-{{ site.siteId }}">
+          <summary class="govuk-details__summary">
+            <span class="govuk-details__summary-text">{{ params.labels.besDisclosure }} ({{ site.besFiles.length }})</span>
+          </summary>
+          <div class="govuk-details__text">
+            <ul class="govuk-list select-overseas-sites-interim-list">
+              {% for file in site.besFiles %}
+                <li data-testid="{{ params.testIdPrefix }}-bes-file-{{ site.siteId }}-{{ loop.index0 }}">
+                  {{ file.filename }}: {{ params.labels.besStartDate }} {{ file.startDate }}, {{ params.labels.besEndDate }} {{ file.endDate }}
+                  {% if file.rejected %}<strong class="govuk-tag govuk-tag--red govuk-!-margin-left-2">{{ params.labels.besRejected }}</strong>{% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </details>
+      </td>
+    </tr>
+  {% endif %}
   {% if site.interimSites.length or site.withdrawnInterimSites.length %}
     <tr class="govuk-table__row select-overseas-sites-interim-tr">
       <td class="govuk-table__cell select-overseas-sites-interim-cell" colspan="{{ 3 if params.readOnly else 4 }}">

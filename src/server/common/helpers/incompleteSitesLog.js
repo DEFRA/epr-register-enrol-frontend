@@ -72,3 +72,20 @@ export function logUnsavedSite({ siteId, answers, materialType, ...context }) {
     )
   })
 }
+
+/**
+ * Logs the sites that stopped the operator confirming the section because
+ * they have no clean BES evidence.
+ * @param {object} params
+ * @param {import('@hapi/hapi').Request} params.request
+ * @param {string} params.organisationId
+ * @param {string} params.applicationId
+ * @param {object[]} params.sites - the sites missing evidence
+ */
+export function logMissingBesEvidence({ sites, ...context }) {
+  write({
+    ...context,
+    check: 'confirm-sites-bes',
+    sites: sites.map((site) => `${site.siteId}:bes-evidence`).join(';')
+  })
+}

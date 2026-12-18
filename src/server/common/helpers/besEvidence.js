@@ -6,6 +6,28 @@ export function besEvidenceRequired(site) {
   return !site.isEu && !site.isOecd && !site.conditionsOfExport
 }
 
+// Mirrors the backend's rule for completing the BES evidence section: every
+// site that needs evidence has at least one file and all its files are Clean.
+export function besEvidenceComplete(site) {
+  if (!besEvidenceRequired(site)) {
+    return true
+  }
+  const uploads = site.besEvidence?.besEvidenceUploads ?? []
+  return uploads.length > 0 && uploads.every((u) => u.scanStatus === 'Clean')
+}
+
+export function isRejectedUpload(upload) {
+  return upload.scanStatus === 'Infected'
+}
+
+// Outside a query the evidence is managed from each site's check-your-answers,
+// so the evidence list is only used while a query is open.
+export function evidenceListUrl(applicationId, queried) {
+  return queried
+    ? `/accreditation/upload-evidence-for-overseas-site/${applicationId}`
+    : `/accreditation/select-overseas-sites/${applicationId}`
+}
+
 export function evidenceStatus(site, t) {
   if (site.isEu) {
     return {

@@ -1,7 +1,10 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
+  besEvidenceComplete,
   besEvidenceRequired,
+  evidenceListUrl,
   evidenceStatus,
+  isRejectedUpload,
   removeBesEvidenceFile
 } from './besEvidence.js'
 import { accreditationApiService } from './accreditationApiService.js'
@@ -169,5 +172,69 @@ describe('#removeBesEvidenceFile', () => {
 
     expect(await removeBesEvidenceFile(input)).toBe('failed')
     expect(input.logger.error).toHaveBeenCalled()
+  })
+})
+
+describe('#besEvidenceComplete', () => {
+  const required = { isEu: false, isOecd: false }
+
+  test('is true when no evidence is required', () => {
+    expect(besEvidenceComplete({ isEu: true })).toBe(true)
+  })
+
+  test('is false when evidence is required and there are no files', () => {
+    expect(besEvidenceComplete(required)).toBe(false)
+  })
+
+  test('is true when every file is Clean', () => {
+    const site = {
+      ...required,
+      besEvidence: {
+        besEvidenceUploads: [{ scanStatus: 'Clean' }, { scanStatus: 'Clean' }]
+      }
+    }
+    expect(besEvidenceComplete(site)).toBe(true)
+  })
+
+  test('is false when the only file is Infected', () => {
+    const site = {
+      ...required,
+      besEvidence: { besEvidenceUploads: [{ scanStatus: 'Infected' }] }
+    }
+    expect(besEvidenceComplete(site)).toBe(false)
+  })
+
+  test('is false when any file is not Clean', () => {
+    const site = {
+      ...required,
+      besEvidence: {
+        besEvidenceUploads: [
+          { scanStatus: 'Clean' },
+          { scanStatus: 'Infected' }
+        ]
+      }
+    }
+    expect(besEvidenceComplete(site)).toBe(false)
+  })
+})
+
+describe('#isRejectedUpload', () => {
+  test('is true only for Infected files', () => {
+    expect(isRejectedUpload({ scanStatus: 'Infected' })).toBe(true)
+    expect(isRejectedUpload({ scanStatus: 'Clean' })).toBe(false)
+  })
+})
+
+describe('#evidenceListUrl', () => {
+  test('is the evidence list while queried', () => {
+    expect(evidenceListUrl('app-1', true)).toBe(
+      '/accreditation/upload-evidence-for-overseas-site/app-1'
+    )
+  })
+
+  test('is the site list otherwise', () => {
+    expect(evidenceListUrl('app-1', false)).toBe(
+      '/accreditation/select-overseas-sites/app-1'
+    )
   })
 })

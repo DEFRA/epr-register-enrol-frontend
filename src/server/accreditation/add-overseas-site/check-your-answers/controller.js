@@ -158,18 +158,17 @@ function handleDeleteBaselCode(request, h, session, action, applicationId) {
   return h.redirect(cyaUrl(applicationId))
 }
 
-// Only a Queried application, with an existing site being changed and no
-// unsaved country or conditions change, may have a BES file removed here.
-function canDeleteBesFile(application, site, session) {
+// Only an existing site being changed, with no unsaved country or conditions
+// change, may have a BES file removed here.
+function canDeleteBesFile(site, session) {
   return (
-    application.applicationStatus === 'Queried' &&
     session.editingSiteId != null &&
     Boolean(site) &&
     !hasPendingSiteChange(site, session)
   )
 }
 
-// Removes one of the saved site's BES files while answering a query. The
+// Removes one of the saved site's BES files. The
 // wizard answers stay in the session, neither saved nor cleared.
 async function handleDeleteBesFile({
   request,
@@ -210,7 +209,7 @@ async function handleDeleteBesFile({
       statusCodes.internalServerError
     )
   }
-  if (!canDeleteBesFile(application, site, session)) {
+  if (!canDeleteBesFile(site, session)) {
     return h.redirect(cyaUrl(applicationId))
   }
 

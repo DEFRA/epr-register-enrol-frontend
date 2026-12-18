@@ -54,7 +54,8 @@ function makeApplication(overrides = {}) {
       sectionStatus: 'InProgress',
       sites: [SITE_WITH_EVIDENCE, SITE_WITHOUT_EVIDENCE]
     },
-    besEvidence: { sectionStatus: 'NotStarted' },
+    besEvidence: { sectionStatus: 'Queried' },
+    applicationStatus: 'Queried',
     ...overrides
   }
 }
@@ -211,7 +212,7 @@ describe('#uploadEvidenceListController', () => {
       expect(result).toContain('data-testid="no-sites-message"')
     })
 
-    test('back link points to task list', async () => {
+    test('back link points to the query task list while queried', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(makeApplication())
 
       const { result } = await server.inject({
@@ -220,7 +221,9 @@ describe('#uploadEvidenceListController', () => {
       })
 
       expect(result).toContain('data-testid="back-link"')
-      expect(result).toContain(`/accreditation/task-list/${APPLICATION_ID}`)
+      expect(result).toContain(
+        `/accreditation/query-task-list/${APPLICATION_ID}`
+      )
     })
 
     test('returns 500 when API fetch fails', async () => {
@@ -255,7 +258,7 @@ describe('#uploadEvidenceListController', () => {
     })
 
     test.each(['Submitted', 'DulyMade', 'Updated', 'AwaitingDecision'])(
-      'renders read-only (200, not a redirect) when application is locked (%s) and BES evidence section is not Queried',
+      'redirects to the site list, which shows the evidence read-only, when application is locked (%s)',
       async (applicationStatus) => {
         vi.spyOn(apiClient, 'get').mockResolvedValue(
           makeApplication({
@@ -264,15 +267,36 @@ describe('#uploadEvidenceListController', () => {
           })
         )
 
-        const { statusCode, result } = await server.inject({
+        const { statusCode, headers } = await server.inject({
           method: 'GET',
           url: `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
         })
 
-        expect(statusCode).toBe(statusCodes.ok)
-        expect(result).toContain('data-testid="read-only-notice"')
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(headers.location).toBe(
+          `/accreditation/select-overseas-sites/${APPLICATION_ID}`
+        )
       }
     )
+
+    test('redirects to the site list when the application is not queried', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        makeApplication({
+          applicationStatus: 'InProgress',
+          besEvidence: { sectionStatus: 'InProgress' }
+        })
+      )
+
+      const { statusCode, headers } = await server.inject({
+        method: 'GET',
+        url: `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
+      })
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(
+        `/accreditation/select-overseas-sites/${APPLICATION_ID}`
+      )
+    })
 
     test('renders read-only, without upload links, when application is Queried and BES evidence section is Completed', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
