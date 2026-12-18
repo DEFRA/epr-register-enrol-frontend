@@ -231,7 +231,7 @@ describe('#buildTaskListViewModel', () => {
       expect(bpTask.url).toContain('/business-plan/')
     })
 
-    test('exporter: overseas sites and BES evidence tasks are also read-only-viewable when locked', () => {
+    test('exporter: the combined overseas sites and BES evidence task is also read-only-viewable when locked', () => {
       const vm = buildTaskListViewModel(
         makeApplication({
           applicationStatus: 'DulyMade',
@@ -246,16 +246,11 @@ describe('#buildTaskListViewModel', () => {
         t
       )
 
-      const osTask = vm.tasks.find(
-        (task) => task.testId === 'task-overseas-sites'
+      const task = vm.tasks.find(
+        (t) => t.testId === 'task-overseas-sites-bes-evidence'
       )
-      const besTask = vm.tasks.find(
-        (task) => task.testId === 'task-bes-evidence'
-      )
-      expect(osTask.locked).toBe(false)
-      expect(osTask.readOnly).toBe(true)
-      expect(besTask.locked).toBe(false)
-      expect(besTask.readOnly).toBe(true)
+      expect(task.locked).toBe(false)
+      expect(task.readOnly).toBe(true)
     })
   })
 
@@ -379,20 +374,20 @@ describe('#buildTaskListViewModel', () => {
       })
     }
 
-    test('builds 5 tasks', () => {
+    test('builds 4 tasks, the sites and BES evidence being one', () => {
       const vm = buildTaskListViewModel(makeExporterApp(), t)
-      expect(vm.tasks).toHaveLength(5)
+      expect(vm.tasks).toHaveLength(4)
+      expect(vm.tasks[3].testId).toBe('task-overseas-sites-bes-evidence')
+      expect(vm.tasks[3].label).toBe('overseasSitesAndBesEvidence')
     })
 
-    test('overseas sites and BES locked when sampling plan not complete', () => {
+    test('the combined task is locked when sampling plan not complete', () => {
       const vm = buildTaskListViewModel(makeExporterApp(), t)
       expect(vm.tasks[3].locked).toBe(true)
       expect(vm.tasks[3].url).toBeNull()
-      expect(vm.tasks[4].locked).toBe(true)
-      expect(vm.tasks[4].url).toBeNull()
     })
 
-    test('overseas sites unlocked when sampling plan complete', () => {
+    test('the combined task is unlocked when sampling plan complete', () => {
       const vm = buildTaskListViewModel(
         makeExporterApp({
           prns: { sectionStatus: 'Completed' },
@@ -403,10 +398,56 @@ describe('#buildTaskListViewModel', () => {
       )
       expect(vm.tasks[3].locked).toBe(false)
       expect(vm.tasks[3].url).toContain('/select-overseas-sites/')
-      expect(vm.tasks[4].locked).toBe(true)
     })
 
-    test('BES unlocked when overseas sites complete', () => {
+    test.each([
+      ['NotStarted', 'NotStarted', 'Not started'],
+      ['Completed', 'Completed', 'Completed'],
+      ['Completed', 'NotStarted', 'In progress'],
+      ['InProgress', 'NotStarted', 'In progress'],
+      ['NotStarted', 'Completed', 'In progress'],
+      ['Queried', 'Completed', 'Queried'],
+      ['Completed', 'Queried', 'Queried'],
+      ['Submitted', 'Submitted', 'Submitted'],
+      ['Completed', 'Submitted', 'Submitted'],
+      ['Submitted', 'Completed', 'Submitted'],
+      ['Submitted', 'NotStarted', 'In progress']
+    ])(
+      'combined status for sites %s and BES %s is %s',
+      (overseas, bes, expected) => {
+        const vm = buildTaskListViewModel(
+          makeExporterApp({
+            overseasSites: { sectionStatus: overseas },
+            besEvidence: { sectionStatus: bes }
+          }),
+          t
+        )
+        expect(vm.tasks[3].statusTagText).toBe(expected)
+      }
+    )
+
+    test.each(['Completed', 'Submitted'])(
+      'keeps the combined task linked and read-only once locked with its sections %s',
+      (sectionStatus) => {
+        const vm = buildTaskListViewModel(
+          makeExporterApp({
+            applicationStatus: 'Submitted',
+            prns: { sectionStatus: 'Completed' },
+            businessPlan: { sectionStatus: 'Completed' },
+            samplingPlan: { sectionStatus: 'Completed' },
+            overseasSites: { sectionStatus },
+            besEvidence: { sectionStatus }
+          }),
+          t
+        )
+        const task = vm.tasks[3]
+        expect(task.locked).toBe(false)
+        expect(task.url).toContain('/select-overseas-sites/')
+        expect(task.readOnly).toBe(true)
+      }
+    )
+
+    test('allComplete is false when only the sites part is Completed', () => {
       const vm = buildTaskListViewModel(
         makeExporterApp({
           prns: { sectionStatus: 'Completed' },
@@ -416,9 +457,7 @@ describe('#buildTaskListViewModel', () => {
         }),
         t
       )
-      expect(vm.tasks[3].locked).toBe(false)
-      expect(vm.tasks[4].locked).toBe(false)
-      expect(vm.tasks[4].url).toContain('/upload-evidence-for-overseas-site/')
+      expect(vm.allComplete).toBe(false)
     })
 
     test('allComplete requires all 5 sections', () => {
@@ -472,7 +511,6 @@ describe('#buildTaskListViewModel', () => {
         t
       )
       expect(vm.tasks[3].statusTagText).toBe('Not started')
-      expect(vm.tasks[4].statusTagText).toBe('Not started')
       expect(vm.allComplete).toBe(false)
     })
 
@@ -801,7 +839,7 @@ describe('#taskListGetController', () => {
       spy.mockRestore()
     })
 
-    test('exporter: renders 5 task rows', async () => {
+    test('exporter: renders 4 task rows', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
         makeApplication({
           isExporter: true,
@@ -820,8 +858,8 @@ describe('#taskListGetController', () => {
       expect(result).toContain('data-testid="task-prns"')
       expect(result).toContain('data-testid="task-business-plan"')
       expect(result).toContain('data-testid="task-sampling-plan"')
-      expect(result).toContain('data-testid="task-overseas-sites"')
-      expect(result).toContain('data-testid="task-bes-evidence"')
+      expect(result).toContain('data-testid="task-overseas-sites-bes-evidence"')
+      expect(result).not.toContain('data-testid="task-bes-evidence"')
     })
 
     test('exporter: renders the exporter-specific reapply heading', async () => {

@@ -1,6 +1,9 @@
 import {
+  besEvidenceComplete,
+  besEvidenceRequired,
   evidenceStatus,
-  formatDate
+  formatDate,
+  isRejectedUpload
 } from '../../../common/helpers/besEvidence.js'
 import { FROM_SITE_CYA } from '../../../common/helpers/besReturnToSiteCya.js'
 import { uploadBesEvidenceUrl } from '../../../common/helpers/accreditationUrls.js'
@@ -19,9 +22,25 @@ export function hasPendingSiteChange(site, session) {
   )
 }
 
+// A site whose only files were rejected still needs evidence, so it isn't shown
+// as uploaded.
+function siteStatus(t, site, uploads) {
+  if (
+    uploads.length > 0 &&
+    besEvidenceRequired(site) &&
+    !besEvidenceComplete(site)
+  ) {
+    return {
+      text: t('pages.uploadEvidenceList.evidenceNotUploaded'),
+      tagClass: 'govuk-tag--grey'
+    }
+  }
+  return evidenceStatus(site, t)
+}
+
 /**
- * The BES evidence shown on a saved site's check-your-answers page, only while
- * the application is queried. Null when the section isn't shown.
+ * The BES evidence shown on a saved site's check-your-answers page. Null when
+ * the section isn't shown.
  */
 export function buildSiteBesEvidence(
   t,
@@ -30,7 +49,7 @@ export function buildSiteBesEvidence(
   applicationId,
   session
 ) {
-  if (application?.applicationStatus !== 'Queried' || !site) {
+  if (!site) {
     return null
   }
   const { blocked, readOnly } = resolveQueriedSectionAccess(
@@ -41,20 +60,26 @@ export function buildSiteBesEvidence(
     return null
   }
   const pendingSiteChange = hasPendingSiteChange(site, session)
+  const uploads = site.besEvidence?.besEvidenceUploads ?? []
   const uploadUrl = uploadBesEvidenceUrl(applicationId, site.siteId)
   const from = `?from=${FROM_SITE_CYA}`
   return {
     heading: t('pages.addOverseasSite.cya.bes.heading'),
-    status: evidenceStatus(site, t),
-    files: (site.besEvidence?.besEvidenceUploads ?? []).map((u) => ({
+    status: siteStatus(t, site, uploads),
+    files: uploads.map((u) => ({
       fileId: u.fileId,
       filename: u.filename ?? '',
       startDate: formatDate(u.besEvidenceValidFromDate),
       endDate: formatDate(u.besEvidenceExpiryDate),
+      rejected: isRejectedUpload(u),
       amendUrl: `${uploadUrl}/amend/${u.fileId}${from}`
     })),
     uploadUrl: `${uploadUrl}${from}`,
     canChange: !readOnly && !pendingSiteChange,
+    replaceFirstHint:
+      uploads.length === 1
+        ? t('pages.addOverseasSite.cya.bes.replaceFirstHint')
+        : null,
     notice: pendingSiteChange
       ? t('pages.addOverseasSite.cya.bes.saveSiteFirst')
       : null,
@@ -64,7 +89,8 @@ export function buildSiteBesEvidence(
       noFiles: t('pages.cyaEvidenceForSite.noFiles'),
       amend: t('pages.cyaEvidenceForSite.amend'),
       remove: t('pages.addOverseasSite.cya.bes.removeButton'),
-      upload: t('pages.addOverseasSite.cya.bes.uploadLink')
+      upload: t('pages.addOverseasSite.cya.bes.uploadLink'),
+      rejected: t('pages.addOverseasSite.cya.bes.rejectedTag')
     }
   }
 }

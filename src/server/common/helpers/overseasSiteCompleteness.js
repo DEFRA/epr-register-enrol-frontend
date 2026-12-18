@@ -19,6 +19,10 @@ import {
 // site is missing details; the list reads it once to explain why.
 export const INCOMPLETE_SITES_FLASH = 'orsIncomplete'
 
+// Set when confirming the sites is refused because a site is missing BES
+// evidence; the site list reads it once to explain why.
+export const MISSING_BES_FLASH = 'orsMissingBes'
+
 // Maps each wizard answer to the persisted site field it is seeded from.
 const ANSWER_FIELDS = [
   ['siteName', 'siteName', ''],

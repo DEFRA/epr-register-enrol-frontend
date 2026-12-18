@@ -23,7 +23,12 @@ const LABELS = {
   restore: 'Add to application',
   interimDisclosure: 'Interim sites',
   addAnotherInterimSite: 'Add another interim site',
-  incomplete: 'Incomplete'
+  incomplete: 'Incomplete',
+  besNeeded: 'Evidence needed',
+  besDisclosure: 'Evidence',
+  besStartDate: 'Start',
+  besEndDate: 'End',
+  besRejected: 'Rejected'
 }
 
 function interimSite(overrides = {}) {
@@ -569,6 +574,70 @@ describe('overseasSiteRows component', () => {
       expect(
         $('[data-testid="accredited-site-incomplete-900001"]')
       ).toHaveLength(1)
+    })
+  })
+
+  describe('BES evidence', () => {
+    const besFiles = [
+      {
+        filename: 'a.pdf',
+        startDate: '01/01/2026',
+        endDate: '',
+        rejected: false
+      },
+      {
+        filename: 'b.pdf',
+        startDate: '02/01/2026',
+        endDate: '',
+        rejected: true
+      }
+    ]
+
+    test('shows Evidence needed beside Change when evidence is required and missing', () => {
+      const $ = render(
+        accreditedParams({
+          site: site({ besRequired: true, besNeeded: true })
+        })
+      )
+
+      expect(
+        $('[data-testid="accredited-site-bes-needed-900001"]').text()
+      ).toBe('Evidence needed')
+    })
+
+    test.each([
+      ['evidence is complete', { besRequired: true, besNeeded: false }],
+      ['evidence is not required', { besRequired: false, besNeeded: false }]
+    ])('shows no tag when %s', (_, flags) => {
+      const $ = render(accreditedParams({ site: site(flags) }))
+
+      expect(
+        $('[data-testid="accredited-site-bes-needed-900001"]')
+      ).toHaveLength(0)
+    })
+
+    test('lists the files read-only, flagging a rejected one', () => {
+      const $ = render(
+        accreditedParams({ site: site({ besFiles }), readOnly: true })
+      )
+
+      expect(
+        $('[data-testid="accredited-site-bes-disclosure-900001"]')
+      ).toHaveLength(1)
+      expect(
+        $('[data-testid="accredited-site-bes-file-900001-0"]').text()
+      ).toContain('a.pdf')
+      expect(
+        $('[data-testid="accredited-site-bes-file-900001-1"]').text()
+      ).toContain('Rejected')
+    })
+
+    test('does not list the files when the page is editable', () => {
+      const $ = render(accreditedParams({ site: site({ besFiles }) }))
+
+      expect(
+        $('[data-testid="accredited-site-bes-disclosure-900001"]')
+      ).toHaveLength(0)
     })
   })
 })
