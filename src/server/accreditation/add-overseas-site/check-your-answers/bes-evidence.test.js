@@ -155,7 +155,7 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
       expect(result).not.toContain('data-testid="bes-section"')
     })
 
-    test('has no section when the application is not queried', async () => {
+    test('shows the section when the application is not queried', async () => {
       getApplication.mockResolvedValue(
         makeApplication({
           applicationStatus: 'InProgress',
@@ -168,8 +168,43 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
       const { statusCode, result } = await visit(CYA_URL)
 
       expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('data-testid="summary-list"')
-      expect(result).not.toContain('data-testid="bes-section"')
+      expect(result).toContain('data-testid="bes-section"')
+      expect(result).toContain('data-testid="bes-remove-file-a"')
+      expect(result).toContain('data-testid="bes-upload-link"')
+    })
+
+    test('tags an infected file Rejected and shows the site as needing evidence', async () => {
+      getApplication.mockResolvedValue(
+        makeApplication({
+          applicationStatus: 'InProgress',
+          site: makeSite([{ ...file('file-a'), scanStatus: 'Infected' }])
+        })
+      )
+      const visit = await changingSite()
+
+      const { result } = await visit(CYA_URL)
+
+      expect(result).toContain('data-testid="bes-rejected-file-a"')
+      expect(result).toContain('Not uploaded')
+    })
+
+    test('hints that the only file is replaced by uploading first', async () => {
+      getApplication.mockResolvedValue(
+        makeApplication({ site: makeSite([file('file-a')]) })
+      )
+      const visit = await changingSite()
+
+      const { result } = await visit(CYA_URL)
+
+      expect(result).toContain('data-testid="bes-replace-first-hint"')
+    })
+
+    test('has no replace-first hint when there is more than one file', async () => {
+      const visit = await changingSite()
+
+      const { result } = await visit(CYA_URL)
+
+      expect(result).not.toContain('data-testid="bes-replace-first-hint"')
     })
 
     // RA-915: saving a site no longer clears its BES uploads, so an unsaved
@@ -250,7 +285,7 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
       expect(response.result).toContain('problem deleting the file')
     })
 
-    test('makes no call outside a query', async () => {
+    test('removes the file when the application is not queried', async () => {
       getApplication.mockResolvedValue(
         makeApplication({
           applicationStatus: 'InProgress',
@@ -263,7 +298,7 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
       const response = await remove(visit)
 
       expect(response.headers.location).toBe(CYA_URL)
-      expect(deleteFile).not.toHaveBeenCalled()
+      expect(deleteFile).toHaveBeenCalledWith(null, APP, 900001, 'file-a')
     })
 
     test('removes the file while a country change is unsaved', async () => {

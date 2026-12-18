@@ -20,6 +20,7 @@ import {
 } from '../../common/helpers/queriedSectionAccess.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
+import { evidenceListUrl } from '../../common/helpers/besEvidence.js'
 import { isDuplicateFilename } from '../../common/helpers/duplicateFilename.js'
 import {
   UPLOAD_REJECTION_REASONS,
@@ -207,7 +208,7 @@ export function buildViewData(
   return {
     pageTitle: t('pages.uploadBesEvidence.title'),
     heading: `${t('pages.uploadBesEvidence.heading')} ${siteName}`,
-    backLink: `/accreditation/upload-evidence-for-overseas-site/${applicationId}`,
+    backLink: evidenceListUrl(applicationId, isQueriedApplication),
     taskListLink: taskListUrl(applicationId),
     siteName,
     validFromDay: payload?.validFromDay ?? '',
@@ -326,6 +327,9 @@ export const uploadBesEvidencePostController = {
       (s) => s.siteId === siteIdInt
     )
     const siteName = site?.siteName ?? ''
+    const viewOpts = {
+      isQueriedApplication: application.applicationStatus === 'Queried'
+    }
 
     if (payload.action === 'saveAndComeLater') {
       clearReturnToSiteCya(request)
@@ -348,7 +352,14 @@ export const uploadBesEvidencePostController = {
     if (fileError) {
       return renderPage(
         h,
-        buildViewData(t, applicationId, siteName, payload, { fileError })
+        buildViewData(
+          t,
+          applicationId,
+          siteName,
+          payload,
+          { fileError },
+          viewOpts
+        )
       ).code(400)
     }
 
@@ -360,11 +371,18 @@ export const uploadBesEvidencePostController = {
     if (!validFrom) {
       return renderPage(
         h,
-        buildViewData(t, applicationId, siteName, payload, {
-          validFromError: t(
-            'pages.uploadBesEvidence.validation.validFromRequired'
-          )
-        })
+        buildViewData(
+          t,
+          applicationId,
+          siteName,
+          payload,
+          {
+            validFromError: t(
+              'pages.uploadBesEvidence.validation.validFromRequired'
+            )
+          },
+          viewOpts
+        )
       ).code(400)
     }
 
@@ -376,9 +394,16 @@ export const uploadBesEvidencePostController = {
     if (validToError) {
       return renderPage(
         h,
-        buildViewData(t, applicationId, siteName, payload, {
-          validToError
-        })
+        buildViewData(
+          t,
+          applicationId,
+          siteName,
+          payload,
+          {
+            validToError
+          },
+          viewOpts
+        )
       ).code(400)
     }
 
@@ -405,9 +430,16 @@ export const uploadBesEvidencePostController = {
       )
       return renderPage(
         h,
-        buildViewData(t, applicationId, siteName, payload, {
-          fileError: t('pages.uploadBesEvidence.validation.uploadError')
-        })
+        buildViewData(
+          t,
+          applicationId,
+          siteName,
+          payload,
+          {
+            fileError: t('pages.uploadBesEvidence.validation.uploadError')
+          },
+          viewOpts
+        )
       ).code(500)
     }
 
@@ -427,9 +459,16 @@ export const uploadBesEvidencePostController = {
       )
       return renderPage(
         h,
-        buildViewData(t, applicationId, siteName, payload, {
-          fileError: t('pages.uploadBesEvidence.validation.uploadError')
-        })
+        buildViewData(
+          t,
+          applicationId,
+          siteName,
+          payload,
+          {
+            fileError: t('pages.uploadBesEvidence.validation.uploadError')
+          },
+          viewOpts
+        )
       ).code(500)
     }
 

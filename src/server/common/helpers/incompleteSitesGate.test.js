@@ -1,6 +1,12 @@
 import { describe, test, expect, vi } from 'vitest'
-import { redirectIfSitesIncomplete } from './incompleteSitesGate.js'
-import { INCOMPLETE_SITES_FLASH } from './overseasSiteCompleteness.js'
+import {
+  redirectIfBesEvidenceMissing,
+  redirectIfSitesIncomplete
+} from './incompleteSitesGate.js'
+import {
+  INCOMPLETE_SITES_FLASH,
+  MISSING_BES_FLASH
+} from './overseasSiteCompleteness.js'
 
 const APPLICATION_ID = 'app-gate-001'
 const LIST_URL = `/accreditation/select-overseas-sites/${APPLICATION_ID}`
@@ -275,5 +281,54 @@ describe('#redirectIfSitesIncomplete', () => {
         })
       ).result
     ).toEqual({ redirectedTo: LIST_URL })
+  })
+})
+
+describe('#redirectIfBesEvidenceMissing', () => {
+  const clean = {
+    siteId: 1,
+    isEu: false,
+    isOecd: false,
+    besEvidence: { besEvidenceUploads: [{ scanStatus: 'Clean' }] }
+  }
+  const missing = { siteId: 2, isEu: false, isOecd: false }
+
+  function runBes(sites) {
+    const request = { yar: { flash: vi.fn() }, logger: { info: vi.fn() } }
+    const h = { redirect: vi.fn((url) => ({ redirectedTo: url })) }
+    const result = redirectIfBesEvidenceMissing({
+      request,
+      h,
+      application: { organisationId: 'org-1' },
+      applicationId: APPLICATION_ID,
+      sites
+    })
+    return { result, request }
+  }
+
+  test('lets the operator through when every site has clean evidence', () => {
+    const { result, request } = runBes([clean, { siteId: 3, isEu: true }])
+
+    expect(result).toBeNull()
+    expect(request.yar.flash).not.toHaveBeenCalled()
+  })
+
+  test('turns the operator back to the site list, with a note and a log, when a site has none', () => {
+    const { result, request } = runBes([clean, missing])
+
+    expect(result).toEqual({ redirectedTo: LIST_URL })
+    expect(request.yar.flash).toHaveBeenCalledWith(MISSING_BES_FLASH, true)
+    expect(request.logger.info).toHaveBeenCalledWith(
+      {
+        event: expect.objectContaining({
+          category: 'incomplete-overseas-sites',
+          action: 'confirm-sites-bes',
+          outcome: 'blocked',
+          reason: '2:bes-evidence',
+          reference: APPLICATION_ID
+        })
+      },
+      expect.stringContaining('sites=2:bes-evidence')
+    )
   })
 })

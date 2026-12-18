@@ -474,10 +474,13 @@
         "addAnother": "[Welsh] Add another interim site"
       },
       "incompleteTag": "[Welsh] Incomplete",
+      "besNeededTag": "[Welsh] Evidence needed",
+      "besDisclosure": "[Welsh] Evidence of broadly equivalent standards",
       "validation": {
         "noSitesAccredited": "[Welsh] Add at least one overseas reprocessing site to accreditation",
         "saveError": "[Welsh] Sorry, we were unable to save your site selection. Please try again.",
-        "incompleteSite": "[Welsh] Complete the missing details for {siteName}"
+        "incompleteSite": "[Welsh] Complete the missing details for {siteName}",
+        "missingEvidence": "[Welsh] Upload evidence of broadly equivalent standards for {siteName}"
       }
     },
     "confirmOverseasSites": {
@@ -802,7 +805,9 @@
         "bes": {
           "heading": "[Welsh] Evidence of broadly equivalent standards (BES)",
           "uploadLink": "[Welsh] Upload evidence",
-          "removeButton": "[Welsh] Remove"
+          "removeButton": "[Welsh] Remove",
+          "rejectedTag": "[Welsh] Rejected",
+          "replaceFirstHint": "[Welsh] To replace the only file, upload a new one first, then remove this one."
         },
         "interimSitesHeading": "[Welsh] Interim sites",
         "noCodesEntered": "[Welsh] None entered",

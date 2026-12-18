@@ -263,6 +263,41 @@ describe('#uploadBesEvidenceController', () => {
       )
     })
 
+    test('back link goes to the site list outside a query', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(makeApplication())
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/accreditation/upload-bes-evidence/${APPLICATION_ID}/${SITE_ID}`
+      })
+
+      expect(result).toMatch(
+        new RegExp(
+          `href="/accreditation/select-overseas-sites/${APPLICATION_ID}"[^>]*data-testid="back-link"`
+        )
+      )
+    })
+
+    test('back link goes to the evidence list while queried', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        makeApplication({
+          applicationStatus: 'Queried',
+          besEvidence: { sectionStatus: 'Queried' }
+        })
+      )
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/accreditation/upload-bes-evidence/${APPLICATION_ID}/${SITE_ID}`
+      })
+
+      expect(result).toMatch(
+        new RegExp(
+          `href="/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}"[^>]*data-testid="back-link"`
+        )
+      )
+    })
+
     test('returns 200 with page heading including site name', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(makeApplication())
 

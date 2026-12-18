@@ -12,7 +12,10 @@ import {
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
 import { activeInterimSites } from '../../common/helpers/interimSites.js'
-import { redirectIfSitesIncomplete } from '../../common/helpers/incompleteSitesGate.js'
+import {
+  redirectIfBesEvidenceMissing,
+  redirectIfSitesIncomplete
+} from '../../common/helpers/incompleteSitesGate.js'
 
 function taskListUrl(applicationId) {
   return `/accreditation/task-list/${applicationId}`
@@ -113,6 +116,47 @@ export const confirmOverseasSitesGetController = {
   }
 }
 
+// The sites section is always completed; the BES evidence section only when
+// it is part of the same task (outside a query).
+async function completeSections(organisationId, applicationId, completesBes) {
+  await accreditationApiService.patchOverseasSites(
+    organisationId,
+    applicationId,
+    { sectionStatus: 'Completed' }
+  )
+  if (completesBes) {
+    await accreditationApiService.patchBesEvidenceSection(
+      organisationId,
+      applicationId,
+      { sectionStatus: 'Completed' }
+    )
+  }
+}
+
+function saveFailedResponse({ request, h, t, err, applicationId, sites }) {
+  logStructuredError(
+    request.server.logger,
+    err,
+    { applicationId },
+    `Error confirming overseas sites ${applicationId}`
+  )
+  // RA-481: a 409 means the application locked between the guard check
+  // and this write landing — send the operator back to this page so it
+  // re-fetches and renders read-only.
+  if (err.status === statusCodes.conflict) {
+    return h.redirect(request.path)
+  }
+  return renderPage(
+    h,
+    buildViewData(
+      t,
+      applicationId,
+      sites,
+      t('pages.confirmOverseasSites.saveError')
+    )
+  ).code(500)
+}
+
 export const confirmOverseasSitesPostController = {
   async handler(request, h) {
     const { t } = getLocaleAndTranslator(request)
@@ -156,34 +200,26 @@ export const confirmOverseasSitesPostController = {
 
     const sites = selectedSites(application)
 
-    try {
-      await accreditationApiService.patchOverseasSites(
-        organisationId,
-        applicationId,
-        { sectionStatus: 'Completed' }
-      )
-    } catch (err) {
-      logStructuredError(
-        request.server.logger,
-        err,
-        { applicationId },
-        `Error confirming overseas sites ${applicationId}`
-      )
-      // RA-481: a 409 means the application locked between the guard check
-      // above and this write landing — send the operator back to this page
-      // so it re-fetches and renders read-only.
-      if (err.status === statusCodes.conflict) {
-        return h.redirect(request.path)
-      }
-      return renderPage(
+    // Outside a query the BES evidence is part of this task and is completed
+    // with it; in a query it has its own step afterwards.
+    const completesBes = application.applicationStatus !== 'Queried'
+    if (completesBes) {
+      const missingRedirect = redirectIfBesEvidenceMissing({
+        request,
         h,
-        buildViewData(
-          t,
-          applicationId,
-          sites,
-          t('pages.confirmOverseasSites.saveError')
-        )
-      ).code(500)
+        application,
+        applicationId,
+        sites
+      })
+      if (missingRedirect) {
+        return missingRedirect
+      }
+    }
+
+    try {
+      await completeSections(organisationId, applicationId, completesBes)
+    } catch (err) {
+      return saveFailedResponse({ request, h, t, err, applicationId, sites })
     }
 
     // RA-698: queried with the BES evidence, the sites are one task with it,
