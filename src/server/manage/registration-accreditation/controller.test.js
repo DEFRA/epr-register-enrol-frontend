@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, vi } from 'vitest'
+import { describe, test, expect, beforeEach, onTestFinished, vi } from 'vitest'
 import Boom from '@hapi/boom'
 
 import { statusCodes } from '../../common/constants/status-codes.js'
@@ -59,6 +59,20 @@ const stubExporterUrl = (year = currentYear()) =>
   stubManageUrl(MANAGE_EXPORTER_ORG, exporterRegistrationNumber(year))
 
 const reprocessorApp = () => makeApp({ wasteProcessingType: 'reprocessor' })
+
+// request.logger is a pino child with its own level methods, so a spy on the
+// server's logger never sees what a request logs.
+function spyOnRequestWarnings(server) {
+  const warn = vi.fn()
+  const child = server.logger.child
+  const childSpy = vi
+    .spyOn(server.logger, 'child')
+    .mockImplementation((...args) =>
+      Object.assign(child.apply(server.logger, args), { warn })
+    )
+  onTestFinished(() => childSpy.mockRestore())
+  return warn
+}
 
 function fetchedApplicationIds(getSpy) {
   return getSpy.mock.calls
@@ -173,6 +187,96 @@ describe('#manageRegistrationAccreditationController', () => {
       await get(PAGE_URL)
 
       expect(fetchedApplicationIds(getSpy)).toEqual(['app-next-year'])
+    })
+  })
+
+  // RA-927: an Approved application without an accreditation number is bad
+  // data, never the current accreditation, so the page falls back to the
+  // registration and says so in the logs.
+  describe('an Approved current-year application with no accreditation number', () => {
+    const numberless = (overrides = {}) =>
+      makeApp({
+        id: 'app-numberless',
+        accreditationReference: null,
+        createdAt: '2026-11-01T00:00:00Z',
+        ...overrides
+      })
+
+    test('shows the registration-only rows and still offers next year', async () => {
+      const warn = spyOnRequestWarnings(page.server)
+      const getSpy = mockManageGets(
+        [
+          makeApp({ id: 'app-last-year', year: CURRENT_YEAR - 1 }),
+          numberless()
+        ],
+        registrationOnlyExporter
+      )
+
+      const { statusCode, result } = await get(PAGE_URL)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(fetchedApplicationIds(getSpy)).toEqual([])
+      expect(result).toMatch(
+        /<p[^>]*>\s*Registration status:\s*<\/p>\s*<div class="govuk-body" data-testid="registration-status">/
+      )
+      expect(result).toMatch(
+        /data-testid="registration-status-tag"[^>]*>\s*Granted\s*</
+      )
+      expect(result).not.toContain('data-testid="application-status"')
+      expect(result).not.toContain('data-testid="accreditation-number"')
+      expect(result).not.toContain('data-testid="expiry-date"')
+      expect(result).toMatch(
+        /data-testid="apply-banner-link"[^>]*>\s*Start your 2028 application\s*</
+      )
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          registrationNumber: REGISTRATION_NUMBER,
+          applicationIds: ['app-numberless']
+        }),
+        'Approved current-year accreditation application has no accreditation number'
+      )
+    })
+
+    test.each([
+      ['missing', undefined],
+      ['blank', '  ']
+    ])(
+      'is skipped when the number is %s',
+      async (_label, accreditationReference) => {
+        const getSpy = mockManageGets(
+          [numberless({ accreditationReference })],
+          registrationOnlyExporter
+        )
+
+        const { result } = await get(PAGE_URL)
+
+        expect(fetchedApplicationIds(getSpy)).toEqual([])
+        expect(result).not.toContain('data-testid="accreditation-number"')
+      }
+    )
+
+    test('chooses an older Approved current-year application that has a number', async () => {
+      const getSpy = mockManageGets([
+        makeApp({ id: 'app-older', createdAt: '2026-09-01T00:00:00Z' }),
+        numberless()
+      ])
+
+      const { result } = await get(PAGE_URL)
+
+      expect(fetchedApplicationIds(getSpy)).toEqual(['app-older'])
+      expect(result).toMatch(
+        /data-testid="accreditation-number"[^>]*>\s*A27EX0500180001PL\s*</
+      )
+    })
+
+    test('logs no warning when the current accreditation has a number', async () => {
+      const warn = spyOnRequestWarnings(page.server)
+      mockManageGets([makeApp()])
+
+      await get(PAGE_URL)
+
+      expect(warn).not.toHaveBeenCalled()
     })
   })
 
@@ -330,6 +434,29 @@ describe('#manageRegistrationAccreditationController', () => {
       expect(result).toMatch(
         /data-testid="page-heading"[^>]*>\s*Manage your registration and accreditation\s*</
       )
+    })
+
+    // RA-927: Approved last year only is the registration's view, not a
+    // granted accreditation with no number.
+    test('shows the registration rows when Approved only last year', async () => {
+      const getSpy = mockManageGets(
+        [makeApp({ id: 'app-last-year', year: CURRENT_YEAR - 1 })],
+        registrationOnlyExporter
+      )
+
+      const { result } = await get(PAGE_URL)
+
+      expect(fetchedApplicationIds(getSpy)).toEqual([])
+      expect(result).toMatch(
+        /data-testid="registration-status-tag"[^>]*>\s*Granted\s*</
+      )
+      expect(result).toMatch(
+        /data-testid="registration-number"[^>]*>\s*R27EX0500180001PL\s*</
+      )
+      expect(result).not.toContain('data-testid="application-status"')
+      expect(result).not.toContain('data-testid="accreditation-number"')
+      expect(result).not.toContain('data-testid="expiry-date"')
+      expect(result).toContain('data-testid="apply-banner-link"')
     })
 
     describe('for an exporter', () => {

@@ -5,14 +5,36 @@ import { APPROVED_STATUS } from '../../common/constants/applicationStatuses.js'
 import { currentYear } from '../../common/helpers/currentYear.js'
 import { matchesUrlMaterial } from './url-material.js'
 
-function selectCurrentAccreditation(registrationApplications, year) {
-  return latestByCreatedAt(
-    registrationApplications.filter(
-      (application) =>
-        application.year === year &&
-        application.applicationStatus === APPROVED_STATUS
-    )
+const hasAccreditationNumber = (application) =>
+  Boolean(application.accreditationNumber?.trim())
+
+// RA-927: an Approved application without an accreditation number is bad
+// data (case management always issues the number first), so it is never the
+// current accreditation; the page falls back to the registration instead.
+function selectCurrentAccreditation(
+  registrationApplications,
+  year,
+  { logger, organisationId, registrationNumber }
+) {
+  const approved = registrationApplications.filter(
+    (application) =>
+      application.year === year &&
+      application.applicationStatus === APPROVED_STATUS
   )
+  const numberless = approved.filter(
+    (application) => !hasAccreditationNumber(application)
+  )
+  if (numberless.length > 0) {
+    logger.warn(
+      {
+        organisationId,
+        registrationNumber,
+        applicationIds: numberless.map(({ applicationId }) => applicationId)
+      },
+      'Approved current-year accreditation application has no accreditation number'
+    )
+  }
+  return latestByCreatedAt(approved.filter(hasAccreditationNumber))
 }
 
 /**
@@ -37,6 +59,7 @@ function selectCurrentAccreditation(registrationApplications, year) {
 export async function fetchCurrentAccreditation({
   organisationId,
   registrationId,
+  registrationNumber,
   urlMaterial,
   logger
 }) {
@@ -52,7 +75,8 @@ export async function fetchCurrentAccreditation({
     // never a URL parameter.
     const chosen = selectCurrentAccreditation(
       registrationApplications,
-      currentYear()
+      currentYear(),
+      { logger, organisationId, registrationNumber }
     )
     if (!chosen) {
       logger.info(
