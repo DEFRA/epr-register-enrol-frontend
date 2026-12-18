@@ -32,7 +32,7 @@ import { STEPS, bodyFor, refusalErrors, text } from './steps.js'
 // validation.
 //
 // With a current-year approved accreditation, recycling operations
-// are followed by "add it to an existing accreditation?". Yes (the item's
+// are followed by "add it to your accreditation?". Yes (the item's
 // selected) goes on through the add-to-accreditation answers: Basel codes,
 // rejected loads, conditions of export (steel and aluminium only) and BES
 // evidence (RA-902: offered to every site; required only when the rule says so). Which steps an item has, and so
