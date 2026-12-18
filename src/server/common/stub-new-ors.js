@@ -3,7 +3,7 @@
 // NewOverseasSiteRules give it. Display only: the stub serves no new-ORS
 // writes, queries or submit, so querying is always tested through a real
 // submission and Case Management's real cases. Every seeded new ORS has
-// answered "add it to an existing accreditation?", so addToAccreditation is
+// answered "add it to your accreditation?", so addToAccreditation is
 // never missing here.
 
 import { hasValue } from './helpers/hasValue.js'

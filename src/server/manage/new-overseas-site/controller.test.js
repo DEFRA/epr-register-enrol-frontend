@@ -559,11 +559,12 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
       const { statusCode, result } = await get(`${ITEM}/add-to-accreditation`)
 
       expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toMatch(/<title>\s*Add to your accreditation \|/)
       expect(result).toContain(
-        'Do you want to add this overseas reprocessing site to an existing accreditation?'
+        'This site will be added to your registration. Do you also want to add it to your accreditation?'
       )
-      expect(result).toContain('Yes, add it to an existing accreditation')
-      expect(result).toContain('No, only add it as registered')
+      expect(result).toContain('Yes, add it to our accreditation')
+      expect(result).toContain('No, only add to our registration')
       expect(result).not.toMatch(/value="(yes|no)"\s+checked/)
       expect(result).toMatch(
         new RegExp(
@@ -606,7 +607,7 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
 
       expect(statusCode).toBe(statusCodes.badRequest)
       expect(result).toContain(
-        'Select whether to add this overseas reprocessing site to an existing accreditation'
+        'Select whether to also add this overseas reprocessing site to your accreditation'
       )
       expect(spy).not.toHaveBeenCalled()
     })
@@ -837,7 +838,13 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
         'contact-phone',
         'recycling-operations'
       ])
-      expect(result).not.toContain('existing accreditation')
+      for (const text of [
+        'Do you also want to add it to your accreditation',
+        'Yes, add it to our accreditation',
+        'No, only add to our registration'
+      ]) {
+        expect(result).not.toContain(text)
+      }
       expect(result).toMatch(
         new RegExp(
           `href="${ITEM}/add-to-accreditation"[^>]*data-testid="back-link"`
@@ -874,7 +881,13 @@ describe('#newOverseasSite add to accreditation (RA-667)', () => {
           `href="${ITEM}/${step}${FROM_CYA}" data-testid="change-${id}"`
         )
       }
-      expect(result).not.toContain('existing accreditation')
+      for (const text of [
+        'Do you also want to add it to your accreditation',
+        'Yes, add it to our accreditation',
+        'No, only add to our registration'
+      ]) {
+        expect(result).not.toContain(text)
+      }
       expect(result).toMatch(
         new RegExp(`href="${ITEM}/bes-evidence"[^>]*data-testid="back-link"`)
       )
