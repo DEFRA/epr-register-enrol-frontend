@@ -12,20 +12,24 @@ import {
   submittedRequest
 } from './controller.js'
 import { loadPaymentView, onSubmittedApplication } from './payment-route.js'
+import { paymentStatus, regulatorTakesCard } from './pay-controller.js'
 import {
   cameFromQuery,
   manageUrl,
   submittedApplicationPaymentReturnUrl,
   submittedApplicationPayUrl,
-  submittedApplicationResumePayUrl
+  submittedApplicationResumePayUrl,
+  submittedApplicationUrl
 } from '../../manage/helpers/manage-urls.js'
 
 const BANK_TRANSFER_VIEW = 'accreditation/manage-overseas-sites/bank-transfer'
 
 // Back to where the operator chose bank transfer: the first "How would you
 // like to pay?", the page GOV.UK Pay returned to, or (from the application
-// page, and by default) the resumed choice.
-function bankTransferBackLink(keys, requestId, cameFrom) {
+// page, and by default) the resumed choice. RA-932: with no card to choose,
+// the resumed choice goes straight here, so by default Back goes to the
+// application instead.
+function bankTransferBackLink(keys, requestId, cameFrom, takesCard) {
   const { params, currentLocale } = keys
   if (cameFrom.returnToken) {
     return submittedApplicationPaymentReturnUrl(
@@ -35,9 +39,12 @@ function bankTransferBackLink(keys, requestId, cameFrom) {
       currentLocale
     )
   }
-  return cameFrom.pay
-    ? submittedApplicationPayUrl(params, requestId, currentLocale)
-    : submittedApplicationResumePayUrl(params, requestId, currentLocale)
+  if (cameFrom.pay) {
+    return submittedApplicationPayUrl(params, requestId, currentLocale)
+  }
+  return takesCard
+    ? submittedApplicationResumePayUrl(params, requestId, currentLocale)
+    : submittedApplicationUrl(params, requestId, currentLocale)
 }
 
 export const bankTransferGetController = onSubmittedApplication(
@@ -51,6 +58,12 @@ export const bankTransferGetController = onSubmittedApplication(
     const application = await accreditationApiService.getApplication(
       keys.organisationId,
       keys.applicationId
+    )
+    const status = await paymentStatus(
+      request,
+      keys,
+      submitted.requestId,
+      false
     )
     const nation = resolveNation(application)
     const paymentDetails = buildInYearOrsPaymentDetails(
@@ -70,7 +83,8 @@ export const bankTransferGetController = onSubmittedApplication(
       backLink: bankTransferBackLink(
         keys,
         submitted.requestId,
-        cameFromQuery(request.query)
+        cameFromQuery(request.query),
+        regulatorTakesCard(status)
       ),
       bank: paymentDetails,
       regulatorContact: resolveRegulatorContact(nation),
