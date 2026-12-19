@@ -24,6 +24,10 @@ import {
 
 const BANK_TRANSFER_VIEW = 'accreditation/manage-overseas-sites/bank-transfer'
 
+// Whether the regulator takes card is all this page needs from the payment
+// status, so there's no need to ask GOV.UK Pay about an open card attempt.
+const DONT_VERIFY_WITH_GOV_UK_PAY = false
+
 // Back to where the operator chose bank transfer: the first "How would you
 // like to pay?", the page GOV.UK Pay returned to, or (from the application
 // page, and by default) the resumed choice. RA-932: with no card to choose,
@@ -55,16 +59,23 @@ export const bankTransferGetController = onSubmittedApplication(
     if (!submitted) {
       return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
-    const application = await accreditationApiService.getApplication(
-      keys.organisationId,
-      keys.applicationId
-    )
-    const status = await paymentStatus(
-      request,
-      keys,
-      submitted.requestId,
-      false
-    )
+    const cameFrom = cameFromQuery(request.query)
+    // Only the default Back link depends on whether the regulator takes card.
+    const needsStatus = !cameFrom.returnToken && !cameFrom.pay
+    const [application, status] = await Promise.all([
+      accreditationApiService.getApplication(
+        keys.organisationId,
+        keys.applicationId
+      ),
+      needsStatus
+        ? paymentStatus(
+            request,
+            keys,
+            submitted.requestId,
+            DONT_VERIFY_WITH_GOV_UK_PAY
+          )
+        : null
+    ])
     const nation = resolveNation(application)
     const paymentDetails = buildInYearOrsPaymentDetails(
       application,
@@ -83,7 +94,7 @@ export const bankTransferGetController = onSubmittedApplication(
       backLink: bankTransferBackLink(
         keys,
         submitted.requestId,
-        cameFromQuery(request.query),
+        cameFrom,
         regulatorTakesCard(status)
       ),
       bank: paymentDetails,

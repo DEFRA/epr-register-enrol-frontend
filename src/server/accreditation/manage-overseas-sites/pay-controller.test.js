@@ -85,6 +85,16 @@ function view(requests = [submittedRequest()]) {
 const CARD_LIMIT_PENCE = 500000
 const OUTSTANDING = { state: 'Outstanding', items: [] }
 
+// RA-932: regulators that take no card payments, as mockGet options.
+const NO_CARD_REGULATORS = [
+  ['SEPA', { nation: 'Scotland' }],
+  ['NIEA', { nation: 'NorthernIreland' }],
+  [
+    'EA with the card flag off',
+    { status: { ...OUTSTANDING, cardAvailable: false } }
+  ]
+]
+
 function mockGet({
   requests,
   nation = 'England',
@@ -847,12 +857,7 @@ describe('#pay (RA-600)', () => {
     // RA-932 AC05: a regulator that takes no card payments leaves no choice
     // to make, so returning to pay goes straight to Pay by bank transfer.
     test.each([
-      ['SEPA', { nation: 'Scotland' }],
-      ['NIEA', { nation: 'NorthernIreland' }],
-      [
-        'EA with the card flag off',
-        { status: { ...OUTSTANDING, cardAvailable: false } }
-      ],
+      ...NO_CARD_REGULATORS,
       [
         'NRW with the card flag off',
         { nation: 'Wales', status: { ...OUTSTANDING, cardAvailable: false } }
@@ -882,6 +887,19 @@ describe('#pay (RA-600)', () => {
       expect(headers.location).toBe(BASE)
     })
 
+    // RA-932 AC05: a payment in progress still says so, rather than going
+    // on to bank transfer.
+    test('returning to pay with no card payments while a payment is in progress says so', async () => {
+      mockGet({
+        nation: 'Scotland',
+        status: { state: 'InProgress', items: [] }
+      })
+      const { statusCode, result } = await server.inject(`${BASE}/pay?resume=1`)
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('Your payment is in progress')
+      expect(backLink(result)).toBe(BASE)
+    })
+
     // RA-932 AC06: NRW with the card flag on keeps the choice.
     test('returning to pay for NRW within the card limit shows the choice', async () => {
       mockGet({ nation: 'Wales' })
@@ -893,14 +911,7 @@ describe('#pay (RA-600)', () => {
 
     // RA-932 AC08, RA-900: straight after the declaration the page still
     // shows, whatever the regulator.
-    test.each([
-      ['SEPA', { nation: 'Scotland' }],
-      ['NIEA', { nation: 'NorthernIreland' }],
-      [
-        'EA with the card flag off',
-        { status: { ...OUTSTANDING, cardAvailable: false } }
-      ]
-    ])(
+    test.each(NO_CARD_REGULATORS)(
       'the first visit for %s still shows the submitted page',
       async (_, options) => {
         mockGet(options)
@@ -1328,14 +1339,7 @@ describe('#pay (RA-600)', () => {
     // RA-932 AC07: with no card to choose, the resumed choice is skipped, so
     // by default Back goes to the application. The other ways in still go
     // back where they came from.
-    test.each([
-      ['SEPA', { nation: 'Scotland' }],
-      ['NIEA', { nation: 'NorthernIreland' }],
-      [
-        'EA with the card flag off',
-        { status: { ...OUTSTANDING, cardAvailable: false } }
-      ]
-    ])(
+    test.each(NO_CARD_REGULATORS)(
       'for %s, goes back to the application by default',
       async (_, options) => {
         mockGet(options)
@@ -1358,6 +1362,15 @@ describe('#pay (RA-600)', () => {
       mockGet({ nation: 'Scotland' })
       const { result } = await server.inject(`/cy${BANK_TRANSFER}`)
       expect(backLink(result)).toBe(`/cy${BASE}`)
+    })
+
+    test('reads the payment status only when Back depends on it', async () => {
+      const get = mockGet({ nation: 'Scotland' })
+      await server.inject(`${BANK_TRANSFER}?from=pay`)
+      expect(get).not.toHaveBeenCalledWith(
+        expect.stringContaining('/payment-status'),
+        expect.anything()
+      )
     })
 
     test('goes back to the application when the payment status cannot be read', async () => {
