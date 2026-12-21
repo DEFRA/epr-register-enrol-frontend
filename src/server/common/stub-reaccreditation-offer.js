@@ -1,10 +1,8 @@
 import {
   APPROVED_STATUS,
-  REJECTED_STATUS,
-  WITHDRAWN_STATUS
+  isLiveApplication
 } from './constants/applicationStatuses.js'
 
-const NOT_LIVE_STATUSES = new Set([WITHDRAWN_STATUS, REJECTED_STATUS])
 const UNSUBMITTED_STATUSES = new Set(['Saved', 'Started'])
 
 const yearOf = (application) =>
@@ -28,8 +26,7 @@ function actionFor(applications, year) {
   const [live] = applications
     .filter(
       (application) =>
-        yearOf(application) === year &&
-        !NOT_LIVE_STATUSES.has(application.applicationStatus)
+        yearOf(application) === year && isLiveApplication(application)
     )
     .sort(newestFirst)
   if (!live) {
