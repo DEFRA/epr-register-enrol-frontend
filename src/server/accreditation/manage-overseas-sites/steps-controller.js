@@ -154,7 +154,10 @@ async function patchSite(request, body) {
 // --- Location: country and coordinates -------------------------------------
 
 function locationView(h, t, request, draft, fields, errors) {
-  const { countries, selected } = countrySelectOptions(fields.country)
+  const { countries, selected } = countrySelectOptions(
+    fields.country,
+    effectiveValue(draft, 'country')
+  )
   return h.view(VIEWS.location, {
     pageTitle: t('pages.addOverseasSite.siteLocation.title'),
     heading: t('pages.addOverseasSite.siteLocation.heading'),

@@ -668,6 +668,17 @@ describe('#manageOverseasSites BES evidence (RA-492)', () => {
     expect(headers.location).toBe(SITE)
   })
 
+  test('location: the site still offers the unlisted country it already had after a refused one', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue(unlockedCountry('Hong Kong'))
+    const { statusCode, result } = await server.inject({
+      method: 'POST',
+      url: `${SITE}/location`,
+      payload: locationPayload('')
+    })
+    expect(statusCode).toBe(statusCodes.badRequest)
+    expect(result).toMatch(/<option value="Hong Kong">Hong Kong<\/option>/)
+  })
+
   test.each([
     ['India', 'T\u00fcrkiye'],
     ['Hong Kong', 'Macau']

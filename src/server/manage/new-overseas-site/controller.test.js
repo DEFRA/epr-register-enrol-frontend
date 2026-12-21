@@ -351,6 +351,14 @@ describe('#newOverseasSite (RA-659)', () => {
       expect(headers.location).toBe(`${ITEM}/contact-details`)
     })
 
+    test('still offers the unlisted country the site already had after a refused one', async () => {
+      withSavedCountry('Hong Kong')
+      const { statusCode, result } = await postCountry('')
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toMatch(/<option value="Hong Kong">Hong Kong<\/option>/)
+    })
+
     test.each([
       ['Portugal', 'T\u00fcrkiye'],
       ['Hong Kong', 'Macau']

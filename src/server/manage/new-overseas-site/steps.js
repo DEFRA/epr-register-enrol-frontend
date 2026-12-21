@@ -104,7 +104,10 @@ export const STEPS = {
     validate: (ctx, values) =>
       validateSiteLocationForm(ctx.t, values, ctx.item?.answers?.country),
     render: (h, ctx, fields, errors) => {
-      const { countries, selected } = countrySelectOptions(fields.country)
+      const { countries, selected } = countrySelectOptions(
+        fields.country,
+        ctx.item?.answers?.country
+      )
       return h.view(VIEWS.location, {
         pageTitle: text(ctx, 'siteLocation.title'),
         heading: text(ctx, 'siteLocation.heading'),

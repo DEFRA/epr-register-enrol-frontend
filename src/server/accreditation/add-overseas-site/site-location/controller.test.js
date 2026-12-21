@@ -564,6 +564,16 @@ describe('#addOverseasSiteSiteLocationController', () => {
       expect(result).not.toContain('Enter the country')
     })
 
+    test('still offers the unlisted country it already had after a refused one', async () => {
+      const cookie = await sessionForSavedCountry('Hong Kong')
+
+      const { statusCode, result } = await postLocation({ country: '' }, cookie)
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(countryOptions(result)).toContain('Hong Kong')
+      expect(selectedCountries(result)).toEqual([])
+    })
+
     test('saves the site with the unlisted country it already had', async () => {
       const cookie = await sessionForSavedCountry('Hong Kong')
 
