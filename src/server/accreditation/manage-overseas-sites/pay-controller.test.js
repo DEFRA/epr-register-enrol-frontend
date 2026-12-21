@@ -854,7 +854,7 @@ describe('#pay (RA-600)', () => {
       ).toBe('Continue to payment')
     })
 
-    // RA-932 AC05: a regulator that takes no card payments leaves no choice
+    // RA-932 section 3: a regulator that takes no card payments leaves no choice
     // to make, so returning to pay goes straight to Pay by bank transfer.
     test.each([
       ...NO_CARD_REGULATORS,
@@ -880,14 +880,14 @@ describe('#pay (RA-600)', () => {
       expect(headers.location).toBe(`/cy${BASE}/bank-transfer`)
     })
 
-    // RA-932 AC05: a paid request still goes to its application first.
+    // RA-932 section 3: a paid request still goes to its application first.
     test('returning to pay a paid request with no card payments goes to its application', async () => {
       mockGet({ nation: 'Scotland', status: { state: 'Paid', items: [] } })
       const { headers } = await server.inject(`${BASE}/pay?resume=1`)
       expect(headers.location).toBe(BASE)
     })
 
-    // RA-932 AC05: a payment in progress still says so, rather than going
+    // RA-932 section 3: a payment in progress still says so, rather than going
     // on to bank transfer.
     test('returning to pay with no card payments while a payment is in progress says so', async () => {
       mockGet({
@@ -900,7 +900,7 @@ describe('#pay (RA-600)', () => {
       expect(backLink(result)).toBe(BASE)
     })
 
-    // RA-932 AC06: NRW with the card flag on keeps the choice.
+    // RA-932 section 3: NRW with the card flag on keeps the choice.
     test('returning to pay for NRW within the card limit shows the choice', async () => {
       mockGet({ nation: 'Wales' })
       const { statusCode, result } = await server.inject(`${BASE}/pay?resume=1`)
@@ -909,7 +909,7 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain('data-testid="pay-by-bank-transfer"')
     })
 
-    // RA-932 AC08, RA-900: straight after the declaration the page still
+    // RA-932 section 3, RA-900: straight after the declaration the page still
     // shows, whatever the regulator.
     test.each(NO_CARD_REGULATORS)(
       'the first visit for %s still shows the submitted page',
@@ -1336,7 +1336,7 @@ describe('#pay (RA-600)', () => {
       expect(backLink(result)).toBe(back)
     })
 
-    // RA-932 AC07: with no card to choose, the resumed choice is skipped, so
+    // RA-932 section 3: with no card to choose, the resumed choice is skipped, so
     // by default Back goes to the application. The other ways in still go
     // back where they came from.
     test.each(NO_CARD_REGULATORS)(
