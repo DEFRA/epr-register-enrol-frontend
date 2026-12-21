@@ -18,7 +18,8 @@ const SELECT_URL = `/accreditation/select-overseas-sites/${APP}`
 const EDIT_URL = `${SELECT_URL}/edit/900001`
 const UPLOAD_URL = `/accreditation/upload-bes-evidence/${APP}/900001`
 const EVIDENCE_CYA_URL = `/accreditation/cya-evidence-for-overseas-site/${APP}/900001`
-const EVIDENCE_LIST_URL = `/accreditation/upload-evidence-for-overseas-site/${APP}`
+const SITE_LIST_URL = `/accreditation/select-overseas-sites/${APP}`
+const OLD_EVIDENCE_LIST_URL = `/accreditation/upload-evidence-for-overseas-site/${APP}`
 const FORM = 'application/x-www-form-urlencoded'
 
 const file = (fileId) => ({
@@ -349,14 +350,14 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
       expect(result).toMatch(backTo(CYA_URL))
     })
 
-    test('confirming goes to the evidence list after "Save and come back later"', async () => {
+    test('confirming goes to the site list after "Save and come back later"', async () => {
       const visit = await changingSite()
       await visit(`${UPLOAD_URL}?from=site-cya`)
 
       await visit(UPLOAD_URL, 'action=saveAndComeLater')
       const response = await visit(EVIDENCE_CYA_URL, 'action=confirm')
 
-      expect(response.headers.location).toBe(EVIDENCE_LIST_URL)
+      expect(response.headers.location).toBe(SITE_LIST_URL)
     })
 
     test('confirming the evidence returns to the site', async () => {
@@ -371,8 +372,11 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
     test.each([
       ['the operator did not come from the site', []],
       ['the site page was visited again', [UPLOAD_URL, CYA_URL]],
-      ['the evidence list was visited since', [UPLOAD_URL, EVIDENCE_LIST_URL]]
-    ])('confirming goes to the evidence list when %s', async (_, pages) => {
+      [
+        'an old evidence list link was visited since',
+        [UPLOAD_URL, OLD_EVIDENCE_LIST_URL]
+      ]
+    ])('confirming goes to the site list when %s', async (_, pages) => {
       const visit = await changingSite()
       for (const page of pages) {
         await visit(page === UPLOAD_URL ? `${page}?from=site-cya` : page)
@@ -380,7 +384,7 @@ describe('RA-903: BES evidence on the site check-your-answers page', () => {
 
       const response = await visit(EVIDENCE_CYA_URL, 'action=confirm')
 
-      expect(response.headers.location).toBe(EVIDENCE_LIST_URL)
+      expect(response.headers.location).toBe(SITE_LIST_URL)
     })
   })
 })

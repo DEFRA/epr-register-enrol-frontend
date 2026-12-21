@@ -491,6 +491,7 @@ describe('#submitDeclarationController', () => {
       operationCodes: ['R3'],
       code1: 'A1181',
       repatriatedLoads: 'Returned within 30 days',
+      besEvidence: { besEvidenceUploads: [{ scanStatus: 'Clean' }] },
       selected: true
     }
     const INCOMPLETE_SITE = {
@@ -635,6 +636,194 @@ describe('#submitDeclarationController', () => {
       })
 
       expect(statusCode).toBe(statusCodes.ok)
+    })
+  })
+
+  describe('a site needs BES evidence it does not have', () => {
+    const LIST_URL = `/accreditation/select-overseas-sites/${APPLICATION_ID}`
+    const DECLARATION_URL = `/accreditation/submit-declaration/${APPLICATION_ID}`
+    const COMPLETE_ANSWERS = {
+      country: 'Algeria',
+      addressLine1: '1 Rue Didouche Mourad',
+      townOrCity: 'Algiers',
+      coordinates: '36.7538, 3.0588',
+      contactName: 'Amine Haddad',
+      contactEmail: 'amine@example.com',
+      operationCodes: ['R3'],
+      code1: 'A1181',
+      repatriatedLoads: 'Returned within 30 days',
+      isEu: false,
+      isOecd: false,
+      selected: true
+    }
+    const site = (siteId, siteName, overrides = {}) => ({
+      siteId,
+      siteName,
+      ...COMPLETE_ANSWERS,
+      ...overrides
+    })
+    const withEvidence = (scanStatus) => ({
+      besEvidence: { besEvidenceUploads: [{ scanStatus }] }
+    })
+    const NO_EVIDENCE = site(910001, 'Algiers Glass Recycling')
+    const CLEAN = site(910002, 'Oran Glass Recycling', withEvidence('Clean'))
+
+    const application = (...sites) =>
+      makeApplication({
+        materialType: 'Plastic',
+        isExporter: true,
+        overseasSites: { sectionStatus: 'Completed', sites },
+        besEvidence: { sectionStatus: 'Completed' }
+      })
+
+    const declare = (cookie) =>
+      server.inject({
+        method: 'POST',
+        url: DECLARATION_URL,
+        headers: { ...(cookie ? { cookie } : {}) },
+        payload: {
+          fullName: 'Jane Smith',
+          jobTitle: 'Director',
+          submitAction: 'submit'
+        }
+      })
+
+    test.each([
+      ['has no file', NO_EVIDENCE],
+      [
+        'is still being scanned',
+        site(910003, 'Blida Glass', withEvidence('Pending'))
+      ],
+      [
+        'failed the virus scan',
+        site(910004, 'Annaba Glass', withEvidence('Infected'))
+      ]
+    ])(
+      'turns the operator back to the site list when the evidence %s',
+      async (_, needy) => {
+        vi.spyOn(apiClient, 'get').mockResolvedValue(application(CLEAN, needy))
+        const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+
+        const page = await server.inject({
+          method: 'GET',
+          url: DECLARATION_URL
+        })
+        const submitted = await declare()
+
+        expect(page.statusCode).toBe(statusCodes.redirect)
+        expect(page.headers.location).toBe(LIST_URL)
+        expect(submitted.statusCode).toBe(statusCodes.redirect)
+        expect(submitted.headers.location).toBe(LIST_URL)
+        expect(postSpy).not.toHaveBeenCalled()
+      }
+    )
+
+    test('refuses a site added after the task was completed', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        application(CLEAN, NO_EVIDENCE)
+      )
+      const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+
+      const { headers } = await declare()
+
+      expect(headers.location).toBe(LIST_URL)
+      expect(postSpy).not.toHaveBeenCalled()
+    })
+
+    test('and the list names only the site that needs evidence', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        application(CLEAN, NO_EVIDENCE)
+      )
+      const turnedBack = await server.inject({
+        method: 'GET',
+        url: DECLARATION_URL
+      })
+      const cookie = turnedBack.headers['set-cookie']
+        .map((c) => c.split(';')[0])
+        .join('; ')
+
+      const list = await server.inject({
+        method: 'GET',
+        url: LIST_URL,
+        headers: { cookie }
+      })
+
+      expect(list.result).toContain(
+        'Upload evidence of broadly equivalent standards for Algiers Glass Recycling'
+      )
+      expect(list.result).not.toContain(
+        'Upload evidence of broadly equivalent standards for Oran Glass Recycling'
+      )
+    })
+
+    test('lets the operator submit once every site has clean evidence', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(application(CLEAN))
+      const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({
+        accreditationReference: 'RA-000000001',
+        applicationStatus: 'Submitted'
+      })
+
+      const page = await server.inject({
+        method: 'GET',
+        url: DECLARATION_URL
+      })
+      const { statusCode, headers } = await declare()
+
+      expect(page.statusCode).toBe(statusCodes.ok)
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toContain(
+        `/accreditation/submit-confirmation/${APPLICATION_ID}`
+      )
+      expect(postSpy).toHaveBeenCalled()
+    })
+
+    test.each([
+      ['in the EU', { isEu: true }],
+      ['in the OECD', { isOecd: true }],
+      ['exempt through its conditions of export', { conditionsOfExport: true }]
+    ])('needs no evidence for a site %s', async (_, overrides) => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        application(site(910005, 'No evidence needed', overrides))
+      )
+
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url: DECLARATION_URL
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+    })
+
+    test('ignores a site that was never included', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        application(CLEAN, { ...NO_EVIDENCE, selected: false })
+      )
+
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url: DECLARATION_URL
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+    })
+
+    test('save and come back later still works, since nothing is submitted', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(application(NO_EVIDENCE))
+
+      const { statusCode, headers } = await server.inject({
+        method: 'POST',
+        url: DECLARATION_URL,
+        payload: {
+          fullName: 'Jane Smith',
+          jobTitle: 'Director',
+          submitAction: 'saveAndComeLater'
+        }
+      })
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toContain(
+        `/accreditation/task-list/${APPLICATION_ID}`
+      )
     })
   })
 })

@@ -272,16 +272,39 @@ describe('#redirectIfBesEvidenceMissing', () => {
     besEvidence: { besEvidenceUploads: [{ scanStatus: 'Clean' }] }
   }
   const missing = { siteId: 2, isEu: false, isOecd: false }
+  const pending = {
+    siteId: 3,
+    isEu: false,
+    isOecd: false,
+    besEvidence: { besEvidenceUploads: [{ scanStatus: 'Pending' }] }
+  }
+  const infected = {
+    siteId: 4,
+    isEu: false,
+    isOecd: false,
+    besEvidence: {
+      besEvidenceUploads: [{ scanStatus: 'Clean' }, { scanStatus: 'Infected' }]
+    }
+  }
 
-  function runBes(sites) {
+  const applicationWith = (sites, overrides = {}) => ({
+    organisationId: 'org-1',
+    applicationStatus: 'Started',
+    overseasSites: { sectionStatus: 'Completed', sites },
+    besEvidence: { sectionStatus: 'Completed' },
+    ...overrides
+  })
+
+  function runBes(sites, { overrides, check, pass = false } = {}) {
     const request = { yar: { flash: vi.fn() }, logger: { info: vi.fn() } }
     const h = { redirect: vi.fn((url) => ({ redirectedTo: url })) }
     const result = redirectIfBesEvidenceMissing({
       request,
       h,
-      application: { organisationId: 'org-1' },
+      application: applicationWith(sites, overrides),
       applicationId: APPLICATION_ID,
-      sites
+      ...(pass ? { sites } : {}),
+      ...(check ? { check } : {})
     })
     return { result, request }
   }
@@ -311,4 +334,105 @@ describe('#redirectIfBesEvidenceMissing', () => {
       expect.stringContaining('sites=2:bes-evidence')
     )
   })
+
+  test.each([
+    ['is still being scanned', pending],
+    ['has a file that failed the scan', infected]
+  ])('a site whose evidence %s does not have evidence', (_, site) => {
+    expect(runBes([site]).result).toEqual({ redirectedTo: LIST_URL })
+  })
+
+  test.each([
+    ['in the EU', { siteId: 5, isEu: true, isOecd: false }],
+    ['in the OECD', { siteId: 6, isEu: false, isOecd: true }],
+    [
+      'exempt through its conditions of export',
+      { siteId: 7, isEu: false, isOecd: false, conditionsOfExport: true }
+    ]
+  ])('a site %s needs no evidence', (_, site) => {
+    expect(runBes([site]).result).toBeNull()
+  })
+
+  test('checks the sites it is given instead of the whole application', () => {
+    expect(runBes([missing], { pass: true }).result).toEqual({
+      redirectedTo: LIST_URL
+    })
+    const request = { yar: { flash: vi.fn() }, logger: { info: vi.fn() } }
+    const h = { redirect: vi.fn() }
+    expect(
+      redirectIfBesEvidenceMissing({
+        request,
+        h,
+        application: applicationWith([missing]),
+        applicationId: APPLICATION_ID,
+        sites: [clean]
+      })
+    ).toBeNull()
+  })
+
+  test('ignores a site that was never included', () => {
+    expect(runBes([clean, { ...missing, selected: false }]).result).toBeNull()
+  })
+
+  test('logs the check that turned the operator back', () => {
+    const { request } = runBes([missing], { check: 'submit-bes' })
+
+    expect(request.logger.info).toHaveBeenCalledWith(
+      { event: expect.objectContaining({ action: 'submit-bes' }) },
+      expect.stringContaining('check=submit-bes')
+    )
+  })
+
+  describe('in a query', () => {
+    const queried = (overrides) => ({
+      overrides: { applicationStatus: 'Queried', ...overrides }
+    })
+
+    test('about the sites, checks the evidence, because the pair is answered together', () => {
+      expect(
+        runBes(
+          [missing],
+          queried({
+            overseasSites: { sectionStatus: 'Queried', sites: [missing] }
+          })
+        ).result
+      ).toEqual({ redirectedTo: LIST_URL })
+    })
+
+    test('about the evidence, checks it', () => {
+      expect(
+        runBes(
+          [missing],
+          queried({ besEvidence: { sectionStatus: 'Queried' } })
+        ).result
+      ).toEqual({ redirectedTo: LIST_URL })
+    })
+
+    test('about the sites, lets an operator with clean evidence through', () => {
+      expect(
+        runBes(
+          [clean],
+          queried({
+            overseasSites: { sectionStatus: 'Queried', sites: [clean] }
+          })
+        ).result
+      ).toBeNull()
+    })
+
+    test('about some other section, leaves the evidence read-only and does not check it', () => {
+      const { result, request } = runBes([missing], queried())
+
+      expect(result).toBeNull()
+      expect(request.yar.flash).not.toHaveBeenCalled()
+    })
+  })
+
+  test.each(['Submitted', 'DulyMade', 'Updated', 'AwaitingDecision'])(
+    'leaves a locked application (%s) alone',
+    (applicationStatus) => {
+      expect(
+        runBes([missing], { overrides: { applicationStatus } }).result
+      ).toBeNull()
+    }
+  )
 })

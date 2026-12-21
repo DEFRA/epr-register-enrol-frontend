@@ -278,7 +278,7 @@ describe('#uploadBesEvidenceController', () => {
       )
     })
 
-    test('back link goes to the evidence list while queried', async () => {
+    test('back link goes to the site list while queried', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
         makeApplication({
           applicationStatus: 'Queried',
@@ -293,7 +293,7 @@ describe('#uploadBesEvidenceController', () => {
 
       expect(result).toMatch(
         new RegExp(
-          `href="/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}"[^>]*data-testid="back-link"`
+          `href="/accreditation/select-overseas-sites/${APPLICATION_ID}"[^>]*data-testid="back-link"`
         )
       )
     })
