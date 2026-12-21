@@ -559,26 +559,10 @@
       }
     },
     "uploadEvidenceList": {
-      "title": "Upload evidence of broadly equivalent standards",
-      "heading": "Upload evidence of broadly equivalent standards",
-      "loadError": "Sorry, we were unable to load your overseas reprocessing sites. Please try again.",
-      "saveError": "Sorry, we were unable to complete the BES evidence section. Please try again.",
-      "noSites": "No overseas reprocessing sites are associated with this application.",
-      "uploadLink": "Upload evidence",
-      "viewLink": "Amend evidence",
       "evidenceUploaded": "Uploaded",
       "evidenceNotUploaded": "Not uploaded",
       "notRequiredEu": "Not required for application",
-      "notRequiredOecd": "Not required for application",
-      "incompleteEvidence": "All non-EU, non-OECD sites must have evidence uploaded before continuing.",
-      "continueButton": "Continue",
-      "saveAndComeLater": "Save and come back later",
-      "table": {
-        "siteName": "Site name",
-        "country": "Country",
-        "evidenceStatus": "Evidence status",
-        "action": "Action"
-      }
+      "notRequiredOecd": "Not required for application"
     },
     "uploadBesEvidence": {
       "title": "Upload broadly equivalent standards evidence",
