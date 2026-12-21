@@ -102,6 +102,15 @@ export async function paymentStatus(request, keys, requestId, verify) {
   }
 }
 
+/**
+ * RA-932: whether the request's regulator takes card payments at all (EA and
+ * NRW, while GOV.UK Pay is switched on), whatever the amount. The backend
+ * decides; a status it can't give takes none.
+ */
+export function regulatorTakesCard(status) {
+  return status?.cardAvailable === true
+}
+
 async function loadPayContext(request, keys) {
   const { view } = await loadPaymentView(keys)
   const submitted = submittedRequest(view, keys.requestId, isCharged)
@@ -120,7 +129,7 @@ async function loadPayContext(request, keys) {
   // RA-718 AC04, AC05: the backend's regulator rule and configured limit, the
   // ones it enforces. With no status, no card payment is offered.
   const cardLimitPence = status.cardLimitPence ?? 0
-  const regulatorAllowsCard = status.cardAvailable === true
+  const regulatorAllowsCard = regulatorTakesCard(status)
   const withinLimit = totalPence <= cardLimitPence
   return {
     view,
@@ -270,10 +279,20 @@ export const payGetController = onSubmittedApplication(
     if (stopped) {
       return stopped
     }
-    return h.view(
-      VIEWS.pay,
-      payViewData(t, { ...ctx, resume: Boolean(request.query?.resume) })
-    )
+    const resume = Boolean(request.query?.resume)
+    // RA-932: back to pay with no card to choose, there is nothing to ask, so
+    // straight to bank transfer. The first visit still shows the submitted
+    // page (RA-900).
+    if (resume && !ctx.regulatorAllowsCard) {
+      return h.redirect(
+        submittedApplicationBankTransferUrl(
+          keys.params,
+          ctx.submitted.requestId,
+          keys.currentLocale
+        )
+      )
+    }
+    return h.view(VIEWS.pay, payViewData(t, { ...ctx, resume }))
   }
 )
 

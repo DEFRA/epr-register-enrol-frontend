@@ -13,7 +13,9 @@ import {
   MANAGE_EXPORTER_ORG,
   NO_CHANGE_REQUESTS_ORG,
   REAPPLY_ORGS,
-  REGISTRATION_ONLY_ORG
+  REGISTRATION_ONLY_ORG,
+  RESUME_PAY_SCOTLAND_ORG,
+  exporterRegistrationNumber
 } from './constants/test-orgs.js'
 
 describe('STUB_DEFRA_LINKS', () => {
@@ -60,6 +62,13 @@ describe('STUB_OPERATOR_RELATIONSHIPS', () => {
     )
   })
 
+  test("authorises RA-932's resume-to-pay Scotland org", () => {
+    expect(STUB_OPERATOR_RELATIONSHIPS).toContain(
+      'stub-rel-50051:50051:Resume Pay Scotland Ltd'
+    )
+    expect(STUB_DEFRA_LINKS['50051']).toBe('50051')
+  })
+
   test('current relationship id points at the first org', () => {
     expect(STUB_OPERATOR_CURRENT_RELATIONSHIP_ID).toBe('stub-rel-50001')
   })
@@ -99,5 +108,26 @@ describe('manage org drift guard', () => {
     ...REAPPLY_ORGS.map((org) => org.orgId)
   ])('authorises the stub operator for manage org %s', (orgId) => {
     expect(STUB_DEFRA_LINKS).toHaveProperty(String(orgId))
+  })
+})
+
+// RA-932: the backend's DevExporterOrg.ResumePayScotland seeds this org's
+// registration and numbers: keep them in step.
+describe('RESUME_PAY_SCOTLAND_ORG', () => {
+  test('matches the backend seed', () => {
+    expect(RESUME_PAY_SCOTLAND_ORG).toEqual({
+      orgId: 50051,
+      orgName: 'Resume Pay Scotland Ltd',
+      registrationId: 'aaa000000000000000050051',
+      material: 'plastic',
+      agency: 'S'
+    })
+  })
+
+  test("has SEPA's exporter registration number", () => {
+    const { orgId, agency } = RESUME_PAY_SCOTLAND_ORG
+    expect(exporterRegistrationNumber(2026, orgId, agency)).toBe(
+      'R26SX0500510001PL'
+    )
   })
 })
