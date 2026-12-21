@@ -682,7 +682,7 @@ describe('#manageOverseasSites BES evidence (RA-492)', () => {
         payload: locationPayload(posted)
       })
       expect(statusCode).toBe(statusCodes.badRequest)
-      expectFieldError(result, 'country', 'Select a country')
+      expectFieldError(result, 'country', 'Enter the country')
       expect(patch).not.toHaveBeenCalled()
     }
   )

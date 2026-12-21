@@ -315,7 +315,7 @@ describe('#addOverseasSiteSiteLocationController', () => {
       })
 
       expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('Select a country')
+      expect(result).toContain('Enter the country')
     })
 
     test('returns 400 with error when coordinates is empty', async () => {
@@ -561,7 +561,7 @@ describe('#addOverseasSiteSiteLocationController', () => {
 
       expect(statusCode).toBe(statusCodes.badRequest)
       expect(selectedCountries(result)).toEqual(['Hong Kong'])
-      expect(result).not.toContain('Select a country')
+      expect(result).not.toContain('Enter the country')
     })
 
     test('saves the site with the unlisted country it already had', async () => {
@@ -591,7 +591,7 @@ describe('#addOverseasSiteSiteLocationController', () => {
         )
 
         expect(statusCode).toBe(statusCodes.badRequest)
-        expectFieldError(result, 'country', 'Select a country')
+        expectFieldError(result, 'country', 'Enter the country')
       }
     )
 

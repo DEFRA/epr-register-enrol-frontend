@@ -278,7 +278,7 @@ describe('#newOverseasSite (RA-659)', () => {
 
       expect(statusCode).toBe(statusCodes.badRequest)
       expect(result).toContain('Enter address line 1')
-      expect(result).toContain('Select a country')
+      expect(result).toContain('Enter the country')
       expect(spy).not.toHaveBeenCalled()
     })
 
@@ -362,7 +362,7 @@ describe('#newOverseasSite (RA-659)', () => {
         const { statusCode, result } = await postCountry(posted)
 
         expect(statusCode).toBe(statusCodes.badRequest)
-        expectFieldError(result, 'country', 'Select a country')
+        expectFieldError(result, 'country', 'Enter the country')
         expect(spy).not.toHaveBeenCalled()
       }
     )
