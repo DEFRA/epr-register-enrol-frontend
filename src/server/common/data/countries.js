@@ -233,15 +233,8 @@ export function countrySelectOptions(value) {
     : { countries: [...COUNTRIES, name], selected: name }
 }
 
-/**
- * RA-916: whether a posted country is one the country select offered: a
- * listed country, or the site's own saved country the list doesn't have.
- * Anything else was typed in, so it isn't accepted.
- *
- * @param {string} country - the posted country
- * @param {string | null | undefined} savedCountry - the site's saved country
- * @returns {boolean}
- */
+// RA-916: a typed-in country isn't accepted, but the site's own saved
+// unlisted country stays saveable.
 export function isOfferedCountry(country, savedCountry) {
   return countrySelectOptions(savedCountry).countries.includes(country)
 }

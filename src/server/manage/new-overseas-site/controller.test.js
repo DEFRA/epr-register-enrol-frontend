@@ -324,7 +324,7 @@ describe('#newOverseasSite (RA-659)', () => {
       )
     })
 
-    // RA-916
+    // RA-916: a typed-in country is refused; a saved unlisted one stays saveable
     const withSavedCountry = (country) =>
       registrationOnly({
         draft: draftOf([

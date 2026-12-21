@@ -208,15 +208,8 @@ export function validateSiteLocationFields(t, fields) {
   return errors
 }
 
-/**
- * RA-916: the location step's rules where the country is picked from the
- * select. A country it didn't offer (one typed in, not listed and not the
- * site's own saved one) counts as none picked.
- *
- * @param {Function} t
- * @param {object} fields - the posted fields
- * @param {string | null | undefined} savedCountry - the site's saved country
- */
+// RA-916: a typed-in country counts as none picked; the site's own saved
+// unlisted country stays saveable.
 export function validateSiteLocationForm(t, fields, savedCountry) {
   const errors = validateSiteLocationFields(t, fields)
   if (!errors.country && !isOfferedCountry(fields.country, savedCountry)) {

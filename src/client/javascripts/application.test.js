@@ -1060,7 +1060,7 @@ describe('#country field enhancement', () => {
       expect(submitWithText('Türkiye')).toBe('')
     })
 
-    it('sends no country when the box has been cleared', async () => {
+    it('sends no country when the box text is empty at submit', async () => {
       renderCountryForm('Afghanistan')
       await loadApplication()
 
