@@ -84,4 +84,79 @@ describe('stubReaccreditationOffer', () => {
       offer: null
     })
   })
+
+  test('reads the year and material from older-shaped applications', () => {
+    expect(
+      stubReaccreditationOffer(
+        [
+          app(THIS_YEAR, {
+            yearlyMetrics: undefined,
+            year: String(THIS_YEAR),
+            material: undefined,
+            materialType: 'Plastic'
+          })
+        ],
+        query
+      )
+    ).toEqual(offer(THIS_YEAR + 1, 'Start'))
+  })
+
+  test('judges by the approval in the latest earlier year', () => {
+    expect(
+      stubReaccreditationOffer(
+        [app(THIS_YEAR - 1), app(THIS_YEAR, { accreditationReference: null })],
+        query
+      )
+    ).toEqual({ offer: null })
+  })
+
+  test('judges by the latest-created approval within the same year', () => {
+    expect(
+      stubReaccreditationOffer(
+        [
+          app(THIS_YEAR, { createdAt: '2026-01-01T09:00:00Z' }),
+          app(THIS_YEAR, {
+            accreditationReference: null,
+            createdAt: '2026-06-01T09:00:00Z'
+          })
+        ],
+        query
+      )
+    ).toEqual({ offer: null })
+  })
+
+  const undated = app(THIS_YEAR, {
+    accreditationReference: null,
+    createdAt: undefined
+  })
+  test.each([
+    ['before', [undated, app(THIS_YEAR)]],
+    ['after', [app(THIS_YEAR), undated]]
+  ])(
+    'treats an undated approval listed %s a dated one as the older',
+    (_label, applications) => {
+      expect(stubReaccreditationOffer(applications, query)).toEqual(
+        offer(THIS_YEAR + 1, 'Start')
+      )
+    }
+  )
+
+  test('follows the latest-created live application in a year', () => {
+    expect(
+      stubReaccreditationOffer(
+        [
+          app(THIS_YEAR),
+          app(THIS_YEAR + 1, {
+            applicationStatus: 'Submitted',
+            createdAt: '2027-01-01T09:00:00Z'
+          }),
+          app(THIS_YEAR + 1, {
+            applicationStatus: 'Saved',
+            createdAt: '2027-06-01T09:00:00Z'
+          })
+        ],
+        query
+      )
+    ).toEqual(offer(THIS_YEAR + 1, 'Continue'))
+  })
 })
