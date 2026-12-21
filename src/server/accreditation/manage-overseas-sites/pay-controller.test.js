@@ -82,7 +82,9 @@ function view(requests = [submittedRequest()]) {
   }
 }
 
-const CARD_LIMIT_PENCE = 500000
+const CARD_LIMIT_PENCE = 5000000
+// RA-934: 153 sites at £328 is £50,184, just over the £50,000 card limit.
+const OVER_CARD_LIMIT_SITES = 153
 const OUTSTANDING = { state: 'Outstanding', items: [] }
 
 function mockGet({
@@ -298,11 +300,11 @@ describe('#pay (RA-600)', () => {
 
   // RA-900 AC07, AC09: the over-limit message stays; Continue to payment.
   test('offers only bank transfer over the card limit', async () => {
-    mockGet({ requests: [submittedRequest(16)] })
+    mockGet({ requests: [submittedRequest(OVER_CARD_LIMIT_SITES)] })
     const { result } = await server.inject(`${BASE}/pay`)
     expect(result).not.toContain('data-testid="pay-by-card"')
     expect(result).toContain(
-      'is more than the card payment limit of £5,000. You’ll need to pay by bank transfer.'
+      'is more than the card payment limit of £50,000. You’ll need to pay by bank transfer.'
     )
     expect(
       cheerio.load(result)('[data-testid="continue-button"]').text().trim()
@@ -782,7 +784,7 @@ describe('#pay (RA-600)', () => {
       ['paying-by-bank-transfer', 'so it cannot be paid by card'],
       ['payment-status-unknown', 'cannot confirm the status of your payment'],
       ['card-not-available', 'not available for your regulator'],
-      ['over-card-limit', 'is more than the card payment limit of £5,000']
+      ['over-card-limit', 'is more than the card payment limit of £50,000']
     ])('a %s refusal says why', async (title, text) => {
       mockGet()
       vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(409, title))
@@ -834,7 +836,7 @@ describe('#pay (RA-600)', () => {
     })
 
     test('returning to pay over the card limit still has its heading', async () => {
-      mockGet({ requests: [submittedRequest(16)] })
+      mockGet({ requests: [submittedRequest(OVER_CARD_LIMIT_SITES)] })
       const { result } = await server.inject(`${BASE}/pay?resume=1`)
       expect(result).toContain('data-testid="page-heading"')
       expect(result).toContain('data-testid="card-not-available"')

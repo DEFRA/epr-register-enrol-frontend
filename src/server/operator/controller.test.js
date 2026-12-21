@@ -199,6 +199,23 @@ describe('#operatorController', () => {
       )
     })
 
+    // RA-934: the over-limit org is over the £50,000 card limit.
+    test('describes the over-limit scenario at the £50,000 card limit', async () => {
+      setConfig({ inYearChangesEnabled: true, stubEnabled: true })
+
+      const result = await getOperatorPage()
+
+      expect(result).toMatch(
+        linkWithTestId(
+          `href="/manage/50035/R${YY}EX0500350001PL/Plastic"`,
+          'gov-pay-scenario-50035'
+        )
+      )
+      expect(result).toContain(
+        'F: 153 paid changes, over the £50,000 card limit'
+      )
+    })
+
     test.each([
       [50038, 'E', 'I: England (EA)'],
       [50039, 'W', 'J: Wales (NRW)'],

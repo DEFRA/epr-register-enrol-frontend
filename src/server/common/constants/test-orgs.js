@@ -156,7 +156,8 @@ export const WITHDRAWN_ORS_ORG = {
   material: 'plastic'
 }
 
-// RA-600: sixteen registered ORSs, more than a card payment can cover.
+// RA-600, RA-934: 153 registered ORSs (£50,184), more than the £50,000 card
+// limit covers.
 // The backend's DevExporterOrg.OverCardLimit defines the same org.
 export const OVER_CARD_LIMIT_ORG = {
   orgId: 50043,
@@ -165,7 +166,8 @@ export const OVER_CARD_LIMIT_ORG = {
   material: 'plastic'
 }
 
-// RA-600: twenty registered ORSs to run the payment journeys again and again.
+// RA-600: twenty registered ORSs to run the payment journeys again and again,
+// and (RA-934) a block of 153 more to take a change over the £50,000 card limit.
 // The backend's DevExporterOrg.PaymentJourneys defines the same org.
 export const PAYMENT_JOURNEYS_ORG = {
   orgId: 50044,
@@ -209,7 +211,7 @@ export const PAYMENT_SCENARIO_ORGS = [
   {
     orgId: 50035,
     orgName: 'Pay Test F Over Limit Ltd',
-    scenario: 'F: 20 paid changes, over the £5,000 card limit'
+    scenario: 'F: 153 paid changes, over the £50,000 card limit'
   },
   {
     orgId: 50036,

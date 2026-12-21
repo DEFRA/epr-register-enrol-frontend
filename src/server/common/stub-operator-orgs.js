@@ -86,7 +86,7 @@ const NUMBERED_TEST_ORGS = [
   [String(IN_YEAR_UPDATE_ORG.orgId), IN_YEAR_UPDATE_ORG.orgName],
   // RA-600: a mixed in-year change, paid adds and free updates.
   [String(IN_YEAR_MIXED_ORG.orgId), IN_YEAR_MIXED_ORG.orgName],
-  // RA-600: more ORSs than a card payment can cover.
+  // RA-600, RA-934: more ORSs than the £50,000 card limit covers.
   [String(OVER_CARD_LIMIT_ORG.orgId), OVER_CARD_LIMIT_ORG.orgName],
   // RA-812: decided ORS withdrawals.
   [String(WITHDRAWN_ORS_ORG.orgId), WITHDRAWN_ORS_ORG.orgName],
