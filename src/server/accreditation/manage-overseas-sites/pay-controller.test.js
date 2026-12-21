@@ -25,6 +25,8 @@ const RETURN = `${BASE}/payment/return/${TOKEN}`
 const backLink = (html) =>
   cheerio.load(html)('[data-testid="back-link"]').attr('href')
 
+const CHARGE_PER_SITE_PENCE = 32800
+
 function submittedRequest(sites = 1) {
   return {
     requestId: REQ,
@@ -34,7 +36,7 @@ function submittedRequest(sites = 1) {
     sites: Array.from({ length: sites }, (_, i) => ({
       siteId: 900182 + i,
       itemId: `item-${i + 1}`,
-      orsId: `00${i + 2}`,
+      orsId: String(i + 2).padStart(3, '0'),
       siteName: `Site ${i + 1}`,
       changeType: 'add-overseas-site',
       effective: {
@@ -46,8 +48,8 @@ function submittedRequest(sites = 1) {
     })),
     charge: {
       chargeableSites: sites,
-      chargePerSitePence: 32800,
-      totalPence: sites * 32800
+      chargePerSitePence: CHARGE_PER_SITE_PENCE,
+      totalPence: sites * CHARGE_PER_SITE_PENCE
     }
   }
 }
@@ -82,9 +84,9 @@ function view(requests = [submittedRequest()]) {
   }
 }
 
-const CARD_LIMIT_PENCE = 5000000
-// RA-934: 153 sites at £328 is £50,184, just over the £50,000 card limit.
-const OVER_CARD_LIMIT_SITES = 153
+const CARD_LIMIT_PENCE = 5_000_000
+const OVER_CARD_LIMIT_SITES =
+  Math.floor(CARD_LIMIT_PENCE / CHARGE_PER_SITE_PENCE) + 1
 const OUTSTANDING = { state: 'Outstanding', items: [] }
 
 function mockGet({
@@ -309,6 +311,13 @@ describe('#pay (RA-600)', () => {
     expect(
       cheerio.load(result)('[data-testid="continue-button"]').text().trim()
     ).toBe('Continue to payment')
+  })
+
+  test('offers card and bank transfer at exactly the card limit', async () => {
+    mockGet({ status: { ...OUTSTANDING, chargedPence: CARD_LIMIT_PENCE } })
+    const { result } = await server.inject(`${BASE}/pay`)
+    expect(result).toContain('data-testid="pay-by-card"')
+    expect(result).toContain('data-testid="pay-by-bank-transfer"')
   })
 
   test('offers card up to the limit the backend is configured with (RA-718 AC04)', async () => {

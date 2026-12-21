@@ -92,7 +92,7 @@ function mockGet({
     }
     if (endpoint.includes('/payment-status')) {
       return {
-        cardLimitPence: 5000000,
+        cardLimitPence: 5_000_000,
         cardAvailable: true,
         ...status
       }
