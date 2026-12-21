@@ -42,12 +42,34 @@ if (countrySelect) {
   const testId = countrySelect.getAttribute('data-testid')
   accessibleAutocomplete.enhanceSelectElement({
     selectElement: countrySelect,
-    showAllValues: true
+    showAllValues: true,
+    onConfirm: (label) =>
+      selectCountryMatching(
+        countrySelect,
+        label ?? document.getElementById('country')?.value ?? ''
+      )
   })
   if (testId) {
     countrySelect.removeAttribute('data-testid')
     document.getElementById('country')?.setAttribute('data-testid', testId)
   }
+  // RA-916: the library leaves the select's previous value in place when the
+  // box holds text that isn't a listed country, so that stale value would be
+  // posted.
+  countrySelect.form?.addEventListener('submit', () => {
+    selectCountryMatching(
+      countrySelect,
+      document.getElementById('country')?.value ?? ''
+    )
+  })
+}
+
+function selectCountryMatching(select, text) {
+  const wanted = text.trim().toLowerCase()
+  const match = Array.from(select.options).find(
+    (option) => wanted && option.textContent.trim().toLowerCase() === wanted
+  )
+  select.value = match ? match.value : ''
 }
 
 // The Basel Convention / OECD code fields on the "Add overseas reprocessing

@@ -85,6 +85,16 @@ function view(requests = [submittedRequest()]) {
 const CARD_LIMIT_PENCE = 500000
 const OUTSTANDING = { state: 'Outstanding', items: [] }
 
+// RA-932: regulators that take no card payments, as mockGet options.
+const NO_CARD_REGULATORS = [
+  ['SEPA', { nation: 'Scotland' }],
+  ['NIEA', { nation: 'NorthernIreland' }],
+  [
+    'EA with the card flag off',
+    { status: { ...OUTSTANDING, cardAvailable: false } }
+  ]
+]
+
 function mockGet({
   requests,
   nation = 'England',
@@ -844,19 +854,75 @@ describe('#pay (RA-600)', () => {
       ).toBe('Continue to payment')
     })
 
-    // RA-900 AC05, AC07
-    test('returning to pay for a regulator GOV.UK Pay does not serve has no choice and no message about card payment', async () => {
+    // RA-932 section 3: a regulator that takes no card payments leaves no choice
+    // to make, so returning to pay goes straight to Pay by bank transfer.
+    test.each([
+      ...NO_CARD_REGULATORS,
+      [
+        'NRW with the card flag off',
+        { nation: 'Wales', status: { ...OUTSTANDING, cardAvailable: false } }
+      ]
+    ])(
+      'returning to pay for %s goes straight to Pay by bank transfer',
+      async (_, options) => {
+        mockGet(options)
+        const { statusCode, headers } = await server.inject(
+          `${BASE}/pay?resume=1`
+        )
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(headers.location).toBe(`${BASE}/bank-transfer`)
+      }
+    )
+
+    test('returning to pay with no card payments stays in Welsh', async () => {
       mockGet({ nation: 'Scotland' })
-      const { result } = await server.inject(`${BASE}/pay?resume=1`)
-      const $ = cheerio.load(result)
-      expect($('[data-testid="page-heading"]')).toHaveLength(1)
-      expect(result).not.toContain('data-testid="pay-by-card"')
-      expect($('[data-testid="card-not-available"]')).toHaveLength(0)
-      expect(result).not.toContain('Card payment is not available')
-      expect($('[data-testid="continue-button"]').text().trim()).toBe(
-        'Continue to payment'
-      )
+      const { headers } = await server.inject(`/cy${BASE}/pay?resume=1`)
+      expect(headers.location).toBe(`/cy${BASE}/bank-transfer`)
     })
+
+    // RA-932 section 3: a paid request still goes to its application first.
+    test('returning to pay a paid request with no card payments goes to its application', async () => {
+      mockGet({ nation: 'Scotland', status: { state: 'Paid', items: [] } })
+      const { headers } = await server.inject(`${BASE}/pay?resume=1`)
+      expect(headers.location).toBe(BASE)
+    })
+
+    // RA-932 section 3: a payment in progress still says so, rather than going
+    // on to bank transfer.
+    test('returning to pay with no card payments while a payment is in progress says so', async () => {
+      mockGet({
+        nation: 'Scotland',
+        status: { state: 'InProgress', items: [] }
+      })
+      const { statusCode, result } = await server.inject(`${BASE}/pay?resume=1`)
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('Your payment is in progress')
+      expect(backLink(result)).toBe(BASE)
+    })
+
+    // RA-932 section 3: NRW with the card flag on keeps the choice.
+    test('returning to pay for NRW within the card limit shows the choice', async () => {
+      mockGet({ nation: 'Wales' })
+      const { statusCode, result } = await server.inject(`${BASE}/pay?resume=1`)
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('data-testid="pay-by-card"')
+      expect(result).toContain('data-testid="pay-by-bank-transfer"')
+    })
+
+    // RA-932 section 3, RA-900: straight after the declaration the page still
+    // shows, whatever the regulator.
+    test.each(NO_CARD_REGULATORS)(
+      'the first visit for %s still shows the submitted page',
+      async (_, options) => {
+        mockGet(options)
+        const { statusCode, result } = await server.inject(`${BASE}/pay`)
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain('data-testid="submitted-panel"')
+        expect(
+          cheerio.load(result)('[data-testid="continue-button"]').text().trim()
+        ).toBe('Continue to payment')
+      }
+    )
   })
 
   describe('in year change application page (RA-777)', () => {
@@ -1268,6 +1334,49 @@ describe('#pay (RA-600)', () => {
       mockGet()
       const { result } = await server.inject(`${BANK_TRANSFER}?${query}`)
       expect(backLink(result)).toBe(back)
+    })
+
+    // RA-932 section 3: with no card to choose, the resumed choice is skipped, so
+    // by default Back goes to the application. The other ways in still go
+    // back where they came from.
+    test.each(NO_CARD_REGULATORS)(
+      'for %s, goes back to the application by default',
+      async (_, options) => {
+        mockGet(options)
+        const { result } = await server.inject(BANK_TRANSFER)
+        expect(backLink(result)).toBe(BASE)
+      }
+    )
+
+    test.each([
+      ['the first choice of how to pay', 'from=pay', `${BASE}/pay`],
+      ['the page GOV.UK Pay returned to', `from=return&token=${TOKEN}`, RETURN],
+      ['somewhere it does not know', 'from=return&token=x', BASE]
+    ])('with no card payments, goes back to %s', async (_, query, back) => {
+      mockGet({ nation: 'Scotland' })
+      const { result } = await server.inject(`${BANK_TRANSFER}?${query}`)
+      expect(backLink(result)).toBe(back)
+    })
+
+    test('with no card payments, goes back to the application in Welsh', async () => {
+      mockGet({ nation: 'Scotland' })
+      const { result } = await server.inject(`/cy${BANK_TRANSFER}`)
+      expect(backLink(result)).toBe(`/cy${BASE}`)
+    })
+
+    test('reads the payment status only when Back depends on it', async () => {
+      const get = mockGet({ nation: 'Scotland' })
+      await server.inject(`${BANK_TRANSFER}?from=pay`)
+      expect(get).not.toHaveBeenCalledWith(
+        expect.stringContaining('/payment-status'),
+        expect.anything()
+      )
+    })
+
+    test('goes back to the application when the payment status cannot be read', async () => {
+      mockGet({ status: apiError(503) })
+      const { result } = await server.inject(BANK_TRANSFER)
+      expect(backLink(result)).toBe(BASE)
     })
 
     test('charges the ORS request, not a tonnage one', async () => {

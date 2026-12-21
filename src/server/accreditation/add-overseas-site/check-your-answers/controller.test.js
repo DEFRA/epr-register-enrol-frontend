@@ -1464,7 +1464,7 @@ describe('#addOrsCyaController — completeness gate', () => {
     'Enter the site name',
     'Enter address line 1',
     'Enter the town or city',
-    'Select a country',
+    'Enter the country',
     'Enter the coordinates',
     'Enter the contact name',
     'Enter the email address',
