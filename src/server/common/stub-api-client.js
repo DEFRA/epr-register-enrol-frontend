@@ -17,6 +17,8 @@ import {
   manageStubOrgDocs,
   manageStubRegistrationStatuses
 } from './stub-manage-accreditations.js'
+import { stubReaccreditationOffer } from './stub-reaccreditation-offer.js'
+import { currentYear } from './helpers/currentYear.js'
 
 // RA-456: derived from the shared category map — see
 // common/constants/businessPlanCategories.js
@@ -1109,6 +1111,11 @@ function mergeBpItems(existing, incoming) {
 const REGISTRATION_STATUS_RE =
   /^\/api\/v1\/registrations\/by-number\/([^/?]+)\/status(?:\?(.*))?$/
 
+// RA-928: the manage page's apply banner asks the backend which year it may
+// offer.
+const REACCREDITATION_OFFER_RE =
+  /^\/api\/v1\/accreditation-applications\/([^/]+)\/([^/]+)\/([^/]+)\/reaccreditation-offer$/
+
 // Rejects like the real API client does for a 404, so callers see the same
 // "no record" error with or without the stub.
 function stubNotFound() {
@@ -1192,6 +1199,18 @@ export const stubApiClient = {
       return stubRegistrationStatus(
         decodeURIComponent(registrationStatusMatch[1]),
         registrationStatusMatch[2]
+      )
+    }
+
+    const offerMatch = endpoint.match(REACCREDITATION_OFFER_RE)
+    if (offerMatch) {
+      const [, orgId, registrationId, materialType] = offerMatch
+      return Promise.resolve(
+        stubReaccreditationOffer(findOrgDoc(orgId)?.accreditations ?? [], {
+          registrationId,
+          materialType,
+          thisYear: currentYear()
+        })
       )
     }
 

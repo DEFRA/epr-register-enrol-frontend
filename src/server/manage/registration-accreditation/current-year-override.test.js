@@ -7,6 +7,9 @@ import {
   approvedRegistration,
   makeManageApp,
   mockManageGets,
+  noChangeRequests,
+  noReaccreditationOffer,
+  reaccreditationOffer,
   registrationOnlyExporter
 } from '../../common/test-helpers/manage-api.js'
 import { setupManagePageServer } from '../../common/test-helpers/manage-page.js'
@@ -22,8 +25,12 @@ const NUMBER_2027 = 'A27EX0500180001PL'
 describe('CURRENT_YEAR_OVERRIDE on the manage page', () => {
   const page = setupManagePageServer()
 
-  async function pageFor(apps, registration = approvedRegistration) {
-    mockManageGets(apps, registration)
+  async function pageFor(
+    apps,
+    registration = approvedRegistration,
+    offer = noReaccreditationOffer
+  ) {
+    mockManageGets(apps, registration, noChangeRequests, [], offer)
     const { statusCode, payload } = await page.get(MANAGE_URL)
     expect(statusCode).toBe(statusCodes.ok)
     return payload
@@ -50,10 +57,16 @@ describe('CURRENT_YEAR_OVERRIDE on the manage page', () => {
     expect(await pageFor([makeManageApp()])).toContain(NUMBER_2027)
   })
 
-  test('set to 2027, offers the 2028 re-accreditation with its real deadline', async () => {
+  // RA-928: the backend, with the same override, decides the year offered;
+  // its deadline is still the real date's.
+  test('set to 2027, shows the 2028 re-accreditation offered with its real deadline', async () => {
     config.set(OVERRIDE, 2027)
 
-    const payload = await pageFor([makeManageApp()])
+    const payload = await pageFor(
+      [makeManageApp()],
+      approvedRegistration,
+      reaccreditationOffer(2028)
+    )
 
     expect(payload).toMatch(
       /data-testid="apply-banner-link"[^>]*>\s*Start your 2028 application\s*</

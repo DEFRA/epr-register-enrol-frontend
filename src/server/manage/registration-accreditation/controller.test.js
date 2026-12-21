@@ -20,6 +20,8 @@ import {
   makeManageApp as makeApp,
   mockManageGets,
   noChangeRequests,
+  noReaccreditationOffer,
+  reaccreditationOffer,
   registrationOnlyExporter,
   registrationOnlyReprocessor
 } from '../../common/test-helpers/manage-api.js'
@@ -80,7 +82,11 @@ function expectRegistrationOnlyRows(result) {
 function fetchedApplicationIds(getSpy) {
   return getSpy.mock.calls
     .map(([url]) => url)
-    .filter((url) => url.startsWith(`${LIST_URL}/`))
+    .filter(
+      (url) =>
+        url.startsWith(`${LIST_URL}/`) &&
+        !url.endsWith('/reaccreditation-offer')
+    )
     .map((url) => url.slice(LIST_URL.length + 1))
 }
 
@@ -204,7 +210,7 @@ describe('#manageRegistrationAccreditationController', () => {
         ...overrides
       })
 
-    test('shows the registration-only rows and still offers next year', async () => {
+    test('shows the registration-only rows', async () => {
       const getSpy = mockManageGets(
         [
           makeApp({ id: 'app-last-year', year: CURRENT_YEAR - 1 }),
@@ -218,11 +224,6 @@ describe('#manageRegistrationAccreditationController', () => {
       expect(statusCode).toBe(statusCodes.ok)
       expect(fetchedApplicationIds(getSpy)).toEqual([])
       expectRegistrationOnlyRows(result)
-      expect(result).toMatch(
-        new RegExp(
-          `data-testid="apply-banner-link"[^>]*>\\s*Start your ${CURRENT_YEAR + 1} application\\s*<`
-        )
-      )
     })
 
     test.each([
@@ -424,7 +425,6 @@ describe('#manageRegistrationAccreditationController', () => {
 
       expect(fetchedApplicationIds(getSpy)).toEqual([])
       expectRegistrationOnlyRows(result)
-      expect(result).toContain('data-testid="apply-banner-link"')
     })
 
     describe('for an exporter', () => {
@@ -898,22 +898,11 @@ describe('#manageRegistrationAccreditationController', () => {
 
   // RA-765: the route to apply for an accreditation year, once RA-741 takes
   // it off the Re/Ex material page.
+  // RA-928: the banner shows the year the backend offers, which is the year
+  // its seed would start, so the link never leads to "unable to start". Which
+  // year, and Start or Continue, is the backend's offer endpoint's to test.
   describe('apply for accreditation banner', () => {
-    const LIVE_STATUSES = [
-      'Started',
-      'Saved',
-      'Submitted',
-      'DulyMade',
-      'Queried',
-      'Updated',
-      'AwaitingDecision',
-      'Approved'
-    ]
-    // Saved and Started are drafts the operator hasn't submitted yet.
-    const UNSUBMITTED_STATUSES = ['Saved', 'Started']
-    const SUBMITTED_STATUSES = LIVE_STATUSES.filter(
-      (status) => !UNSUBMITTED_STATUSES.includes(status)
-    )
+    const OFFER_URL = `${LIST_URL}/${REGISTRATION_ID}/${MATERIAL}/reaccreditation-offer`
     const applyUrl = (year, material = MATERIAL, prefix = '') =>
       `${prefix}/operator-accreditation/${ORG_ID}/${REGISTRATION_NUMBER}/${material}/${year}`
 
@@ -931,21 +920,29 @@ describe('#manageRegistrationAccreditationController', () => {
         )
       ].map(([, year]) => Number(year))
 
-    async function bannerFor(apps, registration = approvedRegistration) {
-      mockManageGets(apps, registration)
+    const mockOffer = (
+      offer,
+      apps = [makeApp()],
+      registration = approvedRegistration
+    ) => mockManageGets(apps, registration, noChangeRequests, [], offer)
+
+    async function bannerFor(offer, apps, registration) {
+      mockOffer(offer, apps, registration)
       const response = await get(PAGE_URL)
       expect(response.statusCode).toBe(statusCodes.ok)
       return response.result
     }
 
-    test('offers next year when this year is Approved and next year has no application', async () => {
-      const result = await bannerFor([makeApp()])
+    test("asks the backend for the offer by ReEx's organisation id, the registration id and the material", async () => {
+      const getSpy = mockOffer(reaccreditationOffer(CURRENT_YEAR + 1))
 
-      expect(offeredYears(result)).toEqual([CURRENT_YEAR + 1])
+      await get(PAGE_URL)
+
+      expect(getSpy).toHaveBeenCalledWith(OFFER_URL)
     })
 
     test('shows the Important banner with the year, deadline and a natural-number link', async () => {
-      const result = await bannerFor([makeApp()])
+      const result = await bannerFor(reaccreditationOffer(CURRENT_YEAR + 1))
 
       expect(result).toMatch(
         /class="govuk-notification-banner"[^>]*data-testid="apply-banner"/
@@ -964,6 +961,23 @@ describe('#manageRegistrationAccreditationController', () => {
           `href="${applyUrl(2028)}"[^>]*data-testid="apply-banner-link"[^>]*>\\s*Start your 2028 application\\s*<`
         )
       )
+      expect(continuedYears(result)).toEqual([])
+    })
+
+    test('offers this year, without a deadline that has passed', async () => {
+      const result = await bannerFor(
+        reaccreditationOffer(CURRENT_YEAR),
+        [makeApp({ year: CURRENT_YEAR - 1 })],
+        registrationOnlyExporter
+      )
+
+      expect(offeredYears(result)).toEqual([CURRENT_YEAR])
+      expect(result).not.toContain('data-testid="apply-banner-body"')
+      expect(result).toMatch(
+        new RegExp(
+          `href="${applyUrl(2027)}"[^>]*data-testid="apply-banner-link"`
+        )
+      )
     })
 
     // The deadline is the end of 30 September in the UK, which is on BST.
@@ -977,7 +991,7 @@ describe('#manageRegistrationAccreditationController', () => {
       ])('%s', async (_label, now) => {
         vi.setSystemTime(new Date(now))
 
-        const result = await bannerFor([makeApp()])
+        const result = await bannerFor(reaccreditationOffer(CURRENT_YEAR + 1))
 
         expect(result).toMatch(
           /data-testid="apply-banner-body"[^>]*>\s*Apply by 30 September 2027 to be accredited from 1 January 2028\.\s*</
@@ -998,7 +1012,7 @@ describe('#manageRegistrationAccreditationController', () => {
         ]
       ])('but not %s, though still offering it', async (_label, now, url) => {
         vi.setSystemTime(new Date(now))
-        mockManageGets([makeApp()])
+        mockOffer(reaccreditationOffer(CURRENT_YEAR + 1))
 
         const { result } = await get(url)
 
@@ -1008,7 +1022,7 @@ describe('#manageRegistrationAccreditationController', () => {
     })
 
     test('sits under the summary row and above the change requests section', async () => {
-      const result = await bannerFor([makeApp()])
+      const result = await bannerFor(reaccreditationOffer(CURRENT_YEAR + 1))
 
       const summary = result.indexOf('data-testid="accreditation-summary"')
       const banner = result.indexOf('data-testid="apply-banner"')
@@ -1018,233 +1032,41 @@ describe('#manageRegistrationAccreditationController', () => {
       expect(section).toBeGreaterThan(banner)
     })
 
-    describe('offers this year', () => {
-      test.each([
-        ['last year', CURRENT_YEAR - 1],
-        ['two or more years ago (lapsed)', CURRENT_YEAR - 2]
-      ])(
-        'when Approved only %s, without a deadline that has passed',
-        async (_label, grantedYear) => {
-          const result = await bannerFor(
-            [makeApp({ year: grantedYear })],
-            registrationOnlyExporter
-          )
-
-          expect(offeredYears(result)).toEqual([CURRENT_YEAR])
-          expect(result).not.toContain('data-testid="apply-banner-body"')
-          expect(result).toMatch(
-            new RegExp(
-              `href="${applyUrl(2027)}"[^>]*data-testid="apply-banner-link"`
-            )
-          )
-        }
-      )
-
-      test('and only this year, when next year has no application either', async () => {
+    describe('lets the operator continue an application not yet submitted', () => {
+      test('for next year', async () => {
         const result = await bannerFor(
+          reaccreditationOffer(CURRENT_YEAR + 1, 'Continue')
+        )
+
+        expect(continuedYears(result)).toEqual([CURRENT_YEAR + 1])
+        expect(offeredYears(result)).toEqual([])
+        expect(result).toMatch(
+          /data-testid="apply-banner-heading"[^>]*>\s*You can now apply for 2028 accreditation\s*</
+        )
+        expect(result).toMatch(
+          new RegExp(
+            `href="${applyUrl(2028)}"[^>]*data-testid="apply-banner-link"[^>]*>\\s*Continue your 2028 application\\s*<`
+          )
+        )
+      })
+
+      test('for this year', async () => {
+        const result = await bannerFor(
+          reaccreditationOffer(CURRENT_YEAR, 'Continue'),
           [makeApp({ year: CURRENT_YEAR - 1 })],
           registrationOnlyExporter
         )
 
-        expect(offeredYears(result)).toEqual([CURRENT_YEAR])
-        expect(result.match(/data-testid="apply-banner"/g)).toHaveLength(1)
+        expect(continuedYears(result)).toEqual([CURRENT_YEAR])
+        expect(result).toMatch(
+          new RegExp(
+            `href="${applyUrl(CURRENT_YEAR)}"[^>]*data-testid="apply-banner-link"`
+          )
+        )
       })
 
-      test.each(['Withdrawn', 'Rejected'])(
-        'again when its only application was %s',
-        async (status) => {
-          const result = await bannerFor(
-            [
-              makeApp({ year: CURRENT_YEAR - 1 }),
-              makeApp({ id: 'app-gone', applicationStatus: status })
-            ],
-            registrationOnlyExporter
-          )
-
-          expect(offeredYears(result)).toEqual([CURRENT_YEAR])
-        }
-      )
-    })
-
-    test.each(SUBMITTED_STATUSES.filter((status) => status !== 'Approved'))(
-      'offers next year when this year has a %s application',
-      async (status) => {
-        const result = await bannerFor(
-          [
-            makeApp({ year: CURRENT_YEAR - 1 }),
-            makeApp({ id: 'app-this-year', applicationStatus: status })
-          ],
-          registrationOnlyExporter
-        )
-
-        expect(offeredYears(result)).toEqual([CURRENT_YEAR + 1])
-      }
-    )
-
-    // An Approved application stays Approved when the accreditation is
-    // suspended, so a suspended accreditation shows no banner either.
-    test.each(SUBMITTED_STATUSES)(
-      'is hidden when the year it would offer has a %s application',
-      async (status) => {
-        const result = await bannerFor([
-          makeApp(),
-          makeApp({
-            id: 'app-next-year',
-            year: CURRENT_YEAR + 1,
-            applicationStatus: status
-          })
-        ])
-
-        expect(result).not.toContain('data-testid="apply-banner"')
-      }
-    )
-
-    describe('lets the operator continue an application not yet submitted', () => {
-      test.each(UNSUBMITTED_STATUSES)(
-        'for this year, when it is %s',
-        async (status) => {
-          const result = await bannerFor(
-            [
-              makeApp({ year: CURRENT_YEAR - 1 }),
-              makeApp({ id: 'app-this-year', applicationStatus: status })
-            ],
-            registrationOnlyExporter
-          )
-
-          expect(continuedYears(result)).toEqual([CURRENT_YEAR])
-          expect(offeredYears(result)).toEqual([])
-          expect(result).toMatch(
-            new RegExp(
-              `href="${applyUrl(CURRENT_YEAR)}"[^>]*data-testid="apply-banner-link"`
-            )
-          )
-        }
-      )
-
-      test.each(UNSUBMITTED_STATUSES)(
-        'for next year, when it is %s',
-        async (status) => {
-          const result = await bannerFor([
-            makeApp(),
-            makeApp({
-              id: 'app-next-year',
-              year: CURRENT_YEAR + 1,
-              applicationStatus: status
-            })
-          ])
-
-          expect(continuedYears(result)).toEqual([CURRENT_YEAR + 1])
-          expect(result).toMatch(
-            /data-testid="apply-banner-heading"[^>]*>\s*You can now apply for 2028 accreditation\s*</
-          )
-          expect(result).toMatch(
-            new RegExp(
-              `href="${applyUrl(2028)}"[^>]*data-testid="apply-banner-link"[^>]*>\\s*Continue your 2028 application\\s*<`
-            )
-          )
-        }
-      )
-
-      test.each([
-        ['a draft and a submitted application', ['Started', 'Submitted']],
-        ['a submitted application and a draft', ['Submitted', 'Started']]
-      ])(
-        'but not when the year has %s, as it has been applied for',
-        async (_label, statuses) => {
-          const result = await bannerFor([
-            makeApp(),
-            ...statuses.map((applicationStatus, i) =>
-              makeApp({
-                id: `app-next-year-${i}`,
-                year: CURRENT_YEAR + 1,
-                applicationStatus
-              })
-            )
-          ])
-
-          expect(result).not.toContain('data-testid="apply-banner"')
-        }
-      )
-
-      test.each(['Withdrawn', 'Rejected'])(
-        'when it replaced a %s one',
-        async (status) => {
-          const result = await bannerFor([
-            makeApp(),
-            makeApp({
-              id: 'app-gone',
-              year: CURRENT_YEAR + 1,
-              applicationStatus: status
-            }),
-            makeApp({
-              id: 'app-next-year',
-              year: CURRENT_YEAR + 1,
-              applicationStatus: 'Started'
-            })
-          ])
-
-          expect(continuedYears(result)).toEqual([CURRENT_YEAR + 1])
-        }
-      )
-
-      // User decision, 30 November 2026.
-      test.each(['Started', 'Submitted'])(
-        "for this year, even when next year's is %s",
-        async (nextYearStatus) => {
-          const result = await bannerFor(
-            [
-              makeApp({ year: CURRENT_YEAR - 1 }),
-              makeApp({ id: 'app-this-year', applicationStatus: 'Saved' }),
-              makeApp({
-                id: 'app-next-year',
-                year: CURRENT_YEAR + 1,
-                applicationStatus: nextYearStatus
-              })
-            ],
-            registrationOnlyExporter
-          )
-
-          expect(continuedYears(result)).toEqual([CURRENT_YEAR])
-          expect(result.match(/data-testid="apply-banner"/g)).toHaveLength(1)
-        }
-      )
-
-      test.each(['glass_re_melt', 'glass_other'])(
-        'keeping the %s material segment in the link',
-        async (process) => {
-          const glass = {
-            material: 'glass',
-            glassRecyclingProcess: [process],
-            wasteProcessingType: 'reprocessor'
-          }
-          mockManageGets([
-            makeApp(glass),
-            makeApp({
-              ...glass,
-              id: 'app-next-year',
-              year: CURRENT_YEAR + 1,
-              applicationStatus: 'Started'
-            })
-          ])
-
-          const { result } = await get(
-            `/manage/${ORG_ID}/${REGISTRATION_NUMBER}/${process}`
-          )
-
-          expect(continuedYears(result)).toEqual([CURRENT_YEAR + 1])
-          expect(result).toContain(`href="${applyUrl(2028, process)}"`)
-        }
-      )
-
       test('in Welsh, with a Welsh-prefixed link, under the Welsh path', async () => {
-        mockManageGets([
-          makeApp(),
-          makeApp({
-            id: 'app-next-year',
-            year: CURRENT_YEAR + 1,
-            applicationStatus: 'Started'
-          })
-        ])
+        mockOffer(reaccreditationOffer(CURRENT_YEAR + 1, 'Continue'))
 
         const { result } = await get(WELSH_PAGE_URL)
 
@@ -1254,83 +1076,41 @@ describe('#manageRegistrationAccreditationController', () => {
           )
         )
       })
-
-      test('but not for a registration never granted', async () => {
-        const result = await bannerFor(
-          [makeApp({ applicationStatus: 'Started' })],
-          registrationOnlyExporter
-        )
-
-        expect(result).not.toContain('data-testid="apply-banner"')
-      })
     })
 
-    test.each(['Withdrawn', 'Rejected'])(
-      'offers next year again when its only application was %s',
-      async (status) => {
-        const result = await bannerFor([
-          makeApp(),
-          makeApp({
-            id: 'app-next-year',
-            year: CURRENT_YEAR + 1,
-            applicationStatus: status
-          })
-        ])
+    // RA-928: including when the latest earlier approval has no accreditation
+    // number, so the seed would refuse the year.
+    test('is hidden when the backend offers no year', async () => {
+      const result = await bannerFor(noReaccreditationOffer)
 
-        expect(offeredYears(result)).toEqual([CURRENT_YEAR + 1])
-      }
-    )
+      expect(result).not.toContain('data-testid="apply-banner"')
+      expect(result).toContain('data-testid="accreditation-summary"')
+    })
 
-    test.each([
-      ['no application at all', []],
-      [
-        'applications never Approved',
-        [
-          makeApp({ year: CURRENT_YEAR - 1, applicationStatus: 'Rejected' }),
-          makeApp({ year: CURRENT_YEAR - 1, applicationStatus: 'Withdrawn' }),
-          makeApp({ applicationStatus: 'Submitted' })
-        ]
-      ],
-      [
-        "another registration's or material's Approved accreditation",
-        [
-          makeApp({ year: CURRENT_YEAR - 1, registrationId: 'REG999' }),
-          makeApp({ year: CURRENT_YEAR - 1, material: 'wood' })
-        ]
-      ]
-    ])(
-      'is hidden when the registration was never granted: %s',
-      async (_label, apps) => {
-        const result = await bannerFor(apps, registrationOnlyExporter)
+    test('is hidden, and the rest of the page up, when the offer cannot be read', async () => {
+      mockOffer(apiError(statusCodes.internalServerError))
 
-        expect(result).not.toContain('data-testid="apply-banner"')
-      }
-    )
+      const { statusCode, result } = await get(PAGE_URL)
 
-    test("ignores another registration's live application in the offered year", async () => {
-      const result = await bannerFor([
-        makeApp(),
-        makeApp({
-          id: 'app-other-registration',
-          year: CURRENT_YEAR + 1,
-          registrationId: 'REG999',
-          applicationStatus: 'Submitted'
-        })
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).not.toContain('data-testid="apply-banner"')
+      expect(result).toContain('data-testid="accreditation-summary"')
+      expect(result).toContain('data-testid="change-requests-section"')
+    })
+
+    test('shows a reprocessor the banner', async () => {
+      const result = await bannerFor(reaccreditationOffer(CURRENT_YEAR + 1), [
+        reprocessorApp()
       ])
 
       expect(offeredYears(result)).toEqual([CURRENT_YEAR + 1])
     })
 
-    test('shows a reprocessor the banner', async () => {
-      const result = await bannerFor([reprocessorApp()])
-
-      expect(offeredYears(result)).toEqual([CURRENT_YEAR + 1])
-    })
-
+    // The backend takes our material name, Glass, not the Re/Ex read model's.
     test.each(['glass_re_melt', 'glass_other'])(
-      'keeps the %s material segment in the link',
+      'asks for Glass and keeps the %s material segment in the link',
       async (process) => {
-        mockManageGets([
+        const getSpy = mockOffer(reaccreditationOffer(CURRENT_YEAR + 1), [
           makeApp({
             material: 'glass',
             glassRecyclingProcess: [process],
@@ -1342,6 +1122,9 @@ describe('#manageRegistrationAccreditationController', () => {
           `/manage/${ORG_ID}/${REGISTRATION_NUMBER}/${process}`
         )
 
+        expect(getSpy).toHaveBeenCalledWith(
+          `${LIST_URL}/${REGISTRATION_ID}/Glass/reaccreditation-offer`
+        )
         expect(result).toMatch(
           new RegExp(
             `href="${applyUrl(2028, process)}"[^>]*data-testid="apply-banner-link"`
@@ -1351,7 +1134,8 @@ describe('#manageRegistrationAccreditationController', () => {
     )
 
     test('offers a registration-only glass reprocessor the year for its own process', async () => {
-      mockManageGets(
+      mockOffer(
+        reaccreditationOffer(CURRENT_YEAR),
         [
           makeApp({
             year: CURRENT_YEAR - 1,
@@ -1375,7 +1159,7 @@ describe('#manageRegistrationAccreditationController', () => {
     })
 
     test('is in Welsh, with a Welsh-prefixed link, under the Welsh path', async () => {
-      mockManageGets([makeApp()])
+      mockOffer(reaccreditationOffer(CURRENT_YEAR + 1))
 
       const { result } = await get(WELSH_PAGE_URL)
 
@@ -1393,14 +1177,6 @@ describe('#manageRegistrationAccreditationController', () => {
           `href="${applyUrl(2028, MATERIAL, '/cy')}"[^>]*data-testid="apply-banner-link"[^>]*>\\s*\\[Welsh\\] Start your 2028 application\\s*<`
         )
       )
-    })
-
-    test('takes the year from the clock', async () => {
-      vi.setSystemTime(new Date(`${CURRENT_YEAR + 1}-01-01T00:00:00Z`))
-
-      const result = await bannerFor([makeApp({ year: CURRENT_YEAR + 1 })])
-
-      expect(offeredYears(result)).toEqual([CURRENT_YEAR + 2])
     })
   })
 
