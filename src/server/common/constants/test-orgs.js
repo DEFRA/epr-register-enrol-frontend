@@ -176,6 +176,19 @@ export const PAYMENT_JOURNEYS_ORG = {
   material: 'plastic'
 }
 
+// RA-932: a Scotland (SEPA) exporter for fe-tests' resume-to-pay spec: SEPA
+// takes no card payments, so a resumed payment goes straight to bank
+// transfer. The backend's DevExporterOrg.ResumePayScotland and the fe-tests
+// fixture define the same org: keep all three in step. Not a payment
+// scenario, so the payment test data script never resets it.
+export const RESUME_PAY_SCOTLAND_ORG = {
+  orgId: 50051,
+  orgName: 'Resume Pay Scotland Ltd',
+  registrationId: 'aaa000000000000000050051',
+  material: 'plastic',
+  agency: 'S'
+}
+
 const EXPLORATORY =
   'exploratory: 5 accredited and 5 registered ORSs, nothing raised'
 
