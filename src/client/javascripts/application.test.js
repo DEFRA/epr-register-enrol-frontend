@@ -1,5 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi
+} from 'vitest'
 
 const ERROR_TOO_LARGE = 'The selected file must be smaller than 20MB'
 const ERROR_INVALID_TYPE =
@@ -1017,6 +1026,130 @@ describe('#country field enhancement', () => {
     const visibleInput = document.getElementById('country')
     expect(visibleInput).not.toBeNull()
     expect(visibleInput.getAttribute('data-testid')).toBe('country-input')
+  })
+
+  // RA-916: text in the box that isn't a listed country must never leave a
+  // stale country in the select that gets posted.
+  describe('when the form is submitted', () => {
+    function renderCountryForm(selected = '') {
+      document.body.innerHTML = `
+        <form>
+          <select id="country" name="country">
+            <option value=""></option>
+            <option value="Afghanistan" ${selected === 'Afghanistan' ? 'selected' : ''}>Afghanistan</option>
+            <option value="Turkey">Turkey</option>
+          </select>
+          <button type="submit">Continue</button>
+        </form>
+      `
+    }
+
+    function submitWithText(text) {
+      const visibleInput = document.getElementById('country')
+      visibleInput.value = text
+      document
+        .querySelector('form')
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      return document.getElementById('country-select').value
+    }
+
+    it('sends no country when the text matches no listed country', async () => {
+      renderCountryForm('Afghanistan')
+      await loadApplication()
+
+      expect(submitWithText('Türkiye')).toBe('')
+    })
+
+    it('sends no country when the box has been cleared', async () => {
+      renderCountryForm('Afghanistan')
+      await loadApplication()
+
+      expect(submitWithText('')).toBe('')
+    })
+
+    it('sends the listed country whose name matches the text ignoring capitals', async () => {
+      renderCountryForm('Afghanistan')
+      await loadApplication()
+
+      expect(submitWithText(' turkey ')).toBe('Turkey')
+    })
+
+    it('sends the listed country whose name matches the text exactly', async () => {
+      renderCountryForm()
+      await loadApplication()
+
+      expect(submitWithText('Turkey')).toBe('Turkey')
+    })
+  })
+
+  describe('when the box loses focus', () => {
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+    // jsdom has no innerText, so the library's default onConfirm(undefined)
+    // would match the blank option (undefined === undefined) where a browser
+    // (innerText '') keeps the stale country.
+    beforeAll(() => {
+      Object.defineProperty(window.HTMLElement.prototype, 'innerText', {
+        configurable: true,
+        get() {
+          return this.textContent
+        }
+      })
+    })
+
+    afterAll(() => {
+      delete window.HTMLElement.prototype.innerText
+    })
+
+    function renderCountrySelect() {
+      document.body.innerHTML = `
+        <select id="country" name="country">
+          <option value=""></option>
+          <option value="Afghanistan" selected>Afghanistan</option>
+          <option value="Turkey">Turkey</option>
+        </select>
+      `
+    }
+
+    async function typeAndLeave(text) {
+      const visibleInput = document.getElementById('country')
+      visibleInput.focus()
+      typeInto(visibleInput, text)
+      await settle()
+      visibleInput.dispatchEvent(new window.FocusEvent('blur'))
+      await settle()
+      return document.getElementById('country-select').value
+    }
+
+    it('clears the country when the text matches no listed country', async () => {
+      renderCountrySelect()
+      await loadApplication()
+
+      expect(await typeAndLeave('Türkiye')).toBe('')
+    })
+
+    it('selects the listed country whose name matches the text ignoring capitals', async () => {
+      renderCountrySelect()
+      await loadApplication()
+
+      expect(await typeAndLeave('turkey')).toBe('Turkey')
+    })
+
+    it('selects a country picked from the dropdown', async () => {
+      renderCountrySelect()
+      await loadApplication()
+      const visibleInput = document.getElementById('country')
+      visibleInput.focus()
+      typeInto(visibleInput, 'Tur')
+      await settle()
+
+      document
+        .querySelector('#country__listbox li')
+        .dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+      await settle()
+
+      expect(document.getElementById('country-select').value).toBe('Turkey')
+    })
   })
 })
 
