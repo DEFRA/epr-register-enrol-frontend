@@ -1202,9 +1202,9 @@ export const stubApiClient = {
 
     const offerMatch = endpoint.match(REACCREDITATION_OFFER_RE)
     if (offerMatch) {
-      const [, orgId, registrationId, materialType] = offerMatch
+      const [, offerOrgId, registrationId, materialType] = offerMatch
       return Promise.resolve(
-        stubReaccreditationOffer(findOrgDoc(orgId)?.accreditations ?? [], {
+        stubReaccreditationOffer(findOrgDoc(offerOrgId)?.accreditations ?? [], {
           registrationId,
           materialType,
           thisYear: currentYear()
