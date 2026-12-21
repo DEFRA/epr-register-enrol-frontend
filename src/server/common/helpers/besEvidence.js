@@ -20,12 +20,10 @@ export function isRejectedUpload(upload) {
   return upload.scanStatus === 'Infected'
 }
 
-// Outside a query the evidence is managed from each site's check-your-answers,
-// so the evidence list is only used while a query is open.
-export function evidenceListUrl(applicationId, queried) {
-  return queried
-    ? `/accreditation/upload-evidence-for-overseas-site/${applicationId}`
-    : `/accreditation/select-overseas-sites/${applicationId}`
+// The evidence is managed from each site's check-your-answers, in a query as
+// well as outside one, so the site list is where its pages lead back to.
+export function siteListUrl(applicationId) {
+  return `/accreditation/select-overseas-sites/${applicationId}`
 }
 
 export function evidenceStatus(site, t) {

@@ -8,7 +8,10 @@ import {
 } from '../../common/helpers/accreditationUrls.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
-import { redirectIfSitesIncomplete } from '../../common/helpers/incompleteSitesGate.js'
+import {
+  redirectIfBesEvidenceMissing,
+  redirectIfSitesIncomplete
+} from '../../common/helpers/incompleteSitesGate.js'
 
 // Statuses an application can move to when the query is closed under the
 // operator (a determination, or a withdrawal).
@@ -134,6 +137,17 @@ export const queryDeclarationGetController = {
       return incompleteRedirect
     }
 
+    const missingEvidenceRedirect = redirectIfBesEvidenceMissing({
+      request,
+      h,
+      application,
+      applicationId,
+      check: 'query-response-bes'
+    })
+    if (missingEvidenceRedirect) {
+      return missingEvidenceRedirect
+    }
+
     return renderPage(
       h,
       baseViewData(
@@ -193,6 +207,17 @@ export const queryDeclarationPostController = {
     })
     if (incompleteRedirect) {
       return incompleteRedirect
+    }
+
+    const missingEvidenceRedirect = redirectIfBesEvidenceMissing({
+      request,
+      h,
+      application,
+      applicationId,
+      check: 'query-response-bes'
+    })
+    if (missingEvidenceRedirect) {
+      return missingEvidenceRedirect
     }
 
     const errors = validateQueryDeclaration(fullName, role, t)
