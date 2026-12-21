@@ -860,6 +860,26 @@ describe('#updateOverseasSite (RA-682)', () => {
       expect(result).toMatch(/value="R3" checked/)
     })
 
+    // RA-916: the new interim site's country is picked from the list.
+    test.each(['T\u00fcrkiye', 'Hong Kong'])(
+      'adding one refuses %s, which is not on the list',
+      async (country) => {
+        mockGet(makeView())
+        const post = vi.spyOn(apiClient, 'post')
+        const { statusCode, result } = await server.inject({
+          method: 'POST',
+          url: `${UPDATE}/interim-sites/new`,
+          payload: { ...INTERIM_FORM, country, operationCodes: 'R13' }
+        })
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain('Enter the country')
+        expect(result).toMatch(
+          /id="country"[^>]*aria-describedby="country-error"/
+        )
+        expect(post).not.toHaveBeenCalled()
+      }
+    )
+
     test('adding one posts it to the update', async () => {
       mockGet(makeView())
       const post = vi.spyOn(apiClient, 'post').mockResolvedValue({})

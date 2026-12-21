@@ -2,6 +2,7 @@ import { describe, test, expect, vi } from 'vitest'
 
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/api-client.js'
+import { expectFieldError } from '../../common/test-helpers/field-error.js'
 import {
   MANAGE_REGISTRATION_ID as REGISTRATION_ID,
   MANAGE_MATERIAL as MATERIAL,
@@ -322,6 +323,49 @@ describe('#newOverseasSite (RA-659)', () => {
         expect.objectContaining({ coordinates: '38.7223000000, -9.1393000000' })
       )
     })
+
+    // RA-916
+    const withSavedCountry = (country) =>
+      registrationOnly({
+        draft: draftOf([
+          newSite({ answers: { ...newSite().answers, country } })
+        ])
+      })
+    const postCountry = (country) =>
+      post(`${ITEM}/location`, {
+        addressLine1: '1 Rua Nova',
+        townOrCity: 'Lisbon',
+        country,
+        coordinates: '38.7223, -9.1393'
+      })
+
+    test('saves the unlisted country the site already had', async () => {
+      withSavedCountry('Hong Kong')
+      const spy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+      const { headers } = await postCountry('Hong Kong')
+
+      expect(spy).toHaveBeenCalledWith(
+        `${NEW_SITES_API}/${ITEM_ID}`,
+        expect.objectContaining({ country: 'Hong Kong' })
+      )
+      expect(headers.location).toBe(`${ITEM}/contact-details`)
+    })
+
+    test.each([
+      ['Portugal', 'T\u00fcrkiye'],
+      ['Hong Kong', 'Macau']
+    ])(
+      'a site in %s refuses %s, which is not on the list',
+      async (saved, posted) => {
+        withSavedCountry(saved)
+        const spy = vi.spyOn(apiClient, 'patch')
+        const { statusCode, result } = await postCountry(posted)
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expectFieldError(result, 'country', 'Select a country')
+        expect(spy).not.toHaveBeenCalled()
+      }
+    )
   })
 
   describe('contact', () => {

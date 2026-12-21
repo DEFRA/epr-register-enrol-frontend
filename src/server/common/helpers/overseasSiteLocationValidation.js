@@ -2,6 +2,7 @@ import {
   SITE_FIELD_MAX_LENGTHS,
   exceedsMaxLength
 } from '../constants/siteFieldLimits.js'
+import { isOfferedCountry } from '../data/countries.js'
 
 // The add-overseas-site wizard's "where is it" rules, shared so the same checks
 // run on the location step and on every check that a site's saved answers are
@@ -203,6 +204,25 @@ export function validateSiteLocationFields(t, fields) {
   const coordinatesError = validateCoordinates(t, fields.coordinates)
   if (coordinatesError) {
     errors.coordinates = coordinatesError
+  }
+  return errors
+}
+
+/**
+ * RA-916: the location step's rules where the country is picked from the
+ * select. A country it didn't offer (one typed in, not listed and not the
+ * site's own saved one) counts as none picked.
+ *
+ * @param {Function} t
+ * @param {object} fields - the posted fields
+ * @param {string | null | undefined} savedCountry - the site's saved country
+ */
+export function validateSiteLocationForm(t, fields, savedCountry) {
+  const errors = validateSiteLocationFields(t, fields)
+  if (!errors.country && !isOfferedCountry(fields.country, savedCountry)) {
+    errors.country = t(
+      'pages.addOverseasSite.siteLocation.validation.countryRequired'
+    )
   }
   return errors
 }

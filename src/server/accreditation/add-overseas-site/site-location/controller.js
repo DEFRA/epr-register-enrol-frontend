@@ -8,7 +8,7 @@ import {
 import { countrySelectOptions } from '../../../common/data/countries.js'
 import {
   trimCoordinates,
-  validateSiteLocationFields
+  validateSiteLocationForm
 } from '../../../common/helpers/overseasSiteLocationValidation.js'
 
 function selectOrsUrl(applicationId) {
@@ -105,7 +105,11 @@ export const addOrsSiteLocationPostController = {
     }
 
     const fields = extractFields(request.payload)
-    const errors = validateSiteLocationFields(t, fields)
+    const errors = validateSiteLocationForm(
+      t,
+      fields,
+      getAddOrsSession(request).country
+    )
 
     if (Object.keys(errors).length > 0) {
       return renderPage(

@@ -4,6 +4,7 @@ import {
   exceedsMaxLength
 } from '../constants/siteFieldLimits.js'
 import { validateSiteContactDetails } from './siteContactDetails.js'
+import { COUNTRIES } from '../data/countries.js'
 
 // The add-interim-site wizard's per-step rules, shared with the in-year ORS
 // update's interim site form (RA-682), so an interim site is held to the same
@@ -40,11 +41,18 @@ export function validateInterimSiteName(t, siteName) {
   })
 }
 
+// RA-916: the country is picked from the list, so one not on it (typed in)
+// counts as none picked.
 export function validateInterimCountry(t, country) {
-  return requiredWithMax(t, country, SITE_FIELD_MAX_LENGTHS.country, {
-    required: `${KEYS}.country.validation.required`,
+  const required = `${KEYS}.country.validation.required`
+  const error = requiredWithMax(t, country, SITE_FIELD_MAX_LENGTHS.country, {
+    required,
     tooLong: `${KEYS}.country.validation.tooLong`
   })
+  if (error || COUNTRIES.includes(country)) {
+    return error
+  }
+  return t(required)
 }
 
 const LOCATION_MAX_LENGTH_RULES = [

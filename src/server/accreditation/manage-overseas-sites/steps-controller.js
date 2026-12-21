@@ -2,7 +2,7 @@ import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translat
 import { countrySelectOptions } from '../../common/data/countries.js'
 import {
   trimCoordinates,
-  validateSiteLocationFields
+  validateSiteLocationForm
 } from '../../common/helpers/overseasSiteLocationValidation.js'
 import {
   applicableCodesForMaterialType,
@@ -195,7 +195,11 @@ export const locationPostController = stepHandler(
     }
     // Same rules as the add-overseas-site location page, for the fields
     // this page edits (the address is not part of an in-year request).
-    const allErrors = validateSiteLocationFields(t, fields)
+    const allErrors = validateSiteLocationForm(
+      t,
+      fields,
+      effectiveValue(draft, 'country')
+    )
     const errors = Object.fromEntries(
       draft.open
         .filter((field) => allErrors[field])

@@ -11,6 +11,7 @@ import { createServer } from '../../server.js'
 import { seedOrganisationNumber } from '../../common/test-helpers/in-year-session.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/api-client.js'
+import { expectFieldError } from '../../common/test-helpers/field-error.js'
 import { setFeatureFlag } from '../../common/test-helpers/feature-flags.js'
 import { initUpload } from '../../common/helpers/upload/init-upload.js'
 import { proxyUploadToCdp } from '../../common/helpers/upload/proxy-upload-to-cdp.js'
@@ -638,6 +639,53 @@ describe('#manageOverseasSites BES evidence (RA-492)', () => {
       /<option value="Hong Kong" selected>Hong Kong<\/option>/
     )
   })
+
+  // RA-916: a site whose country the request can change.
+  const unlockedCountry = (country) => ({
+    ...view,
+    sites: [{ ...view.sites[0], lockedFields: [] }],
+    activeRequest: {
+      sites: [{ ...view.activeRequest.sites[0], effective: { country } }]
+    }
+  })
+  const locationPayload = (country) => ({
+    country,
+    coordinates: '22.302700, 114.177200'
+  })
+
+  test('location: the site keeps the unlisted country it already had', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue(unlockedCountry('Hong Kong'))
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+    const { headers } = await server.inject({
+      method: 'POST',
+      url: `${SITE}/location`,
+      payload: locationPayload('Hong Kong')
+    })
+    expect(patch).toHaveBeenCalledWith(expect.any(String), {
+      country: 'Hong Kong',
+      coordinates: '22.302700, 114.177200'
+    })
+    expect(headers.location).toBe(SITE)
+  })
+
+  test.each([
+    ['India', 'T\u00fcrkiye'],
+    ['Hong Kong', 'Macau']
+  ])(
+    'location: a site in %s refuses %s, which is not on the list',
+    async (saved, posted) => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(unlockedCountry(saved))
+      const patch = vi.spyOn(apiClient, 'patch')
+      const { statusCode, result } = await server.inject({
+        method: 'POST',
+        url: `${SITE}/location`,
+        payload: locationPayload(posted)
+      })
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expectFieldError(result, 'country', 'Select a country')
+      expect(patch).not.toHaveBeenCalled()
+    }
+  )
 
   // RA-914
   test('location: coordinates with more than 10 decimal places are saved trimmed', async () => {
