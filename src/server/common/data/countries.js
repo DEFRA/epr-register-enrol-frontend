@@ -217,10 +217,24 @@ const COUNTRIES_BY_NORMALISED_NAME = new Map(
  * alternative name. A carried-over country the list doesn't have is added as
  * an extra option, so the site can still be saved as it is.
  *
+ * The saved country is offered too, so after a refused entry the site can
+ * still be put back to its own unlisted country.
+ *
  * @param {string | null | undefined} value
+ * @param {string | null | undefined} [savedCountry]
  * @returns {{countries: string[], selected: string}}
  */
-export function countrySelectOptions(value) {
+export function countrySelectOptions(value, savedCountry) {
+  const { selected, countries } = optionsFor(value)
+  return {
+    countries: [
+      ...new Set([...countries, ...optionsFor(savedCountry).countries])
+    ],
+    selected
+  }
+}
+
+function optionsFor(value) {
   const name = (value ?? '').trim()
   if (!name) {
     return { countries: COUNTRIES, selected: '' }
@@ -231,4 +245,10 @@ export function countrySelectOptions(value) {
   return listed
     ? { countries: COUNTRIES, selected: listed }
     : { countries: [...COUNTRIES, name], selected: name }
+}
+
+// RA-916: a typed-in country isn't accepted, but the site's own saved
+// unlisted country stays saveable.
+export function isOfferedCountry(country, savedCountry) {
+  return countrySelectOptions(savedCountry).countries.includes(country)
 }

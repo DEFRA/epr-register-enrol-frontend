@@ -363,6 +363,23 @@ describe('#addInterimSiteCountryController', () => {
       expect(result).toContain('Enter the country')
     })
 
+    // RA-916: only a country from the list can be picked.
+    test.each(['T\u00fcrkiye', 'Hong Kong', 'france'])(
+      'returns 400 with inline error when country %s is not on the list',
+      async (country) => {
+        const { statusCode, result } = await server.inject({
+          method: 'POST',
+          url: BASE_URL,
+          headers: postHeaders,
+          payload: new URLSearchParams({ country }).toString()
+        })
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain('data-testid="error-summary"')
+        expect(result).toContain('Enter the country')
+      }
+    )
+
     test('cancel link clears session and redirects to select-overseas-sites', async () => {
       const postResponse = await server.inject({
         method: 'POST',
@@ -402,11 +419,6 @@ describe('#addInterimSiteCountryController', () => {
         headers: limitPostHeaders,
         payload: new URLSearchParams(fields).toString()
       })
-
-    test('accepts a 100-character country', async () => {
-      const { statusCode } = await postForm({ country: 'a'.repeat(100) })
-      expect(statusCode).toBe(statusCodes.redirect)
-    })
 
     test('refuses a 101-character country inline', async () => {
       const { statusCode, result } = await postForm({

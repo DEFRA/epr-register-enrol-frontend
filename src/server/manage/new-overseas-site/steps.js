@@ -2,7 +2,7 @@ import { countrySelectOptions } from '../../common/data/countries.js'
 import { validationErrors } from '../../common/helpers/accreditationChangesService.js'
 import {
   trimCoordinates,
-  validateSiteLocationFields
+  validateSiteLocationForm
 } from '../../common/helpers/overseasSiteLocationValidation.js'
 import {
   applicableCodesForMaterialType,
@@ -101,9 +101,13 @@ export const STEPS = {
       )
       return { ...values, coordinates: trimCoordinates(values.coordinates) }
     },
-    validate: (ctx, values) => validateSiteLocationFields(ctx.t, values),
+    validate: (ctx, values) =>
+      validateSiteLocationForm(ctx.t, values, ctx.item?.answers?.country),
     render: (h, ctx, fields, errors) => {
-      const { countries, selected } = countrySelectOptions(fields.country)
+      const { countries, selected } = countrySelectOptions(
+        fields.country,
+        ctx.item?.answers?.country
+      )
       return h.view(VIEWS.location, {
         pageTitle: text(ctx, 'siteLocation.title'),
         heading: text(ctx, 'siteLocation.heading'),

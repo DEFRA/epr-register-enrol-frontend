@@ -2,6 +2,7 @@ import { describe, test, expect, vi } from 'vitest'
 
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { apiClient } from '../../common/api-client.js'
+import { expectFieldError } from '../../common/test-helpers/field-error.js'
 import {
   MANAGE_REGISTRATION_ID as REGISTRATION_ID,
   MANAGE_MATERIAL as MATERIAL,
@@ -277,7 +278,7 @@ describe('#newOverseasSite (RA-659)', () => {
 
       expect(statusCode).toBe(statusCodes.badRequest)
       expect(result).toContain('Enter address line 1')
-      expect(result).toContain('Select a country')
+      expect(result).toContain('Enter the country')
       expect(spy).not.toHaveBeenCalled()
     })
 
@@ -322,6 +323,57 @@ describe('#newOverseasSite (RA-659)', () => {
         expect.objectContaining({ coordinates: '38.7223000000, -9.1393000000' })
       )
     })
+
+    // RA-916: a typed-in country is refused; a saved unlisted one stays saveable
+    const withSavedCountry = (country) =>
+      registrationOnly({
+        draft: draftOf([
+          newSite({ answers: { ...newSite().answers, country } })
+        ])
+      })
+    const postCountry = (country) =>
+      post(`${ITEM}/location`, {
+        addressLine1: '1 Rua Nova',
+        townOrCity: 'Lisbon',
+        country,
+        coordinates: '38.7223, -9.1393'
+      })
+
+    test('saves the unlisted country the site already had', async () => {
+      withSavedCountry('Hong Kong')
+      const spy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+      const { headers } = await postCountry('Hong Kong')
+
+      expect(spy).toHaveBeenCalledWith(
+        `${NEW_SITES_API}/${ITEM_ID}`,
+        expect.objectContaining({ country: 'Hong Kong' })
+      )
+      expect(headers.location).toBe(`${ITEM}/contact-details`)
+    })
+
+    test('still offers the unlisted country the site already had after a refused one', async () => {
+      withSavedCountry('Hong Kong')
+      const { statusCode, result } = await postCountry('')
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toMatch(/<option value="Hong Kong">Hong Kong<\/option>/)
+    })
+
+    test.each([
+      ['Portugal', 'T\u00fcrkiye'],
+      ['Hong Kong', 'Macau']
+    ])(
+      'a site in %s refuses %s, which is not on the list',
+      async (saved, posted) => {
+        withSavedCountry(saved)
+        const spy = vi.spyOn(apiClient, 'patch')
+        const { statusCode, result } = await postCountry(posted)
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expectFieldError(result, 'country', 'Enter the country')
+        expect(spy).not.toHaveBeenCalled()
+      }
+    )
   })
 
   describe('contact', () => {

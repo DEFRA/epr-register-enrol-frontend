@@ -2,7 +2,7 @@ import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translat
 import { countrySelectOptions } from '../../common/data/countries.js'
 import {
   trimCoordinates,
-  validateSiteLocationFields
+  validateSiteLocationForm
 } from '../../common/helpers/overseasSiteLocationValidation.js'
 import {
   applicableCodesForMaterialType,
@@ -154,7 +154,10 @@ async function patchSite(request, body) {
 // --- Location: country and coordinates -------------------------------------
 
 function locationView(h, t, request, draft, fields, errors) {
-  const { countries, selected } = countrySelectOptions(fields.country)
+  const { countries, selected } = countrySelectOptions(
+    fields.country,
+    effectiveValue(draft, 'country')
+  )
   return h.view(VIEWS.location, {
     pageTitle: t('pages.addOverseasSite.siteLocation.title'),
     heading: t('pages.addOverseasSite.siteLocation.heading'),
@@ -195,7 +198,11 @@ export const locationPostController = stepHandler(
     }
     // Same rules as the add-overseas-site location page, for the fields
     // this page edits (the address is not part of an in-year request).
-    const allErrors = validateSiteLocationFields(t, fields)
+    const allErrors = validateSiteLocationForm(
+      t,
+      fields,
+      effectiveValue(draft, 'country')
+    )
     const errors = Object.fromEntries(
       draft.open
         .filter((field) => allErrors[field])

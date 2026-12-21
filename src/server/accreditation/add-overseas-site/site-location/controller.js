@@ -8,7 +8,7 @@ import {
 import { countrySelectOptions } from '../../../common/data/countries.js'
 import {
   trimCoordinates,
-  validateSiteLocationFields
+  validateSiteLocationForm
 } from '../../../common/helpers/overseasSiteLocationValidation.js'
 
 function selectOrsUrl(applicationId) {
@@ -27,8 +27,11 @@ function renderPage(h, viewData) {
   return h.view('accreditation/add-overseas-site/site-location/index', viewData)
 }
 
-function buildViewData(t, applicationId, fields, errors) {
-  const { countries, selected } = countrySelectOptions(fields.country)
+function buildViewData(t, applicationId, fields, errors, savedCountry) {
+  const { countries, selected } = countrySelectOptions(
+    fields.country,
+    savedCountry
+  )
   return {
     pageTitle: t('pages.addOverseasSite.siteLocation.title'),
     heading: t('pages.addOverseasSite.siteLocation.heading'),
@@ -105,12 +108,13 @@ export const addOrsSiteLocationPostController = {
     }
 
     const fields = extractFields(request.payload)
-    const errors = validateSiteLocationFields(t, fields)
+    const savedCountry = getAddOrsSession(request).country
+    const errors = validateSiteLocationForm(t, fields, savedCountry)
 
     if (Object.keys(errors).length > 0) {
       return renderPage(
         h,
-        buildViewData(t, applicationId, fields, errors)
+        buildViewData(t, applicationId, fields, errors, savedCountry)
       ).code(400)
     }
 

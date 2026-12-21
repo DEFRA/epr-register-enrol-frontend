@@ -11,6 +11,7 @@ import { createServer } from '../../../server.js'
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import { accreditationApiService } from '../../../common/helpers/accreditationApiService.js'
 import { expectFieldError } from '../../../common/test-helpers/field-error.js'
+import { apiClient } from '../../../common/api-client.js'
 import { load } from 'cheerio'
 
 const APPLICATION_ID = 'app-sl-001'
@@ -314,7 +315,7 @@ describe('#addOverseasSiteSiteLocationController', () => {
       })
 
       expect(statusCode).toBe(statusCodes.badRequest)
-      expect(result).toContain('Select a country')
+      expect(result).toContain('Enter the country')
     })
 
     test('returns 400 with error when coordinates is empty', async () => {
@@ -489,22 +490,43 @@ describe('#addOverseasSiteSiteLocationController', () => {
       load(html)('#country option')
         .map((_, option) => load(option).text())
         .get()
+    const SITE_ID = 900916
 
-    async function pageForSavedCountry(country) {
-      const postResponse = await server.inject({
+    const postLocation = (fields, cookie) =>
+      server.inject({
         method: 'POST',
         url: BASE_URL,
-        headers: postHeaders,
+        headers: cookie ? { ...postHeaders, cookie } : postHeaders,
         payload: new URLSearchParams({
           ...Object.fromEntries(new URLSearchParams(VALID_PAYLOAD)),
-          country
+          ...fields
         }).toString()
       })
-      expect(postResponse.statusCode).toBe(statusCodes.redirect)
+
+    // The site's "Change" link seeds the wizard session from the saved site.
+    async function sessionForSavedCountry(country) {
+      const get = vi.spyOn(apiClient, 'get').mockResolvedValue({
+        applicationId: APPLICATION_ID,
+        applicationStatus: 'Started',
+        overseasSites: {
+          sectionStatus: 'InProgress',
+          sites: [{ siteId: SITE_ID, siteName: 'Carried Over', country }]
+        }
+      })
+      const entry = await server.inject({
+        method: 'GET',
+        url: `${SELECT_ORS_URL}/edit/${SITE_ID}`
+      })
+      get.mockRestore()
+      expect(entry.statusCode).toBe(statusCodes.redirect)
+      return cookiesFrom(entry)
+    }
+
+    async function pageForSavedCountry(country) {
       const { result } = await server.inject({
         method: 'GET',
         url: BASE_URL,
-        headers: { cookie: cookiesFrom(postResponse) }
+        headers: { cookie: await sessionForSavedCountry(country) }
       })
       return result
     }
@@ -530,20 +552,58 @@ describe('#addOverseasSiteSiteLocationController', () => {
     })
 
     test('keeps an unlisted country selected when the page is shown with errors', async () => {
-      const { statusCode, result } = await server.inject({
-        method: 'POST',
-        url: BASE_URL,
-        headers: postHeaders,
-        payload: new URLSearchParams({
-          ...Object.fromEntries(new URLSearchParams(VALID_PAYLOAD)),
-          addressLine1: '',
-          country: 'Hong Kong'
-        }).toString()
-      })
+      const cookie = await sessionForSavedCountry('Hong Kong')
+
+      const { statusCode, result } = await postLocation(
+        { addressLine1: '', country: 'Hong Kong' },
+        cookie
+      )
 
       expect(statusCode).toBe(statusCodes.badRequest)
       expect(selectedCountries(result)).toEqual(['Hong Kong'])
+      expect(result).not.toContain('Enter the country')
     })
+
+    test('still offers the unlisted country it already had after a refused one', async () => {
+      const cookie = await sessionForSavedCountry('Hong Kong')
+
+      const { statusCode, result } = await postLocation({ country: '' }, cookie)
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(countryOptions(result)).toContain('Hong Kong')
+      expect(selectedCountries(result)).toEqual([])
+    })
+
+    test('saves the site with the unlisted country it already had', async () => {
+      const cookie = await sessionForSavedCountry('Hong Kong')
+
+      const { statusCode, headers } = await postLocation(
+        { country: 'Hong Kong' },
+        cookie
+      )
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(NEXT_URL)
+    })
+
+    test.each([
+      ['a new site', null, 'T\u00fcrkiye'],
+      ['a new site', null, 'germany'],
+      ['a site with another unlisted country', 'Hong Kong', 'Macau']
+    ])(
+      'refuses a country that is not on the list for %s',
+      async (_, saved, posted) => {
+        const cookie = saved ? await sessionForSavedCountry(saved) : undefined
+
+        const { statusCode, result } = await postLocation(
+          { country: posted },
+          cookie
+        )
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expectFieldError(result, 'country', 'Enter the country')
+      }
+    )
 
     test('selects nothing for a new site', async () => {
       const { result } = await server.inject({ method: 'GET', url: BASE_URL })
@@ -586,8 +646,7 @@ describe('#addOverseasSiteSiteLocationController', () => {
         100,
         'Town or city must be 100 characters or less',
         'town-or-city'
-      ],
-      ['country', 100, 'Country must be 100 characters or less', 'country']
+      ]
     ])(
       '%s: accepts %i characters and refuses one more',
       async (field, max, message, fieldId) => {
@@ -607,6 +666,18 @@ describe('#addOverseasSiteSiteLocationController', () => {
         expectFieldError(overLimit.result, fieldId, message)
       }
     )
+
+    // RA-916: only a listed country, or the site's own, can be saved, so the
+    // country limit shows only for a value over it.
+    test('country: refuses 101 characters with the length message', async () => {
+      const message = 'Country must be 100 characters or less'
+      const overLimit = await postForm({
+        ...validFields,
+        country: 'a'.repeat(101)
+      })
+      expect(overLimit.statusCode).toBe(statusCodes.badRequest)
+      expectFieldError(overLimit.result, 'country', message)
+    })
 
     test('keeps the town or city "required" message ahead of the length rule', async () => {
       const { result } = await postForm({ ...validFields, townOrCity: '' })
