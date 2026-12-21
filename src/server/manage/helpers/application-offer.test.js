@@ -2,7 +2,10 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { apiClient } from '../../common/api-client.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
-import { apiError } from '../../common/test-helpers/manage-api.js'
+import {
+  apiError,
+  responseOrThrow
+} from '../../common/test-helpers/manage-api.js'
 import { fetchApplicationOffer } from './application-offer.js'
 
 const OFFER_URL =
@@ -16,12 +19,9 @@ const fakeRequest = (materialType = 'Plastic') => ({
 })
 
 const mockOffer = (response) =>
-  vi.spyOn(apiClient, 'get').mockImplementation(async () => {
-    if (response instanceof Error) {
-      throw response
-    }
-    return response
-  })
+  vi
+    .spyOn(apiClient, 'get')
+    .mockImplementation(async () => responseOrThrow(response))
 
 describe('fetchApplicationOffer', () => {
   afterEach(() => {

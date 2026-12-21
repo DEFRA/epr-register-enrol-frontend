@@ -920,21 +920,23 @@ describe('#manageRegistrationAccreditationController', () => {
         )
       ].map(([, year]) => Number(year))
 
-    const mockOffer = (
+    const mockManagePageWithOffer = (
       offer,
       apps = [makeApp()],
       registration = approvedRegistration
     ) => mockManageGets(apps, registration, noChangeRequests, [], offer)
 
     async function bannerFor(offer, apps, registration) {
-      mockOffer(offer, apps, registration)
+      mockManagePageWithOffer(offer, apps, registration)
       const response = await get(PAGE_URL)
       expect(response.statusCode).toBe(statusCodes.ok)
       return response.result
     }
 
     test("asks the backend for the offer by ReEx's organisation id, the registration id and the material", async () => {
-      const getSpy = mockOffer(reaccreditationOffer(CURRENT_YEAR + 1))
+      const getSpy = mockManagePageWithOffer(
+        reaccreditationOffer(CURRENT_YEAR + 1)
+      )
 
       await get(PAGE_URL)
 
@@ -1012,7 +1014,7 @@ describe('#manageRegistrationAccreditationController', () => {
         ]
       ])('but not %s, though still offering it', async (_label, now, url) => {
         vi.setSystemTime(new Date(now))
-        mockOffer(reaccreditationOffer(CURRENT_YEAR + 1))
+        mockManagePageWithOffer(reaccreditationOffer(CURRENT_YEAR + 1))
 
         const { result } = await get(url)
 
@@ -1066,7 +1068,9 @@ describe('#manageRegistrationAccreditationController', () => {
       })
 
       test('in Welsh, with a Welsh-prefixed link, under the Welsh path', async () => {
-        mockOffer(reaccreditationOffer(CURRENT_YEAR + 1, 'Continue'))
+        mockManagePageWithOffer(
+          reaccreditationOffer(CURRENT_YEAR + 1, 'Continue')
+        )
 
         const { result } = await get(WELSH_PAGE_URL)
 
@@ -1088,7 +1092,7 @@ describe('#manageRegistrationAccreditationController', () => {
     })
 
     test('is hidden, and the rest of the page up, when the offer cannot be read', async () => {
-      mockOffer(apiError(statusCodes.internalServerError))
+      mockManagePageWithOffer(apiError(statusCodes.internalServerError))
 
       const { statusCode, result } = await get(PAGE_URL)
 
@@ -1110,13 +1114,16 @@ describe('#manageRegistrationAccreditationController', () => {
     test.each(['glass_re_melt', 'glass_other'])(
       'asks for Glass and keeps the %s material segment in the link',
       async (process) => {
-        const getSpy = mockOffer(reaccreditationOffer(CURRENT_YEAR + 1), [
-          makeApp({
-            material: 'glass',
-            glassRecyclingProcess: [process],
-            wasteProcessingType: 'reprocessor'
-          })
-        ])
+        const getSpy = mockManagePageWithOffer(
+          reaccreditationOffer(CURRENT_YEAR + 1),
+          [
+            makeApp({
+              material: 'glass',
+              glassRecyclingProcess: [process],
+              wasteProcessingType: 'reprocessor'
+            })
+          ]
+        )
 
         const { result } = await get(
           `/manage/${ORG_ID}/${REGISTRATION_NUMBER}/${process}`
@@ -1134,7 +1141,7 @@ describe('#manageRegistrationAccreditationController', () => {
     )
 
     test('offers a registration-only glass reprocessor the year for its own process', async () => {
-      mockOffer(
+      mockManagePageWithOffer(
         reaccreditationOffer(CURRENT_YEAR),
         [
           makeApp({
@@ -1159,7 +1166,7 @@ describe('#manageRegistrationAccreditationController', () => {
     })
 
     test('is in Welsh, with a Welsh-prefixed link, under the Welsh path', async () => {
-      mockOffer(reaccreditationOffer(CURRENT_YEAR + 1))
+      mockManagePageWithOffer(reaccreditationOffer(CURRENT_YEAR + 1))
 
       const { result } = await get(WELSH_PAGE_URL)
 

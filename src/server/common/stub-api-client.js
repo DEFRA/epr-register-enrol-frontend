@@ -1111,8 +1111,6 @@ function mergeBpItems(existing, incoming) {
 const REGISTRATION_STATUS_RE =
   /^\/api\/v1\/registrations\/by-number\/([^/?]+)\/status(?:\?(.*))?$/
 
-// RA-928: the manage page's apply banner asks the backend which year it may
-// offer.
 const REACCREDITATION_OFFER_RE =
   /^\/api\/v1\/accreditation-applications\/([^/]+)\/([^/]+)\/([^/]+)\/reaccreditation-offer$/
 

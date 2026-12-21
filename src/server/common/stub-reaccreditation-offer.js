@@ -1,9 +1,10 @@
 import {
   APPROVED_STATUS,
-  REJECTED_STATUS
+  REJECTED_STATUS,
+  WITHDRAWN_STATUS
 } from './constants/applicationStatuses.js'
 
-const NOT_LIVE_STATUSES = new Set(['Withdrawn', REJECTED_STATUS])
+const NOT_LIVE_STATUSES = new Set([WITHDRAWN_STATUS, REJECTED_STATUS])
 const UNSUBMITTED_STATUSES = new Set(['Saved', 'Started'])
 
 const yearOf = (application) =>

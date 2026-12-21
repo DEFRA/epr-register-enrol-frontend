@@ -12,6 +12,7 @@ import { parseUrlMaterial } from './url-material.js'
  * offer can't be read: the banner is left out and the rest of the page stays
  * up.
  *
+ * @param {object} request - the hapi request
  * @param {object} context - loadManagePage's context
  * @returns {Promise<{ year: number, hasDraft: boolean }|null>}
  */

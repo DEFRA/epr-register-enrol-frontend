@@ -72,7 +72,6 @@ export const noChangeRequests = {
   pendingOrsIds: []
 }
 
-// RA-928: the manage page's apply banner shows what the backend offers.
 export const noReaccreditationOffer = { offer: null }
 
 /**
@@ -83,7 +82,7 @@ export const reaccreditationOffer = (year, action = 'Start') => ({
   offer: { year, action }
 })
 
-const responseOrThrow = (response) => {
+export const responseOrThrow = (response) => {
   if (response instanceof Error) {
     throw response
   }
