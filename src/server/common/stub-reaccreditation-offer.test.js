@@ -52,6 +52,27 @@ describe('stubReaccreditationOffer', () => {
     }
   )
 
+  test('offers to continue a draft even when the latest earlier approval has no accreditation number', () => {
+    expect(
+      stubReaccreditationOffer(
+        [
+          app(THIS_YEAR, { accreditationReference: null }),
+          app(THIS_YEAR + 1, { applicationStatus: 'Saved' })
+        ],
+        query
+      )
+    ).toEqual(offer(THIS_YEAR + 1, 'Continue'))
+  })
+
+  test('offers to continue a draft even when nothing earlier was Approved', () => {
+    expect(
+      stubReaccreditationOffer(
+        [app(THIS_YEAR, { applicationStatus: 'Saved' })],
+        query
+      )
+    ).toEqual(offer(THIS_YEAR, 'Continue'))
+  })
+
   test.each(['Withdrawn', 'Rejected'])(
     'offers a year again when its only application was %s',
     (applicationStatus) => {

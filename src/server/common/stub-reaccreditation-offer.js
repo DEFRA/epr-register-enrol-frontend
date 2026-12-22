@@ -19,6 +19,15 @@ const latestApprovalFirst = (a, b) =>
 const newestCreatedFirst = descendingBy('createdAt')
 
 function actionFor(applications, year) {
+  const [live] = applications
+    .filter(
+      (application) =>
+        yearOf(application) === year && isLiveApplication(application)
+    )
+    .sort(newestCreatedFirst)
+  if (live) {
+    return UNSUBMITTED_STATUSES.has(live.applicationStatus) ? 'Continue' : null
+  }
   const latestApproved = applications
     .filter(
       (application) =>
@@ -26,26 +35,16 @@ function actionFor(applications, year) {
         application.applicationStatus === APPROVED_STATUS
     )
     .sort(latestApprovalFirst)[0]
-  if (!latestApproved?.accreditationReference) {
-    return null
-  }
-  const [live] = applications
-    .filter(
-      (application) =>
-        yearOf(application) === year && isLiveApplication(application)
-    )
-    .sort(newestCreatedFirst)
-  if (!live) {
-    return 'Start'
-  }
-  return UNSUBMITTED_STATUSES.has(live.applicationStatus) ? 'Continue' : null
+  return latestApproved?.accreditationReference ? 'Start' : null
 }
 
 /**
  * RA-928: the backend's re-accreditation offer, from the stub's raw
- * applications: this year, then next, once the latest earlier Approved
- * application has an accreditation number; Start when the year has no live
- * application, Continue when it is a draft. With the year it judged by.
+ * applications: this year, then next. As the backend, a year's newest live
+ * application is looked up first: Continue when it is a draft, no offer when
+ * it has any other status. With no live application, Start only when the
+ * latest earlier Approved application has an accreditation number. With the
+ * year it judged by.
  *
  * @param {object[]} applications - the organisation's raw stub applications
  * @param {{ registrationId: string, materialType: string, thisYear: number }} query
