@@ -316,6 +316,54 @@ describe('#manageOverseasSitesController', () => {
     )
   })
 
+  // RA-938: a registration-only operator's registration that is not yet
+  // imported into our DB has a registration view the backend 404s. Until the
+  // import lands there is nothing to manage, so the list is empty.
+  describe('registration not imported', () => {
+    test('shows the empty list with no actions or banners when a registration-only exporter’s view is not found', async () => {
+      mockManageGets(
+        [],
+        registrationOnlyExporter,
+        apiError(statusCodes.notFound)
+      )
+
+      const { statusCode, result } = await get(PAGE_URL)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toMatch(
+        /data-testid="overseas-sites-empty"[^>]*>\s*You have no overseas reprocessing sites.\s*</
+      )
+      expect(result).not.toContain('overseas-sites-table')
+      expect(result).not.toContain('data-testid="add-new-site-')
+      expect(result).not.toContain('data-testid="pending-change-banner"')
+      expect(result).not.toContain('data-testid="requests-banner"')
+    })
+
+    test('still shows the service problem for any other failure of the registration view', async () => {
+      mockManageGets([], registrationOnlyExporter, new Error('timeout'))
+
+      const { statusCode } = await get(PAGE_URL)
+
+      expect(statusCode).toBe(statusCodes.internalServerError)
+    })
+
+    // An accredited operator's view holds only the change requests, so a 404
+    // on it leaves the sites without RA-492's actions, as any failure does.
+    test('leaves an accredited exporter’s sites listed without actions when its view is not found', async () => {
+      mockManageGets(
+        [makeApp()],
+        approvedRegistration,
+        apiError(statusCodes.notFound)
+      )
+
+      const { statusCode, result } = await get(PAGE_URL)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(result).toContain('overseas-sites-table')
+      expect(result).not.toContain('data-testid="add-new-site-')
+    })
+  })
+
   describe('page content', () => {
     let result
 

@@ -124,6 +124,9 @@ function mockReads({
       return draft
     }
     if (url === REGISTRATION_API) {
+      if (view instanceof Error) {
+        throw view
+      }
       return { sites: [], requests: [], ...view }
     }
     const lastSegment = url.split('/').pop()
@@ -199,6 +202,44 @@ describe('#changeApplication (RA-659)', () => {
       const { statusCode, result } = await get(SUBMITTED)
       expect(statusCode).toBe(statusCodes.ok)
       expect(result).toContain('data-testid="submitted-reference"')
+    })
+  })
+
+  // RA-938: a registration-only operator's registration that is not imported
+  // into our DB has a registration view that 404s, so there is nothing to
+  // change yet: back to the (empty) Manage ORS list.
+  describe('a registration not imported (RA-938)', () => {
+    test.each([
+      ['GET', PAGE],
+      ['POST', PAGE],
+      ['GET', DECLARATION],
+      ['POST', DECLARATION],
+      ['GET', PAYMENT],
+      ['GET', SUBMITTED]
+    ])('%s %s redirects to the Manage ORS list', async (method, url) => {
+      registrationOnly({ draft: draftOf([complete()]), view: apiError(404) })
+      const { statusCode, headers } = await page.server.inject({ method, url })
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(MANAGE_SITES)
+    })
+
+    test('redirects even when the draft read fails too', async () => {
+      registrationOnly({ draft: apiError(500), view: apiError(404) })
+      const { statusCode, headers } = await get(PAGE)
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(MANAGE_SITES)
+    })
+
+    test('any other failure reading the view is not hidden', async () => {
+      registrationOnly({ view: apiError(500) })
+      const { statusCode } = await get(PAGE)
+      expect(statusCode).toBe(statusCodes.internalServerError)
+    })
+
+    test("an accredited operator's view 404 is not hidden", async () => {
+      mockReads({ view: apiError(404) })
+      const { statusCode } = await get(PAGE)
+      expect(statusCode).toBe(statusCodes.internalServerError)
     })
   })
 

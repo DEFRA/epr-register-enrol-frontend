@@ -186,8 +186,15 @@ async function accreditationList(request, context, orsUrls) {
 // requests, so without it there is no list to show. Every ORS in it is
 // registered, and none approved. With no accreditation there is no
 // accreditation session for RA-492's pages.
+// RA-938: a 404 means the registration is not imported yet, not a failure.
 async function registrationOnlyList(request, context, orsUrls) {
-  const { view, submissions } = await loadSubmissionStates(request, context)
+  const { view, submissions, notImported } = await loadSubmissionStates(
+    request,
+    context
+  )
+  if (notImported) {
+    return { view: null, submissions, changeRequests: null, sites: [] }
+  }
   if (!Array.isArray(view?.sites)) {
     return null
   }

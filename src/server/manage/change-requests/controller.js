@@ -109,20 +109,25 @@ export const manageChangeRequestsController = {
       return response
     }
 
-    const { view, submissions } = await loadSubmissionStates(request, context)
-    if (!view) {
+    const { view, submissions, notImported } = await loadSubmissionStates(
+      request,
+      context
+    )
+    // RA-938: a 404 means the registration is not imported yet, not a failure.
+    if (!view && !notImported) {
       return serviceProblem(request, h, t)
     }
+    const requests = view?.requests ?? []
 
     const { params } = request
     const heading = t('pages.manageChangeRequests.heading')
     const listUrl = changeRequestsUrl(params, currentLocale)
     const kinds = changeKindsFor(context)
-    const references = submissionReferences(view.requests ?? [])
+    const references = submissionReferences(requests)
     const filters = readFilters(request.query, kinds, references)
     const paged = paginate(
       filterItems(
-        sortItems(flattenItems(view.requests ?? [], view.sites ?? [])),
+        sortItems(flattenItems(requests, view?.sites ?? [])),
         filters
       ),
       request.query.page

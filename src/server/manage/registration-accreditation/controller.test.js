@@ -552,20 +552,24 @@ describe('#manageRegistrationAccreditationController', () => {
       )
     })
 
-    test('leaves the section out, and the rest of the page up, when the change requests cannot be read', async () => {
-      mockManageGets(
-        [],
-        registrationOnlyExporter,
-        apiError(statusCodes.internalServerError)
-      )
+    // RA-938: and the same when they are not found because the
+    // registration is not imported.
+    test.each([
+      ['cannot be read', statusCodes.internalServerError],
+      ['are not found', statusCodes.notFound]
+    ])(
+      'leaves the section out, and the rest of the page up, when the change requests %s',
+      async (_case, status) => {
+        mockManageGets([], registrationOnlyExporter, apiError(status))
 
-      const { statusCode, result } = await get(PAGE_URL)
+        const { statusCode, result } = await get(PAGE_URL)
 
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).not.toContain('data-testid="change-requests-section"')
-      expect(result).toContain('data-testid="registration-number"')
-      expect(result).toContain('data-testid="manage-overseas-sites-link"')
-    })
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).not.toContain('data-testid="change-requests-section"')
+        expect(result).toContain('data-testid="registration-number"')
+        expect(result).toContain('data-testid="manage-overseas-sites-link"')
+      }
+    )
 
     // The URL's material must be the registration's, as it must be the
     // accreditation's for an accredited operator.

@@ -12,7 +12,10 @@ import {
   registrationOnlyExporter,
   registrationOnlyReprocessor
 } from '../../common/test-helpers/manage-api.js'
-import { setupManagePageServer } from '../../common/test-helpers/manage-page.js'
+import {
+  manageRoutesUnder,
+  setupManagePageServer
+} from '../../common/test-helpers/manage-page.js'
 
 vi.mock('../../common/helpers/reex-organisation-service.js', () => ({
   operatorCanAccessOrganisation: vi.fn()
@@ -89,6 +92,9 @@ function mockReads({
       return draft
     }
     if (url === REGISTRATION_API) {
+      if (view instanceof Error) {
+        throw view
+      }
       return { sites: [], requests: [], ...view }
     }
     const lastSegment = url.split('/').pop()
@@ -143,6 +149,53 @@ describe('#newOverseasSite (RA-659)', () => {
       expect(spy).not.toHaveBeenCalledWith(REGISTRATION_API)
     }
   )
+
+  // RA-938: a registration-only operator's registration that is not imported
+  // into our DB has a registration view that 404s: nothing to add a site to
+  // yet, so every page of the journey goes back to the Manage ORS list.
+  describe('a registration not imported (RA-938)', () => {
+    test('every page redirects to the Manage ORS list', async () => {
+      registrationOnly({ view: apiError(statusCodes.notFound) })
+      const routes = manageRoutesUnder(page.server, '/new-overseas-site', {
+        itemId: ITEM_ID,
+        changeId: 'cccccccc-0000-4000-8000-000000000001',
+        fileId: 'file-1'
+      })
+      const outcomes = []
+      for (const [method, url] of routes) {
+        const { statusCode, headers } = await page.server.inject({
+          method,
+          url
+        })
+        outcomes.push([method, url, statusCode, headers.location])
+      }
+
+      expect(routes).toContainEqual(['GET', START])
+      expect(routes).toContainEqual(['POST', `${ITEM}/bes-evidence`])
+      // The upload status page needs an upload this session started, which
+      // the upload page (redirected here too) never lets one start; without
+      // it the page goes back to the upload page, as it always has.
+      const besUpload = `${ITEM}/bes-evidence`
+      expect(outcomes).toEqual(
+        routes.map(([method, url]) => [
+          method,
+          url,
+          statusCodes.redirect,
+          url === `${besUpload}/status` ? besUpload : MANAGE_SITES
+        ])
+      )
+    })
+
+    // The journey never needed the view, so an outage reading it leaves the
+    // pages as they were before RA-938.
+    test.each([START, `${ITEM}/location`, CYA])(
+      'GET %s still renders when the view fails for any other reason',
+      async (url) => {
+        registrationOnly({ view: apiError(statusCodes.internalServerError) })
+        expect((await get(url)).statusCode).toBe(statusCodes.ok)
+      }
+    )
+  })
 
   describe('site name', () => {
     test('starts with the add-overseas-site name page, back and cancel to the manage ORS page', async () => {
