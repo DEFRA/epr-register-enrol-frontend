@@ -25,6 +25,8 @@ const RETURN = `${BASE}/payment/return/${TOKEN}`
 const backLink = (html) =>
   cheerio.load(html)('[data-testid="back-link"]').attr('href')
 
+const CHARGE_PER_SITE_PENCE = 32800
+
 function submittedRequest(sites = 1) {
   return {
     requestId: REQ,
@@ -34,7 +36,7 @@ function submittedRequest(sites = 1) {
     sites: Array.from({ length: sites }, (_, i) => ({
       siteId: 900182 + i,
       itemId: `item-${i + 1}`,
-      orsId: `00${i + 2}`,
+      orsId: String(i + 2).padStart(3, '0'),
       siteName: `Site ${i + 1}`,
       changeType: 'add-overseas-site',
       effective: {
@@ -46,8 +48,8 @@ function submittedRequest(sites = 1) {
     })),
     charge: {
       chargeableSites: sites,
-      chargePerSitePence: 32800,
-      totalPence: sites * 32800
+      chargePerSitePence: CHARGE_PER_SITE_PENCE,
+      totalPence: sites * CHARGE_PER_SITE_PENCE
     }
   }
 }
@@ -82,7 +84,9 @@ function view(requests = [submittedRequest()]) {
   }
 }
 
-const CARD_LIMIT_PENCE = 500000
+const CARD_LIMIT_PENCE = 5_000_000
+const OVER_CARD_LIMIT_SITES =
+  Math.floor(CARD_LIMIT_PENCE / CHARGE_PER_SITE_PENCE) + 1
 const OUTSTANDING = { state: 'Outstanding', items: [] }
 
 // RA-932: regulators that take no card payments, as mockGet options.
@@ -308,15 +312,22 @@ describe('#pay (RA-600)', () => {
 
   // RA-900 AC07, AC09: the over-limit message stays; Continue to payment.
   test('offers only bank transfer over the card limit', async () => {
-    mockGet({ requests: [submittedRequest(16)] })
+    mockGet({ requests: [submittedRequest(OVER_CARD_LIMIT_SITES)] })
     const { result } = await server.inject(`${BASE}/pay`)
     expect(result).not.toContain('data-testid="pay-by-card"')
     expect(result).toContain(
-      'is more than the card payment limit of £5,000. You’ll need to pay by bank transfer.'
+      'is more than the card payment limit of £50,000. You’ll need to pay by bank transfer.'
     )
     expect(
       cheerio.load(result)('[data-testid="continue-button"]').text().trim()
     ).toBe('Continue to payment')
+  })
+
+  test('offers card and bank transfer at exactly the card limit', async () => {
+    mockGet({ status: { ...OUTSTANDING, chargedPence: CARD_LIMIT_PENCE } })
+    const { result } = await server.inject(`${BASE}/pay`)
+    expect(result).toContain('data-testid="pay-by-card"')
+    expect(result).toContain('data-testid="pay-by-bank-transfer"')
   })
 
   test('offers card up to the limit the backend is configured with (RA-718 AC04)', async () => {
@@ -792,7 +803,7 @@ describe('#pay (RA-600)', () => {
       ['paying-by-bank-transfer', 'so it cannot be paid by card'],
       ['payment-status-unknown', 'cannot confirm the status of your payment'],
       ['card-not-available', 'not available for your regulator'],
-      ['over-card-limit', 'is more than the card payment limit of £5,000']
+      ['over-card-limit', 'is more than the card payment limit of £50,000']
     ])('a %s refusal says why', async (title, text) => {
       mockGet()
       vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(409, title))
@@ -844,7 +855,7 @@ describe('#pay (RA-600)', () => {
     })
 
     test('returning to pay over the card limit still has its heading', async () => {
-      mockGet({ requests: [submittedRequest(16)] })
+      mockGet({ requests: [submittedRequest(OVER_CARD_LIMIT_SITES)] })
       const { result } = await server.inject(`${BASE}/pay?resume=1`)
       expect(result).toContain('data-testid="page-heading"')
       expect(result).toContain('data-testid="card-not-available"')
