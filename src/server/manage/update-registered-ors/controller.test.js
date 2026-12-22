@@ -9,7 +9,10 @@ import {
   MANAGE_URL,
   registrationOnlyExporter
 } from '../../common/test-helpers/manage-api.js'
-import { setupManagePageServer } from '../../common/test-helpers/manage-page.js'
+import {
+  manageRoutesUnder,
+  setupManagePageServer
+} from '../../common/test-helpers/manage-page.js'
 
 vi.mock('../../common/helpers/reex-organisation-service.js', () => ({
   operatorCanAccessOrganisation: vi.fn()
@@ -66,7 +69,8 @@ const apiError = (status, response) =>
 
 function mockReads({
   draft = null,
-  entry = { siteId: 4, site: registeredSite, pendingRequestStatus: null }
+  entry = { siteId: 4, site: registeredSite, pendingRequestStatus: null },
+  viewError = null
 } = {}) {
   return vi.spyOn(apiClient, 'get').mockImplementation(async (url) => {
     if (url.startsWith('/api/v1/registrations/')) {
@@ -79,6 +83,9 @@ function mockReads({
       return draft
     }
     if (url === REGISTRATION_API) {
+      if (viewError) {
+        throw viewError
+      }
       return { sites: entry ? [entry] : [], requests: [] }
     }
     return []
@@ -90,6 +97,37 @@ describe('#updateRegisteredOrs (RA-683)', () => {
   const { get } = page
   const post = (url, payload) =>
     page.server.inject({ method: 'POST', url, payload })
+
+  // RA-938: a registration-only operator's registration that is not imported
+  // into our DB has a registration view that 404s: no registered ORS to
+  // update yet, so every page of the journey goes back to the Manage ORS list.
+  describe('a registration not imported (RA-938)', () => {
+    test('every page redirects to the Manage ORS list', async () => {
+      mockReads({ viewError: apiError(statusCodes.notFound) })
+      const routes = manageRoutesUnder(page.server, '/update-registered-ors/', {
+        orsId: '004'
+      })
+      const outcomes = []
+      for (const [method, url] of routes) {
+        const { statusCode, headers } = await page.server.inject({
+          method,
+          url
+        })
+        outcomes.push([method, url, statusCode, headers.location])
+      }
+
+      expect(routes).toContainEqual(['GET', ORS])
+      expect(routes).toContainEqual(['POST', `${ORS}/remove`])
+      expect(outcomes).toEqual(
+        routes.map((route) => [...route, statusCodes.redirect, MANAGE_SITES])
+      )
+    })
+
+    test('any other failure reading the view is not hidden', async () => {
+      mockReads({ viewError: apiError(statusCodes.internalServerError) })
+      expect((await get(ORS)).statusCode).toBe(statusCodes.internalServerError)
+    })
+  })
 
   test.each([ORS, `${ORS}/location`, CYA])(
     'GET %s is 404 while in-year changes are off',
