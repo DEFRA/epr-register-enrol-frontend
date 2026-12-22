@@ -35,14 +35,10 @@ function selectCurrentAccreditation(registrationApplications, year) {
  * the caller then shows the service-problem page rather than partial
  * information, so an outage never passes for "no accreditation".
  *
- * RA-765: registrationApplications is every year's application for the
- * registration and the URL's material, so a page can work out which year the
- * operator may apply for without another call.
- *
  * @param {object} params
  * @param {{ materialType: string, glassRecyclingProcess: string|null }} params.urlMaterial
  *   the URL's material, from parseUrlMaterial
- * @returns {Promise<{ application: object | null, registrationApplications: object[] } | { failed: true }>}
+ * @returns {Promise<{ application: object | null } | { failed: true }>}
  */
 export async function fetchCurrentAccreditation({
   organisationId,
@@ -82,14 +78,13 @@ export async function fetchCurrentAccreditation({
         { organisationId, registrationId, ...urlMaterial },
         'No Approved current-year accreditation application found'
       )
-      return { application: null, registrationApplications }
+      return { application: null }
     }
     return {
       application: await accreditationApiService.getApplication(
         organisationId,
         chosen.applicationId
-      ),
-      registrationApplications
+      )
     }
   } catch (error) {
     logStructuredError(

@@ -1954,6 +1954,24 @@ describe('#operatorAccreditationController', () => {
       )
     })
 
+    // RA-928: the seed refuses a year whose latest earlier approval has no
+    // accreditation number.
+    test('shows the generic unable-to-start error when the seed refuses the year (409)', async () => {
+      mockNaturalGet([])
+      vi.spyOn(apiClient, 'post').mockRejectedValue(
+        apiError(statusCodes.conflict)
+      )
+
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: naturalUrl
+      })
+
+      expect(statusCode).toBe(statusCodes.internalServerError)
+      expect(result).toContain('data-testid="error-message"')
+      expect(result).toContain('We were unable to start your application')
+    })
+
     test('posts start-new for a withdrawn application to the ReEx id URL', async () => {
       mockNaturalGet([
         makeApp({ applicationStatus: 'Withdrawn', organisationId: ORG_ID })

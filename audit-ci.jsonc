@@ -7,6 +7,12 @@
     // picomatch: GHSA-fc5q-39xc-vjpf affects <=4.0.7, and 4.0.7 is the latest release
     // as of 2026-11-18 (2.x tops out at 2.3.2, also affected). Inherited from main.
     // Remove this entry once a patched picomatch release exists.
-    "GHSA-fc5q-39xc-vjpf"
+    "GHSA-fc5q-39xc-vjpf",
+    // parse5: GHSA-wp8c-jm64-5g84 (high) affects >=7.0.0 <8.1.1; only 8.1.1 is patched.
+    // jsdom's copy is already on 8.1.1. The only affected copy left is parse5 7.3.0 from
+    // cheerio (devDependency, used only in tests): cheerio 1.2.0 is the latest release as of
+    // 2026-12-21 and requires parse5 ^7.3.0, and no patched 7.x exists, so it cannot be fixed.
+    // Remove this entry once a cheerio release supports parse5 >=8.1.1.
+    "GHSA-wp8c-jm64-5g84"
   ]
 }

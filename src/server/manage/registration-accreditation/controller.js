@@ -3,7 +3,7 @@ import {
   naturalNumberLandingUrl,
   reExBackLinkUrl
 } from '../../common/helpers/accreditationUrls.js'
-import { currentYear, endOfYear } from '../../common/helpers/currentYear.js'
+import { endOfYear } from '../../common/helpers/currentYear.js'
 import { loadSubmissionStates } from '../helpers/submission-states.js'
 import { loadManagePage, manageCaption } from '../helpers/manage-page.js'
 import {
@@ -13,7 +13,7 @@ import {
 } from '../helpers/manage-urls.js'
 import {
   applicationDeadlineYear,
-  applicationOffer
+  fetchApplicationOffer
 } from '../helpers/application-offer.js'
 import { actionRows } from './action-rows.js'
 
@@ -50,8 +50,8 @@ function statusSummary(context, t) {
 // RA-765: the URL's own material segment keeps a glass operator's recycling
 // process, and its numbers are the ones the apply page's natural-number URL
 // takes.
-function applyBanner(request, registrationApplications, currentLocale) {
-  const offer = applicationOffer(registrationApplications, currentYear())
+async function applyBanner(request, context, currentLocale) {
+  const offer = await fetchApplicationOffer(request, context)
   if (offer === null) {
     return null
   }
@@ -75,19 +75,20 @@ function applyBanner(request, registrationApplications, currentLocale) {
 
 export const manageRegistrationAccreditationController = {
   async handler(request, h) {
-    const { context, registrationApplications, t, currentLocale, response } =
-      await loadManagePage(request, h, { allowRegistrationOnly: true })
+    const { context, t, currentLocale, response } = await loadManagePage(
+      request,
+      h,
+      { allowRegistrationOnly: true }
+    )
     if (response) {
       return response
     }
 
     const heading = t('pages.manageRegistrationAccreditation.heading')
-    const changeRequests = await changeRequestsSection(
-      request,
-      context,
-      t,
-      currentLocale
-    )
+    const [changeRequests, banner] = await Promise.all([
+      changeRequestsSection(request, context, t, currentLocale),
+      applyBanner(request, context, currentLocale)
+    ])
 
     return h.view('manage/registration-accreditation/index', {
       pageTitle: heading,
@@ -103,11 +104,7 @@ export const manageRegistrationAccreditationController = {
       siteAddress: context.siteAddress,
       registrationNumber: context.registrationNumber,
       ...statusSummary(context, t),
-      applyBanner: applyBanner(
-        request,
-        registrationApplications,
-        currentLocale
-      ),
+      applyBanner: banner,
       changeRequests,
       notification: request.yar.flash('notification')[0] ?? null,
       overseasSitesUrl: overseasSitesUrl(request.params, currentLocale),

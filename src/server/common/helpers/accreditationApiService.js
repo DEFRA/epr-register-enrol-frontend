@@ -204,6 +204,16 @@ export const accreditationApiService = {
     })
   },
 
+  // RA-928: { offer: null | { year, action: 'Start' | 'Continue' } }, from the
+  // same rule the seed enforces, so an offered year can always be started.
+  getReaccreditationOffer(organisationId, registrationId, materialType) {
+    return call(() =>
+      apiClient.get(
+        `${BASE}/${organisationId}/${registrationId}/${materialType}/reaccreditation-offer`
+      )
+    )
+  },
+
   listApplications(organisationId) {
     return call(async () => {
       const r = await apiClient.get(`${BASE}/${organisationId}`)

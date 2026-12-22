@@ -19,13 +19,15 @@ import {
   APPLICATION_STATUS_TAGS,
   applicationStatusTag
 } from '../common/constants/applicationStatusTags.js'
-import { APPROVED_STATUS } from '../common/constants/applicationStatuses.js'
+import {
+  APPROVED_STATUS,
+  isLiveApplication
+} from '../common/constants/applicationStatuses.js'
 import { materialDisplayName } from '../common/helpers/materialDisplayName.js'
 import { buildApplicationHeaderViewModel } from '../common/helpers/applicationHeader.js'
 import {
   NON_WITHDRAWABLE_STATUSES,
   TERMINAL_STATUSES,
-  isLiveApplication,
   resolveLandingApplication
 } from '../common/helpers/accreditationSelection.js'
 
