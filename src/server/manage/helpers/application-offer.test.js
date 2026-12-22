@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
+import { config } from '../../../config/config.js'
 import { apiClient } from '../../common/api-client.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
@@ -83,5 +84,45 @@ describe('fetchApplicationOffer', () => {
       }),
       'Error fetching the re-accreditation offer'
     )
+  })
+
+  describe('when the backend and frontend current years differ', () => {
+    afterEach(() => {
+      config.set('featureFlags.currentYearOverride', 0)
+    })
+
+    test('logs a warning naming both years, leaving the offer unchanged', async () => {
+      config.set('featureFlags.currentYearOverride', 2099)
+      mockOffer({ offer: { year: 2099, action: 'Start' }, thisYear: 2098 })
+      const request = fakeRequest()
+
+      expect(await fetchApplicationOffer(request, context)).toEqual({
+        year: 2099,
+        hasDraft: false
+      })
+      expect(request.logger.warn).toHaveBeenCalledWith(
+        {
+          organisationId: 'reex-org-123',
+          registrationId: 'REG001',
+          materialType: 'Plastic',
+          backendYear: 2098,
+          frontendYear: 2099
+        },
+        'Backend and frontend current year differ: backend=2098 frontend=2099; check FeatureFlags__CurrentYearOverride and CURRENT_YEAR_OVERRIDE'
+      )
+    })
+
+    test.each([
+      ['the same', { offer: null, thisYear: 2099 }],
+      ['missing, from an older backend', { offer: null }]
+    ])('logs nothing when the backend year is %s', async (_label, response) => {
+      config.set('featureFlags.currentYearOverride', 2099)
+      mockOffer(response)
+      const request = fakeRequest()
+
+      await fetchApplicationOffer(request, context)
+
+      expect(request.logger.warn).not.toHaveBeenCalled()
+    })
   })
 })

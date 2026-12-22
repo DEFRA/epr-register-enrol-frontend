@@ -1,4 +1,5 @@
 import { accreditationApiService } from '../../common/helpers/accreditationApiService.js'
+import { currentYear } from '../../common/helpers/currentYear.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { parseUrlMaterial } from './url-material.js'
 
@@ -12,6 +13,9 @@ import { parseUrlMaterial } from './url-material.js'
  * offer can't be read: the banner is left out and the rest of the page stays
  * up.
  *
+ * The backend's year (its own override) decides the banner, while the rest of
+ * the page follows ours, so a mismatch between the two is logged.
+ *
  * @param {object} request - the hapi request
  * @param {object} context - loadManagePage's context
  * @returns {Promise<{ year: number, hasDraft: boolean }|null>}
@@ -21,11 +25,17 @@ export async function fetchApplicationOffer(request, context) {
   // The backend takes our material names (Glass), not the Re/Ex read model's.
   const { materialType } = parseUrlMaterial(request.params.materialType)
   try {
-    const { offer } = await accreditationApiService.getReaccreditationOffer(
+    const { offer, thisYear } =
+      await accreditationApiService.getReaccreditationOffer(
+        organisationId,
+        registrationId,
+        materialType
+      )
+    warnOnYearMismatch(request.logger, thisYear, {
       organisationId,
       registrationId,
       materialType
-    )
+    })
     return offer
       ? { year: offer.year, hasDraft: offer.action === 'Continue' }
       : null
@@ -38,6 +48,17 @@ export async function fetchApplicationOffer(request, context) {
     )
     return null
   }
+}
+
+function warnOnYearMismatch(logger, backendYear, context) {
+  const frontendYear = currentYear()
+  if (typeof backendYear !== 'number' || backendYear === frontendYear) {
+    return
+  }
+  logger.warn(
+    { ...context, backendYear, frontendYear },
+    `Backend and frontend current year differ: backend=${backendYear} frontend=${frontendYear}; check FeatureFlags__CurrentYearOverride and CURRENT_YEAR_OVERRIDE`
+  )
 }
 
 const SEPTEMBER = 8 // Date months count from 0

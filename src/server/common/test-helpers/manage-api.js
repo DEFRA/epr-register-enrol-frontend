@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 
 import { apiClient } from '../api-client.js'
+import { currentYear } from '../helpers/currentYear.js'
 
 export const MANAGE_ORG_ID = 'org-123'
 // The URL's organisation is its number; ReEx's id for it comes back with the
@@ -72,14 +73,21 @@ export const noChangeRequests = {
   pendingOrsIds: []
 }
 
-export const noReaccreditationOffer = { offer: null }
+// The backend's year is read when the page asks, so it follows the override.
+export const noReaccreditationOffer = {
+  offer: null,
+  get thisYear() {
+    return currentYear()
+  }
+}
 
 /**
  * @param {number} year
  * @param {'Start'|'Continue'} [action]
  */
 export const reaccreditationOffer = (year, action = 'Start') => ({
-  offer: { year, action }
+  offer: { year, action },
+  thisYear: currentYear()
 })
 
 export const responseOrThrow = (response) => {

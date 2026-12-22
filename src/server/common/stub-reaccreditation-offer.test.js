@@ -17,10 +17,15 @@ const app = (year, overrides = {}) => ({
   registrationId: 'REG001',
   yearlyMetrics: { year: String(year) },
   createdAt: `${year - 1}-09-01T09:00:00Z`,
+  dateLastEdited: `${year - 1}-09-01T09:00:00Z`,
   ...overrides
 })
 
-const offer = (year, action) => ({ offer: { year, action } })
+const offer = (year, action) => ({
+  offer: { year, action },
+  thisYear: THIS_YEAR
+})
+const noOffer = { offer: null, thisYear: THIS_YEAR }
 
 describe('stubReaccreditationOffer', () => {
   test('offers to start next year when this year is Approved', () => {
@@ -80,9 +85,7 @@ describe('stubReaccreditationOffer', () => {
       ]
     ]
   ])('offers nothing when %s', (_label, applications) => {
-    expect(stubReaccreditationOffer(applications, query)).toEqual({
-      offer: null
-    })
+    expect(stubReaccreditationOffer(applications, query)).toEqual(noOffer)
   })
 
   test('reads the year and material from older-shaped applications', () => {
@@ -107,27 +110,31 @@ describe('stubReaccreditationOffer', () => {
         [app(THIS_YEAR - 1), app(THIS_YEAR, { accreditationReference: null })],
         query
       )
-    ).toEqual({ offer: null })
+    ).toEqual(noOffer)
   })
 
-  test('judges by the latest-created approval within the same year', () => {
+  test('judges by the latest-edited approval within the same year', () => {
     expect(
       stubReaccreditationOffer(
         [
-          app(THIS_YEAR, { createdAt: '2026-01-01T09:00:00Z' }),
+          app(THIS_YEAR, {
+            createdAt: '2026-06-01T09:00:00Z',
+            dateLastEdited: '2026-01-01T09:00:00Z'
+          }),
           app(THIS_YEAR, {
             accreditationReference: null,
-            createdAt: '2026-06-01T09:00:00Z'
+            createdAt: '2026-01-01T09:00:00Z',
+            dateLastEdited: '2026-06-01T09:00:00Z'
           })
         ],
         query
       )
-    ).toEqual({ offer: null })
+    ).toEqual(noOffer)
   })
 
   const undated = app(THIS_YEAR, {
     accreditationReference: null,
-    createdAt: undefined
+    dateLastEdited: undefined
   })
   test.each([
     ['before', [undated, app(THIS_YEAR)]],
@@ -148,11 +155,13 @@ describe('stubReaccreditationOffer', () => {
           app(THIS_YEAR),
           app(THIS_YEAR + 1, {
             applicationStatus: 'Submitted',
-            createdAt: '2027-01-01T09:00:00Z'
+            createdAt: '2027-01-01T09:00:00Z',
+            dateLastEdited: '2027-06-01T09:00:00Z'
           }),
           app(THIS_YEAR + 1, {
             applicationStatus: 'Saved',
-            createdAt: '2027-06-01T09:00:00Z'
+            createdAt: '2027-06-01T09:00:00Z',
+            dateLastEdited: '2027-01-01T09:00:00Z'
           })
         ],
         query
