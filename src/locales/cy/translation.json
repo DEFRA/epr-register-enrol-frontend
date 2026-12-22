@@ -1143,6 +1143,8 @@
         "cancelledByServiceTitle": "[Welsh] This payment has been cancelled",
         "cancelledByServiceBody": "[Welsh] You started a new payment for this application, so we cancelled this one. No money has been taken from your account for it.",
         "cancelledByServiceNext": "[Welsh] Continue with your new payment, or go to your application to check whether it has been paid.",
+        "cancelledForBankTransferTitle": "[Welsh] This payment has been cancelled",
+        "cancelledForBankTransferBody": "[Welsh] You chose to pay by bank transfer, so we cancelled this card payment. No money has been taken.",
         "goToApplication": "[Welsh] Go to your application",
         "notAppliedTitle": "[Welsh] Your payment could not be applied to this application",
         "notAppliedBody": "[Welsh] Your card payment was taken but could not be applied to this application. We will refund it. If you have any questions, contact your regulator."

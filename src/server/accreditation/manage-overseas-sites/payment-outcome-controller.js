@@ -94,6 +94,19 @@ const FAILED_OUTCOMES = {
   Expired: 'cancelled'
 }
 
+function serviceCancelOutcome(payment) {
+  if (payment.status !== 'CancelledByService') {
+    return null
+  }
+  if (payment.cancelledForBankTransfer === true) {
+    return 'cancelledForBankTransfer'
+  }
+  if (payment.cancelledForNewPayment === true) {
+    return 'cancelledByService'
+  }
+  return null
+}
+
 // GOV.UK Pay sends the operator back here. The URL carries only our token: the
 // backend asks GOV.UK Pay what happened and answers with the outcome.
 export const paymentReturnController = onSubmittedApplication(
@@ -184,21 +197,19 @@ function unpaidPaymentView(
       applicationUrl
     })
   }
-  // RA-920 B1: the service cancels an attempt when the operator pays again,
-  // and the backend says so. Its old GOV.UK Pay tab offers only the
-  // application: trying again or paying by bank transfer from here could
-  // cancel or double the new payment. Any other CancelledByService (a cancel
-  // in the GOV.UK Pay admin tool, or a backend that doesn't say) is an
-  // ordinary cancellation.
-  if (
-    payment.status === 'CancelledByService' &&
-    payment.cancelledForNewPayment === true
-  ) {
+  // RA-920: the service cancels an attempt when the operator pays again (B1)
+  // or chooses bank transfer, and the backend says which. Its old GOV.UK Pay
+  // tab offers only the application: trying again or paying by bank transfer
+  // from here could cancel or double the new payment. Any other
+  // CancelledByService (a cancel in the GOV.UK Pay admin tool, or a backend
+  // that doesn't say) is an ordinary cancellation.
+  const serviceCancel = serviceCancelOutcome(payment)
+  if (serviceCancel) {
     return h.view(VIEWS.notCompleted, {
       pageTitle: t(
-        'pages.manageOverseasSites.paymentReturn.cancelledByServiceTitle'
+        `pages.manageOverseasSites.paymentReturn.${serviceCancel}Title`
       ),
-      outcome: 'cancelledByService',
+      outcome: serviceCancel,
       caption: manageCaption(view, t),
       payment,
       backLink: applicationUrl,
