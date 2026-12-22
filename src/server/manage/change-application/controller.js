@@ -35,7 +35,7 @@ import {
   withdrawUrl
 } from '../../accreditation/manage-overseas-sites/urls.js'
 import { loadManagePage } from '../helpers/manage-page.js'
-import { isRegistrationNotImported } from '../helpers/change-requests-view.js'
+import { readRegistrationView } from '../helpers/registration-view.js'
 import { changeTypeLabel } from '../change-requests/change-request-items.js'
 import {
   changeApplicationDeclarationUrl,
@@ -83,28 +83,6 @@ async function readDraft(context) {
   }
 }
 
-const NOT_IMPORTED = Symbol('registration not imported')
-
-async function readView(request, context) {
-  try {
-    return await accreditationChangesService.getRegistrationView(
-      ...registrationKey(context)
-    )
-  } catch (err) {
-    if (!isRegistrationNotImported(context, err)) {
-      throw err
-    }
-    request.logger.warn(
-      {
-        organisationId: context.reExOrganisationId,
-        registrationId: context.registrationId
-      },
-      'Registration not imported: back to the Manage ORS list'
-    )
-    return NOT_IMPORTED
-  }
-}
-
 /**
  * The manage context, URL params and the registration's change requests view
  * (null with `view: false`); with `draft`, its draft too (null when there is
@@ -112,7 +90,9 @@ async function readView(request, context) {
  * instead when the page must not render: the manage page's own refusals, or,
  * for a registration not imported (RA-938), the Manage ORS list. A
  * registration-only operator's view is read even with `view: false`, as only
- * it tells that.
+ * it tells that; a page that did not ask for it carries on without it when it
+ * fails for any other reason, as before RA-938. Not imported wins over a
+ * failed draft read, as there is no draft to show.
  * RA-698's open query holds only the queried ORS (the one-active-change rule),
  * so it does not stop the change application.
  */
@@ -129,16 +109,36 @@ export async function loadChangeApplication(
     return page
   }
   const { context } = page
-  const [view, draft] = await Promise.all([
-    withView || context.isRegistrationOnly ? readView(request, context) : null,
+  const [viewRead, draftRead] = await Promise.allSettled([
+    withView || context.isRegistrationOnly
+      ? readRegistrationView(request, context)
+      : { view: null, notImported: false },
     withDraft ? readDraft(context) : null
   ])
-  if (view === NOT_IMPORTED) {
+  if (viewRead.value?.notImported) {
     return {
       response: h.redirect(overseasSitesUrl(request.params, page.currentLocale))
     }
   }
-  return { ...page, view: withView ? view : null, draft }
+  if (viewRead.status === 'rejected') {
+    if (withView) {
+      throw viewRead.reason
+    }
+    logStructuredError(
+      request.logger,
+      viewRead.reason,
+      { registrationId: context.registrationId },
+      'Error reading the registration change requests view'
+    )
+  }
+  if (draftRead.status === 'rejected') {
+    throw draftRead.reason
+  }
+  return {
+    ...page,
+    view: withView ? viewRead.value.view : null,
+    draft: draftRead.value
+  }
 }
 
 const sitesUrl = (request, currentLocale) =>

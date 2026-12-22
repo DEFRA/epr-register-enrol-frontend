@@ -76,6 +76,13 @@ export function manageRoutesUnder(server, segment, params = {}) {
     .filter(({ path }) => path.startsWith('/manage/') && path.includes(segment))
     .map(({ method, path }) => [
       method.toUpperCase(),
-      path.replace(/\{(\w+)\??\}/g, (_, name) => values[name])
+      path.replace(/\{(\w+)\??\}/g, (_, name) => {
+        if (values[name] === undefined) {
+          throw new Error(
+            `manageRoutesUnder: no value for {${name}} in ${path}`
+          )
+        }
+        return values[name]
+      })
     ])
 }

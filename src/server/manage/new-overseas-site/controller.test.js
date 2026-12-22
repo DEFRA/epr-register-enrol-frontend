@@ -186,12 +186,15 @@ describe('#newOverseasSite (RA-659)', () => {
       )
     })
 
-    test('any other failure reading the view is not hidden', async () => {
-      registrationOnly({ view: apiError(statusCodes.internalServerError) })
-      expect((await get(START)).statusCode).toBe(
-        statusCodes.internalServerError
-      )
-    })
+    // The journey never needed the view, so an outage reading it leaves the
+    // pages as they were before RA-938.
+    test.each([START, `${ITEM}/location`, CYA])(
+      'GET %s still renders when the view fails for any other reason',
+      async (url) => {
+        registrationOnly({ view: apiError(statusCodes.internalServerError) })
+        expect((await get(url)).statusCode).toBe(statusCodes.ok)
+      }
+    )
   })
 
   describe('site name', () => {

@@ -223,6 +223,13 @@ describe('#changeApplication (RA-659)', () => {
       expect(headers.location).toBe(MANAGE_SITES)
     })
 
+    test('redirects even when the draft read fails too', async () => {
+      registrationOnly({ draft: apiError(500), view: apiError(404) })
+      const { statusCode, headers } = await get(PAGE)
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(MANAGE_SITES)
+    })
+
     test('any other failure reading the view is not hidden', async () => {
       registrationOnly({ view: apiError(500) })
       const { statusCode } = await get(PAGE)

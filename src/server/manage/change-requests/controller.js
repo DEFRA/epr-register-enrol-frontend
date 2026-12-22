@@ -113,11 +113,10 @@ export const manageChangeRequestsController = {
       request,
       context
     )
+    // RA-938: a 404 means the registration is not imported yet, not a failure.
     if (!view && !notImported) {
       return serviceProblem(request, h, t)
     }
-    // RA-938: a registration not yet imported has no change requests, so the
-    // list shows its empty state, as for one with none.
     const requests = view?.requests ?? []
 
     const { params } = request
