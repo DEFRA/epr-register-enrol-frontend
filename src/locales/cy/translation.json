@@ -1425,7 +1425,10 @@
         "contactDetails": "[Welsh] Contact details updated.",
         "repatriatedLoads": "[Welsh] Arrangements for rejected or returned loads updated.",
         "interimSites": "[Welsh] Interim sites updated.",
-        "besEvidence": "[Welsh] Evidence of broadly equivalent standards updated."
+        "besEvidence": "[Welsh] Evidence of broadly equivalent standards updated.",
+        "recyclingOperations": "[Welsh] Recycling operations updated.",
+        "baselCodes": "[Welsh] Basel convention codes updated.",
+        "conditionsOfExport": "[Welsh] Conditions of export updated."
       },
       "interim": {
         "heading": "[Welsh] Interim sites ({{count}})",

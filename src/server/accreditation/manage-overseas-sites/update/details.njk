@@ -75,7 +75,9 @@
                     {% endif %}
                   </div>
                 {% endfor %}
-              {% else -%}
+              {% elif row.missing -%}
+                <strong class="govuk-tag govuk-tag--red" data-testid="row-{{ row.id }}-missing">{{ t('pages.manageOverseasSites.missingInformation') }}</strong>
+              {%- else -%}
                 {{ row.value }}
               {%- endif -%}
             </dd>

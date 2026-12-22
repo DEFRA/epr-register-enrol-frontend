@@ -128,12 +128,3 @@ export function isChargeableItem(item) {
 export function isOrsWithdrawal(item) {
   return item?.changeType === CHANGE_TYPES.withdrawOverseasSite
 }
-
-// RA-492: the answers an operator can supply for a registered ORS, each
-// locked once the ORS holds it. RA-682: an update never changes them.
-export const ORS_ANSWER_FIELDS = [
-  'country',
-  'coordinates',
-  'operationCodes',
-  'conditionsOfExport'
-]

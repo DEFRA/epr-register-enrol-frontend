@@ -1426,7 +1426,10 @@
         "contactDetails": "Contact details updated.",
         "repatriatedLoads": "Arrangements for rejected or returned loads updated.",
         "interimSites": "Interim sites updated.",
-        "besEvidence": "Evidence of broadly equivalent standards updated."
+        "besEvidence": "Evidence of broadly equivalent standards updated.",
+        "recyclingOperations": "Recycling operations updated.",
+        "baselCodes": "Basel convention codes updated.",
+        "conditionsOfExport": "Conditions of export updated."
       },
       "interim": {
         "heading": "Interim sites ({{count}})",

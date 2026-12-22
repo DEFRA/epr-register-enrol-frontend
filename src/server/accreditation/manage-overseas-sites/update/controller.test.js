@@ -116,7 +116,9 @@ function makeView({ item = null, pending = null, requests } = {}) {
         accreditationStatus: 'Approved',
         pendingRequestStatus: pending ?? (item ? 'InProgress' : null),
         lockedFields: [],
-        site: SITE
+        site: SITE,
+        addableFields: [],
+        heldBaselCodes: [SITE.code1]
       },
       {
         siteId: 902504,
@@ -301,6 +303,33 @@ describe('#updateOverseasSite (RA-682)', () => {
       expect(result).toContain('Krakow Depot')
       expect(result).toContain(
         `href="${CHANGE_APPLICATION}" data-testid="save-and-continue"`
+      )
+    })
+
+    // RA-935: they were read from the four always-locked fields, so were blank.
+    test('shows the Basel codes and rejected loads arrangements the ORS holds', async () => {
+      mockGet(makeView())
+      const { result } = await server.inject(UPDATE)
+      expect(result).toMatch(/data-testid="row-basel-codes-value">\s*B3011\s*</)
+      expect(result).toMatch(
+        /data-testid="row-repatriated-loads-value">\s*Returned to the UK exporter.\s*</
+      )
+    })
+
+    test('shows the rejected loads arrangements the draft proposes', async () => {
+      mockGet(
+        makeView({
+          item: updateItem({
+            proposed: {
+              ...DETAILS,
+              repatriatedLoads: 'Sent to a UK reprocessor.'
+            }
+          })
+        })
+      )
+      const { result } = await server.inject(UPDATE)
+      expect(result).toMatch(
+        /data-testid="row-repatriated-loads-value">\s*Sent to a UK reprocessor.\s*</
       )
     })
 

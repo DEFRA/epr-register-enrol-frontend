@@ -377,6 +377,24 @@ describe('#changeApplication (RA-659)', () => {
       )
     })
 
+    // RA-935: an approved ORS update is incomplete while a required answer
+    // the ORS holds none of is still to be added.
+    test('Continue with an update still missing its Basel codes names it, linking to the ORS', async () => {
+      mockReads({
+        draft: draftOf([
+          { ...update, isComplete: false, missingFields: ['baselCodes'] }
+        ])
+      })
+      const { statusCode, result } = await post(PAGE)
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toContain(
+        'Rotterdam Recycling (001) is missing information'
+      )
+      expect(result).toContain(
+        `href="${ITEM_BASE}/update/900181" data-testid="error-request-001"`
+      )
+    })
+
     test('Continue with a complete request goes to the declaration', async () => {
       mockReads({ draft: draftOf([complete()]) })
       const { headers } = await post(PAGE)
