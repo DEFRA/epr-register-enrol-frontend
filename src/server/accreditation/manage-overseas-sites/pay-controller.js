@@ -437,8 +437,8 @@ function cancelRefusedResponse(request, h, t, ctx, err) {
     throw Boom.notFound()
   }
   const key = refusalKey(err)
-  // The regulator is already recording a bank transfer: nothing was
-  // cancelled, and the bank details still stand.
+  // Fallback for an older backend, which refused with this before cancelling
+  // (the current one cancels and returns 204): the bank details still stand.
   if (key === PAYING_BY_BANK_TRANSFER) {
     return null
   }

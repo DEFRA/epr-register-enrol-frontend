@@ -1571,7 +1571,7 @@ describe('#pay (RA-600)', () => {
         expect(headers.location).toBe(BASE)
       })
 
-      test('a paying-by-bank-transfer refusal still shows the bank details', async () => {
+      test("an older backend's paying-by-bank-transfer refusal still shows the bank details", async () => {
         mockGet()
         cancelOpen().mockRejectedValue(apiError(409, 'paying-by-bank-transfer'))
         const { statusCode, result } = await server.inject(BANK_TRANSFER)
