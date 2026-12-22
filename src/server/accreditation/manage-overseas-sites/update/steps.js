@@ -1,4 +1,5 @@
 import { MAX_REPATRIATED_WORDS } from '../../../common/helpers/overseasSiteAnswerValidation.js'
+import { ANSWER_PAGES } from '../answer-pages.js'
 import { STEP_VALIDATORS } from './validation.js'
 
 // RA-682: the ORS detail steps, by URL slug. Each has its form, its rules, the
@@ -89,22 +90,10 @@ export const STEPS = {
 
 export const STEP_NAMES = Object.keys(STEPS)
 
-// RA-935: the accreditation answers an update may add while the ORS holds
-// none (the backend's addableFields), by their RA-492 step slug.
-export const ANSWER_STEPS = {
-  'recycling-operation': {
-    field: 'operationCodes',
-    updatedKey: 'recyclingOperations'
-  },
-  'basel-codes': { field: 'baselCodes', updatedKey: 'baselCodes' },
-  'conditions-of-export': {
-    field: 'conditionsOfExport',
-    updatedKey: 'conditionsOfExport'
-  }
-}
-
+// RA-935: the step slug of each accreditation answer an update may add while
+// the ORS holds none (the backend's addableFields).
 export const ANSWER_STEP_FOR_FIELD = Object.fromEntries(
-  Object.entries(ANSWER_STEPS).map(([slug, { field }]) => [field, slug])
+  Object.entries(ANSWER_PAGES).map(([slug, { field }]) => [field, slug])
 )
 
 export const INTERIM_SITES_UPDATED = 'interim-sites'
@@ -113,7 +102,7 @@ export const BES_EVIDENCE_UPDATED = 'bes-evidence'
 /** The `?updated=` values the details page takes, and each one's banner key. */
 export const UPDATED_KEYS = {
   ...Object.fromEntries(
-    Object.entries({ ...STEPS, ...ANSWER_STEPS }).map(([slug, step]) => [
+    Object.entries({ ...STEPS, ...ANSWER_PAGES }).map(([slug, step]) => [
       slug,
       step.updatedKey
     ])

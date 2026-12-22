@@ -54,6 +54,52 @@ describe('stubAccreditationChanges (RA-492)', () => {
   const call = (method, rest, body) =>
     stubAccreditationChanges(method, `${base}${rest}`, body, d)
 
+  test('an approved ORS lists the answers it lacks as addable, with its held Basel codes (RA-935)', async () => {
+    d = deps(
+      application({
+        overseasSites: {
+          sites: [
+            { siteId: 1, orsId: '001', selected: true, country: 'Germany' },
+            {
+              siteId: 2,
+              orsId: '002',
+              selected: true,
+              country: 'India',
+              operationCodes: ['R4'],
+              code1: 'B3011',
+              conditionsOfExport: false
+            },
+            { siteId: 3, orsId: '003', selected: false, country: 'France' }
+          ]
+        }
+      })
+    )
+
+    const view = await call('get', '')
+
+    expect(view.sites.map(({ addableFields }) => addableFields)).toEqual([
+      ['operationCodes', 'baselCodes', 'conditionsOfExport'],
+      [],
+      []
+    ])
+    expect(view.sites.map(({ heldBaselCodes }) => heldBaselCodes)).toEqual([
+      [],
+      ['B3011'],
+      []
+    ])
+  })
+
+  test('an approved ORS of a material not asked conditions of export cannot add them (RA-935)', async () => {
+    d = deps(application({ materialType: 'Plastic' }))
+
+    const view = await call('get', '')
+
+    expect(view.sites[0].addableFields).toEqual([
+      'operationCodes',
+      'baselCodes'
+    ])
+  })
+
   test('404 for an unknown application, route, site, or a site not in the draft', async () => {
     d = deps(null)
     await expect(call('get', '')).rejects.toMatchObject({ status: 404 })
@@ -166,6 +212,10 @@ describe('stubAccreditationChanges ORS updates (RA-682)', () => {
     siteName: 'Berlin Recycling',
     country: 'Germany',
     townOrCity: 'Berlin',
+    // Holds every answer, so its update has none to add (RA-935).
+    operationCodes: ['R3'],
+    code1: 'B3011',
+    conditionsOfExport: true,
     interimSites: [{ siteId: 11, siteName: 'Hub', country: 'Germany' }]
   }
 
@@ -628,6 +678,102 @@ describe('stubAccreditationChanges add answers (RA-667)', () => {
       rejectedLoadsArrangements: ' Returned to the UK.'
     })
     expect(draft.sites[0].proposed.siteName).toBe('Berlin Recyclers')
+  })
+
+  describe('an update of an approved ORS lacking answers (RA-935)', () => {
+    const LACKING = {
+      siteId: 4,
+      orsId: '004',
+      selected: true,
+      siteName: 'Madrid Recycling',
+      country: 'Spain',
+      coordinates: '40.4, -3.7',
+      repatriatedLoads: 'Returned to the UK.'
+    }
+    const startUpdate = async (materialType) => {
+      d = deps(
+        application({
+          materialType,
+          overseasSites: { sites: [ACCREDITED, LACKING] }
+        })
+      )
+      return call('post', '/requests/current/sites', {
+        siteId: 4,
+        changeType: 'update-overseas-site'
+      })
+    }
+
+    test('is missing each answer until it is added, which counts as a change', async () => {
+      const started = await startUpdate('Steel')
+      expect(started.sites[0]).toMatchObject({
+        missingFields: [
+          'changes',
+          'operationCodes',
+          'baselCodes',
+          'conditionsOfExport'
+        ],
+        isComplete: false
+      })
+
+      const withBasel = await call('patch', '/requests/current/sites/4', {
+        baselCodes: [' b3011 ']
+      })
+      expect(withBasel.sites[0]).toMatchObject({
+        answers: { baselCodes: ['B3011'] },
+        effective: { baselCodes: ['B3011'] },
+        missingFields: ['operationCodes', 'conditionsOfExport'],
+        isComplete: false
+      })
+
+      const added = await call('patch', '/requests/current/sites/4', {
+        operationCodes: ['R3'],
+        conditionsOfExport: false
+      })
+      expect(added.sites[0]).toMatchObject({
+        effective: { operationCodes: ['R3'], conditionsOfExport: false },
+        missingFields: [],
+        isComplete: true
+      })
+    })
+
+    test('conditions of export are neither missing nor taken for plastic', async () => {
+      const started = await startUpdate('Plastic')
+      expect(started.sites[0].missingFields).toEqual([
+        'changes',
+        'operationCodes',
+        'baselCodes'
+      ])
+
+      await expect(
+        call('patch', '/requests/current/sites/4', {
+          conditionsOfExport: true
+        })
+      ).rejects.toMatchObject({
+        status: 400,
+        response: { errors: { conditionsOfExport: [expect.any(String)] } }
+      })
+    })
+
+    test('the answers the ORS holds stay locked', async () => {
+      await startUpdate('Steel')
+      await call('post', '/requests/current/sites', {
+        siteId: 1,
+        changeType: 'update-overseas-site'
+      })
+
+      for (const body of [
+        { baselCodes: ['B3020'] },
+        { operationCodes: ['R4'] },
+        { conditionsOfExport: false }
+      ]) {
+        await expect(
+          call('patch', '/requests/current/sites/1', body)
+        ).rejects.toMatchObject({
+          status: 400,
+          response: { errors: { [Object.keys(body)[0]]: [expect.any(String)] } }
+        })
+      }
+    })
   })
 })
 

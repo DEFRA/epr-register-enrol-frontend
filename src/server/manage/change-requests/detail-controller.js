@@ -15,6 +15,7 @@ import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
 import { activeInterimSites } from '../../common/helpers/interimSites.js'
 import { orsFullAddressLine } from '../../common/helpers/orsAddress.js'
+import { ANSWER_PAGES } from '../../accreditation/manage-overseas-sites/answer-pages.js'
 import {
   buildSiteDetailRows,
   manageSitesText
@@ -182,24 +183,12 @@ const ROW_STEPS = {
   },
   // RA-935: an approved ORS's answers it holds none of, which the backend
   // lists editable (and missing until added) only then.
-  'recycling-operation': {
-    step: 'recycling-operation',
-    field: 'operationCodes',
-    label: 'recyclingOperation',
-    addable: true
-  },
-  'basel-codes': {
-    step: 'basel-codes',
-    field: 'baselCodes',
-    label: 'baselCodes',
-    addable: true
-  },
-  'conditions-of-export': {
-    step: 'conditions-of-export',
-    field: 'conditionsOfExport',
-    label: 'conditionsOfExport',
-    addable: true
-  }
+  ...Object.fromEntries(
+    Object.entries(ANSWER_PAGES).map(([slug, { field, labelKey }]) => [
+      slug,
+      { step: slug, field, label: labelKey, addable: true }
+    ])
+  )
 }
 
 const ROW_LABELS = {

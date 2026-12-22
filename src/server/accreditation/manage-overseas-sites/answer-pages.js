@@ -10,6 +10,7 @@ import {
   buildViewData as buildBaselViewData,
   readBaselCodesForm
 } from '../add-overseas-site/basel-convention-and-oecd-code/controller.js'
+import { isFieldAskedFor } from './view-model.js'
 
 // RA-935: the pages that add an approved ORS's missing Basel codes, recycling
 // operations or conditions of export, on RA-492's add-ORS views with the
@@ -21,27 +22,33 @@ import {
 // - save(value, rerender): saves the answer; `rerender(message)` shows a
 //   refusal on the page.
 
-/** Backend field and add-ORS view of each page, by its slug. */
+// `updatedKey` is the update's banner key under
+// `pages.updateOverseasSite.updated`; `labelKey` the query response's field
+// label under `pages.manageChangeRequests.respond.fieldLabels` and `rows`.
 export const ANSWER_PAGES = {
   'recycling-operation': {
     field: 'operationCodes',
-    view: 'accreditation/add-overseas-site/recycling-operation-details/index'
+    view: 'accreditation/add-overseas-site/recycling-operation-details/index',
+    updatedKey: 'recyclingOperations',
+    labelKey: 'recyclingOperation'
   },
   'basel-codes': {
     field: 'baselCodes',
-    view: 'accreditation/add-overseas-site/basel-convention-and-oecd-code/index'
+    view: 'accreditation/add-overseas-site/basel-convention-and-oecd-code/index',
+    updatedKey: 'baselCodes',
+    labelKey: 'baselCodes'
   },
   'conditions-of-export': {
     field: 'conditionsOfExport',
-    view: 'accreditation/add-overseas-site/conditions-of-export/index'
+    view: 'accreditation/add-overseas-site/conditions-of-export/index',
+    updatedKey: 'conditionsOfExport',
+    labelKey: 'conditionsOfExport'
   }
 }
 
 // The view builders take an application id only for their own journey's
 // links, which `step.render` replaces.
 const NO_APPLICATION = null
-
-// --- Basel Convention / OECD codes -------------------------------------------
 
 function baselView(t, step, values, errors) {
   return step.render(buildBaselViewData(t, NO_APPLICATION, values, errors))
@@ -66,8 +73,6 @@ const baselCodes = {
     )
   }
 }
-
-// --- Recycling operations (R codes) --------------------------------------------
 
 function recyclingView(t, step, selected, error) {
   return step.render(
@@ -98,9 +103,6 @@ const recyclingOperation = {
   }
 }
 
-// --- Conditions of export ------------------------------------------------------
-
-// The template's radio values for a saved answer; none selected when unset.
 const RADIO_VALUE = { true: 'yes', false: 'no' }
 
 function conditionsView(t, step, selected, error) {
@@ -129,9 +131,34 @@ const conditionsOfExport = {
   }
 }
 
-/** Each page's GET and POST, as `(request, h, t, step)`, by its slug. */
 export const ANSWER_PAGE_ACTIONS = {
   'recycling-operation': recyclingOperation,
   'basel-codes': baselCodes,
   'conditions-of-export': conditionsOfExport
+}
+
+/**
+ * The page's `action` (its GET or POST) as a flow's handler, open only while
+ * the flow lists its field in `editableFields` and the material is asked it;
+ * otherwise back to `backUrl`. The flow gives `answers` (by field), its
+ * `materialType`, `backUrl` and the step's `save`.
+ */
+export function buildAnswerStep(slug, action) {
+  const { field, view } = ANSWER_PAGES[slug]
+  return (request, h, t, flow) => {
+    const { editableFields, materialType, backUrl } = flow
+    if (
+      !editableFields.includes(field) ||
+      !isFieldAskedFor(field, materialType)
+    ) {
+      return h.redirect(backUrl)
+    }
+    return action(request, h, t, {
+      answer: flow.answers?.[field] ?? null,
+      materialType,
+      render: (viewData) =>
+        h.view(view, { ...viewData, backLink: backUrl, cancelUrl: backUrl }),
+      save: flow.save
+    })
+  }
 }

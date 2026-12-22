@@ -1889,6 +1889,26 @@ describe('responding to a queried item (RA-698)', () => {
         expect(result).toContain('Those codes are not allowed')
       })
 
+      test('a backend 422 is shown on the page with its status', async () => {
+        load(lackingItem())
+        patch.mockRejectedValue(
+          Object.assign(new Error('422'), {
+            status: 422,
+            response: JSON.stringify({
+              errors: { baselCodes: ['The site already holds Basel codes'] }
+            })
+          })
+        )
+
+        const { statusCode, result } = await post(BASEL, {
+          visibleCount: '1',
+          'code-0': 'B3011'
+        })
+
+        expect(statusCode).toBe(statusCodes.unprocessableEntity)
+        expect(result).toContain('The site already holds Basel codes')
+      })
+
       test('a backend 409 returns to the detail page', async () => {
         load(lackingItem())
         patch.mockRejectedValue(apiError(statusCodes.conflict))
