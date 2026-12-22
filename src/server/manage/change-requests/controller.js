@@ -109,20 +109,26 @@ export const manageChangeRequestsController = {
       return response
     }
 
-    const { view, submissions } = await loadSubmissionStates(request, context)
-    if (!view) {
+    const { view, submissions, notImported } = await loadSubmissionStates(
+      request,
+      context
+    )
+    if (!view && !notImported) {
       return serviceProblem(request, h, t)
     }
+    // RA-938: a registration not yet imported has no change requests, so the
+    // list shows its empty state, as for one with none.
+    const requests = view?.requests ?? []
 
     const { params } = request
     const heading = t('pages.manageChangeRequests.heading')
     const listUrl = changeRequestsUrl(params, currentLocale)
     const kinds = changeKindsFor(context)
-    const references = submissionReferences(view.requests ?? [])
+    const references = submissionReferences(requests)
     const filters = readFilters(request.query, kinds, references)
     const paged = paginate(
       filterItems(
-        sortItems(flattenItems(view.requests ?? [], view.sites ?? [])),
+        sortItems(flattenItems(requests, view?.sites ?? [])),
         filters
       ),
       request.query.page

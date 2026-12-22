@@ -264,6 +264,14 @@ describe('#manageChangeRequestsController', () => {
 
       expectServiceProblem(await get(PAGE_URL))
     })
+
+    // RA-938: only a registration-only operator's view is read by
+    // registration, so only there does a 404 mean not imported.
+    test('when an accredited operator’s change requests are not found', async () => {
+      mockManageGets([currentApp], undefined, apiError(statusCodes.notFound))
+
+      expectServiceProblem(await get(PAGE_URL))
+    })
   })
 
   describe('page content', () => {
@@ -1373,6 +1381,36 @@ describe('#manageChangeRequestsController', () => {
 
         expect(statusCode).toBe(statusCodes.ok)
         expect(result).toContain('data-testid="no-results-title"')
+      })
+
+      // RA-938: a registration not yet imported has a registration view the
+      // backend 404s, and nothing to list until the import lands.
+      test('shows the no-results message when the registration is not imported', async () => {
+        mockManageGets(
+          [],
+          registrationOnlyExporter,
+          apiError(statusCodes.notFound)
+        )
+
+        const { statusCode, result } = await get(PAGE_URL)
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).not.toContain('data-testid="change-requests-table"')
+        expect(result).toMatch(
+          /data-testid="no-results-title"[^>]*>\s*There are no matching results\s*</
+        )
+        expect(result).toMatch(
+          /data-testid="no-results-body"[^>]*>\s*Improve your search results by removing one or more of your selected filters.\s*</
+        )
+        expect(result).toContain('data-testid="change-requests-filters"')
+      })
+
+      test('shows the service-problem page for any other failure of the registration view', async () => {
+        mockManageGets([], registrationOnlyExporter, new Error('timeout'))
+
+        const { statusCode } = await get(PAGE_URL)
+
+        expect(statusCode).toBe(statusCodes.internalServerError)
       })
 
       test('shows the service-problem page when the change requests cannot be read', async () => {

@@ -1,6 +1,6 @@
 import { REQUEST_STATUSES } from '../../common/constants/changeRequests.js'
 import { PAYMENT_STATES } from '../../common/constants/paymentStates.js'
-import { fetchChangeRequestsView } from './change-requests-view.js'
+import { readChangeRequestsView } from './change-requests-view.js'
 import { fetchPaymentStatuses } from './payment-statuses.js'
 
 export const SUBMISSION_STATES = {
@@ -38,12 +38,13 @@ function stateOf(changeRequest, paymentStates) {
  * keyed by request ID, so the manage page, the in-year change applications
  * list and the manage overseas reprocessing sites page agree on them. The view
  * is null when it cannot be read, and paymentStatusesFailed is set when the
- * payment statuses cannot.
+ * payment statuses cannot. RA-938: notImported is set when the view is null
+ * because a registration-only operator's registration is not imported.
  *
  * @param {object} context - loadManagePage's context
  */
 export async function loadSubmissionStates(request, context) {
-  const view = await fetchChangeRequestsView(request, context)
+  const { view, notImported } = await readChangeRequestsView(request, context)
   const statuses = view ? await fetchPaymentStatuses(request, context) : []
   const paymentStates =
     statuses &&
@@ -57,5 +58,10 @@ export async function loadSubmissionStates(request, context) {
       }
     ])
   )
-  return { view, submissions, paymentStatusesFailed: statuses === null }
+  return {
+    view,
+    submissions,
+    paymentStatusesFailed: statuses === null,
+    notImported
+  }
 }
