@@ -200,6 +200,7 @@ describe('#operatorController', () => {
     })
 
     test.each([
+      [50035, 'E', 'F: 153 paid changes, over the £50,000 card limit'],
       [50038, 'E', 'I: England (EA)'],
       [50039, 'W', 'J: Wales (NRW)'],
       [50040, 'S', 'K: Scotland (SEPA)'],
