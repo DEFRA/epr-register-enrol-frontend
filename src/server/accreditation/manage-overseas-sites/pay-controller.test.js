@@ -608,15 +608,32 @@ describe('#pay (RA-600)', () => {
     }
   )
 
-  // RA-920: the service cancels an unfinished attempt when the operator pays
-  // again, so its old GOV.UK Pay tab comes back to the application, where the
-  // new payment stands.
+  // RA-920 B1: the service cancels an unfinished attempt when the operator
+  // pays again. Its old GOV.UK Pay tab says so and offers only the
+  // application: trying again or paying by bank transfer from here could
+  // cancel or double the new payment.
   test.each([
-    ['English', '', BASE],
-    ['Welsh', '/cy', `/cy${BASE}`]
+    [
+      'English',
+      '',
+      BASE,
+      'This payment has been cancelled',
+      'You started a new payment for this application, so we cancelled this one. No money has been taken from your account for it.',
+      'Continue with your new payment, or go to your application to check whether it has been paid.',
+      'Go to your application'
+    ],
+    [
+      'Welsh',
+      '/cy',
+      `/cy${BASE}`,
+      '[Welsh] This payment has been cancelled',
+      '[Welsh] You started a new payment for this application, so we cancelled this one. No money has been taken from your account for it.',
+      '[Welsh] Continue with your new payment, or go to your application to check whether it has been paid.',
+      '[Welsh] Go to your application'
+    ]
   ])(
-    'return: an attempt the service cancelled goes to the application, in %s (RA-920)',
-    async (_, prefix, location) => {
+    'return: an attempt the service cancelled explains why and links to the application, in %s (RA-920 B1)',
+    async (_, prefix, applicationUrl, heading, body, next, button) => {
       mockGet({
         payment: {
           paid: false,
@@ -625,9 +642,41 @@ describe('#pay (RA-600)', () => {
           requestId: REQ
         }
       })
-      const { statusCode, headers } = await server.inject(`${prefix}${RETURN}`)
-      expect(statusCode).toBe(statusCodes.redirect)
-      expect(headers.location).toBe(location)
+      const { statusCode, result } = await server.inject(`${prefix}${RETURN}`)
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect($('title').text()).toContain(heading)
+      expect($('[data-testid="page-heading"]').text()).toBe(heading)
+      expect($('[data-testid="outcome-body"]').text()).toBe(body)
+      expect($('[data-testid="outcome-next"]').text()).toBe(next)
+      const link = $('[data-testid="go-to-application"]')
+      expect(link.text().trim()).toBe(button)
+      expect(link.attr('href')).toBe(applicationUrl)
+      expect(link.hasClass('govuk-button')).toBe(true)
+      expect(backLink(result)).toBe(applicationUrl)
+      expect($('[data-testid="page-caption"]').text()).not.toBe('')
+      expect($('[data-testid="try-again"]')).toHaveLength(0)
+      expect($('[data-testid="pay-by-bank-transfer-instead"]')).toHaveLength(0)
+      expect(result).not.toContain('/pay?resume=1')
+      expect(result).not.toContain('/bank-transfer')
+    }
+  )
+
+  test.each(['CancelledByUser', 'Declined', 'Expired'])(
+    'return: %s still offers to try again or pay by bank transfer, with no link to the application (RA-920 B1)',
+    async (status) => {
+      mockGet({
+        payment: { paid: false, finished: true, status, requestId: REQ }
+      })
+      const { result } = await server.inject(RETURN)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="try-again"]').attr('href')).toBe(
+        `${BASE}/pay?resume=1`
+      )
+      expect($('[data-testid="pay-by-bank-transfer-instead"]')).toHaveLength(1)
+      expect($('[data-testid="go-to-application"]')).toHaveLength(0)
+      expect($('[data-testid="outcome-next"]')).toHaveLength(0)
+      expect(result).not.toContain('You started a new payment')
     }
   )
 

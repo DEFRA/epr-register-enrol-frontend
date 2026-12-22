@@ -185,10 +185,20 @@ function unpaidPaymentView(
       applicationUrl
     })
   }
-  // RA-920: the service cancels an attempt when the operator pays again, so
-  // its old GOV.UK Pay tab comes back to where the new payment stands.
+  // RA-920 B1: the service cancels an attempt when the operator pays again.
+  // Its old GOV.UK Pay tab offers only the application: trying again or
+  // paying by bank transfer from here could cancel or double the new payment.
   if (payment.status === CANCELLED_BY_SERVICE) {
-    return h.redirect(applicationUrl)
+    return h.view(VIEWS.notCompleted, {
+      pageTitle: t(
+        'pages.manageOverseasSites.paymentReturn.cancelledByServiceTitle'
+      ),
+      outcome: 'cancelledByService',
+      caption: manageCaption(view, t),
+      payment,
+      backLink: applicationUrl,
+      applicationUrl
+    })
   }
   const outcome = FAILED_OUTCOMES[payment.status] ?? 'failed'
   return h.view(VIEWS.notCompleted, {

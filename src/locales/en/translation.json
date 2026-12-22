@@ -1141,6 +1141,10 @@
         "failedTitle": "Your payment has failed",
         "failedBody": "We’re experiencing technical problems. No money has been taken from your account. You can go back to try the payment again or change to pay by bank transfer if you prefer.",
         "payByBankTransferInstead": "Pay by bank transfer instead",
+        "cancelledByServiceTitle": "This payment has been cancelled",
+        "cancelledByServiceBody": "You started a new payment for this application, so we cancelled this one. No money has been taken from your account for it.",
+        "cancelledByServiceNext": "Continue with your new payment, or go to your application to check whether it has been paid.",
+        "goToApplication": "Go to your application",
         "notAppliedTitle": "Your payment could not be applied to this application",
         "notAppliedBody": "Your card payment was taken but could not be applied to this application. We will refund it. If you have any questions, contact your regulator."
       },
