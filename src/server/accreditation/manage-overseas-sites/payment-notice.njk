@@ -1,5 +1,5 @@
 {% extends 'layouts/page.njk' %}
-{# RA-777 AC05, AC08: no payment is offered while one is in progress or its status can't be confirmed. Also a card payment taken but not applied to the application. #}
+{# RA-777 AC08: no payment is offered while its status can't be confirmed. RA-920: a new card payment refused while GOV.UK Pay is still checking the earlier one. Also a card payment taken but not applied to the application. #}
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">

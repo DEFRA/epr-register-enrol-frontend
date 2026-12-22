@@ -90,9 +90,10 @@ function paidTo(t, payment) {
 const FAILED_OUTCOMES = {
   Declined: 'declined',
   CancelledByUser: 'cancelled',
-  CancelledByService: 'cancelled',
   Expired: 'cancelled'
 }
+
+const CANCELLED_BY_SERVICE = 'CancelledByService'
 
 // GOV.UK Pay sends the operator back here. The URL carries only our token: the
 // backend asks GOV.UK Pay what happened and answers with the outcome.
@@ -184,6 +185,11 @@ function unpaidPaymentView(
       applicationUrl
     })
   }
+  // RA-920: the service cancels an attempt when the operator pays again, so
+  // its old GOV.UK Pay tab comes back to where the new payment stands.
+  if (payment.status === CANCELLED_BY_SERVICE) {
+    return h.redirect(applicationUrl)
+  }
   const outcome = FAILED_OUTCOMES[payment.status] ?? 'failed'
   return h.view(VIEWS.notCompleted, {
     pageTitle: t(`pages.manageOverseasSites.paymentReturn.${outcome}Title`),
@@ -271,6 +277,14 @@ async function loadSubmitted(keys) {
   return { view, submitted }
 }
 
+// RA-920: an attempt left unfinished in GOV.UK Pay is no bar to paying again
+// (the backend cancels it), so the application shows the charge as owed.
+function applicationState(state) {
+  return state === PAYMENT_STATES.inProgress
+    ? PAYMENT_STATES.outstanding
+    : state
+}
+
 /**
  * RA-777 AC02, AC03, RA-776 AC04: a submitted in year change application
  * (Figma: "In year change application"): its charged sites and, while a
@@ -285,8 +299,7 @@ export const applicationGetController = onSubmittedApplication(
     if (!submitted) {
       return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
-    // Verified, so an attempt the operator abandoned shows as outstanding
-    // again once GOV.UK Pay has expired it.
+    // Verified, so a payment GOV.UK Pay has since taken shows as paid.
     const status = await paymentStatus(request, keys, submitted.requestId, true)
     const isTonnage = isTonnageRequest(submitted)
     const rows = applicationRows(submitted, status, {
@@ -310,7 +323,7 @@ export const applicationGetController = onSubmittedApplication(
       heading,
       backLink: originUrl,
       caption: manageCaption(view, t),
-      state: status.state,
+      state: applicationState(status.state),
       states: PAYMENT_STATES,
       firstColumn: t(
         isTonnage

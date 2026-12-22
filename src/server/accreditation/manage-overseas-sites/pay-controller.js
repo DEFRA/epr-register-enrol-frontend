@@ -236,8 +236,25 @@ function payViewData(t, ctx, extra = {}) {
   }
 }
 
-// RA-777 AC04, AC05, AC08: a paid request goes to its application, and an
-// attempt still open or a status that can't be confirmed offers no payment.
+function noticeView(h, t, ctx, key) {
+  const applicationUrl = submittedApplicationUrl(
+    ctx.keys.params,
+    ctx.submitted.requestId,
+    ctx.keys.currentLocale
+  )
+  return h.view(VIEWS.notice, {
+    pageTitle: t(`${key}Title`),
+    heading: t(`${key}Title`),
+    body: t(key),
+    caption: manageCaption(ctx.view, t),
+    backLink: applicationUrl,
+    applicationUrl
+  })
+}
+
+// RA-777 AC04, AC08: a paid request goes to its application, and a status
+// that can't be confirmed offers no payment. RA-920: an attempt still open
+// (InProgress) is no bar: paying by card again has the backend cancel it.
 function statusResponse(h, t, ctx) {
   const { state } = ctx.status
   const applicationUrl = submittedApplicationUrl(
@@ -253,17 +270,8 @@ function statusResponse(h, t, ctx) {
   ) {
     return h.redirect(applicationUrl)
   }
-  if (state === PAYMENT_STATES.inProgress || state === PAYMENT_STATES.unknown) {
-    const key =
-      state === PAYMENT_STATES.inProgress ? 'inProgress' : 'statusUnknown'
-    return h.view(VIEWS.notice, {
-      pageTitle: t(`pages.manageOverseasSites.pay.${key}Title`),
-      heading: t(`pages.manageOverseasSites.pay.${key}Title`),
-      body: t(`pages.manageOverseasSites.pay.${key}`),
-      caption: manageCaption(ctx.view, t),
-      backLink: applicationUrl,
-      applicationUrl
-    })
+  if (state === PAYMENT_STATES.unknown) {
+    return noticeView(h, t, ctx, STATUS_UNKNOWN)
   }
   return null
 }
@@ -367,6 +375,11 @@ async function startCardPayment(request, h, t, ctx, data) {
       CREATE_ERRORS[problemTitle(err)] ??
       CREATE_ERRORS_BY_STATUS[err.status] ??
       COULD_NOT_START
+    // RA-920: the backend refuses only while GOV.UK Pay is still checking the
+    // card of the earlier attempt, so the operator is asked to wait.
+    if (key === IN_PROGRESS) {
+      return noticeView(h, t, ctx, IN_PROGRESS).code(statusCodes.conflict)
+    }
     if (key === COULD_NOT_START) {
       logStructuredError(
         request.logger,

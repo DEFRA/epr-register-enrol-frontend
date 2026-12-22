@@ -1149,7 +1149,6 @@
         "status": "Status:",
         "submitted": "Submitted",
         "paid": "Paid",
-        "paymentInProgress": "Payment in progress",
         "paymentUnknown": "Payment status unknown",
         "ors": "ORS",
         "tonnage": "Tonnage band",

@@ -589,11 +589,6 @@ describe('#pay (RA-600)', () => {
   test.each([
     ['Declined', 'Your payment has been declined', 'Contact your bank'],
     ['CancelledByUser', 'Your payment has been cancelled', 'was not processed'],
-    [
-      'CancelledByService',
-      'Your payment has been cancelled',
-      'was not processed'
-    ],
     ['Expired', 'Your payment has been cancelled', 'was not processed'],
     ['Error', 'Your payment has failed', 'technical problems']
   ])(
@@ -610,6 +605,29 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain(
         `${BASE}/bank-transfer?from=return&amp;token=${TOKEN}`
       )
+    }
+  )
+
+  // RA-920: the service cancels an unfinished attempt when the operator pays
+  // again, so its old GOV.UK Pay tab comes back to the application, where the
+  // new payment stands.
+  test.each([
+    ['English', '', BASE],
+    ['Welsh', '/cy', `/cy${BASE}`]
+  ])(
+    'return: an attempt the service cancelled goes to the application, in %s (RA-920)',
+    async (_, prefix, location) => {
+      mockGet({
+        payment: {
+          paid: false,
+          finished: true,
+          status: 'CancelledByService',
+          requestId: REQ
+        }
+      })
+      const { statusCode, headers } = await server.inject(`${prefix}${RETURN}`)
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(location)
     }
   )
 
@@ -757,15 +775,83 @@ describe('#pay (RA-600)', () => {
       )
     })
 
-    test.each([
-      ['InProgress', 'Your payment is in progress'],
-      ['Unknown', 'We cannot confirm your payment right now']
-    ])('%s: offers no payment', async (state, heading) => {
-      mockGet({ status: { state, items: [] } })
+    test('Unknown: offers no payment', async () => {
+      mockGet({ status: { state: 'Unknown', items: [] } })
       const { result } = await server.inject(`${BASE}/pay`)
-      expect(result).toContain(heading)
+      expect(result).toContain('We cannot confirm your payment right now')
       expect(result).not.toContain('data-testid="pay-by-card"')
       expect(backLink(result)).toBe(BASE)
+    })
+
+    // RA-920: an unfinished attempt no longer blocks paying: paying by card
+    // again has the backend cancel it and start a new one.
+    test.each([
+      ['first', `${BASE}/pay`],
+      ['returning', `${BASE}/pay?resume=1`]
+    ])(
+      'an attempt still open offers payment as usual (%s visit, RA-920)',
+      async (_, url) => {
+        mockGet({ status: { state: 'InProgress', items: [] } })
+        const { statusCode, result } = await server.inject(url)
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain('data-testid="pay-by-card"')
+        expect(result).toContain('data-testid="pay-by-bank-transfer"')
+        expect(result).not.toContain('Your payment is in progress')
+        expect(result).not.toContain('already in progress')
+      }
+    )
+
+    test('paying by card with an attempt still open starts a new payment (RA-920)', async () => {
+      mockGet({ status: { state: 'InProgress', items: [] } })
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
+        paymentId: 'p2',
+        nextUrl: 'https://card.payments.service.gov.uk/secure/new'
+      })
+      const { headers } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/pay?resume=1`,
+        payload: { payMethod: 'card', submitAction: 'continue' }
+      })
+      expect(post).toHaveBeenCalledWith(
+        expect.stringMatching(
+          new RegExp(`/requests/${REQ}/payments\\?language=en$`)
+        ),
+        {},
+        { timeout: 20000 }
+      )
+      expect(headers.location).toBe(
+        'https://card.payments.service.gov.uk/secure/new'
+      )
+    })
+
+    // RA-920: the backend refuses only while GOV.UK Pay is still checking the
+    // card, so the in-progress notice is shown then, and only then.
+    test.each([
+      ['a payment-in-progress refusal', apiError(409, 'payment-in-progress')],
+      [
+        'a 409 with an unreadable body',
+        Object.assign(new Error('x'), { status: 409, response: 'not json' })
+      ]
+    ])('%s shows the in-progress notice (RA-920)', async (_, err) => {
+      mockGet({ status: { state: 'InProgress', items: [] } })
+      vi.spyOn(apiClient, 'post').mockRejectedValue(err)
+      const { statusCode, result } = await server.inject({
+        method: 'POST',
+        url: `${BASE}/pay?resume=1`,
+        payload: { payMethod: 'card', submitAction: 'continue' }
+      })
+      const $ = cheerio.load(result)
+      expect(statusCode).toBe(statusCodes.conflict)
+      expect($('title').text()).toContain('Your payment is in progress')
+      expect($('[data-testid="page-heading"]').text()).toBe(
+        'Your payment is in progress'
+      )
+      expect($('[data-testid="notice-body"]').text()).toBe(
+        'A payment for this application is already in progress. Wait a few minutes, then try again.'
+      )
+      expect(result).not.toContain('data-testid="pay-by-card"')
+      expect(backLink(result)).toBe(BASE)
+      expect($('[data-testid="application-link"]').attr('href')).toBe(BASE)
     })
 
     test('a status the backend cannot give is treated as unknown', async () => {
@@ -813,19 +899,6 @@ describe('#pay (RA-600)', () => {
         payload: { payMethod: 'card', submitAction: 'continue' }
       })
       expect(result).toContain(text)
-    })
-
-    test('a refusal with an unreadable body falls back to its status', async () => {
-      mockGet()
-      vi.spyOn(apiClient, 'post').mockRejectedValue(
-        Object.assign(new Error('x'), { status: 409, response: 'not json' })
-      )
-      const { result } = await server.inject({
-        method: 'POST',
-        url: `${BASE}/pay`,
-        payload: { payMethod: 'card', submitAction: 'continue' }
-      })
-      expect(result).toContain('already in progress')
     })
 
     test('a refusal with no status is a 500', async () => {
@@ -898,17 +971,15 @@ describe('#pay (RA-600)', () => {
       expect(headers.location).toBe(BASE)
     })
 
-    // RA-932 section 3: a payment in progress still says so, rather than going
-    // on to bank transfer.
-    test('returning to pay with no card payments while a payment is in progress says so', async () => {
+    // RA-920: an attempt still open no longer stops paying, so with no card
+    // to choose it goes on to bank transfer as for any outstanding charge.
+    test('returning to pay with no card payments while an attempt is still open goes to Pay by bank transfer', async () => {
       mockGet({
         nation: 'Scotland',
         status: { state: 'InProgress', items: [] }
       })
-      const { statusCode, result } = await server.inject(`${BASE}/pay?resume=1`)
-      expect(statusCode).toBe(statusCodes.ok)
-      expect(result).toContain('Your payment is in progress')
-      expect(backLink(result)).toBe(BASE)
+      const { headers } = await server.inject(`${BASE}/pay?resume=1`)
+      expect(headers.location).toBe(`${BASE}/bank-transfer`)
     })
 
     // RA-932 section 3: NRW with the card flag on keeps the choice.
@@ -1151,7 +1222,6 @@ describe('#pay (RA-600)', () => {
 
     test.each([
       ['Paid', 'data-testid="paid"'],
-      ['InProgress', 'data-testid="payment-in-progress"'],
       ['Unknown', 'data-testid="payment-status-unknown"'],
       ['PayingByBankTransfer', 'data-testid="paying-by-bank-transfer"'],
       ['NotCharged', 'data-testid="return-home"']
@@ -1162,9 +1232,24 @@ describe('#pay (RA-600)', () => {
       expect(result).not.toContain('data-testid="pay-application-charge"')
     })
 
+    // RA-920: an attempt left unfinished in GOV.UK Pay doesn't stop the
+    // operator paying again, so the page is as for an outstanding charge.
+    test('an attempt still open shows the charge and the pay button, not that a payment is in progress (RA-920)', async () => {
+      mockGet({ status: { state: 'InProgress', items: [] } })
+      const { result } = await server.inject(BASE)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="pay-application-charge"]').attr('href')).toBe(
+        `${BASE}/pay?resume=1`
+      )
+      expect(result).toContain('data-testid="outstanding-charge"')
+      expect(result).not.toContain('data-testid="payment-in-progress"')
+      expect(result).not.toContain('Payment in progress')
+      expect(result).not.toContain('already in progress')
+    })
+
     test.each([
       ['Outstanding', 'govuk-tag--blue', 'Submitted'],
-      ['InProgress', 'govuk-tag--blue', 'Payment in progress'],
+      ['InProgress', 'govuk-tag--blue', 'Submitted'],
       ['Paid', 'govuk-tag--green', 'Paid'],
       ['Unknown', 'govuk-tag--grey', 'Payment status unknown']
     ])('%s has a %s tag', async (state, tagClass, text) => {
