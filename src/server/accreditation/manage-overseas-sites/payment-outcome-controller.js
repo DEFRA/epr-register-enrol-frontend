@@ -90,10 +90,9 @@ function paidTo(t, payment) {
 const FAILED_OUTCOMES = {
   Declined: 'declined',
   CancelledByUser: 'cancelled',
+  CancelledByService: 'cancelled',
   Expired: 'cancelled'
 }
-
-const CANCELLED_BY_SERVICE = 'CancelledByService'
 
 // GOV.UK Pay sends the operator back here. The URL carries only our token: the
 // backend asks GOV.UK Pay what happened and answers with the outcome.
@@ -185,10 +184,16 @@ function unpaidPaymentView(
       applicationUrl
     })
   }
-  // RA-920 B1: the service cancels an attempt when the operator pays again.
-  // Its old GOV.UK Pay tab offers only the application: trying again or
-  // paying by bank transfer from here could cancel or double the new payment.
-  if (payment.status === CANCELLED_BY_SERVICE) {
+  // RA-920 B1: the service cancels an attempt when the operator pays again,
+  // and the backend says so. Its old GOV.UK Pay tab offers only the
+  // application: trying again or paying by bank transfer from here could
+  // cancel or double the new payment. Any other CancelledByService (a cancel
+  // in the GOV.UK Pay admin tool, or a backend that doesn't say) is an
+  // ordinary cancellation.
+  if (
+    payment.status === 'CancelledByService' &&
+    payment.cancelledForNewPayment === true
+  ) {
     return h.view(VIEWS.notCompleted, {
       pageTitle: t(
         'pages.manageOverseasSites.paymentReturn.cancelledByServiceTitle'

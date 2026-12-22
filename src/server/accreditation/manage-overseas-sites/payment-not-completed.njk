@@ -7,7 +7,7 @@
       <span class="govuk-caption-l" data-testid="page-caption">{{ caption }}</span>
       <h1 class="govuk-heading-xl" data-testid="page-heading" data-outcome="{{ outcome }}">{{ t('pages.manageOverseasSites.paymentReturn.' + outcome + 'Title') }}</h1>
       <p class="govuk-body" data-testid="outcome-body">{{ t('pages.manageOverseasSites.paymentReturn.' + outcome + 'Body') }}</p>
-      {% if applicationUrl %}
+      {% if outcome == 'cancelledByService' %}
       <p class="govuk-body" data-testid="outcome-next">{{ t('pages.manageOverseasSites.paymentReturn.' + outcome + 'Next') }}</p>
       <p class="govuk-body"><a href="{{ applicationUrl }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-testid="go-to-application">{{ t('pages.manageOverseasSites.paymentReturn.goToApplication') }}</a></p>
       {% else %}

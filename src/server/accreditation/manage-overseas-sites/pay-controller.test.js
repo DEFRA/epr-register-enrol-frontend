@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import nunjucks from 'nunjucks'
 import * as cheerio from 'cheerio'
 import { describe, test, expect, vi } from 'vitest'
 import { statusCodes } from '../../common/constants/status-codes.js'
@@ -9,6 +11,7 @@ import {
   registrationOnlyExporter
 } from '../../common/test-helpers/manage-api.js'
 import { setupManagePageServer } from '../../common/test-helpers/manage-page.js'
+import { nunjucksConfig } from '../../../config/nunjucks/nunjucks.js'
 
 vi.mock('../../common/helpers/reex-organisation-service.js', () => ({
   operatorCanAccessOrganisation: vi.fn()
@@ -609,9 +612,9 @@ describe('#pay (RA-600)', () => {
   )
 
   // RA-920 B1: the service cancels an unfinished attempt when the operator
-  // pays again. Its old GOV.UK Pay tab says so and offers only the
-  // application: trying again or paying by bank transfer from here could
-  // cancel or double the new payment.
+  // pays again, and the backend marks it cancelledForNewPayment. Its old
+  // GOV.UK Pay tab says so and offers only the application: trying again or
+  // paying by bank transfer from here could cancel or double the new payment.
   test.each([
     [
       'English',
@@ -639,6 +642,7 @@ describe('#pay (RA-600)', () => {
           paid: false,
           finished: true,
           status: 'CancelledByService',
+          cancelledForNewPayment: true,
           requestId: REQ
         }
       })
@@ -659,6 +663,44 @@ describe('#pay (RA-600)', () => {
       expect($('[data-testid="pay-by-bank-transfer-instead"]')).toHaveLength(0)
       expect(result).not.toContain('/pay?resume=1')
       expect(result).not.toContain('/bank-transfer')
+    }
+  )
+
+  // RA-920 PR feedback: a cancel made in the GOV.UK Pay admin tool is also
+  // CancelledByService, but not for a new payment; nor is one from a backend
+  // that does not yet say. Those get the ordinary cancelled page.
+  test.each([
+    ['not cancelled for a new payment', { cancelledForNewPayment: false }],
+    ['that does not say why', {}]
+  ])(
+    'return: an attempt the service cancelled %s gets the ordinary cancelled page (RA-920)',
+    async (_, why) => {
+      mockGet({
+        payment: {
+          paid: false,
+          finished: true,
+          status: 'CancelledByService',
+          ...why,
+          requestId: REQ
+        }
+      })
+      const { result } = await server.inject(RETURN)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="page-heading"]').attr('data-outcome')).toBe(
+        'cancelled'
+      )
+      expect($('[data-testid="page-heading"]').text()).toBe(
+        'Your payment has been cancelled'
+      )
+      expect($('[data-testid="try-again"]').attr('href')).toBe(
+        `${BASE}/pay?resume=1`
+      )
+      expect(
+        $('[data-testid="pay-by-bank-transfer-instead"]').attr('href')
+      ).toBe(`${BASE}/bank-transfer?from=return&token=${TOKEN}`)
+      expect($('[data-testid="go-to-application"]')).toHaveLength(0)
+      expect($('[data-testid="outcome-next"]')).toHaveLength(0)
+      expect(result).not.toContain('You started a new payment')
     }
   )
 
@@ -1679,4 +1721,50 @@ describe('#pay (RA-600)', () => {
       expect(statusCode).toBe(statusCodes.badRequest)
     })
   })
+})
+
+// RA-920 PR feedback: the not completed page's actions follow its outcome,
+// not whether it was given an application link.
+describe('payment-not-completed.njk', () => {
+  const template = nunjucks.compile(
+    readFileSync(
+      new URL('./payment-not-completed.njk', import.meta.url),
+      'utf8'
+    ),
+    nunjucksConfig.options.compileOptions.environment
+  )
+  const render = (outcome) =>
+    cheerio.load(
+      template.render({
+        t: (key) => key,
+        getAssetPath: (asset) => asset,
+        outcome,
+        applicationUrl: '/application',
+        tryAgainUrl: '/try-again',
+        bankTransferUrl: '/bank-transfer'
+      })
+    )
+
+  test('cancelledByService offers only the application', () => {
+    const $ = render('cancelledByService')
+    expect($('[data-testid="go-to-application"]').attr('href')).toBe(
+      '/application'
+    )
+    expect($('[data-testid="outcome-next"]')).toHaveLength(1)
+    expect($('[data-testid="try-again"]')).toHaveLength(0)
+    expect($('[data-testid="pay-by-bank-transfer-instead"]')).toHaveLength(0)
+  })
+
+  test.each(['declined', 'cancelled', 'failed'])(
+    '%s offers to try again or pay by bank transfer, even given an application link',
+    (outcome) => {
+      const $ = render(outcome)
+      expect($('[data-testid="try-again"]').attr('href')).toBe('/try-again')
+      expect(
+        $('[data-testid="pay-by-bank-transfer-instead"]').attr('href')
+      ).toBe('/bank-transfer')
+      expect($('[data-testid="go-to-application"]')).toHaveLength(0)
+      expect($('[data-testid="outcome-next"]')).toHaveLength(0)
+    }
+  )
 })
