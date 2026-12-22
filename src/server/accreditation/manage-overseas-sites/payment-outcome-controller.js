@@ -279,7 +279,7 @@ async function loadSubmitted(keys) {
 
 // RA-920: an attempt left unfinished in GOV.UK Pay is no bar to paying again
 // (the backend cancels it), so the application shows the charge as owed.
-function applicationState(state) {
+function displayedPaymentState(state) {
   return state === PAYMENT_STATES.inProgress
     ? PAYMENT_STATES.outstanding
     : state
@@ -323,7 +323,7 @@ export const applicationGetController = onSubmittedApplication(
       heading,
       backLink: originUrl,
       caption: manageCaption(view, t),
-      state: applicationState(status.state),
+      state: displayedPaymentState(status.state),
       states: PAYMENT_STATES,
       firstColumn: t(
         isTonnage

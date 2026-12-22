@@ -236,12 +236,15 @@ function payViewData(t, ctx, extra = {}) {
   }
 }
 
-function noticeView(h, t, ctx, key) {
-  const applicationUrl = submittedApplicationUrl(
+function applicationUrlFor(ctx) {
+  return submittedApplicationUrl(
     ctx.keys.params,
     ctx.submitted.requestId,
     ctx.keys.currentLocale
   )
+}
+
+function noticeView(h, t, ctx, key, applicationUrl) {
   return h.view(VIEWS.notice, {
     pageTitle: t(`${key}Title`),
     heading: t(`${key}Title`),
@@ -257,11 +260,7 @@ function noticeView(h, t, ctx, key) {
 // (InProgress) is no bar: paying by card again has the backend cancel it.
 function statusResponse(h, t, ctx) {
   const { state } = ctx.status
-  const applicationUrl = submittedApplicationUrl(
-    ctx.keys.params,
-    ctx.submitted.requestId,
-    ctx.keys.currentLocale
-  )
+  const applicationUrl = applicationUrlFor(ctx)
   // Paid, or the regulator is recording the operator's bank transfer: nothing
   // more to pay, so the application says where it stands.
   if (
@@ -271,7 +270,7 @@ function statusResponse(h, t, ctx) {
     return h.redirect(applicationUrl)
   }
   if (state === PAYMENT_STATES.unknown) {
-    return noticeView(h, t, ctx, STATUS_UNKNOWN)
+    return noticeView(h, t, ctx, STATUS_UNKNOWN, applicationUrl)
   }
   return null
 }
@@ -378,7 +377,9 @@ async function startCardPayment(request, h, t, ctx, data) {
     // RA-920: the backend refuses only while GOV.UK Pay is still checking the
     // card of the earlier attempt, so the operator is asked to wait.
     if (key === IN_PROGRESS) {
-      return noticeView(h, t, ctx, IN_PROGRESS).code(statusCodes.conflict)
+      return noticeView(h, t, ctx, IN_PROGRESS, applicationUrlFor(ctx)).code(
+        statusCodes.conflict
+      )
     }
     if (key === COULD_NOT_START) {
       logStructuredError(
