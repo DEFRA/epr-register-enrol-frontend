@@ -1200,7 +1200,10 @@
           "contactEmail": "Contact email",
           "contactPhone": "Contact phone number",
           "repatriatedLoads": "Arrangements for rejected or returned loads",
-          "besEvidence": "Evidence of broadly equivalent standards"
+          "besEvidence": "Evidence of broadly equivalent standards",
+          "recyclingOperation": "Recycling operations",
+          "baselCodes": "Basel convention codes",
+          "conditionsOfExport": "Conditions of export"
         },
         "success": {
           "title": "Success",
@@ -1212,6 +1215,7 @@
         "queryInstructionNoInterim": "Change the details you can change and upload any new evidence. Then save and continue to send your response.",
         "nothingChangedNoInterim": "Change at least one detail or upload new evidence before you continue.",
         "besRequired": "Upload evidence of broadly equivalent standards before you continue.",
+        "answersRequired": "Add the missing information before you continue.",
         "lockedHint": "This cannot be changed in response to a query.",
         "interimSite": {
           "title": "Interim site"

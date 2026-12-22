@@ -1583,6 +1583,342 @@ describe('responding to a queried item (RA-698)', () => {
       expect(initUpload).not.toHaveBeenCalled()
     })
   })
+
+  // RA-935: an approved ORS imported without Basel codes, recycling
+  // operations or (steel/aluminium) conditions of export has them added in the
+  // response, while the ORS holds none (the backend lists them editable).
+  describe('answers the approved ORS lacks (RA-935)', () => {
+    const lackingItem = (extra = {}, queryExtra = {}) =>
+      queriedItem(
+        {
+          changeType: 'update-overseas-site',
+          selected: true,
+          interimSiteChanges: [],
+          effective: {
+            country: 'Netherlands',
+            coordinates: '51.9, 4.4',
+            operationCodes: ['R3']
+          },
+          missingFields: ['baselCodes'],
+          isComplete: false,
+          ...extra
+        },
+        { editableFields: [...EDITABLE, 'baselCodes'], ...queryExtra }
+      )
+
+    describe('the detail page', () => {
+      test('a missing answer the query leaves open has a Change link and the Missing information tag', async () => {
+        load(lackingItem())
+
+        const { result } = await page.get(ITEM_URL)
+
+        expect(result).toContain('data-testid="row-basel-codes-missing"')
+        expect(result).toContain('Missing information')
+        expect(result).toContain(
+          `href="${ITEM_URL}/basel-codes" data-testid="row-basel-codes-action"`
+        )
+        // R-codes held by the ORS: shown, no link, no tag.
+        expect(result).toMatch(
+          /data-testid="row-recycling-operation-value">\s*R3\s*</
+        )
+        expect(result).not.toContain('row-recycling-operation-action')
+        expect(result).not.toContain('row-recycling-operation-missing')
+      })
+    })
+
+    describe('the recycling operations page', () => {
+      const RCODES = `${ITEM_URL}/recycling-operation`
+      const noCodes = (extra = {}) =>
+        lackingItem(
+          {
+            effective: { country: 'Netherlands' },
+            missingFields: ['operationCodes'],
+            ...extra
+          },
+          { editableFields: [...EDITABLE, 'operationCodes'] }
+        )
+
+      test('the detail page links to it and tags it missing', async () => {
+        load(noCodes())
+
+        const { result } = await page.get(ITEM_URL)
+
+        expect(result).toContain(
+          'data-testid="row-recycling-operation-missing"'
+        )
+        expect(result).toContain(`href="${RCODES}"`)
+      })
+
+      test('GET shows the material’s codes', async () => {
+        load(noCodes())
+
+        const { statusCode, result } = await page.get(RCODES)
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain('data-testid="option-R3"')
+      })
+
+      test('POST patches the codes and returns with the banner', async () => {
+        load(noCodes())
+
+        const response = await post(RCODES, {
+          recyclingOperationCodes: ['R3', 'R13']
+        })
+
+        expect(patch).toHaveBeenCalledWith(
+          `${CHANGES}/items/${ITEM_ID}/answers`,
+          { operationCodes: ['R3', 'R13'] }
+        )
+        expect(response.headers.location).toBe(ITEM_URL)
+        const { result } = await itemPageAfter(response, noCodes())
+        expect(result).toContain('Recycling operations updated')
+      })
+
+      test('POST with none chosen shows the error without patching', async () => {
+        load(noCodes())
+
+        const { statusCode } = await post(RCODES, {})
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(patch).not.toHaveBeenCalled()
+      })
+    })
+
+    // Asked of steel and aluminium only.
+    describe('the conditions of export page', () => {
+      const STEEL_ITEM_URL = ITEM_URL.replace('/Plastic/', '/Steel/')
+      const COE = `${STEEL_ITEM_URL}/conditions-of-export`
+      const noConditions = () =>
+        lackingItem(
+          { missingFields: ['conditionsOfExport'] },
+          { editableFields: [...EDITABLE, 'conditionsOfExport'] }
+        )
+      const loadSteel = (item) =>
+        mockManageGets(
+          [makeManageApp({ material: 'steel' })],
+          undefined,
+          viewWith(item)
+        )
+
+      test('the detail page links to it and tags it missing for steel', async () => {
+        loadSteel(noConditions())
+
+        const { result } = await page.get(STEEL_ITEM_URL)
+
+        expect(result).toContain(
+          'data-testid="row-conditions-of-export-missing"'
+        )
+        expect(result).toContain(`href="${COE}"`)
+      })
+
+      test('POST patches the answer and returns with the banner', async () => {
+        loadSteel(noConditions())
+
+        const response = await post(COE, { conditionsOfExport: 'no' })
+
+        expect(patch).toHaveBeenCalledWith(
+          `${CHANGES}/items/${ITEM_ID}/answers`,
+          { conditionsOfExport: false }
+        )
+        expect(response.headers.location).toBe(STEEL_ITEM_URL)
+      })
+
+      test('POST with no answer shows the error without patching', async () => {
+        loadSteel(noConditions())
+
+        const { statusCode } = await post(COE, {})
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(patch).not.toHaveBeenCalled()
+      })
+
+      test('is not asked of plastic', async () => {
+        load(noConditions())
+
+        const detail = await page.get(ITEM_URL)
+        const response = await page.get(`${ITEM_URL}/conditions-of-export`)
+
+        expect(detail.result).not.toContain('row-conditions-of-export')
+        expect(response.headers.location).toBe(ITEM_URL)
+      })
+    })
+
+    describe('the declaration', () => {
+      const DECLARATION = `${ITEM_URL}/declaration`
+      const details = { fullName: 'Sam Patel', jobTitle: 'Director' }
+      const MISSING = 'Add the missing information before you continue.'
+
+      test.each(['GET', 'POST'])(
+        '%s goes back to the detail page while an answer is missing',
+        async (method) => {
+          load(lackingItem())
+
+          const response = await page.server.inject({
+            method,
+            url: DECLARATION,
+            payload: method === 'POST' ? details : undefined
+          })
+
+          expect(response.headers.location).toBe(ITEM_URL)
+          expect(postSpy).not.toHaveBeenCalled()
+          const { result } = await itemPageAfter(response, lackingItem())
+          expect(result).toContain('data-testid="error-summary-link"')
+          expect(result).toContain(MISSING)
+        }
+      )
+
+      // The query leaves it closed, so the response cannot add it.
+      test('a missing answer the query leaves closed does not hold it up', async () => {
+        load(lackingItem({}, { editableFields: EDITABLE }))
+
+        const { statusCode } = await page.get(DECLARATION)
+
+        expect(statusCode).toBe(statusCodes.ok)
+      })
+
+      test('a 422 for a missing answer returns to the detail page saying so', async () => {
+        load(lackingItem({ missingFields: [] }))
+        postSpy.mockRejectedValue(
+          Object.assign(new Error('422'), {
+            status: 422,
+            response: JSON.stringify({
+              errors: { baselCodes: ['Enter the Basel convention codes'] }
+            })
+          })
+        )
+
+        const response = await post(DECLARATION, details)
+
+        expect(response.headers.location).toBe(ITEM_URL)
+        const { result } = await itemPageAfter(response, lackingItem())
+        expect(result).toContain(MISSING)
+        expect(result).not.toContain('Change at least one detail')
+      })
+    })
+    describe('the Basel convention codes page', () => {
+      const BASEL = `${ITEM_URL}/basel-codes`
+
+      test('GET shows the add-ORS Basel page, back to the detail page', async () => {
+        load(lackingItem())
+
+        const { statusCode, result } = await page.get(BASEL)
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain('data-testid="basel-code-1-input"')
+        expect(result).toContain(
+          `href="${ITEM_URL}" class="govuk-link" data-testid="cancel-link"`
+        )
+      })
+
+      test('POST patches the codes and returns to the detail page with the banner', async () => {
+        load(lackingItem())
+
+        const response = await post(BASEL, {
+          visibleCount: '2',
+          'code-0': ' b3011 ',
+          'code-1': 'A1181'
+        })
+
+        expect(patch).toHaveBeenCalledWith(
+          `${CHANGES}/items/${ITEM_ID}/answers`,
+          { baselCodes: ['B3011', 'A1181'] }
+        )
+        expect(response.headers.location).toBe(ITEM_URL)
+        const { result } = await itemPageAfter(
+          response,
+          lackingItem({
+            effective: {
+              country: 'Netherlands',
+              baselCodes: ['B3011', 'A1181']
+            },
+            missingFields: []
+          })
+        )
+        expect(result).toContain('Basel convention codes updated')
+        // Added, so no longer missing, but still changeable.
+        expect(result).toMatch(
+          /data-testid="row-basel-codes-value">\s*B3011, A1181\s*</
+        )
+        expect(result).not.toContain('row-basel-codes-missing')
+        expect(result).toContain('data-testid="row-basel-codes-action"')
+      })
+
+      test('POST adding a code shows the page again with another box, saving nothing', async () => {
+        load(lackingItem())
+
+        const { statusCode, result } = await post(BASEL, {
+          visibleCount: '1',
+          'code-0': 'B3011',
+          action: 'addCode'
+        })
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(result).toContain('data-testid="basel-code-2-input"')
+        expect(patch).not.toHaveBeenCalled()
+      })
+
+      test('POST an unknown code shows the error without patching', async () => {
+        load(lackingItem())
+
+        const { statusCode } = await post(BASEL, {
+          visibleCount: '1',
+          'code-0': 'NOTACODE'
+        })
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(patch).not.toHaveBeenCalled()
+      })
+
+      test('a backend 400 is shown on the page', async () => {
+        load(lackingItem())
+        patch.mockRejectedValue(
+          Object.assign(new Error('400'), {
+            status: 400,
+            response: JSON.stringify({
+              errors: { baselCodes: ['Those codes are not allowed'] }
+            })
+          })
+        )
+
+        const { statusCode, result } = await post(BASEL, {
+          visibleCount: '1',
+          'code-0': 'B3011'
+        })
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain('Those codes are not allowed')
+      })
+
+      test('a backend 409 returns to the detail page', async () => {
+        load(lackingItem())
+        patch.mockRejectedValue(apiError(statusCodes.conflict))
+
+        const response = await post(BASEL, {
+          visibleCount: '1',
+          'code-0': 'B3011'
+        })
+
+        expect(response.headers.location).toBe(ITEM_URL)
+      })
+
+      // The ORS holds Basel codes, so the backend leaves them locked.
+      test.each(['GET', 'POST'])(
+        '%s goes back to the detail page when the query leaves them closed',
+        async (method) => {
+          load(lackingItem({ missingFields: [] }, { editableFields: EDITABLE }))
+
+          const response = await page.server.inject({
+            method,
+            url: BASEL,
+            payload: method === 'POST' ? { 'code-0': 'B3011' } : undefined
+          })
+
+          expect(response.headers.location).toBe(ITEM_URL)
+          expect(patch).not.toHaveBeenCalled()
+        }
+      )
+    })
+  })
 })
 
 // A new ORS isn't on an accreditation until it is granted, so

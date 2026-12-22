@@ -1199,7 +1199,10 @@
           "contactEmail": "[Welsh] Contact email",
           "contactPhone": "[Welsh] Contact phone number",
           "repatriatedLoads": "[Welsh] Arrangements for rejected or returned loads",
-          "besEvidence": "[Welsh] Evidence of broadly equivalent standards"
+          "besEvidence": "[Welsh] Evidence of broadly equivalent standards",
+          "recyclingOperation": "[Welsh] Recycling operations",
+          "baselCodes": "[Welsh] Basel convention codes",
+          "conditionsOfExport": "[Welsh] Conditions of export"
         },
         "success": {
           "title": "[Welsh] Success",
@@ -1211,6 +1214,7 @@
         "queryInstructionNoInterim": "[Welsh] Change the details you can change and upload any new evidence. Then save and continue to send your response.",
         "nothingChangedNoInterim": "[Welsh] Change at least one detail or upload new evidence before you continue.",
         "besRequired": "[Welsh] Upload evidence of broadly equivalent standards before you continue.",
+        "answersRequired": "[Welsh] Add the missing information before you continue.",
         "lockedHint": "[Welsh] This cannot be changed in response to a query.",
         "interimSite": {
           "title": "[Welsh] Interim site"
