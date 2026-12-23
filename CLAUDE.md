@@ -56,7 +56,8 @@ bd close <id>         # Complete work
 
 ```bash
 npm install
-npm test          # Vitest with coverage (TZ=UTC)
+npm test          # Vitest with coverage (TZ=UTC); no webpack build needed
+npm run test:quick  # Same, without coverage
 npm run test:watch
 npm run dev       # Nodemon dev server on :3000
 ```
