@@ -13,8 +13,6 @@
   <p class="govuk-body">
     {% if state == states.paid %}
       <strong class="govuk-tag govuk-tag--green" data-testid="payment-state">{{ t('pages.manageOverseasSites.application.paid') }}</strong>
-    {% elif state == states.inProgress %}
-      <strong class="govuk-tag govuk-tag--blue" data-testid="payment-state">{{ t('pages.manageOverseasSites.application.paymentInProgress') }}</strong>
     {% elif state == states.unknown %}
       <strong class="govuk-tag govuk-tag--grey" data-testid="payment-state">{{ t('pages.manageOverseasSites.application.paymentUnknown') }}</strong>
     {% else %}
@@ -35,8 +33,6 @@
           <p class="govuk-heading-m govuk-!-margin-bottom-0" data-testid="outstanding-total">{{ total | formatCurrency }}</p>
         </div>
         <a href="{{ payUrl }}" role="button" draggable="false" class="govuk-button" data-module="govuk-button" data-testid="pay-application-charge">{{ t('pages.manageOverseasSites.application.payButton') }}</a>
-      {% elif state == states.inProgress %}
-        <div class="govuk-inset-text" data-testid="payment-in-progress">{{ t('pages.manageOverseasSites.pay.inProgress') }}</div>
       {% elif state == states.unknown %}
         <div class="govuk-inset-text" data-testid="payment-status-unknown">{{ t('pages.manageOverseasSites.pay.statusUnknown') }}</div>
       {% elif state == states.payingByBankTransfer %}

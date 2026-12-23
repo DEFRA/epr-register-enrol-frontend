@@ -238,12 +238,21 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
   describe('Pay by bank transfer', () => {
     test('asks a reprocessor for the tonnage band upgrade’s total', async () => {
       mockGet()
+      // RA-920: any open card payment is cancelled first.
+      const post = vi.spyOn(apiClient, 'post').mockResolvedValue(undefined)
       const { statusCode, result } = await inject(`${BASE}/bank-transfer`)
       expect(statusCode).toBe(statusCodes.ok)
       const $ = cheerio.load(result)
       expect(testIdText($, 'bank-amount')).toBe('£1,738.00')
       expect(testIdText($, 'bank-payment-reference')).toBe('PR/PK/REP/50018')
       expect($('[data-testid="return-home"]').attr('href')).toBe(MANAGE_URL)
+      expect(post).toHaveBeenCalledWith(
+        expect.stringMatching(
+          new RegExp(`/requests/${REQ}/payments/cancel-open$`)
+        ),
+        {},
+        { timeout: 20000 }
+      )
     })
   })
 

@@ -1,3 +1,5 @@
+import Boom from '@hapi/boom'
+
 import { manageCaption } from '../../manage/helpers/manage-page.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import { getLocaleAndTranslator } from '../../common/helpers/get-locale-translator.js'
@@ -40,15 +42,17 @@ const PAY_METHODS = { card: 'card', bankTransfer: 'bank-transfer' }
 const CARD_NOT_AVAILABLE = 'pages.manageOverseasSites.pay.cardNotAvailable'
 const OVER_LIMIT = 'pages.manageOverseasSites.pay.overLimit'
 const IN_PROGRESS = 'pages.manageOverseasSites.pay.inProgress'
+const ALREADY_PAID = 'pages.manageOverseasSites.pay.alreadyPaid'
+const PAYING_BY_BANK_TRANSFER =
+  'pages.manageOverseasSites.pay.payingByBankTransfer'
 export const STATUS_UNKNOWN = 'pages.manageOverseasSites.pay.statusUnknown'
 
 // The problem titles the backend sends, so a refusal says why.
 const CREATE_ERRORS = {
-  'already-paid': 'pages.manageOverseasSites.pay.alreadyPaid',
+  'already-paid': ALREADY_PAID,
   'payment-in-progress': IN_PROGRESS,
   'payment-status-unknown': STATUS_UNKNOWN,
-  'paying-by-bank-transfer':
-    'pages.manageOverseasSites.pay.payingByBankTransfer',
+  'paying-by-bank-transfer': PAYING_BY_BANK_TRANSFER,
   'card-not-available': CARD_NOT_AVAILABLE,
   'over-card-limit': OVER_LIMIT
 }
@@ -77,6 +81,16 @@ function problemTitle(err) {
   } catch {
     return null
   }
+}
+
+// Why the backend refused a payment call: by its problem title, else by its
+// status. Null when it doesn't say.
+function refusalKey(err) {
+  return (
+    CREATE_ERRORS[problemTitle(err)] ??
+    CREATE_ERRORS_BY_STATUS[err.status] ??
+    null
+  )
 }
 
 /**
@@ -236,15 +250,31 @@ function payViewData(t, ctx, extra = {}) {
   }
 }
 
-// RA-777 AC04, AC05, AC08: a paid request goes to its application, and an
-// attempt still open or a status that can't be confirmed offers no payment.
-function statusResponse(h, t, ctx) {
-  const { state } = ctx.status
-  const applicationUrl = submittedApplicationUrl(
+function applicationUrlFor(ctx) {
+  return submittedApplicationUrl(
     ctx.keys.params,
     ctx.submitted.requestId,
     ctx.keys.currentLocale
   )
+}
+
+function noticeView(h, t, ctx, key, applicationUrl) {
+  return h.view(VIEWS.notice, {
+    pageTitle: t(`${key}Title`),
+    heading: t(`${key}Title`),
+    body: t(key),
+    caption: manageCaption(ctx.view, t),
+    backLink: applicationUrl,
+    applicationUrl
+  })
+}
+
+// RA-777 AC04, AC08: a paid request goes to its application, and a status
+// that can't be confirmed offers no payment. RA-920: an attempt still open
+// (InProgress) is no bar: paying by card again has the backend cancel it.
+function statusResponse(h, t, ctx) {
+  const { state } = ctx.status
+  const applicationUrl = applicationUrlFor(ctx)
   // Paid, or the regulator is recording the operator's bank transfer: nothing
   // more to pay, so the application says where it stands.
   if (
@@ -253,17 +283,8 @@ function statusResponse(h, t, ctx) {
   ) {
     return h.redirect(applicationUrl)
   }
-  if (state === PAYMENT_STATES.inProgress || state === PAYMENT_STATES.unknown) {
-    const key =
-      state === PAYMENT_STATES.inProgress ? 'inProgress' : 'statusUnknown'
-    return h.view(VIEWS.notice, {
-      pageTitle: t(`pages.manageOverseasSites.pay.${key}Title`),
-      heading: t(`pages.manageOverseasSites.pay.${key}Title`),
-      body: t(`pages.manageOverseasSites.pay.${key}`),
-      caption: manageCaption(ctx.view, t),
-      backLink: applicationUrl,
-      applicationUrl
-    })
+  if (state === PAYMENT_STATES.unknown) {
+    return noticeView(h, t, ctx, STATUS_UNKNOWN, applicationUrl)
   }
   return null
 }
@@ -363,10 +384,14 @@ async function startCardPayment(request, h, t, ctx, data) {
       .view(VIEWS.pay, data({ error: t(COULD_NOT_START) }))
       .code(statusCodes.internalServerError)
   } catch (err) {
-    const key =
-      CREATE_ERRORS[problemTitle(err)] ??
-      CREATE_ERRORS_BY_STATUS[err.status] ??
-      COULD_NOT_START
+    const key = refusalKey(err) ?? COULD_NOT_START
+    // RA-920: the backend refuses only while GOV.UK Pay is still checking the
+    // card of the earlier attempt, so the operator is asked to wait.
+    if (key === IN_PROGRESS) {
+      return noticeView(h, t, ctx, IN_PROGRESS, applicationUrlFor(ctx)).code(
+        statusCodes.conflict
+      )
+    }
     if (key === COULD_NOT_START) {
       logStructuredError(
         request.logger,
@@ -386,4 +411,57 @@ async function startCardPayment(request, h, t, ctx, data) {
       )
       .code(err.status ?? statusCodes.internalServerError)
   }
+}
+
+/**
+ * RA-920: choosing bank transfer cancels any unfinished card payment for the
+ * request first, so it can't also be paid in an old GOV.UK Pay tab. Null to
+ * go on to the bank details; otherwise the page to show instead.
+ */
+export async function cancelOpenCardPayment(request, h, t, ctx) {
+  const { organisationId, applicationId } = ctx.keys
+  try {
+    await accreditationChangesService.cancelOpenPayment(
+      organisationId,
+      applicationId,
+      ctx.submitted.requestId
+    )
+    return null
+  } catch (err) {
+    return cancelRefusedResponse(request, h, t, ctx, err)
+  }
+}
+
+function cancelRefusedResponse(request, h, t, ctx, err) {
+  if (err.status === statusCodes.notFound) {
+    throw Boom.notFound()
+  }
+  const key = refusalKey(err)
+  // Fallback for an older backend, which refused with this before cancelling
+  // (the current one cancels and returns 204): the bank details still stand.
+  if (key === PAYING_BY_BANK_TRANSFER) {
+    return null
+  }
+  const applicationUrl = applicationUrlFor(ctx)
+  if (key === ALREADY_PAID) {
+    return h.redirect(applicationUrl)
+  }
+  if (key === IN_PROGRESS) {
+    return noticeView(h, t, ctx, IN_PROGRESS, applicationUrl).code(
+      statusCodes.conflict
+    )
+  }
+  // Until GOV.UK Pay says the card payment can't be taken, the bank details
+  // aren't shown: paying both ways would pay twice.
+  if (key !== STATUS_UNKNOWN) {
+    logStructuredError(
+      request.logger,
+      err,
+      { applicationId: ctx.keys.applicationId },
+      'Error cancelling the open GOV.UK Pay payment for bank transfer'
+    )
+  }
+  return noticeView(h, t, ctx, STATUS_UNKNOWN, applicationUrl).code(
+    err.status ?? statusCodes.internalServerError
+  )
 }

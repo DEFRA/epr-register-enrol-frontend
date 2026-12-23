@@ -12,7 +12,11 @@ import {
   submittedRequest
 } from './controller.js'
 import { loadPaymentView, onSubmittedApplication } from './payment-route.js'
-import { paymentStatus, regulatorTakesCard } from './pay-controller.js'
+import {
+  cancelOpenCardPayment,
+  paymentStatus,
+  regulatorTakesCard
+} from './pay-controller.js'
 import {
   cameFromQuery,
   manageUrl,
@@ -58,6 +62,16 @@ export const bankTransferGetController = onSubmittedApplication(
     const submitted = submittedRequest(view, keys.requestId, isCharged)
     if (!submitted) {
       return h.redirect(manageUrl(keys.params, keys.currentLocale))
+    }
+    // RA-920: every way here (the pay page, GOV.UK Pay's return, the RA-932
+    // shortcut, an old link) comes through this GET.
+    const refused = await cancelOpenCardPayment(request, h, t, {
+      view,
+      submitted,
+      keys
+    })
+    if (refused) {
+      return refused
     }
     const cameFrom = cameFromQuery(request.query)
     // Only the default Back link depends on whether the regulator takes card.

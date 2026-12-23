@@ -435,6 +435,23 @@ export const accreditationChangesService = {
   },
 
   /**
+   * RA-920: before the bank details, cancels any unfinished GOV.UK Pay card
+   * payment for the request, so it can't also be paid in an old tab. 204 when
+   * nothing is open or the open attempt was cancelled (including when part of
+   * the request is already paid by bank transfer); 409 `already-paid` when the
+   * request is fully paid; 409 `payment-in-progress` when a payment is in
+   * progress; 503 `payment-status-unknown` when GOV.UK Pay can't say how an
+   * attempt ended; 404 for no such request.
+   */
+  cancelOpenPayment(organisationId, applicationId, requestId) {
+    return apiClient.post(
+      `${base(organisationId, applicationId)}/requests/${encodeURIComponent(requestId)}/payments/cancel-open`,
+      {},
+      { timeout: 20000 }
+    )
+  },
+
+  /**
    * RA-721: the payment the return URL's token names, after the backend has
    * asked GOV.UK Pay for its outcome. When GOV.UK Pay can't be asked, it is
    * the payment as last recorded, still unfinished. 404 for an unknown token.

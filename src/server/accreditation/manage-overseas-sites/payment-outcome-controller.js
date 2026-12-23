@@ -94,6 +94,19 @@ const FAILED_OUTCOMES = {
   Expired: 'cancelled'
 }
 
+function serviceCancelOutcome(payment) {
+  if (payment.status !== 'CancelledByService') {
+    return null
+  }
+  if (payment.cancelledForBankTransfer === true) {
+    return 'cancelledForBankTransfer'
+  }
+  if (payment.cancelledForNewPayment === true) {
+    return 'cancelledByService'
+  }
+  return null
+}
+
 // GOV.UK Pay sends the operator back here. The URL carries only our token: the
 // backend asks GOV.UK Pay what happened and answers with the outcome.
 export const paymentReturnController = onSubmittedApplication(
@@ -180,6 +193,25 @@ function unpaidPaymentView(
       heading: t('pages.manageOverseasSites.pay.statusUnknownTitle'),
       body: t(STATUS_UNKNOWN),
       caption: manageCaption(view, t),
+      backLink: applicationUrl,
+      applicationUrl
+    })
+  }
+  // RA-920: the service cancels an attempt when the operator pays again (B1)
+  // or chooses bank transfer, and the backend says which. Its old GOV.UK Pay
+  // tab offers only the application: trying again or paying by bank transfer
+  // from here could cancel or double the new payment. Any other
+  // CancelledByService (a cancel in the GOV.UK Pay admin tool, or a backend
+  // that doesn't say) is an ordinary cancellation.
+  const serviceCancel = serviceCancelOutcome(payment)
+  if (serviceCancel) {
+    return h.view(VIEWS.notCompleted, {
+      pageTitle: t(
+        `pages.manageOverseasSites.paymentReturn.${serviceCancel}Title`
+      ),
+      outcome: serviceCancel,
+      caption: manageCaption(view, t),
+      payment,
       backLink: applicationUrl,
       applicationUrl
     })
@@ -271,6 +303,14 @@ async function loadSubmitted(keys) {
   return { view, submitted }
 }
 
+// RA-920: an attempt left unfinished in GOV.UK Pay is no bar to paying again
+// (the backend cancels it), so the application shows the charge as owed.
+function displayedPaymentState(state) {
+  return state === PAYMENT_STATES.inProgress
+    ? PAYMENT_STATES.outstanding
+    : state
+}
+
 /**
  * RA-777 AC02, AC03, RA-776 AC04: a submitted in year change application
  * (Figma: "In year change application"): its charged sites and, while a
@@ -285,8 +325,7 @@ export const applicationGetController = onSubmittedApplication(
     if (!submitted) {
       return h.redirect(manageUrl(keys.params, keys.currentLocale))
     }
-    // Verified, so an attempt the operator abandoned shows as outstanding
-    // again once GOV.UK Pay has expired it.
+    // Verified, so a payment GOV.UK Pay has since taken shows as paid.
     const status = await paymentStatus(request, keys, submitted.requestId, true)
     const isTonnage = isTonnageRequest(submitted)
     const rows = applicationRows(submitted, status, {
@@ -310,7 +349,7 @@ export const applicationGetController = onSubmittedApplication(
       heading,
       backLink: originUrl,
       caption: manageCaption(view, t),
-      state: status.state,
+      state: displayedPaymentState(status.state),
       states: PAYMENT_STATES,
       firstColumn: t(
         isTonnage
