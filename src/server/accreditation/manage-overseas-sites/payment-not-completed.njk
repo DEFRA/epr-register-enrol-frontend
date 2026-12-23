@@ -1,6 +1,7 @@
 {% extends 'layouts/page.njk' %}
 {# RA-721: Figma V2 "submit-confirmation-declined", "-cancelled" and the failed variant.
-   RA-920: an attempt the service cancelled (for a newer payment, B1, or for bank transfer) says why and offers only the application. #}
+   RA-920: an attempt the service cancelled (for a newer payment, B1, or for bank transfer) says why and offers only the application.
+   RA-948: as a link, not a button; for a newer payment, inline in the next step. #}
 {% block content %}
   {% set serviceCancel = outcome in ['cancelledByService', 'cancelledForBankTransfer'] %}
   <div class="govuk-grid-row">
@@ -8,11 +9,10 @@
       <span class="govuk-caption-l" data-testid="page-caption">{{ caption }}</span>
       <h1 class="govuk-heading-xl" data-testid="page-heading" data-outcome="{{ outcome }}">{{ t('pages.manageOverseasSites.paymentReturn.' + outcome + 'Title') }}</h1>
       <p class="govuk-body" data-testid="outcome-body">{{ t('pages.manageOverseasSites.paymentReturn.' + outcome + 'Body') }}</p>
-      {% if serviceCancel %}
       {% if outcome == 'cancelledByService' %}
-      <p class="govuk-body" data-testid="outcome-next">{{ t('pages.manageOverseasSites.paymentReturn.' + outcome + 'Next') }}</p>
-      {% endif %}
-      <p class="govuk-body"><a href="{{ applicationUrl }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-testid="go-to-application">{{ t('pages.manageOverseasSites.paymentReturn.goToApplication') }}</a></p>
+      <p class="govuk-body" data-testid="outcome-next">{{ t('pages.manageOverseasSites.paymentReturn.cancelledByServiceNextPrefix') }} <a href="{{ applicationUrl }}" class="govuk-link" data-testid="go-to-application">{{ t('pages.manageOverseasSites.paymentReturn.cancelledByServiceNextLink') }}</a> {{ t('pages.manageOverseasSites.paymentReturn.cancelledByServiceNextSuffix') }}</p>
+      {% elif serviceCancel %}
+      <p class="govuk-body"><a href="{{ applicationUrl }}" class="govuk-link" data-testid="go-to-application">{{ t('pages.manageOverseasSites.paymentReturn.viewApplication') }}</a></p>
       {% else %}
       <p class="govuk-body"><a href="{{ tryAgainUrl }}" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-testid="try-again">{{ t('pages.manageOverseasSites.paymentReturn.tryAgain') }}</a></p>
       <p class="govuk-body"><a href="{{ bankTransferUrl }}" class="govuk-link" data-testid="pay-by-bank-transfer-instead">{{ t('pages.manageOverseasSites.paymentReturn.payByBankTransferInstead') }}</a></p>

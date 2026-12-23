@@ -1043,7 +1043,7 @@
           "one": "yn cael ei dynnu'n ôl o'ch achrediad {{year}} ar gyfer {{material}}, ynghyd â'r {{count}} safle interim",
           "other": "yn cael ei dynnu'n ôl o'ch achrediad {{year}} ar gyfer {{material}}, ynghyd â'r {{count}} safle interim"
         },
-        "staysOnRegistration": "yn aros ar eich cofrestriad fel y gallwch barhau i allforio iddo",
+        "staysOnRegistration": "[Welsh] will stay on your registration so that you can still record any packaging waste that you export to it",
         "addBackLater": "Gallwch wneud cais i'w ychwanegu yn ôl at eich achrediad yn nes ymlaen os oes angen.",
         "button": "Tynnu'r safle'n ôl o'r achrediad"
       },
@@ -1141,11 +1141,13 @@
         "failedBody": "[Welsh] We’re experiencing technical problems. No money has been taken from your account. You can go back to try the payment again or change to pay by bank transfer if you prefer.",
         "payByBankTransferInstead": "[Welsh] Pay by bank transfer instead",
         "cancelledByServiceTitle": "[Welsh] This payment has been cancelled",
-        "cancelledByServiceBody": "[Welsh] You started a new payment for this application, so we cancelled this one. No money has been taken from your account for it.",
-        "cancelledByServiceNext": "[Welsh] Continue with your new payment, or go to your application to check whether it has been paid.",
+        "cancelledByServiceBody": "[Welsh] You’ve started another payment for this application, so this card payment was cancelled without taking any money for it.",
+        "cancelledByServiceNextPrefix": "[Welsh] Continue with the other payment that you started or",
+        "cancelledByServiceNextLink": "[Welsh] view your application",
+        "cancelledByServiceNextSuffix": "[Welsh] to check whether it’s been paid.",
         "cancelledForBankTransferTitle": "[Welsh] This payment has been cancelled",
-        "cancelledForBankTransferBody": "[Welsh] You chose to pay by bank transfer, so we cancelled this card payment. No money has been taken.",
-        "goToApplication": "[Welsh] Go to your application",
+        "cancelledForBankTransferBody": "[Welsh] You chose to pay by bank transfer for this application, so this card payment was cancelled without taking any money for it.",
+        "viewApplication": "[Welsh] View your application",
         "notAppliedTitle": "[Welsh] Your payment could not be applied to this application",
         "notAppliedBody": "[Welsh] Your card payment was taken but could not be applied to this application. We will refund it. If you have any questions, contact your regulator."
       },

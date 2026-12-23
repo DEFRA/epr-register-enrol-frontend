@@ -621,22 +621,22 @@ describe('#pay (RA-600)', () => {
       '',
       BASE,
       'This payment has been cancelled',
-      'You started a new payment for this application, so we cancelled this one. No money has been taken from your account for it.',
-      'Continue with your new payment, or go to your application to check whether it has been paid.',
-      'Go to your application'
+      'You’ve started another payment for this application, so this card payment was cancelled without taking any money for it.',
+      'Continue with the other payment that you started or view your application to check whether it’s been paid.',
+      'view your application'
     ],
     [
       'Welsh',
       '/cy',
       `/cy${BASE}`,
       '[Welsh] This payment has been cancelled',
-      '[Welsh] You started a new payment for this application, so we cancelled this one. No money has been taken from your account for it.',
-      '[Welsh] Continue with your new payment, or go to your application to check whether it has been paid.',
-      '[Welsh] Go to your application'
+      '[Welsh] You’ve started another payment for this application, so this card payment was cancelled without taking any money for it.',
+      '[Welsh] Continue with the other payment that you started or [Welsh] view your application [Welsh] to check whether it’s been paid.',
+      '[Welsh] view your application'
     ]
   ])(
     'return: an attempt the service cancelled explains why and links to the application, in %s (RA-920 B1)',
-    async (_, prefix, applicationUrl, heading, body, next, button) => {
+    async (_, prefix, applicationUrl, heading, body, next, linkText) => {
       mockGet({
         payment: {
           paid: false,
@@ -653,10 +653,15 @@ describe('#pay (RA-600)', () => {
       expect($('[data-testid="page-heading"]').text()).toBe(heading)
       expect($('[data-testid="outcome-body"]').text()).toBe(body)
       expect($('[data-testid="outcome-next"]').text()).toBe(next)
-      const link = $('[data-testid="go-to-application"]')
-      expect(link.text().trim()).toBe(button)
+      // RA-948: an inline link in the next step, not a button.
+      const link = $(
+        '[data-testid="outcome-next"] a[data-testid="go-to-application"]'
+      )
+      expect(link.text()).toBe(linkText)
       expect(link.attr('href')).toBe(applicationUrl)
-      expect(link.hasClass('govuk-button')).toBe(true)
+      expect(link.hasClass('govuk-link')).toBe(true)
+      expect($('[data-testid="go-to-application"]')).toHaveLength(1)
+      expect($('main .govuk-button')).toHaveLength(0)
       expect(backLink(result)).toBe(applicationUrl)
       expect($('[data-testid="page-caption"]').text()).not.toBe('')
       expect($('[data-testid="try-again"]')).toHaveLength(0)
@@ -674,20 +679,20 @@ describe('#pay (RA-600)', () => {
       '',
       BASE,
       'This payment has been cancelled',
-      'You chose to pay by bank transfer, so we cancelled this card payment. No money has been taken.',
-      'Go to your application'
+      'You chose to pay by bank transfer for this application, so this card payment was cancelled without taking any money for it.',
+      'View your application'
     ],
     [
       'Welsh',
       '/cy',
       `/cy${BASE}`,
       '[Welsh] This payment has been cancelled',
-      '[Welsh] You chose to pay by bank transfer, so we cancelled this card payment. No money has been taken.',
-      '[Welsh] Go to your application'
+      '[Welsh] You chose to pay by bank transfer for this application, so this card payment was cancelled without taking any money for it.',
+      '[Welsh] View your application'
     ]
   ])(
     'return: an attempt cancelled for bank transfer explains why and links to the application, in %s (RA-920)',
-    async (_, prefix, applicationUrl, heading, body, button) => {
+    async (_, prefix, applicationUrl, heading, body, linkText) => {
       mockGet({
         payment: {
           paid: false,
@@ -708,16 +713,18 @@ describe('#pay (RA-600)', () => {
       expect($('[data-testid="page-heading"]').text()).toBe(heading)
       expect($('[data-testid="outcome-body"]').text()).toBe(body)
       expect($('[data-testid="outcome-next"]')).toHaveLength(0)
+      // RA-948: a link, not a button.
       const link = $('[data-testid="go-to-application"]')
-      expect(link.text().trim()).toBe(button)
+      expect(link.text()).toBe(linkText)
       expect(link.attr('href')).toBe(applicationUrl)
-      expect(link.hasClass('govuk-button')).toBe(true)
+      expect(link.hasClass('govuk-link')).toBe(true)
+      expect($('main .govuk-button')).toHaveLength(0)
       expect(backLink(result)).toBe(applicationUrl)
       expect($('[data-testid="try-again"]')).toHaveLength(0)
       expect($('[data-testid="pay-by-bank-transfer-instead"]')).toHaveLength(0)
       expect(result).not.toContain('/pay?resume=1')
       expect(result).not.toContain('/bank-transfer')
-      expect(result).not.toContain('You started a new payment')
+      expect(result).not.toContain('started another payment')
     }
   )
 
@@ -758,7 +765,7 @@ describe('#pay (RA-600)', () => {
       ).toBe(`${BASE}/bank-transfer?from=return&token=${TOKEN}`)
       expect($('[data-testid="go-to-application"]')).toHaveLength(0)
       expect($('[data-testid="outcome-next"]')).toHaveLength(0)
-      expect(result).not.toContain('You started a new payment')
+      expect(result).not.toContain('started another payment')
       expect(result).not.toContain('You chose to pay by bank transfer')
     }
   )
@@ -777,7 +784,7 @@ describe('#pay (RA-600)', () => {
       expect($('[data-testid="pay-by-bank-transfer-instead"]')).toHaveLength(1)
       expect($('[data-testid="go-to-application"]')).toHaveLength(0)
       expect($('[data-testid="outcome-next"]')).toHaveLength(0)
-      expect(result).not.toContain('You started a new payment')
+      expect(result).not.toContain('started another payment')
     }
   )
 
@@ -1938,24 +1945,33 @@ describe('payment-not-completed.njk', () => {
       })
     )
 
-  test('cancelledByService offers only the application', () => {
+  test('cancelledByService offers only the application, as a link in its next step (RA-948)', () => {
     const $ = render('cancelledByService')
-    expect($('[data-testid="go-to-application"]').attr('href')).toBe(
-      '/application'
+    const link = $(
+      '[data-testid="outcome-next"] a[data-testid="go-to-application"]'
     )
-    expect($('[data-testid="outcome-next"]')).toHaveLength(1)
+    expect(link.attr('href')).toBe('/application')
+    expect(link.hasClass('govuk-link')).toBe(true)
+    expect($('[data-testid="outcome-next"]').text()).toBe(
+      'pages.manageOverseasSites.paymentReturn.cancelledByServiceNextPrefix pages.manageOverseasSites.paymentReturn.cancelledByServiceNextLink pages.manageOverseasSites.paymentReturn.cancelledByServiceNextSuffix'
+    )
+    expect($('.govuk-button')).toHaveLength(0)
     expect($('[data-testid="try-again"]')).toHaveLength(0)
     expect($('[data-testid="pay-by-bank-transfer-instead"]')).toHaveLength(0)
   })
 
-  test('cancelledForBankTransfer offers only the application, with no next step', () => {
+  test('cancelledForBankTransfer offers only the application, as a link, with no next step (RA-948)', () => {
     const $ = render('cancelledForBankTransfer')
     expect($('[data-testid="outcome-body"]').text()).toBe(
       'pages.manageOverseasSites.paymentReturn.cancelledForBankTransferBody'
     )
-    expect($('[data-testid="go-to-application"]').attr('href')).toBe(
-      '/application'
+    const link = $('[data-testid="go-to-application"]')
+    expect(link.attr('href')).toBe('/application')
+    expect(link.hasClass('govuk-link')).toBe(true)
+    expect(link.text()).toBe(
+      'pages.manageOverseasSites.paymentReturn.viewApplication'
     )
+    expect($('.govuk-button')).toHaveLength(0)
     expect($('[data-testid="outcome-next"]')).toHaveLength(0)
     expect($('[data-testid="try-again"]')).toHaveLength(0)
     expect($('[data-testid="pay-by-bank-transfer-instead"]')).toHaveLength(0)

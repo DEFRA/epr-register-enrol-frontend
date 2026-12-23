@@ -215,7 +215,7 @@ describe('#withdrawOverseasSite (RA-676)', () => {
         'will be withdrawn from your 2026 accreditation for plastic, along with the 2 interim sites'
       )
       expect(result).toContain(
-        'will stay on your registration so that you can still export to it'
+        'will stay on your registration so that you can still record any packaging waste that you export to it'
       )
       expect(result).toContain(
         'You can apply to add it back to your accreditation at a later date if you need to.'
@@ -272,6 +272,10 @@ describe('#withdrawOverseasSite (RA-676)', () => {
 
       expect(statusCode).toBe(statusCodes.ok)
       expect(result).toContain('Tynnu&#39;r safle&#39;n ôl o&#39;r achrediad')
+      // RA-948: placeholder until the Welsh translation arrives.
+      expect(result).toContain(
+        '[Welsh] will stay on your registration so that you can still record any packaging waste that you export to it'
+      )
     })
 
     test('shows an ORS whose withdrawal is already in the draft', async () => {

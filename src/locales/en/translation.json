@@ -1044,7 +1044,7 @@
           "one": "will be withdrawn from your {{year}} accreditation for {{material}}, along with the {{count}} interim site",
           "other": "will be withdrawn from your {{year}} accreditation for {{material}}, along with the {{count}} interim sites"
         },
-        "staysOnRegistration": "will stay on your registration so that you can still export to it",
+        "staysOnRegistration": "will stay on your registration so that you can still record any packaging waste that you export to it",
         "addBackLater": "You can apply to add it back to your accreditation at a later date if you need to.",
         "button": "Withdraw site from accreditation"
       },
@@ -1142,11 +1142,13 @@
         "failedBody": "We’re experiencing technical problems. No money has been taken from your account. You can go back to try the payment again or change to pay by bank transfer if you prefer.",
         "payByBankTransferInstead": "Pay by bank transfer instead",
         "cancelledByServiceTitle": "This payment has been cancelled",
-        "cancelledByServiceBody": "You started a new payment for this application, so we cancelled this one. No money has been taken from your account for it.",
-        "cancelledByServiceNext": "Continue with your new payment, or go to your application to check whether it has been paid.",
+        "cancelledByServiceBody": "You’ve started another payment for this application, so this card payment was cancelled without taking any money for it.",
+        "cancelledByServiceNextPrefix": "Continue with the other payment that you started or",
+        "cancelledByServiceNextLink": "view your application",
+        "cancelledByServiceNextSuffix": "to check whether it’s been paid.",
         "cancelledForBankTransferTitle": "This payment has been cancelled",
-        "cancelledForBankTransferBody": "You chose to pay by bank transfer, so we cancelled this card payment. No money has been taken.",
-        "goToApplication": "Go to your application",
+        "cancelledForBankTransferBody": "You chose to pay by bank transfer for this application, so this card payment was cancelled without taking any money for it.",
+        "viewApplication": "View your application",
         "notAppliedTitle": "Your payment could not be applied to this application",
         "notAppliedBody": "Your card payment was taken but could not be applied to this application. We will refund it. If you have any questions, contact your regulator."
       },
