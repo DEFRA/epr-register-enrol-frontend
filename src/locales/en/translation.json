@@ -1083,6 +1083,7 @@
         "none": "You have no in-year change applications in progress.",
         "incomplete": "{{site}} ({{orsId}}) is missing information",
         "incompleteNewSite": "{{site}} is missing information",
+        "noChanges": "You have not made any changes to {{site}} ({{orsId}})",
         "remove": "Remove"
       },
       "pay": {
@@ -1207,7 +1208,10 @@
           "contactEmail": "Contact email",
           "contactPhone": "Contact phone number",
           "repatriatedLoads": "Arrangements for rejected or returned loads",
-          "besEvidence": "Evidence of broadly equivalent standards"
+          "besEvidence": "Evidence of broadly equivalent standards",
+          "recyclingOperation": "Recycling operations",
+          "baselCodes": "Basel convention codes",
+          "conditionsOfExport": "Conditions of export"
         },
         "success": {
           "title": "Success",
@@ -1219,6 +1223,7 @@
         "queryInstructionNoInterim": "Change the details you can change and upload any new evidence. Then save and continue to send your response.",
         "nothingChangedNoInterim": "Change at least one detail or upload new evidence before you continue.",
         "besRequired": "Upload evidence of broadly equivalent standards before you continue.",
+        "answersRequired": "Add the missing information before you continue.",
         "lockedHint": "This cannot be changed in response to a query.",
         "interimSite": {
           "title": "Interim site"
@@ -1433,7 +1438,10 @@
         "contactDetails": "Contact details updated.",
         "repatriatedLoads": "Arrangements for rejected or returned loads updated.",
         "interimSites": "Interim sites updated.",
-        "besEvidence": "Evidence of broadly equivalent standards updated."
+        "besEvidence": "Evidence of broadly equivalent standards updated.",
+        "recyclingOperations": "Recycling operations updated.",
+        "baselCodes": "Basel convention codes updated.",
+        "conditionsOfExport": "Conditions of export updated."
       },
       "interim": {
         "heading": "Interim sites ({{count}})",
@@ -1453,6 +1461,7 @@
         "upload": "Upload"
       },
       "saveAndContinue": "Save and continue",
+      "answersRequired": "Add the missing information before you continue.",
       "submitted": {
         "title": "Change application submitted",
         "reference": "Your reference number:",

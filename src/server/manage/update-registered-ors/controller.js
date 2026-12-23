@@ -1,5 +1,8 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
-import { isRegisteredOrsUpdate } from '../../common/constants/changeRequests.js'
+import {
+  isRegisteredOrsUpdate,
+  updateHasChanges
+} from '../../common/constants/changeRequests.js'
 import { accreditationChangesService } from '../../common/helpers/accreditationChangesService.js'
 import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { orsFullAddressLine } from '../../common/helpers/orsAddress.js'
@@ -25,8 +28,9 @@ import { FLASH_ORS_PROBLEM } from '../overseas-sites/controller.js'
 // with a Change link per detail; each goes to RA-659's question page for it
 // and on to check your answers, then the change application. Every detail can
 // change, and nothing is charged. The ORS is started on the draft by its first
-// saved change (or by Save and continue), so looking at the page changes
-// nothing.
+// saved change, so looking at the page changes nothing. RA-935: as the
+// approved ORS's page, Save and continue only once the update changes
+// something.
 
 const CANCEL_KEY = 'pages.manageOverseasSites.cancel'
 
@@ -306,7 +310,9 @@ export const detailsController = {
       rows: detailRows(ctx),
       notProvided: pageText(ctx, 'notProvided'),
       changeLabel: ctx.t('pages.manageOverseasSites.change'),
-      continueButton: pageText(ctx, 'saveAndContinue'),
+      continueButton: updateHasChanges(ctx.item)
+        ? pageText(ctx, 'saveAndContinue')
+        : null,
       cancelLink: ctx.t(CANCEL_KEY),
       cancelUrl: ctx.sitesUrl
     })
@@ -319,15 +325,11 @@ export const detailsPostController = {
     if (response) {
       return response
     }
-    try {
-      await ensureStarted(ctx)
-    } catch (err) {
-      if (!gone(err)) {
-        throw err
-      }
-      return refused(ctx, h, err, 'save')
-    }
-    return h.redirect(stepUrl(ctx, UPDATE_ORS_STEPS.checkYourAnswers))
+    return h.redirect(
+      updateHasChanges(ctx.item)
+        ? stepUrl(ctx, UPDATE_ORS_STEPS.checkYourAnswers)
+        : detailsUrl(ctx)
+    )
   }
 }
 

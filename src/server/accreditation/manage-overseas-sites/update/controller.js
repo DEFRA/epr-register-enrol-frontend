@@ -1,12 +1,14 @@
 import { getLocaleAndTranslator } from '../../../common/helpers/get-locale-translator.js'
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import { accreditationChangesService } from '../../../common/helpers/accreditationChangesService.js'
+import { updateHasChanges } from '../../../common/constants/changeRequests.js'
 import { buildTextareaInput } from '../../add-overseas-site/repatriated-loads/controller.js'
 import { NOTHING_TO_DO, loadView } from '../controller.js'
 import { organisationIdFrom } from '../session.js'
 import { changeApplicationUrlFor, updateUrl, updatedUrl } from '../urls.js'
 import {
   VIEWS,
+  detailRowsFor,
   detailsView,
   errorList,
   handler,
@@ -22,6 +24,28 @@ import { STEPS } from './steps.js'
 export const detailsGetController = handler({}, (request, h, locale, loaded) =>
   detailsView(h, request, locale, loaded)
 )
+
+// RA-935: the change application can't be submitted while the ORS lacks a
+// required answer, so Save and continue says so here, where the rows are
+// tagged, rather than leave it to the change application's Continue.
+export const continueController = handler({}, (request, h, locale, loaded) => {
+  const { applicationId, siteId } = request.params
+  if (!updateHasChanges(loaded.update.item)) {
+    return h.redirect(updateUrl(applicationId, siteId))
+  }
+  const missing = detailRowsFor(request, locale, loaded).find(
+    (row) => row.missing
+  )
+  if (!missing) {
+    return h.redirect(
+      changeApplicationUrlFor(loaded.view, locale.currentLocale)
+    )
+  }
+  return detailsView(h, request, locale, loaded, {
+    text: locale.t('pages.updateOverseasSite.answersRequired'),
+    href: `#row-${missing.id}`
+  }).code(statusCodes.badRequest)
+})
 
 // --- ORS detail steps ----------------------------------------------------------
 

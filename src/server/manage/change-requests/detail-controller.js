@@ -15,6 +15,7 @@ import { isItemForSite } from '../../common/helpers/changeRequestSite.js'
 import { hasValue } from '../../common/helpers/hasValue.js'
 import { activeInterimSites } from '../../common/helpers/interimSites.js'
 import { orsFullAddressLine } from '../../common/helpers/orsAddress.js'
+import { ANSWER_PAGES } from '../../accreditation/manage-overseas-sites/answer-pages.js'
 import {
   buildSiteDetailRows,
   manageSitesText
@@ -179,7 +180,15 @@ const ROW_STEPS = {
     field: 'besEvidence',
     label: 'besEvidence',
     upload: true
-  }
+  },
+  // RA-935: an approved ORS's answers it holds none of, which the backend
+  // lists editable (and missing until added) only then.
+  ...Object.fromEntries(
+    Object.entries(ANSWER_PAGES).map(([slug, { field, labelKey }]) => [
+      slug,
+      { step: slug, field, label: labelKey, addable: true }
+    ])
+  )
 }
 
 const ROW_LABELS = {
@@ -190,9 +199,11 @@ const ROW_LABELS = {
 const respondText = (t, key, params) =>
   t(`pages.manageChangeRequests.respond.${key}`, params)
 
-// Change links only for what the query leaves editable.
+// Change links only for what the query leaves editable. RA-935: an answer
+// the ORS lacks is tagged Missing information until the response adds it.
 function withActions(rows, { respond, t }) {
   const editable = new Set(respond?.editableFields ?? [])
+  const missing = new Set(respond?.missingFields ?? [])
   return rows.map((row) => {
     const labelKey = ROW_LABELS[row.id]
     const labelled = labelKey
@@ -204,6 +215,7 @@ function withActions(rows, { respond, t }) {
     }
     return {
       ...labelled,
+      missingTag: Boolean(target.addable) && missing.has(target.field),
       action: {
         href: respondUrl(
           respond.params,
@@ -273,7 +285,8 @@ function respondDetails({ found, context, params, currentLocale }) {
     params,
     itemId: item.itemId,
     locale: currentLocale,
-    editableFields: item.query.editableFields ?? []
+    editableFields: item.query.editableFields ?? [],
+    missingFields: item.missingFields ?? []
   }
 }
 

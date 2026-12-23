@@ -11,6 +11,7 @@ import {
   PAYMENT_JOURNEYS_ORG,
   PAYMENT_SCENARIO_ORGS,
   RESUME_PAY_SCOTLAND_ORG,
+  STEEL_MISSING_ANSWERS_ORG,
   WITHDRAWN_ORS_ORG
 } from './constants/test-orgs.js'
 
@@ -95,6 +96,8 @@ const NUMBERED_TEST_ORGS = [
   [String(PAYMENT_JOURNEYS_ORG.orgId), PAYMENT_JOURNEYS_ORG.orgName],
   // RA-932: resume-to-pay, Scotland (SEPA): no card payments.
   [String(RESUME_PAY_SCOTLAND_ORG.orgId), RESUME_PAY_SCOTLAND_ORG.orgName],
+  // RA-935: approved ORSs lacking answers an update must add (steel).
+  [String(STEEL_MISSING_ANSWERS_ORG.orgId), STEEL_MISSING_ANSWERS_ORG.orgName],
   // RA-600: one org per manual payment test scenario.
   ...PAYMENT_SCENARIO_ORGS.map(({ orgId, orgName }) => [
     String(orgId),

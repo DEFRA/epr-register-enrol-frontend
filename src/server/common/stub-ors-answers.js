@@ -21,8 +21,21 @@ export const LOCKABLE = [
 export const isAskedFor = (field, materialType) =>
   field !== 'conditionsOfExport' || requiresConditionsOfExport(materialType)
 
-const heldBaselCodes = (site) =>
+export const heldBaselCodes = (site) =>
   [site.code1, site.code2, site.code3].filter(hasValue)
+
+// RA-935: as the backend's UpdateOverseasSiteRules.AddableFields, the
+// accreditation answers an approved ORS's update may add while it holds none.
+// Each is required, so missing until the update adds it.
+export const ADDABLE = ['operationCodes', 'baselCodes', 'conditionsOfExport']
+
+export const addableFieldsOf = (site, materialType) =>
+  site.siteId == null || site.selected === false
+    ? []
+    : ADDABLE.filter(
+        (field) =>
+          isAskedFor(field, materialType) && !hasValue(heldValue(site, field))
+      )
 
 /**
  * What the ORS holds for an answer. Its code1-3 are its Basel/OECD
@@ -86,12 +99,15 @@ const UNCHANGED = {
  * The locked fields an update's PATCH would change on the
  * approved ORS, as validation errors. The form echoes them back read-only, so
  * one sent as the ORS holds it is accepted. Basel codes and rejected
- * loads are locked too.
+ * loads are locked too. RA-935: an `addable` field isn't locked.
  */
-export function changedLockedOrsFields(site, body) {
+export function changedLockedOrsFields(site, body, addable = []) {
   return Object.fromEntries(
     LOCKABLE.filter(
-      (field) => body?.[field] != null && !UNCHANGED[field](body[field], site)
+      (field) =>
+        !addable.includes(field) &&
+        body?.[field] != null &&
+        !UNCHANGED[field](body[field], site)
     ).map((field) => [
       field,
       [`${field} can't be changed for an approved overseas site.`]

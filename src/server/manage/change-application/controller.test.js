@@ -377,6 +377,85 @@ describe('#changeApplication (RA-659)', () => {
       )
     })
 
+    // RA-935: an approved ORS update is incomplete while a required answer
+    // the ORS holds none of is still to be added.
+    test('Continue with an update still missing its Basel codes names it, linking to the ORS', async () => {
+      mockReads({
+        draft: draftOf([
+          { ...update, isComplete: false, missingFields: ['baselCodes'] }
+        ])
+      })
+      const { statusCode, result } = await post(PAGE)
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(result).toContain(
+        'Rotterdam Recycling (001) is missing information'
+      )
+      expect(result).toContain(
+        `href="${ITEM_BASE}/update/900181" data-testid="error-request-001"`
+      )
+    })
+
+    // RA-935: an update that changes nothing is not missing information.
+    describe('an update that changes nothing', () => {
+      const unchanged = (overrides = {}) => ({
+        ...update,
+        isComplete: false,
+        missingFields: ['changes'],
+        ...overrides
+      })
+      const REGISTERED_ORS = `${MANAGE_URL}/update-registered-ors/003`
+      const unchangedRegistered = () =>
+        unchanged({
+          siteId: 900183,
+          orsId: '003',
+          siteName: 'Porto Plastics',
+          selected: false,
+          accreditationApplicationId: null
+        })
+
+      test('an approved ORS update says so, linking to the ORS', async () => {
+        mockReads({ draft: draftOf([unchanged()]) })
+        const { statusCode, result } = await post(PAGE)
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain(
+          `<a href="${ITEM_BASE}/update/900181" data-testid="error-request-001">You have not made any changes to Rotterdam Recycling (001)</a>`
+        )
+        expect(result).not.toContain('is missing information')
+      })
+
+      test('a registered ORS update says so, linking to its details page', async () => {
+        registrationOnly({ draft: draftOf([unchangedRegistered()], 0) })
+        const { statusCode, result } = await post(PAGE)
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain(
+          `<a href="${REGISTERED_ORS}" data-testid="error-request-003">You have not made any changes to Porto Plastics (003)</a>`
+        )
+      })
+
+      test('in Welsh, it says so in Welsh, linking to the Welsh details page', async () => {
+        registrationOnly({ draft: draftOf([unchangedRegistered()], 0) })
+        const { statusCode, result } = await post(`/cy${PAGE}`)
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain(
+          `<a href="/cy${REGISTERED_ORS}" data-testid="error-request-003">[Welsh] You have not made any changes to Porto Plastics (003)</a>`
+        )
+      })
+
+      test('with answers missing too, it still says so', async () => {
+        mockReads({
+          draft: draftOf([
+            unchanged({ missingFields: ['changes', 'baselCodes'] })
+          ])
+        })
+        const { statusCode, result } = await post(PAGE)
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expect(result).toContain(
+          `<a href="${ITEM_BASE}/update/900181" data-testid="error-request-001">You have not made any changes to Rotterdam Recycling (001)</a>`
+        )
+        expect(result).not.toContain('is missing information')
+      })
+    })
+
     test('Continue with a complete request goes to the declaration', async () => {
       mockReads({ draft: draftOf([complete()]) })
       const { headers } = await post(PAGE)

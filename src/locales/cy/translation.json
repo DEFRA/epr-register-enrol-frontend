@@ -1082,6 +1082,7 @@
         "none": "[Welsh] You have no in-year change applications in progress.",
         "incomplete": "[Welsh] {{site}} ({{orsId}}) is missing information",
         "incompleteNewSite": "[Welsh] {{site}} is missing information",
+        "noChanges": "[Welsh] You have not made any changes to {{site}} ({{orsId}})",
         "remove": "[Welsh] Remove"
       },
       "pay": {
@@ -1206,7 +1207,10 @@
           "contactEmail": "[Welsh] Contact email",
           "contactPhone": "[Welsh] Contact phone number",
           "repatriatedLoads": "[Welsh] Arrangements for rejected or returned loads",
-          "besEvidence": "[Welsh] Evidence of broadly equivalent standards"
+          "besEvidence": "[Welsh] Evidence of broadly equivalent standards",
+          "recyclingOperation": "[Welsh] Recycling operations",
+          "baselCodes": "[Welsh] Basel convention codes",
+          "conditionsOfExport": "[Welsh] Conditions of export"
         },
         "success": {
           "title": "[Welsh] Success",
@@ -1218,6 +1222,7 @@
         "queryInstructionNoInterim": "[Welsh] Change the details you can change and upload any new evidence. Then save and continue to send your response.",
         "nothingChangedNoInterim": "[Welsh] Change at least one detail or upload new evidence before you continue.",
         "besRequired": "[Welsh] Upload evidence of broadly equivalent standards before you continue.",
+        "answersRequired": "[Welsh] Add the missing information before you continue.",
         "lockedHint": "[Welsh] This cannot be changed in response to a query.",
         "interimSite": {
           "title": "[Welsh] Interim site"
@@ -1432,7 +1437,10 @@
         "contactDetails": "[Welsh] Contact details updated.",
         "repatriatedLoads": "[Welsh] Arrangements for rejected or returned loads updated.",
         "interimSites": "[Welsh] Interim sites updated.",
-        "besEvidence": "[Welsh] Evidence of broadly equivalent standards updated."
+        "besEvidence": "[Welsh] Evidence of broadly equivalent standards updated.",
+        "recyclingOperations": "[Welsh] Recycling operations updated.",
+        "baselCodes": "[Welsh] Basel convention codes updated.",
+        "conditionsOfExport": "[Welsh] Conditions of export updated."
       },
       "interim": {
         "heading": "[Welsh] Interim sites ({{count}})",
@@ -1452,6 +1460,7 @@
         "upload": "[Welsh] Upload"
       },
       "saveAndContinue": "[Welsh] Save and continue",
+      "answersRequired": "[Welsh] Add the missing information before you continue.",
       "submitted": {
         "title": "[Welsh] Change application submitted",
         "reference": "[Welsh] Your reference number:",

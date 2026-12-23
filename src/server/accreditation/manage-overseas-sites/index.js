@@ -36,6 +36,7 @@ import {
 } from './steps-controller.js'
 import {
   cancelUpdateController,
+  continueController as continueUpdateController,
   detailsGetController,
   stepGetController,
   stepPostController
@@ -49,6 +50,7 @@ import {
   besEvidenceStatusController as updateBesStatusController,
   besEvidenceStatusPre as updateBesStatusPre
 } from './update/bes-controller.js'
+import { answerStepControllers } from './update/answers-controller.js'
 import { STEP_NAMES, UPDATED_KEYS } from './update/steps.js'
 import {
   withdrawGetController,
@@ -237,7 +239,13 @@ const ROUTES = [
     submittedOptions
   ),
   route('GET', UPDATE, detailsGetController, updateOptions),
+  route('GET', `${UPDATE}/continue`, continueUpdateController, updateOptions),
   route('POST', `${UPDATE}/cancel`, cancelUpdateController, updateOptions),
+  // RA-935: these literal paths win over the generic steps' {step}.
+  ...Object.entries(answerStepControllers).flatMap(([slug, { get, post }]) => [
+    route('GET', `${UPDATE}/details/${slug}`, get, updateOptions),
+    route('POST', `${UPDATE}/details/${slug}`, post, updateOptions)
+  ]),
   route('GET', `${UPDATE}/details/{step}`, stepGetController, updateOptions),
   route('POST', `${UPDATE}/details/{step}`, stepPostController, updateOptions),
   route('GET', `${UPDATE}/bes-evidence`, updateBesGetController, updateOptions),
