@@ -34,10 +34,12 @@
         {% endfor %}
       </dl>
 
-      <form method="post" novalidate>
-        <input type="hidden" name="crumb" value="{{ crumb }}">
-        <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="continue-button">{{ continueButton }}</button>
-      </form>
+      {% if continueButton %}
+        <form method="post" novalidate>
+          <input type="hidden" name="crumb" value="{{ crumb }}">
+          <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="continue-button">{{ continueButton }}</button>
+        </form>
+      {% endif %}
       <p class="govuk-body"><a href="{{ cancelUrl }}" class="govuk-link" data-testid="cancel-link">{{ cancelLink }}</a></p>
     </div>
   </div>

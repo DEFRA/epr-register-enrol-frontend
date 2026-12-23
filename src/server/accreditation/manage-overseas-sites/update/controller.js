@@ -1,6 +1,7 @@
 import { getLocaleAndTranslator } from '../../../common/helpers/get-locale-translator.js'
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import { accreditationChangesService } from '../../../common/helpers/accreditationChangesService.js'
+import { updateHasChanges } from '../../../common/constants/changeRequests.js'
 import { buildTextareaInput } from '../../add-overseas-site/repatriated-loads/controller.js'
 import { NOTHING_TO_DO, loadView } from '../controller.js'
 import { organisationIdFrom } from '../session.js'
@@ -29,7 +30,7 @@ export const detailsGetController = handler({}, (request, h, locale, loaded) =>
 // tagged, rather than leave it to the change application's Continue.
 export const continueController = handler({}, (request, h, locale, loaded) => {
   const { applicationId, siteId } = request.params
-  if (!loaded.update.item) {
+  if (!updateHasChanges(loaded.update.item)) {
     return h.redirect(updateUrl(applicationId, siteId))
   }
   const missing = detailRowsFor(request, locale, loaded).find(

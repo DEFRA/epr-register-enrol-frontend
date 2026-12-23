@@ -79,6 +79,18 @@ export function orsUpdateDetailsOf(site) {
   )
 }
 
+// RA-935: an update item changes something once the backend no longer lists
+// it as missing a change.
+export function updateHasChanges(item) {
+  return Boolean(item) && !(item.missingFields ?? []).includes(MISSING_CHANGES)
+}
+
+// RA-935: an update whose only problem is that it changes nothing.
+export function onlyMissingChanges(item) {
+  const missing = item?.missingFields ?? []
+  return missing.length === 1 && missing[0] === MISSING_CHANGES
+}
+
 export function isOrsUpdate(item) {
   return item?.changeType === CHANGE_TYPES.updateOverseasSite
 }

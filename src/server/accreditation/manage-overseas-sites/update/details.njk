@@ -83,8 +83,10 @@
                 {% endfor %}
               {% elif row.missing -%}
                 <strong class="govuk-tag govuk-tag--red app-tag--nowrap" data-testid="row-{{ row.id }}-missing">{{ t('pages.manageOverseasSites.missingInformation') }}</strong>
-              {%- else -%}
+              {%- elif row.value -%}
                 {{ row.value }}
+              {%- else -%}
+                <span class="govuk-hint govuk-!-margin-bottom-0" data-testid="row-{{ row.id }}-not-provided">{{ t('pages.manageChangeRequests.detail.notProvided') }}</span>
               {%- endif -%}
             </dd>
             {% if row.action %}

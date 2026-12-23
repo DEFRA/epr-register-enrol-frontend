@@ -206,14 +206,67 @@ describe('#updateRegisteredOrs (RA-683)', () => {
     expect((await get(ORS)).headers.location).toBe(MANAGE_SITES)
   })
 
-  test('Save and continue starts the update and goes to check your answers', async () => {
+  // RA-935: as the approved ORS's page, Save and continue only once the
+  // update changes something, so it never starts an update that changes
+  // nothing.
+  test('the details page has no Save and continue before the update is started', async () => {
     mockReads()
-    const spy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+    const { result } = await get(ORS)
+    expect(result).not.toContain('data-testid="continue-button"')
+  })
+
+  test('the details page has no Save and continue while the update changes nothing', async () => {
+    mockReads({
+      draft: draftOf([
+        updateItem({
+          proposed: registeredSite,
+          missingFields: ['changes'],
+          isComplete: false
+        })
+      ])
+    })
+    const { result } = await get(ORS)
+    expect(result).not.toContain('data-testid="continue-button"')
+  })
+
+  test('the details page has Save and continue once the update changes something', async () => {
+    mockReads({ draft: draftOf([updateItem({ missingFields: [] })]) })
+    const { result } = await get(ORS)
+    expect(result).toContain('data-testid="continue-button"')
+  })
+
+  test('Save and continue goes to check your answers', async () => {
+    mockReads({ draft: draftOf([updateItem()]) })
+    const spy = vi.spyOn(apiClient, 'post')
     const { statusCode, headers } = await post(ORS, {})
-    expect(spy).toHaveBeenCalledWith(SITE_UPDATE_API, {})
+    expect(spy).not.toHaveBeenCalled()
     expect(statusCode).toBe(statusCodes.redirect)
     expect(headers.location).toBe(CYA)
   })
+
+  test.each([
+    ['before the update is started', null],
+    [
+      'while the update changes nothing',
+      draftOf([
+        updateItem({
+          proposed: registeredSite,
+          missingFields: ['changes'],
+          isComplete: false
+        })
+      ])
+    ]
+  ])(
+    'Save and continue %s starts nothing and goes back to the details page',
+    async (_, draft) => {
+      mockReads({ draft })
+      const spy = vi.spyOn(apiClient, 'post')
+      const { statusCode, headers } = await post(ORS, {})
+      expect(spy).not.toHaveBeenCalled()
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(ORS)
+    }
+  )
 
   test('a question page starts from the ORS`s own details, back to the details page', async () => {
     mockReads()
@@ -397,20 +450,6 @@ describe('#updateRegisteredOrs (RA-683)', () => {
         expect(patch).not.toHaveBeenCalled()
       }
     )
-  })
-
-  test('Save and continue says why when another change holds the ORS', async () => {
-    mockReads()
-    vi.spyOn(apiClient, 'post').mockRejectedValue(
-      apiError(statusCodes.conflict)
-    )
-    expect(await followToSites(await post(ORS, {}))).toMatch(SAVE_PROBLEM)
-  })
-
-  test('Save and continue fails on an error it does not know', async () => {
-    mockReads()
-    vi.spyOn(apiClient, 'post').mockRejectedValue(apiError(500))
-    expect((await post(ORS, {})).statusCode).toBe(500)
   })
 
   test('saving a step fails on an error it does not know', async () => {

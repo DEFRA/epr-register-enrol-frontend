@@ -1082,6 +1082,7 @@
         "none": "[Welsh] You have no in-year change applications in progress.",
         "incomplete": "[Welsh] {{site}} ({{orsId}}) is missing information",
         "incompleteNewSite": "[Welsh] {{site}} is missing information",
+        "noChanges": "[Welsh] You have not made any changes to {{site}} ({{orsId}})",
         "remove": "[Welsh] Remove"
       },
       "pay": {

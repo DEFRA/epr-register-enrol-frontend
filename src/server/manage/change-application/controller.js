@@ -6,7 +6,8 @@ import {
   isNewOrs,
   isOrsUpdate,
   isRegisteredOrsUpdate,
-  isOrsWithdrawal
+  isOrsWithdrawal,
+  onlyMissingChanges
 } from '../../common/constants/changeRequests.js'
 import { materialDisplayName } from '../../common/helpers/materialDisplayName.js'
 import { PENCE_PER_POUND } from '../../common/helpers/paymentDetails.js'
@@ -48,6 +49,7 @@ import {
   overseasSitesUrl,
   UPDATE_ORS_STEPS,
   updateRegisteredOrsStepUrl,
+  updateRegisteredOrsUrl,
   submittedApplicationBankTransferUrl,
   submittedApplicationPayUrl
 } from '../helpers/manage-urls.js'
@@ -329,6 +331,22 @@ export const changeApplicationGetController = {
   }
 }
 
+// RA-935: an update that changes nothing is not missing information, so it
+// says so, linking to the ORS's page where it is changed rather than to its
+// check your answers.
+function noChangesError(t, site, context, request, currentLocale) {
+  return {
+    href: isRegisteredOrsUpdate(site)
+      ? updateRegisteredOrsUrl(request.params, site.orsId, currentLocale)
+      : itemUrl(site, context, request, currentLocale),
+    testId: `error-request-${site.orsId}`,
+    text: manageSitesText(t, 'requests.noChanges', {
+      site: site.siteName,
+      orsId: site.orsId
+    })
+  }
+}
+
 export const changeApplicationPostController = {
   async handler(request, h) {
     const loaded = await loadChangeApplication(request, h, { draft: true })
@@ -342,19 +360,23 @@ export const changeApplicationPostController = {
     }
     const incomplete = sites.filter((site) => site.isComplete === false)
     if (incomplete.length > 0) {
-      const errors = incomplete.map((site) => ({
-        href: itemUrl(site, context, request, currentLocale),
-        testId: `error-request-${site.orsId ?? site.itemId}`,
-        // RA-659: a new ORS has no ORS id yet.
-        text: site.orsId
-          ? manageSitesText(t, 'requests.incomplete', {
-              site: site.siteName,
-              orsId: site.orsId
-            })
-          : manageSitesText(t, 'requests.incompleteNewSite', {
-              site: site.siteName
-            })
-      }))
+      const errors = incomplete.map((site) =>
+        onlyMissingChanges(site)
+          ? noChangesError(t, site, context, request, currentLocale)
+          : {
+              href: itemUrl(site, context, request, currentLocale),
+              testId: `error-request-${site.orsId ?? site.itemId}`,
+              // RA-659: a new ORS has no ORS id yet.
+              text: site.orsId
+                ? manageSitesText(t, 'requests.incomplete', {
+                    site: site.siteName,
+                    orsId: site.orsId
+                  })
+                : manageSitesText(t, 'requests.incompleteNewSite', {
+                    site: site.siteName
+                  })
+            }
+      )
       return renderRequests(h, request, loaded, errors).code(
         statusCodes.badRequest
       )

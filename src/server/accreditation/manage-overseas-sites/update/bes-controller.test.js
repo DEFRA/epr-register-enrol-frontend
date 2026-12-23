@@ -269,7 +269,9 @@ describe('#updateOverseasSite BES evidence (RA-682)', () => {
       const { result } = await server.inject(UPDATE)
       expect(result).toContain('data-testid="filename-f2">new.pdf')
       expect(result).toContain('data-testid="delete-file-button-f2"')
-      expect(result).not.toContain('Not provided')
+      expect(result).not.toMatch(
+        /data-testid="row-bes-evidence-value">\s*Not provided/
+      )
     })
 
     test('the success banner names the evidence', async () => {

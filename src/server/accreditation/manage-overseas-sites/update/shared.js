@@ -2,7 +2,8 @@ import { getLocaleAndTranslator } from '../../../common/helpers/get-locale-trans
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import {
   CHANGE_TYPES,
-  MISSING_CHANGES
+  MISSING_CHANGES,
+  updateHasChanges
 } from '../../../common/constants/changeRequests.js'
 import { logStructuredError } from '../../../common/helpers/logging/log-structured-error.js'
 import {
@@ -297,7 +298,9 @@ export function detailsView(
     addInterimSiteUrl: pending
       ? null
       : updateInterimUrls(applicationId, entry.siteId).new,
-    continueUrl: item ? continueUpdateUrl(applicationId, entry.siteId) : null,
+    continueUrl: updateHasChanges(item)
+      ? continueUpdateUrl(applicationId, entry.siteId)
+      : null,
     pending
   })
 }
