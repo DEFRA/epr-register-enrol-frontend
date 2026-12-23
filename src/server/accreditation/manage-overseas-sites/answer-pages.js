@@ -1,6 +1,8 @@
 import { statusCodes } from '../../common/constants/status-codes.js'
 import {
   applicableCodesForMaterialType,
+  normaliseRecyclingCodes,
+  readConditionsOfExport,
   validateBaselCodes,
   validateRecyclingOperationCodes
 } from '../../common/helpers/overseasSiteAnswerValidation.js'
@@ -91,10 +93,9 @@ const recyclingOperation = {
     return recyclingView(t, step, step.answer ?? [], null)
   },
   post(request, _h, t, step) {
-    const codes = [request.payload?.recyclingOperationCodes ?? []]
-      .flat()
-      .map((code) => (typeof code === 'string' ? code.trim() : ''))
-      .filter(Boolean)
+    const codes = normaliseRecyclingCodes(
+      request.payload?.recyclingOperationCodes
+    )
     const error = validateRecyclingOperationCodes(t, codes, step.materialType)
     if (error) {
       return recyclingView(t, step, codes, error).code(statusCodes.badRequest)
@@ -116,17 +117,15 @@ const conditionsOfExport = {
     return conditionsView(t, step, RADIO_VALUE[step.answer], null)
   },
   post(request, _h, t, step) {
-    const value = request.payload?.conditionsOfExport
-    if (value !== 'yes' && value !== 'no') {
-      return conditionsView(
-        t,
-        step,
-        null,
-        t('pages.addOverseasSite.conditionsOfExport.validation.required')
-      ).code(statusCodes.badRequest)
+    const { answer, error } = readConditionsOfExport(
+      t,
+      request.payload?.conditionsOfExport
+    )
+    if (error) {
+      return conditionsView(t, step, null, error).code(statusCodes.badRequest)
     }
-    return step.save(value === 'yes', (message) =>
-      conditionsView(t, step, value, message)
+    return step.save(answer, (message) =>
+      conditionsView(t, step, RADIO_VALUE[answer], message)
     )
   }
 }
