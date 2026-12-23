@@ -51,6 +51,7 @@ import {
   submittedApplicationBankTransferUrl,
   submittedApplicationPayUrl
 } from '../helpers/manage-urls.js'
+import { incompleteErrors } from './incomplete-errors.js'
 
 // RA-659: the in-year change application (the registration's draft), its
 // declaration, and the payment and submitted pages after it, on the manage
@@ -342,19 +343,12 @@ export const changeApplicationPostController = {
     }
     const incomplete = sites.filter((site) => site.isComplete === false)
     if (incomplete.length > 0) {
-      const errors = incomplete.map((site) => ({
-        href: itemUrl(site, context, request, currentLocale),
-        testId: `error-request-${site.orsId ?? site.itemId}`,
-        // RA-659: a new ORS has no ORS id yet.
-        text: site.orsId
-          ? manageSitesText(t, 'requests.incomplete', {
-              site: site.siteName,
-              orsId: site.orsId
-            })
-          : manageSitesText(t, 'requests.incompleteNewSite', {
-              site: site.siteName
-            })
-      }))
+      const errors = incompleteErrors(incomplete, {
+        t,
+        params: request.params,
+        currentLocale,
+        itemHref: (site) => itemUrl(site, context, request, currentLocale)
+      })
       return renderRequests(h, request, loaded, errors).code(
         statusCodes.badRequest
       )

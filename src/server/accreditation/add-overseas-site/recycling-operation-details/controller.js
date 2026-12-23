@@ -7,6 +7,7 @@ import {
 } from '../../../common/helpers/addOverseasSiteSession.js'
 import {
   applicableCodesForMaterialType,
+  normaliseRecyclingCodes,
   validateRecyclingOperationCodes
 } from '../../../common/helpers/overseasSiteAnswerValidation.js'
 
@@ -59,13 +60,6 @@ export function buildViewData(
     options: buildOptions(t, applicableCodes, selectedCodes),
     error
   }
-}
-
-function normaliseCodes(raw) {
-  const values = raw == null ? [] : Array.isArray(raw) ? raw : [raw]
-  return values
-    .map((v) => (typeof v === 'string' ? v.trim() : ''))
-    .filter(Boolean)
 }
 
 export const addOrsRecyclingOperationGetController = {
@@ -125,7 +119,7 @@ export const addOrsRecyclingOperationPostController = {
       ACCREDITATION_SESSION_KEYS.materialType
     )
     const applicableCodes = applicableCodesForMaterialType(materialType)
-    const recyclingOperationCodes = normaliseCodes(
+    const recyclingOperationCodes = normaliseRecyclingCodes(
       request.payload?.recyclingOperationCodes
     )
 

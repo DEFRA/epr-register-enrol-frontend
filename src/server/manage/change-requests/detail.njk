@@ -21,7 +21,13 @@
     {% for row in rows %}
       <div class="govuk-summary-list__row" data-testid="row-{{ row.id }}">
         <dt class="govuk-summary-list__key" data-testid="row-{{ row.id }}-label">{{ row.label }}</dt>
-        <dd class="govuk-summary-list__value" data-testid="row-{{ row.id }}-value">{{ row.value }}</dd>
+        <dd class="govuk-summary-list__value" data-testid="row-{{ row.id }}-value">
+          {%- if row.missingTag -%}
+            <strong class="govuk-tag govuk-tag--red app-tag--nowrap" data-testid="row-{{ row.id }}-missing">{{ t('pages.manageOverseasSites.missingInformation') }}</strong>
+          {%- else -%}
+            {{ row.value }}
+          {%- endif -%}
+        </dd>
         {% if row.action %}
           <dd class="govuk-summary-list__actions">
             <a class="govuk-link" href="{{ row.action.href }}" data-testid="row-{{ row.id }}-action">{{ row.action.text }}<span class="govuk-visually-hidden"> {{ row.action.hiddenText }}</span></a>

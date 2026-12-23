@@ -1,6 +1,8 @@
 import { getLocaleAndTranslator } from '../../../common/helpers/get-locale-translator.js'
 import { ACCREDITATION_SESSION_KEYS } from '../../../common/constants/accreditationSessionKeys.js'
 import { guardOverseasSiteWizardEntry } from '../../../common/helpers/overseasSiteWizardGuard.js'
+import { readConditionsOfExport } from '../../../common/helpers/overseasSiteAnswerValidation.js'
+import { statusCodes } from '../../../common/constants/status-codes.js'
 import {
   getAddOrsSession,
   setAddOrsSession
@@ -99,21 +101,18 @@ export const addOrsConditionsOfExportPostController = {
       return guardRedirect
     }
 
-    const value = request.payload?.conditionsOfExport
+    const { answer, error } = readConditionsOfExport(
+      t,
+      request.payload?.conditionsOfExport
+    )
 
-    if (value !== 'yes' && value !== 'no') {
-      return renderPage(
-        h,
-        buildViewData(
-          t,
-          applicationId,
-          null,
-          t('pages.addOverseasSite.conditionsOfExport.validation.required')
-        )
-      ).code(400)
+    if (error) {
+      return renderPage(h, buildViewData(t, applicationId, null, error)).code(
+        statusCodes.badRequest
+      )
     }
 
-    setAddOrsSession(request, { conditionsOfExport: value === 'yes' })
+    setAddOrsSession(request, { conditionsOfExport: answer })
     return h.redirect(cyaUrl(applicationId))
   }
 }

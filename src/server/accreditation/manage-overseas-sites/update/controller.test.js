@@ -116,7 +116,9 @@ function makeView({ item = null, pending = null, requests } = {}) {
         accreditationStatus: 'Approved',
         pendingRequestStatus: pending ?? (item ? 'InProgress' : null),
         lockedFields: [],
-        site: SITE
+        site: SITE,
+        addableFields: [],
+        heldBaselCodes: [SITE.code1]
       },
       {
         siteId: 902504,
@@ -300,7 +302,97 @@ describe('#updateOverseasSite (RA-682)', () => {
       expect(result).toContain(`data-testid="interim-new-${CHANGE_ID}-state"`)
       expect(result).toContain('Krakow Depot')
       expect(result).toContain(
-        `href="${CHANGE_APPLICATION}" data-testid="save-and-continue"`
+        `href="${UPDATE}/continue" data-testid="save-and-continue"`
+      )
+    })
+
+    // RA-935: as the registered ORS's page, Save and continue only once the
+    // update changes something.
+    test('an ORS in the draft whose update changes nothing has no Save and continue', async () => {
+      mockGet(
+        makeView({
+          item: updateItem({
+            proposed: DETAILS,
+            missingFields: ['changes'],
+            isComplete: false
+          })
+        })
+      )
+      const { result } = await server.inject(UPDATE)
+      expect(result).toMatch(
+        /govuk-tag--grey" data-testid="site-status-tag">Draft</
+      )
+      expect(result).not.toContain('data-testid="save-and-continue"')
+    })
+
+    test('Save and continue on an update that changes nothing goes back to the ORS', async () => {
+      mockGet(
+        makeView({
+          item: updateItem({
+            proposed: DETAILS,
+            missingFields: ['changes'],
+            isComplete: false
+          })
+        })
+      )
+      const { statusCode, headers } = await server.inject(`${UPDATE}/continue`)
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(UPDATE)
+    })
+
+    // RA-935: a blank detail reads as on the add to accreditation summary
+    // (RA-902), not as an empty row.
+    test('a blank detail shows Not provided', async () => {
+      const view = makeView()
+      view.sites[0].site = { ...SITE, contactPhone: null, contactEmail: '' }
+      mockGet(view)
+      const { result } = await server.inject(UPDATE)
+      for (const row of ['contact-phone', 'contact-email']) {
+        expect(result).toMatch(
+          new RegExp(
+            `data-testid="row-${row}-value"><span class="govuk-hint govuk-!-margin-bottom-0" data-testid="row-${row}-not-provided">Not provided</span>`
+          )
+        )
+      }
+      expect(result).not.toContain(
+        'data-testid="row-contact-name-not-provided"'
+      )
+    })
+
+    test('in Welsh, a blank detail shows the Welsh Not provided', async () => {
+      const view = makeView()
+      view.sites[0].site = { ...SITE, contactPhone: null }
+      mockGet(view)
+      const { result } = await server.inject(`/cy${UPDATE}`)
+      expect(result).toContain(
+        'data-testid="row-contact-phone-not-provided">[Welsh] Not provided</span>'
+      )
+    })
+
+    // RA-935: they were read from the four always-locked fields, so were blank.
+    test('shows the Basel codes and rejected loads arrangements the ORS holds', async () => {
+      mockGet(makeView())
+      const { result } = await server.inject(UPDATE)
+      expect(result).toMatch(/data-testid="row-basel-codes-value">\s*B3011\s*</)
+      expect(result).toMatch(
+        /data-testid="row-repatriated-loads-value">\s*Returned to the UK exporter.\s*</
+      )
+    })
+
+    test('shows the rejected loads arrangements the draft proposes', async () => {
+      mockGet(
+        makeView({
+          item: updateItem({
+            proposed: {
+              ...DETAILS,
+              repatriatedLoads: 'Sent to a UK reprocessor.'
+            }
+          })
+        })
+      )
+      const { result } = await server.inject(UPDATE)
+      expect(result).toMatch(
+        /data-testid="row-repatriated-loads-value">\s*Sent to a UK reprocessor.\s*</
       )
     })
 

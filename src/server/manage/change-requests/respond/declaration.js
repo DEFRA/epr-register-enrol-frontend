@@ -1,5 +1,8 @@
 import { statusCodes } from '../../../common/constants/status-codes.js'
-import { accreditationChangesService } from '../../../common/helpers/accreditationChangesService.js'
+import {
+  accreditationChangesService,
+  validationErrors
+} from '../../../common/helpers/accreditationChangesService.js'
 import { getUser } from '../../../common/helpers/auth/get-user.js'
 import { logStructuredError } from '../../../common/helpers/logging/log-structured-error.js'
 import {
@@ -8,6 +11,7 @@ import {
 } from '../../../accreditation/submit-declaration/controller.js'
 import { canChangeInterimSites } from '../../../common/constants/changeRequests.js'
 import { manageUrl } from '../../helpers/manage-urls.js'
+import { ADDABLE_ANSWER_FIELDS } from './answers.js'
 import { FLASH_PROBLEM, loadQueriedItem, notQueriedResponse } from './load.js'
 
 // RA-698: the declaration that answers the query. No fee is due, so a
@@ -36,7 +40,25 @@ function backWithProblem(ctx, h, key) {
 }
 
 // Required BES evidence has to be in place before the response can be sent.
-const isMissingBes = (item) => item.missingFields?.includes('besEvidence')
+// RA-935: so do the answers the ORS lacks, where the query lets the response
+// add them.
+function missingProblem(item) {
+  const missing = new Set(item.missingFields ?? [])
+  if (missing.has('besEvidence')) {
+    return 'besRequired'
+  }
+  const editable = item.query?.editableFields ?? []
+  return ADDABLE_ANSWER_FIELDS.some(
+    (field) => missing.has(field) && editable.includes(field)
+  )
+    ? 'answersRequired'
+    : null
+}
+
+const namesAddableAnswer = (err) =>
+  Object.keys(validationErrors(err)).some((key) =>
+    ADDABLE_ANSWER_FIELDS.includes(key)
+  )
 
 // Returns the response for a failed resubmit, or null once it has succeeded.
 async function resubmit(request, h, ctx, { fullName, jobTitle }) {
@@ -54,8 +76,12 @@ async function resubmit(request, h, ctx, { fullName, jobTitle }) {
     if (err.status === statusCodes.conflict) {
       return notQueriedResponse(ctx, h)
     }
-    // 422: nothing has changed since the query.
+    // 422: an answer the ORS lacks is still missing (RA-935), or else
+    // nothing has changed since the query.
     if (err.status === statusCodes.unprocessableEntity) {
+      if (namesAddableAnswer(err)) {
+        return backWithProblem(ctx, h, 'answersRequired')
+      }
       return backWithProblem(
         ctx,
         h,
@@ -84,8 +110,9 @@ export const declarationGetController = {
     if (response) {
       return response
     }
-    if (isMissingBes(ctx.item)) {
-      return backWithProblem(ctx, h, 'besRequired')
+    const missing = missingProblem(ctx.item)
+    if (missing) {
+      return backWithProblem(ctx, h, missing)
     }
     return h.view(VIEW, viewData(ctx, '', ''))
   }
@@ -102,8 +129,9 @@ export const declarationPostController = {
     if (payload.submitAction === 'saveAndComeLater') {
       return h.redirect(ctx.itemUrl)
     }
-    if (isMissingBes(ctx.item)) {
-      return backWithProblem(ctx, h, 'besRequired')
+    const missing = missingProblem(ctx.item)
+    if (missing) {
+      return backWithProblem(ctx, h, missing)
     }
     const fullName = (payload.fullName ?? '').trim()
     const jobTitle = (payload.jobTitle ?? '').trim()
