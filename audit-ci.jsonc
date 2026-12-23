@@ -13,6 +13,15 @@
     // cheerio (devDependency, used only in tests): cheerio 1.2.0 is the latest release as of
     // 2026-12-21 and requires parse5 ^7.3.0, and no patched 7.x exists, so it cannot be fixed.
     // Remove this entry once a cheerio release supports parse5 >=8.1.1.
-    "GHSA-wp8c-jm64-5g84"
+    "GHSA-wp8c-jm64-5g84",
+    // domutils: GHSA-42h4-gpjh-8xhf (high) affects >=1.3.0 <=4.0.2 and GHSA-67qx-9g9r-35qr
+    // (high) affects >=2.8.0 <=4.0.2; for both only 4.1.0+ is patched and no patched 3.x exists.
+    // Our only copy is 3.2.2, reached via cheerio (devDependency, used only in tests) and
+    // cssnano -> postcss-svgo -> svgo -> css-select 6 (build-time CSS only).
+    // cheerio 1.2.0 and svgo 4.1.0 (css-select ^6) are the latest releases as of 2026-12-22 and
+    // require domutils ^3.2.2, so they cannot be fixed. Inherited from main.
+    // Remove these entries once cheerio and svgo support domutils >=4.1.0.
+    "GHSA-42h4-gpjh-8xhf",
+    "GHSA-67qx-9g9r-35qr"
   ]
 }
