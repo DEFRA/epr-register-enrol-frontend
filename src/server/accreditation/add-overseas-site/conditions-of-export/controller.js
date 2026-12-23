@@ -2,6 +2,7 @@ import { getLocaleAndTranslator } from '../../../common/helpers/get-locale-trans
 import { ACCREDITATION_SESSION_KEYS } from '../../../common/constants/accreditationSessionKeys.js'
 import { guardOverseasSiteWizardEntry } from '../../../common/helpers/overseasSiteWizardGuard.js'
 import { readConditionsOfExport } from '../../../common/helpers/overseasSiteAnswerValidation.js'
+import { statusCodes } from '../../../common/constants/status-codes.js'
 import {
   getAddOrsSession,
   setAddOrsSession
@@ -107,7 +108,7 @@ export const addOrsConditionsOfExportPostController = {
 
     if (error) {
       return renderPage(h, buildViewData(t, applicationId, null, error)).code(
-        400
+        statusCodes.badRequest
       )
     }
 
