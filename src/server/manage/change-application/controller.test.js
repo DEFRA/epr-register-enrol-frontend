@@ -684,7 +684,7 @@ describe('#changeApplication (RA-659)', () => {
 
   describe('submitted', () => {
     const WHAT_HAPPENS_NEXT =
-      'A regulator will assess your application and email you when they’ve made their determination.'
+      'A regulator will assess your application and email you when they&#39;ve made their determination.'
 
     test('AC06: shows the newest free request, not a newer charged one', async () => {
       mockReads({

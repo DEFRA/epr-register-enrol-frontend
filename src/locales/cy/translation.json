@@ -24,7 +24,7 @@
       "heading": "Manylion y sefydliad",
       "description": "[Welsh] Organisation details of ",
       "schemeRegistrationId": "[Welsh] Registration ID",
-      "companiesHouseNumber": "Rhif Tŷ’r Cwmnïau",
+      "companiesHouseNumber": "Rhif Tŷ'r Cwmnïau",
       "registeredAddress": "Cyfeiriad cofrestredig",
       "companyName": "[Welsh] Company name",
       "approvedPerson": "[Welsh] Approved person",
@@ -231,8 +231,8 @@
     "businessPlanCya": {
       "title": "[Welsh] Check your answers before you continue",
       "heading": "[Welsh] Check your answers before you continue",
-      "subHeading": "[Welsh] Business plan: how you’ll spend PRN income",
-      "subHeadingExporter": "[Welsh] Business plan: how you’ll spend PERN income",
+      "subHeading": "[Welsh] Business plan: how you'll spend PRN income",
+      "subHeadingExporter": "[Welsh] Business plan: how you'll spend PERN income",
       "notProvided": "[Welsh] Not provided",
       "change": "[Welsh] Change",
       "changePercentContext": "[Welsh] percentage for {field}",
@@ -997,7 +997,7 @@
       "interimDisclosure": "[Welsh] Interim sites",
       "requestsBanner": {
         "title": "[Welsh] In-year change application",
-        "body": "[Welsh] There’s currently a change application ready to submit.",
+        "body": "[Welsh] There's currently a change application ready to submit.",
         "link": "[Welsh] View change application"
       },
       "pendingBanner": {
@@ -1022,7 +1022,7 @@
       "addInformation": "[Welsh] Add information",
       "missingInformation": "[Welsh] Missing information",
       "saveRefused": "[Welsh] This information could not be saved. Check it and try again.",
-      "addRefused": "[Welsh] This overseas site could not be added to the accreditation. Another change may already hold it, or the application may already have been sent. Check the site’s status below.",
+      "addRefused": "[Welsh] This overseas site could not be added to the accreditation. Another change may already hold it, or the application may already have been sent. Check the site's status below.",
       "summary": {
         "headingPrefix": "[Welsh] Add to accreditation:"
       },
@@ -1089,7 +1089,7 @@
         "panelTitle": "[Welsh] Change application submitted",
         "panelReference": "[Welsh] Your reference number:",
         "furtherActionHeading": "[Welsh] Further action needed",
-        "furtherActionBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
+        "furtherActionBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you've paid.",
         "applicationType": "[Welsh] Application type",
         "charge": "[Welsh] Charge",
         "newOrs": "[Welsh] Add registered ORS to accreditation",
@@ -1101,8 +1101,8 @@
         "howToPayHint": "[Welsh] If you choose to pay by card, we accept Visa debit, Mastercard debit, Visa credit, Mastercard credit and American Express payments.",
         "payByCard": "[Welsh] Pay by card",
         "payByBankTransfer": "[Welsh] Pay by bank transfer",
-        "overLimit": "[Welsh] Your total charge amount is more than the card payment limit of {{limit}}. You’ll need to pay by bank transfer.",
-        "cardNotAvailable": "[Welsh] Card payment is not available for your regulator, so you’ll need to pay by bank transfer.",
+        "overLimit": "[Welsh] Your total charge amount is more than the card payment limit of {{limit}}. You'll need to pay by bank transfer.",
+        "cardNotAvailable": "[Welsh] Card payment is not available for your regulator, so you'll need to pay by bank transfer.",
         "continue": "[Welsh] Continue",
         "continueToPayment": "[Welsh] Continue to payment",
         "payLater": "[Welsh] Save and come back later",
@@ -1138,13 +1138,13 @@
         "cancelledTitle": "[Welsh] Your payment has been cancelled",
         "cancelledBody": "[Welsh] Your application charge transaction was not processed. No money has been taken from your account.",
         "failedTitle": "[Welsh] Your payment has failed",
-        "failedBody": "[Welsh] We’re experiencing technical problems. No money has been taken from your account. You can go back to try the payment again or change to pay by bank transfer if you prefer.",
+        "failedBody": "[Welsh] We're experiencing technical problems. No money has been taken from your account. You can go back to try the payment again or change to pay by bank transfer if you prefer.",
         "payByBankTransferInstead": "[Welsh] Pay by bank transfer instead",
         "cancelledByServiceTitle": "[Welsh] This payment has been cancelled",
-        "cancelledByServiceBody": "[Welsh] You’ve started another payment for this application, so this card payment was cancelled without taking any money for it.",
+        "cancelledByServiceBody": "[Welsh] You've started another payment for this application, so this card payment was cancelled without taking any money for it.",
         "cancelledByServiceNextPrefix": "[Welsh] Continue with the other payment that you started or",
         "cancelledByServiceNextLink": "[Welsh] view your application",
-        "cancelledByServiceNextSuffix": "[Welsh] to check whether it’s been paid.",
+        "cancelledByServiceNextSuffix": "[Welsh] to check whether it's been paid.",
         "cancelledForBankTransferTitle": "[Welsh] This payment has been cancelled",
         "cancelledForBankTransferBody": "[Welsh] You chose to pay by bank transfer for this application, so this card payment was cancelled without taking any money for it.",
         "viewApplication": "[Welsh] View your application",
@@ -1160,8 +1160,8 @@
         "ors": "[Welsh] ORS",
         "tonnage": "[Welsh] Tonnage band",
         "currentBand": "[Welsh] Current tonnage: {{band}}",
-        "payBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you’ve paid.",
-        "alreadyPaidBody": "[Welsh] If you’ve already paid, then you do not need to do anything else at this stage.",
+        "payBody": "[Welsh] Your application has been submitted, but your regulator will only start their assessment after you've paid.",
+        "alreadyPaidBody": "[Welsh] If you've already paid, then you do not need to do anything else at this stage.",
         "totalCharge": "[Welsh] Total charge",
         "payButton": "[Welsh] Pay application charge",
         "paidBody": "[Welsh] The charge for this application has been paid. Your regulator will assess your application.",
@@ -1172,9 +1172,9 @@
         "payingByBankTransfer": "[Welsh] Your regulator is recording your bank transfer for this application."
       },
       "bankTransfer": {
-        "intro": "[Welsh] You need to visit your bank’s website, app or branch and use the regulator’s bank details to pay by bank transfer.",
+        "intro": "[Welsh] You need to visit your bank's website, app or branch and use the regulator's bank details to pay by bank transfer.",
         "howLong": "[Welsh] Bank transfers can take 3 to 5 working days.",
-        "bankDetailsHeading": "[Welsh] Regulator’s bank details",
+        "bankDetailsHeading": "[Welsh] Regulator's bank details",
         "contactRegulator": "[Welsh] Contact your regulator",
         "email": "[Welsh] Email: {{email}}"
       },
@@ -1456,7 +1456,7 @@
         "title": "[Welsh] Change application submitted",
         "reference": "[Welsh] Your reference number:",
         "whatHappensNextHeading": "[Welsh] What happens next",
-        "whatHappensNextBody": "[Welsh] A regulator will assess your application and email you when they’ve made their determination.",
+        "whatHappensNextBody": "[Welsh] A regulator will assess your application and email you when they've made their determination.",
         "whatYouCanDoNowHeading": "[Welsh] What you can do now",
         "checkStatus": "[Welsh] Check the status of your change application",
         "makeAnotherChange": "[Welsh] Make another change"
@@ -1473,8 +1473,8 @@
       "notProvided": "[Welsh] Not provided",
       "saveAndContinue": "[Welsh] Save and continue",
       "problem": {
-        "save": "[Welsh] Your change could not be saved. Another change may already hold this overseas site, or the application may already have been sent. Check the site’s status below.",
-        "remove": "[Welsh] Your change could not be removed. It may already have been removed or sent. Check the site’s status below."
+        "save": "[Welsh] Your change could not be saved. Another change may already hold this overseas site, or the application may already have been sent. Check the site's status below.",
+        "remove": "[Welsh] Your change could not be removed. It may already have been removed or sent. Check the site's status below."
       }
     },
     "upgradeTonnage": {
@@ -1595,7 +1595,7 @@
       "adminFee": "[Welsh] Admin fee",
       "tonnageBand": "[Welsh] Tonnage band",
       "tonnageBandDetails": "[Welsh] Upgrade tonnage",
-      "adminFeeNotice": "[Welsh] There’s a {{fee}} admin charge for tonnage band upgrades."
+      "adminFeeNotice": "[Welsh] There's a {{fee}} admin charge for tonnage band upgrades."
     },
     "returnToHome": "[Welsh] Return to home"
   },

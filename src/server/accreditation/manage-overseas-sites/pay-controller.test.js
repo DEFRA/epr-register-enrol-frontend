@@ -319,7 +319,7 @@ describe('#pay (RA-600)', () => {
     const { result } = await server.inject(`${BASE}/pay`)
     expect(result).not.toContain('data-testid="pay-by-card"')
     expect(result).toContain(
-      'is more than the card payment limit of £50,000. You’ll need to pay by bank transfer.'
+      'is more than the card payment limit of £50,000. You&#39;ll need to pay by bank transfer.'
     )
     expect(
       cheerio.load(result)('[data-testid="continue-button"]').text().trim()
@@ -621,8 +621,8 @@ describe('#pay (RA-600)', () => {
       '',
       BASE,
       'This payment has been cancelled',
-      'You’ve started another payment for this application, so this card payment was cancelled without taking any money for it.',
-      'Continue with the other payment that you started or view your application to check whether it’s been paid.',
+      "You've started another payment for this application, so this card payment was cancelled without taking any money for it.",
+      "Continue with the other payment that you started or view your application to check whether it's been paid.",
       'view your application'
     ],
     [
@@ -630,8 +630,8 @@ describe('#pay (RA-600)', () => {
       '/cy',
       `/cy${BASE}`,
       '[Welsh] This payment has been cancelled',
-      '[Welsh] You’ve started another payment for this application, so this card payment was cancelled without taking any money for it.',
-      '[Welsh] Continue with the other payment that you started or [Welsh] view your application [Welsh] to check whether it’s been paid.',
+      "[Welsh] You've started another payment for this application, so this card payment was cancelled without taking any money for it.",
+      "[Welsh] Continue with the other payment that you started or [Welsh] view your application [Welsh] to check whether it's been paid.",
       '[Welsh] view your application'
     ]
   ])(
@@ -1689,7 +1689,7 @@ describe('#pay (RA-600)', () => {
       expect(result).toContain('Pay by bank transfer')
       expect(result).toMatch(/data-testid="bank-amount">£656.00</)
       // Figma: the regulator's details, how long transfers take, and who to contact.
-      expect(result).toContain('Regulator’s bank details')
+      expect(result).toContain('Regulator&#39;s bank details')
       expect(result).toContain('Bank transfers can take 3 to 5 working days.')
       expect(result).toMatch(
         /data-testid="contact-regulator-name">Environment Agency</

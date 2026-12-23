@@ -143,7 +143,7 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       )
       expect(testIdText($, 'total')).toBe('£1,738.00')
       expect(testIdText($, 'admin-fee-notice')).toBe(
-        'There’s a £100 admin charge for tonnage band upgrades.'
+        "There's a £100 admin charge for tonnage band upgrades."
       )
       expect(result).not.toContain('overseas reprocessing site')
       expect(result).toContain('data-testid="pay-by-card"')
@@ -221,7 +221,7 @@ describe('#tonnage band upgrade payment pages (RA-497)', () => {
       )
       expect(testIdText($, 'outstanding-total')).toBe('£1,738.00')
       expect(testIdText($, 'admin-fee-notice')).toBe(
-        'There’s a £100 admin charge for tonnage band upgrades.'
+        "There's a £100 admin charge for tonnage band upgrades."
       )
       expect($('[data-testid="pay-application-charge"]').attr('href')).toBe(
         `${BASE}/pay?resume=1`

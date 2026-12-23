@@ -455,7 +455,7 @@ describe('#upgradeTonnage (RA-497)', () => {
       expect($('[data-testid=change-band-link]').attr('href')).toBe(BAND)
       expect(testIdText($, 'change-band-link')).toBe('View new tonnage band')
       expect(testIdText($, 'admin-fee-notice')).toBe(
-        'There’s a £100 admin charge for tonnage band upgrades.'
+        "There's a £100 admin charge for tonnage band upgrades."
       )
       expect(testIdText($, 'outstanding-total')).toBe('£1,738.00')
       expect($('[data-testid=outstanding-charge]').text()).not.toContain(

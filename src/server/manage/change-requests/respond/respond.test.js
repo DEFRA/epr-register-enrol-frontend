@@ -243,7 +243,7 @@ describe('responding to a queried item (RA-698)', () => {
 
       expect(result).not.toContain('Please confirm the contact details.')
       expect(result).not.toContain('data-testid="query-note"')
-      expect(result).not.toContain('The regulator’s query')
+      expect(result).not.toContain('The regulator&#39;s query')
       expect(result).toContain('data-testid="row-site-name-action"')
       expect(result).toContain('data-testid="row-contact-name-action"')
       expect(result).toContain('data-testid="row-bes-evidence-action"')
