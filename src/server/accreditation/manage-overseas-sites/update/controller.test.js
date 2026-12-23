@@ -302,7 +302,7 @@ describe('#updateOverseasSite (RA-682)', () => {
       expect(result).toContain(`data-testid="interim-new-${CHANGE_ID}-state"`)
       expect(result).toContain('Krakow Depot')
       expect(result).toContain(
-        `href="${CHANGE_APPLICATION}" data-testid="save-and-continue"`
+        `href="${UPDATE}/continue" data-testid="save-and-continue"`
       )
     })
 

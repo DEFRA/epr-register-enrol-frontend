@@ -8,7 +8,13 @@
           <div role="alert">
             <h2 class="govuk-error-summary__title">{{ t('common.errorSummaryTitle') }}</h2>
             <div class="govuk-error-summary__body">
-              <p class="govuk-body" data-testid="error-message">{{ error }}</p>
+              {% if error.href %}
+                <ul class="govuk-list govuk-error-summary__list">
+                  <li><a href="{{ error.href }}" data-testid="error-message">{{ error.text }}</a></li>
+                </ul>
+              {% else %}
+                <p class="govuk-body" data-testid="error-message">{{ error.text }}</p>
+              {% endif %}
             </div>
           </div>
         </div>
@@ -76,7 +82,7 @@
                   </div>
                 {% endfor %}
               {% elif row.missing -%}
-                <strong class="govuk-tag govuk-tag--red" data-testid="row-{{ row.id }}-missing">{{ t('pages.manageOverseasSites.missingInformation') }}</strong>
+                <strong class="govuk-tag govuk-tag--red app-tag--nowrap" data-testid="row-{{ row.id }}-missing">{{ t('pages.manageOverseasSites.missingInformation') }}</strong>
               {%- else -%}
                 {{ row.value }}
               {%- endif -%}

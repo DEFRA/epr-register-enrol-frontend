@@ -230,6 +230,90 @@ describe('#updateOverseasSite adding missing answers (RA-935)', () => {
     })
   })
 
+  // Save and continue checks the ORS before the change application, so the
+  // operator hears of missing answers on the page that tags them.
+  describe('Save and continue', () => {
+    const CONTINUE = `${UPDATE}/continue`
+    const CHANGE_APPLICATION =
+      '/manage/50052/R26EX0500520001ST/Steel/change-application'
+    const MISSING = 'Add the missing information before you continue.'
+    const MISSING_CY =
+      '[Welsh] Add the missing information before you continue.'
+    const stillMissing = () =>
+      makeView({
+        item: updateItem({
+          effective: { operationCodes: ['R4'] },
+          missingFields: ['conditionsOfExport', 'baselCodes']
+        })
+      })
+    const nothingMissing = () =>
+      makeView({
+        item: updateItem({
+          effective: {
+            operationCodes: ['R4'],
+            baselCodes: ['B1010'],
+            conditionsOfExport: true
+          }
+        })
+      })
+
+    test('the button goes through the check', async () => {
+      mockGet(stillMissing())
+      const { result } = await server.inject(UPDATE)
+      expect(result).toContain(
+        `href="${CONTINUE}" data-testid="save-and-continue"`
+      )
+    })
+
+    test('with an answer still missing, stays on the ORS with the error linking to the first missing row', async () => {
+      mockGet(stillMissing())
+      const { statusCode, result } = await server.inject(CONTINUE)
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      const $ = cheerio.load(result)
+      const link = $('[data-testid="error-summary"] a')
+      expect(link.text().trim()).toBe(MISSING)
+      expect(link.attr('href')).toBe('#row-basel-codes')
+      expect($('#row-basel-codes').length).toBe(1)
+      expect($('[data-testid="row-basel-codes-missing"]').length).toBe(1)
+      expect($('[data-testid="row-conditions-of-export-missing"]').length).toBe(
+        1
+      )
+      expect($('[data-testid="save-and-continue"]').attr('href')).toBe(CONTINUE)
+    })
+
+    test('with nothing missing, goes on to the change application', async () => {
+      mockGet(nothingMissing())
+      const { statusCode, headers } = await server.inject(CONTINUE)
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(CHANGE_APPLICATION)
+    })
+
+    test('in Welsh, the error is in Welsh', async () => {
+      mockGet(stillMissing())
+      const { statusCode, result } = await server.inject(`/cy${CONTINUE}`)
+      expect(statusCode).toBe(statusCodes.badRequest)
+      const $ = cheerio.load(result)
+      const link = $('[data-testid="error-summary"] a')
+      expect(link.text().trim()).toBe(MISSING_CY)
+      expect(link.attr('href')).toBe('#row-basel-codes')
+    })
+
+    test('in Welsh, with nothing missing, goes on to the Welsh change application', async () => {
+      mockGet(nothingMissing())
+      const { statusCode, headers } = await server.inject(`/cy${CONTINUE}`)
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(`/cy${CHANGE_APPLICATION}`)
+    })
+
+    test('with no update started, goes back to the ORS', async () => {
+      mockGet(makeView())
+      const { statusCode, headers } = await server.inject(CONTINUE)
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(UPDATE)
+    })
+  })
+
   describe('Basel codes', () => {
     const STEP = `${UPDATE}/details/basel-codes`
 

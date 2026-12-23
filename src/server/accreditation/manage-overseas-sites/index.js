@@ -36,6 +36,7 @@ import {
 } from './steps-controller.js'
 import {
   cancelUpdateController,
+  continueController as continueUpdateController,
   detailsGetController,
   stepGetController,
   stepPostController
@@ -238,6 +239,7 @@ const ROUTES = [
     submittedOptions
   ),
   route('GET', UPDATE, detailsGetController, updateOptions),
+  route('GET', `${UPDATE}/continue`, continueUpdateController, updateOptions),
   route('POST', `${UPDATE}/cancel`, cancelUpdateController, updateOptions),
   // RA-935: these literal paths win over the generic steps' {step}.
   ...Object.entries(answerStepControllers).flatMap(([slug, { get, post }]) => [

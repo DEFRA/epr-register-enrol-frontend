@@ -1453,6 +1453,7 @@
         "upload": "Upload"
       },
       "saveAndContinue": "Save and continue",
+      "answersRequired": "Add the missing information before you continue.",
       "submitted": {
         "title": "Change application submitted",
         "reference": "Your reference number:",

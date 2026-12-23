@@ -1452,6 +1452,7 @@
         "upload": "[Welsh] Upload"
       },
       "saveAndContinue": "[Welsh] Save and continue",
+      "answersRequired": "[Welsh] Add the missing information before you continue.",
       "submitted": {
         "title": "[Welsh] Change application submitted",
         "reference": "[Welsh] Your reference number:",
