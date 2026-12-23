@@ -1,13 +1,14 @@
 import {
   isRegisteredOrsUpdate,
-  onlyMissingChanges
+  updateHasChanges
 } from '../../common/constants/changeRequests.js'
 import { manageSitesText } from '../../accreditation/manage-overseas-sites/view-model.js'
 import { updateRegisteredOrsUrl } from '../helpers/manage-urls.js'
 
-// RA-935: an update that changes nothing is not missing information, so it
-// says so, linking to the ORS's page where it is changed rather than to its
-// check your answers.
+// RA-935: an update that changes nothing says so, even when it also lacks
+// answers (the backend lists both), because adding one is itself a change.
+// Links to the ORS's page where it is changed rather than to its check your
+// answers.
 function noChangesError(site, { t, params, currentLocale, itemHref }) {
   return {
     href: isRegisteredOrsUpdate(site)
@@ -43,8 +44,8 @@ function missingInformationError(site, { t, itemHref }) {
  */
 export function incompleteErrors(incomplete, options) {
   return incomplete.map((site) =>
-    onlyMissingChanges(site)
-      ? noChangesError(site, options)
-      : missingInformationError(site, options)
+    updateHasChanges(site)
+      ? missingInformationError(site, options)
+      : noChangesError(site, options)
   )
 }

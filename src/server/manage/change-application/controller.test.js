@@ -441,17 +441,18 @@ describe('#changeApplication (RA-659)', () => {
         )
       })
 
-      test('with information missing too, it is missing information', async () => {
+      test('with answers missing too, it still says so', async () => {
         mockReads({
           draft: draftOf([
             unchanged({ missingFields: ['changes', 'baselCodes'] })
           ])
         })
-        const { result } = await post(PAGE)
+        const { statusCode, result } = await post(PAGE)
+        expect(statusCode).toBe(statusCodes.badRequest)
         expect(result).toContain(
-          `href="${ITEM_BASE}/update/900181" data-testid="error-request-001">Rotterdam Recycling (001) is missing information`
+          `<a href="${ITEM_BASE}/update/900181" data-testid="error-request-001">You have not made any changes to Rotterdam Recycling (001)</a>`
         )
-        expect(result).not.toContain('You have not made any changes')
+        expect(result).not.toContain('is missing information')
       })
     })
 
