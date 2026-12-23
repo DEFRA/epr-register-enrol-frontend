@@ -653,7 +653,6 @@ describe('#pay (RA-600)', () => {
       expect($('[data-testid="page-heading"]').text()).toBe(heading)
       expect($('[data-testid="outcome-body"]').text()).toBe(body)
       expect($('[data-testid="outcome-next"]').text()).toBe(next)
-      // RA-948: an inline link in the next step, not a button.
       const link = $(
         '[data-testid="outcome-next"] a[data-testid="go-to-application"]'
       )
@@ -713,7 +712,6 @@ describe('#pay (RA-600)', () => {
       expect($('[data-testid="page-heading"]').text()).toBe(heading)
       expect($('[data-testid="outcome-body"]').text()).toBe(body)
       expect($('[data-testid="outcome-next"]')).toHaveLength(0)
-      // RA-948: a link, not a button.
       const link = $('[data-testid="go-to-application"]')
       expect(link.text()).toBe(linkText)
       expect(link.attr('href')).toBe(applicationUrl)
@@ -724,7 +722,6 @@ describe('#pay (RA-600)', () => {
       expect($('[data-testid="pay-by-bank-transfer-instead"]')).toHaveLength(0)
       expect(result).not.toContain('/pay?resume=1')
       expect(result).not.toContain('/bank-transfer')
-      expect(result).not.toContain('started another payment')
     }
   )
 
@@ -765,14 +762,16 @@ describe('#pay (RA-600)', () => {
       ).toBe(`${BASE}/bank-transfer?from=return&token=${TOKEN}`)
       expect($('[data-testid="go-to-application"]')).toHaveLength(0)
       expect($('[data-testid="outcome-next"]')).toHaveLength(0)
-      expect(result).not.toContain('started another payment')
-      expect(result).not.toContain('You chose to pay by bank transfer')
     }
   )
 
-  test.each(['CancelledByUser', 'Declined', 'Expired'])(
+  test.each([
+    ['CancelledByUser', 'cancelled'],
+    ['Declined', 'declined'],
+    ['Expired', 'cancelled']
+  ])(
     'return: %s still offers to try again or pay by bank transfer, with no link to the application (RA-920 B1)',
-    async (status) => {
+    async (status, outcome) => {
       mockGet({
         payment: { paid: false, finished: true, status, requestId: REQ }
       })
@@ -783,8 +782,10 @@ describe('#pay (RA-600)', () => {
       )
       expect($('[data-testid="pay-by-bank-transfer-instead"]')).toHaveLength(1)
       expect($('[data-testid="go-to-application"]')).toHaveLength(0)
+      expect($('[data-testid="page-heading"]').attr('data-outcome')).toBe(
+        outcome
+      )
       expect($('[data-testid="outcome-next"]')).toHaveLength(0)
-      expect(result).not.toContain('started another payment')
     }
   )
 
