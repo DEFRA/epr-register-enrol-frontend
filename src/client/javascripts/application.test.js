@@ -93,17 +93,19 @@ async function loadApplication() {
 // running, a timer could fire after the jsdom environment is torn down and
 // throw "document is not defined". Fake timers that still advance with real
 // time keep the tests unchanged and let each test clear them.
-beforeEach(() => {
-  vi.useFakeTimers({
-    toFake: ['setTimeout', 'clearTimeout'],
-    shouldAdvanceTime: true
+function clearAutocompleteTimersAfterEachTest() {
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout'],
+      shouldAdvanceTime: true
+    })
   })
-})
 
-afterEach(() => {
-  vi.clearAllTimers()
-  vi.useRealTimers()
-})
+  afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
+  })
+}
 
 describe('sampling-plan-upload client validation', () => {
   beforeEach(() => {
@@ -376,6 +378,8 @@ function typeInto(input, value) {
 }
 
 describe('basel/OECD code type-ahead client validation', () => {
+  clearAutocompleteTimersAfterEachTest()
+
   beforeEach(() => {
     document.body.innerHTML = ''
   })
@@ -1018,6 +1022,8 @@ describe('character-count live error clearing', () => {
 })
 
 describe('#country field enhancement', () => {
+  clearAutocompleteTimersAfterEachTest()
+
   beforeEach(() => {
     document.body.innerHTML = ''
   })
