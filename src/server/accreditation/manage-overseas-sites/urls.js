@@ -114,6 +114,10 @@ export function updateBesEvidenceFileDeleteUrl(applicationId, siteId, fileId) {
   return `${updateBesEvidenceUrl(applicationId, siteId)}/${encodeURIComponent(fileId)}/delete`
 }
 
+export function continueUpdateUrl(applicationId, siteId) {
+  return `${updateUrl(applicationId, siteId)}/continue`
+}
+
 export function cancelUpdateUrl(applicationId, siteId) {
   return `${updateUrl(applicationId, siteId)}/cancel`
 }

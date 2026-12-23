@@ -206,3 +206,10 @@
   background-color: govuk-colour('black', $variant: 'tint-95');
   color: $govuk-text-colour;
 }
+
+// RA-935: "Missing information" is wider than GOV.UK's 160px tag max-width,
+// so keep it on one line.
+.app-tag--nowrap {
+  max-width: none;
+  white-space: nowrap;
+}

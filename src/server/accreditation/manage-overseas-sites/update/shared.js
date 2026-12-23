@@ -2,7 +2,7 @@ import { getLocaleAndTranslator } from '../../../common/helpers/get-locale-trans
 import { statusCodes } from '../../../common/constants/status-codes.js'
 import {
   CHANGE_TYPES,
-  MISSING_CHANGES
+  updateHasChanges
 } from '../../../common/constants/changeRequests.js'
 import { logStructuredError } from '../../../common/helpers/logging/log-structured-error.js'
 import {
@@ -14,7 +14,7 @@ import { loadView, redirectToManageSites } from '../controller.js'
 import { organisationIdFrom } from '../session.js'
 import { refusedFields } from '../refusals.js'
 import {
-  changeApplicationUrlFor,
+  continueUpdateUrl,
   manageSitesUrl,
   updateInterimUrls,
   updateUrl
@@ -74,7 +74,7 @@ export async function takeOutEmptyItem(
 ) {
   try {
     const item = resolveUpdate(await loadView(request), siteId)?.item
-    if (!item?.missingFields?.includes(MISSING_CHANGES)) {
+    if (!item || updateHasChanges(item)) {
       return
     }
     await accreditationChangesService.removeSite(
@@ -250,6 +250,19 @@ export function statusOf({ pending, item }) {
   return item ? 'inProgress' : 'approved'
 }
 
+export function detailRowsFor(request, { t }, { view, update }) {
+  return buildDetailRows({
+    t,
+    applicationId: request.params.applicationId,
+    update,
+    materialType: view.materialType
+  })
+}
+
+/**
+ * The ORS's details page. `error` is the page's problem, as text, or as
+ * `{ text, href }` when it is about one row.
+ */
 export function detailsView(
   h,
   request,
@@ -260,6 +273,7 @@ export function detailsView(
   const { applicationId } = request.params
   const { view, update } = loaded
   const { entry, item, pending } = update
+  const problem = typeof error === 'string' ? { text: error } : error
   const updated = request.query?.updated
   const name = `${entry.site.siteName} (${entry.orsId})`
   return h.view(VIEWS.details, {
@@ -273,13 +287,8 @@ export function detailsView(
       updated && !error
         ? updateText(t, `updated.${UPDATED_KEYS[updated]}`)
         : null,
-    error,
-    rows: buildDetailRows({
-      t,
-      applicationId,
-      update,
-      materialType: view.materialType
-    }),
+    error: problem,
+    rows: detailRowsFor(request, { t }, loaded),
     interimSites: buildInterimRows({
       t,
       update,
@@ -288,7 +297,9 @@ export function detailsView(
     addInterimSiteUrl: pending
       ? null
       : updateInterimUrls(applicationId, entry.siteId).new,
-    continueUrl: item ? changeApplicationUrlFor(view, currentLocale) : null,
+    continueUrl: updateHasChanges(item)
+      ? continueUpdateUrl(applicationId, entry.siteId)
+      : null,
     pending
   })
 }

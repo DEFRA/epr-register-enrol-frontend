@@ -6,6 +6,8 @@ import {
 } from '../../common/helpers/overseasSiteLocationValidation.js'
 import {
   applicableCodesForMaterialType,
+  normaliseRecyclingCodes,
+  readConditionsOfExport,
   validateBaselCodes,
   validateRecyclingOperationCodes,
   validateRepatriatedLoads
@@ -259,11 +261,9 @@ export const recyclingOperationGetController = stepHandler(
 export const recyclingOperationPostController = stepHandler(
   ['operationCodes'],
   async (request, h, t, draft) => {
-    const raw = request.payload?.recyclingOperationCodes
-    const codes = [raw ?? []]
-      .flat()
-      .map((code) => (typeof code === 'string' ? code.trim() : ''))
-      .filter(Boolean)
+    const codes = normaliseRecyclingCodes(
+      request.payload?.recyclingOperationCodes
+    )
     const error =
       validateRecyclingOperationCodes(t, codes, draft.materialType) ??
       refusal(
@@ -403,23 +403,22 @@ export const conditionsOfExportGetController = stepHandler(
 export const conditionsOfExportPostController = stepHandler(
   ['conditionsOfExport'],
   async (request, h, t) => {
-    const value = request.payload?.conditionsOfExport
-    if (value !== 'yes' && value !== 'no') {
-      return conditionsView(
-        h,
-        t,
-        request,
-        null,
-        t('pages.addOverseasSite.conditionsOfExport.validation.required')
-      ).code(statusCodes.badRequest)
+    const { answer, error: required } = readConditionsOfExport(
+      t,
+      request.payload?.conditionsOfExport
+    )
+    if (required) {
+      return conditionsView(h, t, request, null, required).code(
+        statusCodes.badRequest
+      )
     }
     const error = refusal(
       t,
-      await patchSite(request, { conditionsOfExport: value === 'yes' }),
+      await patchSite(request, { conditionsOfExport: answer }),
       'conditionsOfExport'
     )
     if (error) {
-      return conditionsView(h, t, request, value, error).code(
+      return conditionsView(h, t, request, RADIO_VALUE[answer], error).code(
         statusCodes.badRequest
       )
     }

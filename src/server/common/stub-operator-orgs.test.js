@@ -15,6 +15,7 @@ import {
   REAPPLY_ORGS,
   REGISTRATION_ONLY_ORG,
   RESUME_PAY_SCOTLAND_ORG,
+  STEEL_MISSING_ANSWERS_ORG,
   exporterRegistrationNumber
 } from './constants/test-orgs.js'
 
@@ -67,6 +68,13 @@ describe('STUB_OPERATOR_RELATIONSHIPS', () => {
       'stub-rel-50051:50051:Resume Pay Scotland Ltd'
     )
     expect(STUB_DEFRA_LINKS['50051']).toBe('50051')
+  })
+
+  test("authorises RA-935's steel missing answers org", () => {
+    expect(STUB_OPERATOR_RELATIONSHIPS).toContain(
+      'stub-rel-50052:50052:Steel Missing Answers Exports Ltd'
+    )
+    expect(STUB_DEFRA_LINKS['50052']).toBe('50052')
   })
 
   test('current relationship id points at the first org', () => {
@@ -129,5 +137,18 @@ describe('RESUME_PAY_SCOTLAND_ORG', () => {
     expect(exporterRegistrationNumber(2026, orgId, agency)).toBe(
       'R26SX0500510001PL'
     )
+  })
+})
+
+// RA-935: the backend's DevExporterOrg.SteelMissingAnswers seeds this org's
+// registration: keep them in step.
+describe('STEEL_MISSING_ANSWERS_ORG', () => {
+  test('matches the backend seed', () => {
+    expect(STEEL_MISSING_ANSWERS_ORG).toEqual({
+      orgId: 50052,
+      orgName: 'Steel Missing Answers Exports Ltd',
+      registrationId: 'aaa000000000000000050052',
+      material: 'steel'
+    })
   })
 })

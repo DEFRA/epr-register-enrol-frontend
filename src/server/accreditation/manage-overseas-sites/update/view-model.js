@@ -1,6 +1,5 @@
 import {
   ITEM_STATUSES,
-  ORS_ANSWER_FIELDS,
   SITE_ACCREDITATION_STATUSES,
   isOrsUpdate,
   orsUpdateDetailsOf
@@ -8,6 +7,7 @@ import {
 import { formatSiteAddress } from '../../../common/helpers/formatSiteAddress.js'
 import { activeInterimSites } from '../../../common/helpers/interimSites.js'
 import { besEvidenceRequired } from '../../../common/helpers/besEvidence.js'
+import { hasValue } from '../../../common/helpers/hasValue.js'
 import {
   findRequestSite,
   findSite,
@@ -20,7 +20,7 @@ import {
   updateBesEvidenceUrl,
   updateStepUrl
 } from '../urls.js'
-import { STEP_FOR_ROW } from './steps.js'
+import { ANSWER_STEP_FOR_FIELD, STEP_FOR_ROW } from './steps.js'
 
 // RA-682: view models for changing an accredited ORS's details, built from
 // the backend's AccreditationChangesView. An ORS in the draft as an
@@ -121,6 +121,44 @@ function besEvidenceRow({ t, applicationId, update }) {
   }
 }
 
+const answerOr = (answer, held) => (hasValue(answer) ? answer : held)
+
+/**
+ * RA-935: the ORS's accreditation answers as the update leaves them: what it
+ * adds where the ORS holds none, else the ORS's own, and the rejected loads
+ * arrangements it proposes. Country and coordinates are the ORS's (AC02).
+ */
+function updateAnswers({ entry, item, details }) {
+  const site = entry.site
+  const effective = item?.effective ?? {}
+  return {
+    country: site.country,
+    coordinates: site.coordinates,
+    operationCodes: answerOr(effective.operationCodes, site.operationCodes),
+    baselCodes: answerOr(effective.baselCodes, entry.heldBaselCodes),
+    rejectedLoadsArrangements:
+      details.repatriatedLoads ?? site.repatriatedLoads,
+    conditionsOfExport: answerOr(
+      effective.conditionsOfExport,
+      site.conditionsOfExport
+    )
+  }
+}
+
+/**
+ * RA-935: an answer the ORS holds none of can be added, and stays changeable
+ * once added. It is missing until the update adds it: before the update is
+ * started, every one that can be added is.
+ */
+function addedAnswers({ entry, item }) {
+  const addable = new Set(entry.addableFields ?? [])
+  return {
+    step: (field) => (addable.has(field) ? ANSWER_STEP_FOR_FIELD[field] : null),
+    missing: (field) =>
+      item ? (item.missingFields ?? []).includes(field) : addable.has(field)
+  }
+}
+
 /**
  * The ORS's summary rows, as RA-492's summary builds them, with the update's
  * details in place of the ORS's own. Editable rows link to their step; a
@@ -130,28 +168,26 @@ export function buildDetailRows({ t, applicationId, update, materialType }) {
   const { entry, details, pending } = update
   const site = entry.site
   const shown = { ...site, ...details }
-  const locked = Object.fromEntries(
-    ORS_ANSWER_FIELDS.map((field) => [field, site[field]])
-  )
-  const rows = siteDetailRows(t, shown, locked)
+  const added = addedAnswers(update)
+  const rows = siteDetailRows(t, shown, updateAnswers(update))
     // RA-682: conditions of export apply to steel and aluminium only.
     .filter(({ field }) => isFieldAskedFor(field, materialType))
-    .map(({ id, label, value }) => ({
-      id,
-      label: ROW_LABELS[id] ? updateText(t, ROW_LABELS[id]) : label,
-      value: id === 'location' ? locationValue(shown) : value,
-      action:
-        STEP_FOR_ROW[id] && !pending
-          ? {
-              href: updateStepUrl(
-                applicationId,
-                entry.siteId,
-                STEP_FOR_ROW[id]
-              ),
-              text: t('pages.manageOverseasSites.change')
-            }
-          : null
-    }))
+    .map(({ id, field, label, value }) => {
+      const step = STEP_FOR_ROW[id] ?? added.step(field)
+      return {
+        id,
+        label: ROW_LABELS[id] ? updateText(t, ROW_LABELS[id]) : label,
+        value: id === 'location' ? locationValue(shown) : value,
+        missing: !pending && Boolean(field) && added.missing(field),
+        action:
+          step && !pending
+            ? {
+                href: updateStepUrl(applicationId, entry.siteId, step),
+                text: t('pages.manageOverseasSites.change')
+              }
+            : null
+      }
+    })
   return [...rows, besEvidenceRow({ t, applicationId, update })]
 }
 

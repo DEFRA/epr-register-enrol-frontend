@@ -35,6 +35,7 @@ import {
   interimStepControllers,
   orsStepControllers
 } from './change-requests/respond/steps.js'
+import { answerStepControllers } from './change-requests/respond/answers.js'
 import {
   checkYourAnswersController as newSiteCheckYourAnswersController,
   newSiteStepControllers,
@@ -290,6 +291,10 @@ const ROUTES = [
     orsStepControllers['contact-details']
   ),
   ...stepRoutes(`${ITEM}/rejected-loads`, orsStepControllers['rejected-loads']),
+  // RA-935: an approved ORS's missing answers.
+  ...Object.entries(answerStepControllers).flatMap(([slug, controllers]) =>
+    stepRoutes(`${ITEM}/${slug}`, controllers)
+  ),
   respond('GET', `${ITEM}/bes-evidence`, besGetController),
   respond('POST', `${ITEM}/bes-evidence`, besPostController, uploadOptions),
   respond(

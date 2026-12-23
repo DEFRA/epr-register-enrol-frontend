@@ -189,6 +189,18 @@ export const RESUME_PAY_SCOTLAND_ORG = {
   agency: 'S'
 }
 
+// RA-935: the one steel exporter, whose approved ORSs lack answers an update
+// must add (conditions of export; R-codes and Basel codes too), as a Re/Ex
+// import leaves them. The backend's DevExporterOrg.SteelMissingAnswers and the
+// fe-tests fixture define the same org: keep all three in step. Reached by URL
+// (/manage/50052/R<YY>EX0500520001ST/Steel), not from the operator page.
+export const STEEL_MISSING_ANSWERS_ORG = {
+  orgId: 50052,
+  orgName: 'Steel Missing Answers Exports Ltd',
+  registrationId: 'aaa000000000000000050052',
+  material: 'steel'
+}
+
 const EXPLORATORY =
   'exploratory: 5 accredited and 5 registered ORSs, nothing raised'
 

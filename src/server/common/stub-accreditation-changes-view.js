@@ -18,7 +18,10 @@ import { requiresConditionsOfExport } from './helpers/overseasSiteAnswerValidati
 import { ORS_FEE, PENCE_PER_POUND } from './helpers/paymentDetails.js'
 import { isQueried, queriedEffective, queryView } from './stub-queried-items.js'
 import {
+  ADDABLE,
   LOCKABLE,
+  addableFieldsOf,
+  heldBaselCodes,
   heldValue,
   isAskedFor,
   lockedFieldsOf
@@ -49,23 +52,30 @@ export function sameValue(a, b) {
 // RA-682: an update's details as well as RA-697's fields. As the backend, an
 // update that changes nothing yet is missing its changes; a seeded one has no
 // proposed details or interim changes. New BES evidence is a change too.
-function updateFields(site, entry) {
+// RA-935: and so is an added answer the ORS lacked, each missing until added.
+function updateFields(site, entry, materialType) {
   const previous = orsUpdateDetailsOf(site)
   const proposed = entry.proposed ?? previous
   const interimSiteChanges = entry.interimSiteChanges ?? []
+  const added = (field) => hasValue(entry.answers[field])
   const changed =
     interimSiteChanges.length > 0 ||
     entry.besEvidenceUploads.length > 0 ||
+    ADDABLE.some(added) ||
     ORS_UPDATE_DETAIL_FIELDS.some(
       (field) => !sameValue(proposed[field], previous[field])
     )
+  const missingFields = [
+    ...(changed ? [] : [MISSING_CHANGES]),
+    ...addableFieldsOf(site, materialType).filter((field) => !added(field))
+  ]
   return {
     siteName: proposed.siteName ?? entry.siteName ?? site.siteName,
     previous,
     proposed,
     interimSiteChanges,
-    missingFields: changed ? [] : [MISSING_CHANGES],
-    isComplete: changed
+    missingFields,
+    isComplete: missingFields.length === 0
   }
 }
 
@@ -127,7 +137,9 @@ function requestSiteView(site, entry, materialType) {
     caseManagementReference: entry.caseManagementReference ?? null,
     query: queryView(site, entry)
   }
-  return isUpdate(entry) ? { ...view, ...updateFields(site, entry) } : view
+  return isUpdate(entry)
+    ? { ...view, ...updateFields(site, entry, materialType) }
+    : view
 }
 
 const siteFor = (sites, item) => sites.find((site) => isItemForSite(item, site))
@@ -194,6 +206,8 @@ export function buildView(
       pendingRequestId: pending?.requestId ?? null,
       pendingRequestStatus: pending?.status ?? null,
       lockedFields: lockedFieldsOf(site),
+      addableFields: addableFieldsOf(site, application.materialType),
+      heldBaselCodes: heldBaselCodes(site),
       site
     }
   }

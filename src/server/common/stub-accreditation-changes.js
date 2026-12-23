@@ -52,6 +52,7 @@ import {
 } from './stub-registration-changes.js'
 import {
   LOCKABLE,
+  addableFieldsOf,
   changedLockedOrsFields,
   lockedFieldsOf,
   storedAnswer
@@ -202,10 +203,17 @@ function patchSite(ctx, siteId) {
   return currentRequest(ctx)
 }
 
+// RA-935: an answer the ORS lacks (its addable fields) is stored as an add's.
 function patchUpdateDetails(ctx, entry, site) {
-  const changedLocked = changedLockedOrsFields(site, ctx.body)
+  const addable = addableFieldsOf(site, ctx.application.materialType)
+  const changedLocked = changedLockedOrsFields(site, ctx.body, addable)
   if (Object.keys(changedLocked).length > 0) {
     throw validationFailed(changedLocked)
+  }
+  for (const field of addable) {
+    if (ctx.body?.[field] != null) {
+      entry.answers[field] = storedAnswer(field, ctx.body[field])
+    }
   }
   for (const field of ORS_UPDATE_DETAIL_FIELDS) {
     if (ctx.body?.[field] !== undefined) {

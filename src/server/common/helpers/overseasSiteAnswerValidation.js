@@ -76,6 +76,14 @@ function joinWithOr(t, items) {
   return `${items.slice(0, -1).join(', ')} ${or} ${last}`
 }
 
+// hapi sends one ticked box as a string and several as an array.
+export function normaliseRecyclingCodes(raw) {
+  return [raw ?? []]
+    .flat()
+    .map((code) => (typeof code === 'string' ? code.trim() : ''))
+    .filter(Boolean)
+}
+
 export function validateRecyclingOperationCodes(t, codes, materialType) {
   const applicable = applicableCodesForMaterialType(materialType)
   if (codes.length === 0 || !codes.every((code) => applicable.includes(code))) {
@@ -180,11 +188,22 @@ export function requiresConditionsOfExport(materialType) {
   return STEEL_ALU_MATERIALS.has(materialType)
 }
 
+const CONDITIONS_OF_EXPORT_REQUIRED =
+  'pages.addOverseasSite.conditionsOfExport.validation.required'
+
 export function validateConditionsOfExport(t, value, materialType) {
   if (!requiresConditionsOfExport(materialType)) {
     return null
   }
-  return typeof value === 'boolean'
-    ? null
-    : t('pages.addOverseasSite.conditionsOfExport.validation.required')
+  return typeof value === 'boolean' ? null : t(CONDITIONS_OF_EXPORT_REQUIRED)
+}
+
+/**
+ * @returns {{answer: boolean, error: null} | {answer: null, error: string}}
+ */
+export function readConditionsOfExport(t, value) {
+  if (value !== 'yes' && value !== 'no') {
+    return { answer: null, error: t(CONDITIONS_OF_EXPORT_REQUIRED) }
+  }
+  return { answer: value === 'yes', error: null }
 }
