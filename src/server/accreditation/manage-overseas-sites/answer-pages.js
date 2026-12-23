@@ -55,11 +55,11 @@ function baselView(t, step, values, errors) {
 }
 
 const baselCodes = {
-  get(request, h, t, step) {
+  get(_request, _h, t, step) {
     const codes = step.answer ?? []
     return baselView(t, step, codes.length > 0 ? codes : [''], {})
   },
-  post(request, h, t, step) {
+  post(request, _h, t, step) {
     const { edited, values } = readBaselCodesForm(request.payload)
     if (edited) {
       return baselView(t, step, values, {})
@@ -87,10 +87,10 @@ function recyclingView(t, step, selected, error) {
 }
 
 const recyclingOperation = {
-  get(request, h, t, step) {
+  get(_request, _h, t, step) {
     return recyclingView(t, step, step.answer ?? [], null)
   },
-  post(request, h, t, step) {
+  post(request, _h, t, step) {
     const codes = [request.payload?.recyclingOperationCodes ?? []]
       .flat()
       .map((code) => (typeof code === 'string' ? code.trim() : ''))
@@ -112,10 +112,10 @@ function conditionsView(t, step, selected, error) {
 }
 
 const conditionsOfExport = {
-  get(request, h, t, step) {
+  get(_request, _h, t, step) {
     return conditionsView(t, step, RADIO_VALUE[step.answer], null)
   },
-  post(request, h, t, step) {
+  post(request, _h, t, step) {
     const value = request.payload?.conditionsOfExport
     if (value !== 'yes' && value !== 'no') {
       return conditionsView(
