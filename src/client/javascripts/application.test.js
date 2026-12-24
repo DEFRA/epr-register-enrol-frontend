@@ -88,6 +88,25 @@ async function loadApplication() {
   return import('./application.js')
 }
 
+// accessible-autocomplete polls its input every 100 ms and debounces its
+// status message by 1.4 s, and its components are never unmounted here. Left
+// running, a timer could fire after the jsdom environment is torn down and
+// throw "document is not defined". Fake timers that still advance with real
+// time keep the tests unchanged and let each test clear them.
+function clearAutocompleteTimersAfterEachTest() {
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout'],
+      shouldAdvanceTime: true
+    })
+  })
+
+  afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
+  })
+}
+
 describe('sampling-plan-upload client validation', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
@@ -359,6 +378,8 @@ function typeInto(input, value) {
 }
 
 describe('basel/OECD code type-ahead client validation', () => {
+  clearAutocompleteTimersAfterEachTest()
+
   beforeEach(() => {
     document.body.innerHTML = ''
   })
@@ -1001,6 +1022,8 @@ describe('character-count live error clearing', () => {
 })
 
 describe('#country field enhancement', () => {
+  clearAutocompleteTimersAfterEachTest()
+
   beforeEach(() => {
     document.body.innerHTML = ''
   })

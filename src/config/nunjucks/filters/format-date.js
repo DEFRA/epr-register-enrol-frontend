@@ -1,5 +1,7 @@
-import { format, isDate, parseISO } from 'date-fns'
-import { cy } from 'date-fns/locale'
+import { format } from 'date-fns/format'
+import { isDate } from 'date-fns/isDate'
+import { parseISO } from 'date-fns/parseISO'
+import { cy } from 'date-fns/locale/cy'
 
 export function formatDate(
   value,
