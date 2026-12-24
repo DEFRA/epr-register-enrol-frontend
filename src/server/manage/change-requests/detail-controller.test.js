@@ -1699,7 +1699,7 @@ describe('#manageChangeRequestDetailController', () => {
         )
         expect(result).not.toContain(NOTE)
         expect(result).not.toContain('data-testid="query-note"')
-        expect(result).not.toContain('The regulator’s query')
+        expect(result).not.toContain('The regulator&#39;s query')
       }
 
       test('is not shown to an operator with an accreditation', async () => {

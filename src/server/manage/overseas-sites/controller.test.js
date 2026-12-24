@@ -841,7 +841,7 @@ describe('#manageOverseasSitesController', () => {
         const { result } = await getListPage(query, { changes })
 
         expect(result).toContain(
-          'There’s currently a change application ready to submit.'
+          'There&#39;s currently a change application ready to submit.'
         )
       }
     )
@@ -1501,7 +1501,7 @@ describe('#manageOverseasSitesController', () => {
       )
 
       expect(result).toMatch(
-        /data-testid="requests-banner"[\s\S]*?id="requests-banner-title">\s*In-year change application\s*<[\s\S]*?There’s currently a change application ready to submit\.[\s\S]*?href="\/manage\/org-123\/R27EX0500180001PL\/Plastic\/change-application" data-testid="view-requests-link">View change application</
+        /data-testid="requests-banner"[\s\S]*?id="requests-banner-title">\s*In-year change application\s*<[\s\S]*?There&#39;s currently a change application ready to submit\.[\s\S]*?href="\/manage\/org-123\/R27EX0500180001PL\/Plastic\/change-application" data-testid="view-requests-link">View change application</
       )
     })
 
@@ -1515,7 +1515,7 @@ describe('#manageOverseasSitesController', () => {
 
       expect(result).toContain('[Welsh] In-year change application')
       expect(result).toContain(
-        '[Welsh] There’s currently a change application ready to submit.'
+        '[Welsh] There&#39;s currently a change application ready to submit.'
       )
       expect(result).toMatch(
         /data-testid="view-requests-link">\[Welsh\] View change application</
@@ -1563,7 +1563,7 @@ describe('#manageOverseasSitesController', () => {
       )
 
       expect(result).toContain(
-        'There’s currently a change application ready to submit.'
+        'There&#39;s currently a change application ready to submit.'
       )
       expect(result).not.toContain('data-testid="pending-change-banner"')
     })
