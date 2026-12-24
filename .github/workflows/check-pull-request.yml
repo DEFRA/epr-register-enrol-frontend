@@ -123,12 +123,15 @@ jobs:
       - name: Checkout and build matching backend
         if: steps.be-branch.outputs.exists == 'true'
         id: build-be
+        env:
+          # Skip the backend unit tests only for PRs into main: the backend PR's own check runs them
+          # there, but it doesn't run on PRs into release-* branches, so build with tests for those.
+          SKIP_BE_TESTS: ${{ github.base_ref == 'main' && 'true' || 'false' }}
         run: |
           git clone --branch ${{ github.head_ref }} --depth 1 https://github.com/DEFRA/epr-register-enrol-backend.git _be
           cd _be
           SHA=$(git rev-parse --short HEAD)
-          # The backend PR's own check runs its unit tests; skip them here.
-          docker build --build-arg SKIP_TESTS=true -t defradigital/epr-register-enrol-backend:$SHA .
+          docker build --build-arg SKIP_TESTS=$SKIP_BE_TESTS -t defradigital/epr-register-enrol-backend:$SHA .
           echo "tag=$SHA" >> "$GITHUB_OUTPUT"
 
       - name: Run e2e tests on ${{ steps.e2e-branch.outputs.ref }}
