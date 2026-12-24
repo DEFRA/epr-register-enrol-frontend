@@ -159,7 +159,7 @@ describe('#buildQueryTaskListViewModel', () => {
     }
   )
 
-  test('exporter journey shows the overseas sites and BES evidence as separate read-only tasks when another section is Queried', () => {
+  test('exporter journey still shows the overseas sites and BES evidence as one read-only task when another section is Queried', () => {
     const vm = buildQueryTaskListViewModel(
       makeApplication({
         isExporter: true,
@@ -170,11 +170,13 @@ describe('#buildQueryTaskListViewModel', () => {
       t
     )
     const testIds = vm.tasks.map((task) => task.testId)
-    expect(testIds).toContain('task-overseas-sites')
-    expect(testIds).toContain('task-bes-evidence')
-    expect(testIds).not.toContain('task-overseas-sites-bes-evidence')
+    expect(testIds).toContain('task-overseas-sites-bes-evidence')
+    expect(testIds).not.toContain('task-overseas-sites')
+    expect(testIds).not.toContain('task-bes-evidence')
     expect(
-      vm.tasks.find((task) => task.testId === 'task-bes-evidence').readOnly
+      vm.tasks.find(
+        (task) => task.testId === 'task-overseas-sites-bes-evidence'
+      ).readOnly
     ).toBe(true)
   })
 

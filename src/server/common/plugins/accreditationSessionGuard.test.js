@@ -209,10 +209,7 @@ describe('isLockedSectionWrite', () => {
   })
 
   // RA-903: the overseas sites and BES evidence are answered together.
-  test.each([
-    ['upload-evidence-for-overseas-site', 'overseasSites', 'besEvidence'],
-    ['select-overseas-sites', 'besEvidence', 'overseasSites']
-  ])(
+  test.each([['select-overseas-sites', 'besEvidence', 'overseasSites']])(
     'false for a POST to /%s when only %s is Queried, because the pair is answered together',
     (segment, queriedField, ownField) => {
       const application = {

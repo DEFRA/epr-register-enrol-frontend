@@ -64,9 +64,24 @@ describe('#flagBesEvidence', () => {
     expect(flagged.accredited[1].besNeeded).toBe(true)
   })
 
-  test('lists the files but never asks for evidence while the application is queried', () => {
+  test.each([
+    ['the sites', { overseasSites: { sectionStatus: 'Queried' } }],
+    ['the BES evidence', { besEvidence: { sectionStatus: 'Queried' } }]
+  ])('asks for evidence when %s were queried', (_, queried) => {
     const flagged = flagBesEvidence(sections(), {
-      applicationStatus: 'Queried'
+      applicationStatus: 'Queried',
+      ...queried
+    })
+    expect(flagged.accredited.map((s) => s.besNeeded)).toEqual([true, false])
+    expect(flagged.accredited[1].besFiles).toHaveLength(1)
+  })
+
+  test('lists the files but does not ask for evidence when another section is queried', () => {
+    const flagged = flagBesEvidence(sections(), {
+      applicationStatus: 'Queried',
+      overseasSites: { sectionStatus: 'Completed' },
+      besEvidence: { sectionStatus: 'Completed' },
+      prns: { sectionStatus: 'Queried' }
     })
     expect(flagged.accredited.map((s) => s.besNeeded)).toEqual([false, false])
     expect(flagged.accredited[1].besFiles).toHaveLength(1)
