@@ -400,7 +400,7 @@ describe('#confirmOverseasSitesController', () => {
       )
     })
 
-    test('leaves the BES evidence alone when the sites were queried', async () => {
+    test('completes both the sites and the evidence when the sites were queried', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
         makeApplication({
           applicationStatus: 'Queried',
@@ -419,9 +419,13 @@ describe('#confirmOverseasSitesController', () => {
         payload: { submitAction: 'confirm' }
       })
 
-      expect(patchSpy).toHaveBeenCalledTimes(1)
+      expect(patchSpy).toHaveBeenCalledTimes(2)
       expect(patchSpy).toHaveBeenCalledWith(
         expect.stringContaining('/overseas-sites'),
+        { sectionStatus: 'Completed' }
+      )
+      expect(patchSpy).toHaveBeenCalledWith(
+        expect.stringContaining('/bes-evidence'),
         { sectionStatus: 'Completed' }
       )
     })
@@ -500,49 +504,48 @@ describe('#confirmOverseasSitesController', () => {
       )
     })
 
-    test('goes on to the BES upload when only the sites were queried, because the pair is answered together', async () => {
-      vi.spyOn(apiClient, 'get').mockResolvedValue(
-        makeApplication({
-          applicationStatus: 'Queried',
+    test.each([
+      [
+        'only the sites',
+        {
           overseasSites: { sectionStatus: 'Queried', sites: [SITE_ONE] },
           besEvidence: { sectionStatus: 'Completed' }
-        })
-      )
-      vi.spyOn(apiClient, 'patch').mockResolvedValue({})
-
-      const { statusCode, headers } = await server.inject({
-        method: 'POST',
-        url: `/accreditation/confirm-overseas-sites/${APPLICATION_ID}`,
-        payload: { submitAction: 'confirm' }
-      })
-
-      expect(statusCode).toBe(statusCodes.redirect)
-      expect(headers.location).toBe(
-        `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
-      )
-    })
-
-    test('goes on to the BES upload when the sites were queried together with it', async () => {
-      vi.spyOn(apiClient, 'get').mockResolvedValue(
-        makeApplication({
-          applicationStatus: 'Queried',
+        }
+      ],
+      [
+        'the sites together with the evidence',
+        {
           overseasSites: { sectionStatus: 'Queried', sites: [SITE_ONE] },
           besEvidence: { sectionStatus: 'Queried' }
+        }
+      ],
+      [
+        'only the evidence',
+        {
+          overseasSites: { sectionStatus: 'Completed', sites: [SITE_ONE] },
+          besEvidence: { sectionStatus: 'Queried' }
+        }
+      ]
+    ])(
+      'goes on to the task list, which leads to the query task list, when %s were queried',
+      async (_, sections) => {
+        vi.spyOn(apiClient, 'get').mockResolvedValue(
+          makeApplication({ applicationStatus: 'Queried', ...sections })
+        )
+        vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+
+        const { statusCode, headers } = await server.inject({
+          method: 'POST',
+          url: `/accreditation/confirm-overseas-sites/${APPLICATION_ID}`,
+          payload: { submitAction: 'confirm' }
         })
-      )
-      vi.spyOn(apiClient, 'patch').mockResolvedValue({})
 
-      const { statusCode, headers } = await server.inject({
-        method: 'POST',
-        url: `/accreditation/confirm-overseas-sites/${APPLICATION_ID}`,
-        payload: { submitAction: 'confirm' }
-      })
-
-      expect(statusCode).toBe(statusCodes.redirect)
-      expect(headers.location).toBe(
-        `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
-      )
-    })
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(headers.location).toBe(
+          `/accreditation/task-list/${APPLICATION_ID}`
+        )
+      }
+    )
   })
 
   // RA-xxx: the section is not marked complete while a site in the application
@@ -708,6 +711,93 @@ describe('#confirmOverseasSitesController - missing BES evidence', () => {
       expect(patchSpy).not.toHaveBeenCalled()
     }
   )
+
+  describe('in a query', () => {
+    const queriedWith = (sections, ...sites) =>
+      makeApplication({
+        applicationStatus: 'Queried',
+        overseasSites: { sectionStatus: 'Queried', sites },
+        besEvidence: { sectionStatus: 'Completed' },
+        ...sections
+      })
+
+    test.each([
+      ['has no files', NO_FILES_SITE],
+      ['only has an infected file', INFECTED_SITE]
+    ])(
+      'turns back to the site list, patching nothing, when a site %s',
+      async (_, site) => {
+        vi.spyOn(apiClient, 'get').mockResolvedValue(
+          queriedWith({}, SITE_ONE, site)
+        )
+        const patchSpy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+
+        const { statusCode, headers } = await confirm()
+
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(headers.location).toBe(LIST_URL)
+        expect(patchSpy).not.toHaveBeenCalled()
+      }
+    )
+
+    test('turns back when only the evidence was queried', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        queriedWith(
+          {
+            overseasSites: {
+              sectionStatus: 'Completed',
+              sites: [SITE_ONE, NO_FILES_SITE]
+            },
+            besEvidence: { sectionStatus: 'Queried' }
+          },
+          SITE_ONE,
+          NO_FILES_SITE
+        )
+      )
+      const patchSpy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+
+      const { headers } = await confirm()
+
+      expect(headers.location).toBe(LIST_URL)
+      expect(patchSpy).not.toHaveBeenCalled()
+    })
+
+    test('names each site missing evidence on the list', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        queriedWith({}, SITE_ONE, NO_FILES_SITE)
+      )
+      const turnedBack = await confirm()
+      const cookie = turnedBack.headers['set-cookie']
+        .map((c) => c.split(';')[0])
+        .join('; ')
+
+      const list = await server.inject({
+        method: 'GET',
+        url: LIST_URL,
+        headers: { cookie }
+      })
+
+      expect(list.result).toContain(
+        `<a href="${LIST_URL}/edit/900002" data-testid="incomplete-site-error-0">Upload evidence of broadly equivalent standards for Site Beta</a>`
+      )
+      expect(list.result).toContain('accredited-site-bes-needed-900002')
+      expect(list.result).not.toContain('accredited-site-bes-needed-900001')
+    })
+
+    test('completes both sections once every site has clean evidence', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        queriedWith({}, SITE_ONE, SITE_TWO)
+      )
+      const patchSpy = vi.spyOn(apiClient, 'patch').mockResolvedValue({})
+
+      const { headers } = await confirm()
+
+      expect(headers.location).toBe(
+        `/accreditation/task-list/${APPLICATION_ID}`
+      )
+      expect(patchSpy).toHaveBeenCalledTimes(2)
+    })
+  })
 
   test('the list then names each site missing evidence, once', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue(

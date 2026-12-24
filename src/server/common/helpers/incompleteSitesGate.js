@@ -74,15 +74,23 @@ export function redirectIfSitesIncomplete({
 }
 
 /**
- * Outside a query the BES evidence is part of the sites task, so confirming the
- * sites also needs every site that requires evidence to have clean files. Turns
- * the operator back to the site list, which names each site missing it.
+ * The BES evidence is part of the sites task, in a query as well as outside
+ * one. Confirming the sites, submitting the application and resubmitting it
+ * after a query all need every site that requires evidence to have clean files.
+ * Turns the operator back to the site list, which names each site missing it.
+ *
+ * Only when the operator can add the evidence right now. If the section is
+ * read-only (a locked application, or a query about some other section), the
+ * operator could not upload it, so turning them back would leave them stuck.
  * @param {object} params
  * @param {import('@hapi/hapi').Request} params.request
  * @param {import('@hapi/hapi').ResponseToolkit} params.h
  * @param {object} params.application - application record
  * @param {string} params.applicationId
- * @param {object[]} params.sites - the selected sites
+ * @param {object[]} [params.sites] - the sites to check; defaults to the
+ *   application's selected sites
+ * @param {'confirm-sites-bes'|'query-response-bes'|'submit-bes'} [params.check]
+ *   - which gate sent the operator back, for the log
  * @returns {object|null} a redirect to return immediately, or null to proceed
  */
 export function redirectIfBesEvidenceMissing({
@@ -90,8 +98,19 @@ export function redirectIfBesEvidenceMissing({
   h,
   application,
   applicationId,
-  sites
+  sites = (application.overseasSites?.sites ?? []).filter(
+    (site) => site.selected !== false
+  ),
+  check = 'confirm-sites-bes'
 }) {
+  const { blocked, readOnly } = resolveQueriedSectionAccess(
+    application,
+    accessSectionStatus(application, 'besEvidence')
+  )
+  if (blocked || readOnly) {
+    return null
+  }
+
   const missing = sites.filter((site) => !besEvidenceComplete(site))
   if (missing.length === 0) {
     return null
@@ -99,6 +118,7 @@ export function redirectIfBesEvidenceMissing({
 
   logMissingBesEvidence({
     request,
+    check,
     organisationId: application.organisationId,
     applicationId,
     sites: missing

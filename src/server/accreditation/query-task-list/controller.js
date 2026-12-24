@@ -6,7 +6,7 @@ import {
   reExBackLinkFromSession
 } from '../../common/helpers/accreditationUrls.js'
 import { fetchApplicationOrRenderSimpleErrorPage } from '../../common/helpers/fetchApplicationOrRenderError.js'
-import { isCombinedOrsBesQuery } from '../../common/helpers/regulatorQuery.js'
+import { combinedOrsBesStatus } from '../../common/helpers/combinedOrsBesStatus.js'
 
 const SECTION_STATUS_CONFIG = {
   NotStarted: { tagText: 'Not started', tagClass: 'govuk-tag--grey' },
@@ -53,33 +53,19 @@ function allSectionTasks(application, t) {
     return tasks
   }
 
-  if (isCombinedOrsBesQuery(application)) {
-    // RA-698: queried together, so one task. It opens the ORS section, whose
-    // confirmation continues to the BES upload.
-    tasks.push({
-      label: t('pages.taskList.tasks.overseasSitesAndBesEvidence'),
-      url: `/accreditation/select-overseas-sites/${applicationId}`,
-      status: 'Queried',
-      testId: 'task-overseas-sites-bes-evidence'
-    })
-    return tasks
-  }
-
+  // The sites and their BES evidence are one task, as on the task list. It
+  // opens the site list, where each site's evidence is managed. It is only
+  // editable while either part is queried.
   const { overseasSites, besEvidence } = application
-  tasks.push(
-    {
-      label: t('pages.taskList.tasks.overseasSites'),
-      url: `/accreditation/select-overseas-sites/${applicationId}`,
-      status: overseasSites?.sectionStatus,
-      testId: 'task-overseas-sites'
-    },
-    {
-      label: t('pages.taskList.tasks.besEvidence'),
-      url: `/accreditation/upload-evidence-for-overseas-site/${applicationId}`,
-      status: besEvidence?.sectionStatus,
-      testId: 'task-bes-evidence'
-    }
-  )
+  tasks.push({
+    label: t('pages.taskList.tasks.overseasSitesAndBesEvidence'),
+    url: `/accreditation/select-overseas-sites/${applicationId}`,
+    status: combinedOrsBesStatus(
+      overseasSites?.sectionStatus,
+      besEvidence?.sectionStatus
+    ),
+    testId: 'task-overseas-sites-bes-evidence'
+  })
 
   return tasks
 }

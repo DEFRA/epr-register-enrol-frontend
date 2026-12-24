@@ -100,7 +100,6 @@ const SECTION_STATUS_FIELD_BY_ROUTE_SEGMENT = {
   'confirm-overseas-sites': 'overseasSites',
   'add-overseas-site': 'overseasSites',
   'add-interim-site': 'overseasSites',
-  'upload-evidence-for-overseas-site': 'besEvidence',
   'cya-evidence-for-overseas-site': 'besEvidence',
   'check-site-conditions': 'besEvidence',
   'upload-bes-evidence': 'besEvidence',
