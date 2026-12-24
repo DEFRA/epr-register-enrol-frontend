@@ -12,6 +12,7 @@ import {
 } from '../../common/helpers/accreditationSelection.js'
 import { operatorHomeUrl } from '../../common/helpers/test-pages-access.js'
 import { fetchApplicationOrRenderSimpleErrorPage } from '../../common/helpers/fetchApplicationOrRenderError.js'
+import { combinedOrsBesStatus } from '../../common/helpers/combinedOrsBesStatus.js'
 
 const SECTION_STATUS_CONFIG = {
   NotStarted: { tagText: 'Not started', tagClass: 'govuk-tag--grey' },
@@ -54,30 +55,6 @@ function applyLockedRendering(task) {
     locked: !viewable,
     readOnly: viewable && task.status !== 'Queried'
   }
-}
-
-const ANSWERED_STATUSES = ['Completed', 'Submitted']
-
-// One task for the sites and their BES evidence: queried if either part is,
-// answered (the furthest status of the two) only when both are, not started
-// only when neither has begun.
-function combinedOrsBesStatus(overseasStatus, besStatus) {
-  const parts = [overseasStatus ?? 'NotStarted', besStatus ?? 'NotStarted']
-  if (parts.includes('Queried')) {
-    return 'Queried'
-  }
-  // Both parts answered: the furthest status wins, so a locked application
-  // whose sections are Submitted keeps its task viewable (AC6) rather than
-  // falling through to InProgress, which applyLockedRendering locks.
-  if (parts.every((p) => ANSWERED_STATUSES.includes(p))) {
-    return ANSWERED_STATUSES[
-      Math.max(...parts.map((p) => ANSWERED_STATUSES.indexOf(p)))
-    ]
-  }
-  if (parts.every((p) => p === 'NotStarted')) {
-    return 'NotStarted'
-  }
-  return 'InProgress'
 }
 
 export function buildTaskListViewModel(application, t) {

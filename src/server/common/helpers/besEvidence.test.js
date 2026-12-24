@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   besEvidenceComplete,
   besEvidenceRequired,
-  evidenceListUrl,
+  siteListUrl,
   evidenceStatus,
   isRejectedUpload,
   removeBesEvidenceFile
@@ -225,15 +225,9 @@ describe('#isRejectedUpload', () => {
   })
 })
 
-describe('#evidenceListUrl', () => {
-  test('is the evidence list while queried', () => {
-    expect(evidenceListUrl('app-1', true)).toBe(
-      '/accreditation/upload-evidence-for-overseas-site/app-1'
-    )
-  })
-
-  test('is the site list otherwise', () => {
-    expect(evidenceListUrl('app-1', false)).toBe(
+describe('#siteListUrl', () => {
+  test('is the site list, where the evidence for each site is managed', () => {
+    expect(siteListUrl('app-1')).toBe(
       '/accreditation/select-overseas-sites/app-1'
     )
   })

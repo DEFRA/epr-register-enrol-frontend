@@ -4,6 +4,7 @@ import {
   formatDate,
   isRejectedUpload
 } from '../../common/helpers/besEvidence.js'
+import { isCombinedOrsBesQuery } from '../../common/helpers/regulatorQuery.js'
 
 const SECTION_KEYS = ['accredited', 'newSites', 'registeredSitesAdded']
 
@@ -17,11 +18,14 @@ function besFiles(site) {
 }
 
 // Each site lists its evidence, which the page shows read-only wherever the
-// sites can't be changed (locked, or another section queried). Outside a query
-// it also shows whether evidence is still needed; while queried that is
-// handled on the evidence list.
+// sites can't be changed (locked, or another section queried). It also shows
+// whether evidence is still needed, wherever the operator can add it: outside a
+// query, and when the sites or the evidence are the queried section. Another
+// section's query leaves the evidence read-only, so nothing is asked for.
 export function flagBesEvidence(sections, application) {
-  const queried = application?.applicationStatus === 'Queried'
+  const queried =
+    application?.applicationStatus === 'Queried' &&
+    !isCombinedOrsBesQuery(application)
   const flag = (sites) =>
     sites.map((site) => ({
       ...site,

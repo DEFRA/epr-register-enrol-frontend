@@ -657,4 +657,159 @@ describe('#queryDeclarationController', () => {
       expect(statusCode).toBe(statusCodes.ok)
     })
   })
+
+  // The evidence is part of the sites task, so a query response is refused
+  // while a site that needs it has none - but only when the operator can add it.
+  describe('a site needs BES evidence it does not have', () => {
+    const LIST_URL = `/accreditation/select-overseas-sites/${APPLICATION_ID}`
+    const DECLARATION_URL = `/accreditation/query-declaration/${APPLICATION_ID}`
+    const COMPLETE_ANSWERS = {
+      country: 'Algeria',
+      addressLine1: '1 Rue Didouche Mourad',
+      townOrCity: 'Algiers',
+      coordinates: '36.7538, 3.0588',
+      contactName: 'Amine Haddad',
+      contactEmail: 'amine@example.com',
+      operationCodes: ['R3'],
+      code1: 'A1181',
+      repatriatedLoads: 'Returned within 30 days',
+      isEu: false,
+      isOecd: false,
+      selected: true
+    }
+    const site = (siteId, siteName, overrides = {}) => ({
+      siteId,
+      siteName,
+      ...COMPLETE_ANSWERS,
+      ...overrides
+    })
+    const withEvidence = (scanStatus) => ({
+      besEvidence: { besEvidenceUploads: [{ scanStatus }] }
+    })
+    const NO_EVIDENCE = site(910001, 'Algiers Glass Recycling')
+    const CLEAN = site(910002, 'Oran Glass Recycling', withEvidence('Clean'))
+
+    // Both sections answered, so the sections that are queried are set by the
+    // test.
+    const application = (sections, ...sites) =>
+      makeApplication({
+        materialType: 'Plastic',
+        isExporter: true,
+        prns: { sectionStatus: 'Completed' },
+        overseasSites: { sectionStatus: 'Completed', sites },
+        besEvidence: { sectionStatus: 'Completed' },
+        ...sections
+      })
+    const sitesQueried = (...sites) =>
+      application(
+        { overseasSites: { sectionStatus: 'Queried', sites } },
+        ...sites
+      )
+
+    const resubmit = () =>
+      server.inject({
+        method: 'POST',
+        url: DECLARATION_URL,
+        payload: { fullName: 'Jane Doe', role: 'Manager' }
+      })
+
+    test.each([
+      ['has no file', NO_EVIDENCE],
+      [
+        'is still being scanned',
+        site(910003, 'Blida Glass', withEvidence('Pending'))
+      ],
+      [
+        'failed the virus scan',
+        site(910004, 'Annaba Glass', withEvidence('Infected'))
+      ]
+    ])(
+      'refuses to resubmit when the evidence %s, and nothing is sent to the backend',
+      async (_, needy) => {
+        vi.spyOn(apiClient, 'get').mockResolvedValue(sitesQueried(CLEAN, needy))
+        const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+
+        const page = await server.inject({
+          method: 'GET',
+          url: DECLARATION_URL
+        })
+        const submitted = await resubmit()
+
+        expect(page.statusCode).toBe(statusCodes.redirect)
+        expect(page.headers.location).toBe(LIST_URL)
+        expect(submitted.statusCode).toBe(statusCodes.redirect)
+        expect(submitted.headers.location).toBe(LIST_URL)
+        expect(postSpy).not.toHaveBeenCalled()
+      }
+    )
+
+    test('refuses when only the evidence was queried, because the pair is answered together', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        application({ besEvidence: { sectionStatus: 'Queried' } }, NO_EVIDENCE)
+      )
+      const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({})
+
+      const { headers } = await resubmit()
+
+      expect(headers.location).toBe(LIST_URL)
+      expect(postSpy).not.toHaveBeenCalled()
+    })
+
+    test('resubmits once every site has clean evidence', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(sitesQueried(CLEAN))
+      const postSpy = vi
+        .spyOn(apiClient, 'post')
+        .mockResolvedValue(makeApplication({ applicationStatus: 'Updated' }))
+
+      const page = await server.inject({
+        method: 'GET',
+        url: DECLARATION_URL
+      })
+      const { statusCode } = await resubmit()
+
+      expect(page.statusCode).toBe(statusCodes.ok)
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(postSpy).toHaveBeenCalledWith(
+        expect.stringContaining('/resubmit'),
+        expect.anything()
+      )
+    })
+
+    test.each([
+      ['in the EU', { isEu: true }],
+      ['in the OECD', { isOecd: true }],
+      ['exempt through its conditions of export', { conditionsOfExport: true }]
+    ])('needs no evidence for a site %s', async (_, overrides) => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        sitesQueried(site(910005, 'No evidence needed', overrides))
+      )
+
+      const { statusCode } = await server.inject({
+        method: 'GET',
+        url: DECLARATION_URL
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+    })
+
+    test('does not trap the operator when another section was queried and the evidence is read-only', async () => {
+      vi.spyOn(apiClient, 'get').mockResolvedValue(
+        application({ prns: { sectionStatus: 'Queried' } }, NO_EVIDENCE)
+      )
+      const postSpy = vi
+        .spyOn(apiClient, 'post')
+        .mockResolvedValue(makeApplication({ applicationStatus: 'Updated' }))
+
+      const page = await server.inject({
+        method: 'GET',
+        url: DECLARATION_URL
+      })
+      const { statusCode, headers } = await resubmit()
+
+      expect(page.statusCode).toBe(statusCodes.ok)
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).not.toBe(LIST_URL)
+      expect(postSpy).toHaveBeenCalled()
+    })
+  })
 })

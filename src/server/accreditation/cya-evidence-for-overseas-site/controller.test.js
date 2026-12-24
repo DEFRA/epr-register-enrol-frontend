@@ -333,7 +333,6 @@ describe('#cyaEvidenceForSiteController', () => {
     // upload-more-evidence - a screen an amending operator never saw - whose
     // own back link then dropped them on the raw upload-file form.
     describe('back link (RA-588)', () => {
-      const EVIDENCE_LIST_URL = `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
       const SITE_LIST_URL = `/accreditation/select-overseas-sites/${APPLICATION_ID}`
 
       function backLinkHref(html) {
@@ -366,7 +365,7 @@ describe('#cyaEvidenceForSiteController', () => {
         expect(href).not.toContain('/accreditation/upload-bes-evidence/')
       })
 
-      test('points at the evidence list while the BES evidence section is Queried and still editable', async () => {
+      test('points at the site list while the BES evidence section is Queried and still editable', async () => {
         vi.spyOn(apiClient, 'get').mockResolvedValue(
           makeApplication({
             applicationStatus: 'Queried',
@@ -381,7 +380,7 @@ describe('#cyaEvidenceForSiteController', () => {
 
         expect(statusCode).toBe(statusCodes.ok)
         expect(result).toContain('data-testid="confirm-button"')
-        expect(backLinkHref(result)).toBe(EVIDENCE_LIST_URL)
+        expect(backLinkHref(result)).toBe(SITE_LIST_URL)
       })
 
       test.each(['Submitted', 'DulyMade', 'Updated', 'AwaitingDecision'])(
@@ -446,7 +445,7 @@ describe('#cyaEvidenceForSiteController', () => {
       )
     })
 
-    test('confirm redirects to the evidence list while queried', async () => {
+    test('confirm redirects to the site list while queried', async () => {
       vi.spyOn(apiClient, 'get').mockResolvedValue(
         makeApplication({
           applicationStatus: 'Queried',
@@ -462,7 +461,7 @@ describe('#cyaEvidenceForSiteController', () => {
 
       expect(statusCode).toBe(statusCodes.redirect)
       expect(headers.location).toBe(
-        `/accreditation/upload-evidence-for-overseas-site/${APPLICATION_ID}`
+        `/accreditation/select-overseas-sites/${APPLICATION_ID}`
       )
     })
 
