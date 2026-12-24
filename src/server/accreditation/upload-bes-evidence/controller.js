@@ -20,7 +20,7 @@ import {
 } from '../../common/helpers/queriedSectionAccess.js'
 import { logStructuredError } from '../../common/helpers/logging/log-structured-error.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
-import { evidenceListUrl } from '../../common/helpers/besEvidence.js'
+import { siteListUrl } from '../../common/helpers/besEvidence.js'
 import { isDuplicateFilename } from '../../common/helpers/duplicateFilename.js'
 import {
   UPLOAD_REJECTION_REASONS,
@@ -208,7 +208,7 @@ export function buildViewData(
   return {
     pageTitle: t('pages.uploadBesEvidence.title'),
     heading: `${t('pages.uploadBesEvidence.heading')} ${siteName}`,
-    backLink: evidenceListUrl(applicationId, isQueriedApplication),
+    backLink: siteListUrl(applicationId),
     taskListLink: taskListUrl(applicationId),
     siteName,
     validFromDay: payload?.validFromDay ?? '',

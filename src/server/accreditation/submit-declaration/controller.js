@@ -7,7 +7,10 @@ import {
 } from '../../common/helpers/paymentDetails.js'
 import { fetchApplicationOrRenderError } from '../../common/helpers/fetchApplicationOrRenderError.js'
 import { redirectIfStatusNot } from '../../common/helpers/accreditationUrls.js'
-import { redirectIfSitesIncomplete } from '../../common/helpers/incompleteSitesGate.js'
+import {
+  redirectIfBesEvidenceMissing,
+  redirectIfSitesIncomplete
+} from '../../common/helpers/incompleteSitesGate.js'
 
 function taskListUrl(applicationId) {
   return `/accreditation/task-list/${applicationId}`
@@ -97,6 +100,17 @@ export const submitDeclarationGetController = {
     })
     if (incompleteRedirect) {
       return incompleteRedirect
+    }
+
+    const missingEvidenceRedirect = redirectIfBesEvidenceMissing({
+      request,
+      h,
+      application,
+      applicationId,
+      check: 'submit-bes'
+    })
+    if (missingEvidenceRedirect) {
+      return missingEvidenceRedirect
     }
 
     const saved = request.yar.get(ACCREDITATION_SESSION_KEYS.declaration) ?? {}
@@ -189,6 +203,17 @@ export const submitDeclarationPostController = {
     })
     if (incompleteRedirect) {
       return incompleteRedirect
+    }
+
+    const missingEvidenceRedirect = redirectIfBesEvidenceMissing({
+      request,
+      h,
+      application,
+      applicationId,
+      check: 'submit-bes'
+    })
+    if (missingEvidenceRedirect) {
+      return missingEvidenceRedirect
     }
 
     const errors = validateDeclaration(fullName, jobTitle, t)

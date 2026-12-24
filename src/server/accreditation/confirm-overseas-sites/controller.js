@@ -3,7 +3,6 @@ import { accreditationApiService } from '../../common/helpers/accreditationApiSe
 import { ACCREDITATION_SESSION_KEYS } from '../../common/constants/accreditationSessionKeys.js'
 import { statusCodes } from '../../common/constants/status-codes.js'
 import { queryTaskListUrl } from '../../common/helpers/accreditationUrls.js'
-import { isCombinedOrsBesQuery } from '../../common/helpers/regulatorQuery.js'
 import {
   resolveQueriedSectionAccess,
   guardSectionWrite,
@@ -116,21 +115,20 @@ export const confirmOverseasSitesGetController = {
   }
 }
 
-// The sites section is always completed; the BES evidence section only when
-// it is part of the same task (outside a query).
-async function completeSections(organisationId, applicationId, completesBes) {
+// The sites and their BES evidence are one task, so confirming completes both.
+// While a section is queried the backend leaves its status alone, and
+// resubmitting recomputes both from the data.
+async function completeSections(organisationId, applicationId) {
   await accreditationApiService.patchOverseasSites(
     organisationId,
     applicationId,
     { sectionStatus: 'Completed' }
   )
-  if (completesBes) {
-    await accreditationApiService.patchBesEvidenceSection(
-      organisationId,
-      applicationId,
-      { sectionStatus: 'Completed' }
-    )
-  }
+  await accreditationApiService.patchBesEvidenceSection(
+    organisationId,
+    applicationId,
+    { sectionStatus: 'Completed' }
+  )
 }
 
 function saveFailedResponse({ request, h, t, err, applicationId, sites }) {
@@ -200,35 +198,25 @@ export const confirmOverseasSitesPostController = {
 
     const sites = selectedSites(application)
 
-    // Outside a query the BES evidence is part of this task and is completed
-    // with it; in a query it has its own step afterwards.
-    const completesBes = application.applicationStatus !== 'Queried'
-    if (completesBes) {
-      const missingRedirect = redirectIfBesEvidenceMissing({
-        request,
-        h,
-        application,
-        applicationId,
-        sites
-      })
-      if (missingRedirect) {
-        return missingRedirect
-      }
+    const missingRedirect = redirectIfBesEvidenceMissing({
+      request,
+      h,
+      application,
+      applicationId,
+      sites
+    })
+    if (missingRedirect) {
+      return missingRedirect
     }
 
     try {
-      await completeSections(organisationId, applicationId, completesBes)
+      await completeSections(organisationId, applicationId)
     } catch (err) {
       return saveFailedResponse({ request, h, t, err, applicationId, sites })
     }
 
-    // RA-698: queried with the BES evidence, the sites are one task with it,
-    // so the BES upload is the next step.
-    if (isCombinedOrsBesQuery(application)) {
-      return h.redirect(
-        `/accreditation/upload-evidence-for-overseas-site/${applicationId}`
-      )
-    }
+    // The task list sends an application that is being queried on to the query
+    // task list.
     return h.redirect(taskListUrl(applicationId))
   }
 }
